@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.17.0-alpha.4] - 2026-11-29
+
+### Changed
+- **The bundled datapack is one language-neutral pack instead of two
+  (`UI-Datapack-en` / `UI-Datapack-ru`).** Advancement titles/descriptions and
+  the pack description now live in `configs/UI-Datapack.toml`
+  (`[messages.datapack]` for Russian, `[messages_en.datapack]` for English); the
+  pack JSON carries config keys such as `datapack.advancement.kaboom.title`, and
+  the bootstrapper substitutes the selected translation while it builds
+  `datapack/UI-Datapack.zip` (zip, hash and auto-discovery unchanged).
+  `datapack.lang` now only chooses the message section. Existing installs are
+  repaired with the new message keys on the next start.
+
 ## [1.17.0-alpha.3] - 2026-11-28
 
 ### Fixed

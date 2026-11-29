@@ -132,7 +132,7 @@ A reset/regeneration backs up the affected live config before replacing it. Use 
 | Key | Default | Effect |
 |---|---:|---|
 | \`datapack.enabled\` | \`true\` | Master switch; when false, the pack and its parts are not registered. |
-| \`datapack.lang\` | \`auto\` | \`en\`, \`ru\` or \`auto\` (follows \`messages.lang\`). |
+| \`datapack.lang\` | \`auto\` | \`en\`, \`ru\` or \`auto\` (follows \`messages.lang\`); picks the pack's message section. |
 | \`datapack.position\` | \`top\` | \`top\` makes this pack win conflicts; \`bottom\` lets world/other packs win. |
 | \`datapack.modules.custom_recipes\` | \`true\` | Custom item recipes. |
 | \`datapack.modules.vanilla_recipes\` | \`true\` | Vanilla recipe overrides. |

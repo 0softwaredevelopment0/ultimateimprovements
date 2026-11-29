@@ -28,7 +28,7 @@ public final class DatapackParts {
     /** Master toggle: {@code datapack.enabled}. */
     public static final String MASTER_KEY = "datapack.enabled";
 
-    /** Language of the bundled pack: {@code datapack.lang} ("en", "ru" or "auto"). */
+    /** Message language baked into the single pack: {@code datapack.lang} ("en", "ru" or "auto"). */
     public static final String LANG_KEY = "datapack.lang";
 
     /** Placement of the pack relative to other datapacks: {@code datapack.position}. */
