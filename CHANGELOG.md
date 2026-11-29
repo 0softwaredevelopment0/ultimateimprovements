@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.17.0-alpha.5] - 2026-11-29
+
+### Changed
+- **The bundled datapack is now named `ui-datapack` everywhere it is visible to
+  the server.** The resource folder moved from `datapacks/UI-Datapack` to
+  `datapacks/ui-datapack`, and the built archive/pack id is now
+  `datapack/ui-datapack.zip` / `ui-datapack` (seen in `/datapack list`). The
+  plugin, its config file (`UI-Datapack.toml`) and its name are unchanged.
+  Startup cleanup removes the pre-rename `UI-Datapack.zip` and the old language
+  zips, and still deletes legacy uppercase copies from `world/datapacks`.
+
 ## [1.17.0-alpha.4] - 2026-11-29
 
 ### Changed

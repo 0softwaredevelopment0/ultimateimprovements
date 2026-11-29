@@ -13,7 +13,7 @@
 
 # Bundled datapack: which custom content is enabled.
 # The pack is built from the JAR as a single zip
-# (plugins/UltimateImprovements/datapack/UI-Datapack.zip) and registered by
+# (plugins/UltimateImprovements/datapack/ui-datapack.zip) and registered by
 # UI-Datapack's bootstrapper (Paper DATAPACK_DISCOVERY) BEFORE the worlds load and
 # auto-enabled on every start, so installing/updating the plugin no longer needs a
 # restart or /datapack enable. The zip is only rebuilt when its content changes

@@ -32,7 +32,7 @@ import java.util.zip.ZipOutputStream;
  * {@code DATAPACK_DISCOVERY} event (runs very early, before UI-Core is loaded, so it
  * cannot use the family's {@code CompositeConfig}).
  * <p>
- * The addon ships ONE language-neutral pack at {@code datapacks/UI-Datapack/**}.
+ * The addon ships ONE language-neutral pack at {@code datapacks/ui-datapack/**}.
  * Its JSON files carry config keys in the {@code "text"} fields; the translations
  * live in {@code configs/UI-Datapack.toml} (Russian under {@code [messages]},
  * English under {@code [messages_en]}) and {@link DatapackMessages} writes the
@@ -43,7 +43,7 @@ import java.util.zip.ZipOutputStream;
  * It also reads {@code datapack.enabled} / {@code datapack.position} /
  * {@code datapack.modules.*} from the same TOML, builds the enabled subset of the
  * pack <b>in memory as a zip</b> and materialises it as
- * {@code plugins/UltimateImprovements/datapack/UI-Datapack.zip} (or returns
+ * {@code plugins/UltimateImprovements/datapack/ui-datapack.zip} (or returns
  * {@code null} when the master toggle is off). Paper discovers a {@code .zip} file
  * just like a folder ({@code FilePackResources}), so no file tree is written.
  * <p>
@@ -63,10 +63,10 @@ final class DatapackPackBootstrap {
     private DatapackPackBootstrap() {}
 
     /** Bundled resource folder prefix inside the JAR. */
-    private static final String JAR_PREFIX = "datapacks/UI-Datapack/";
+    private static final String JAR_PREFIX = "datapacks/ui-datapack/";
 
-    /** Name of the pack on disk. */
-    static final String PACK_PREFIX = "UI-Datapack";
+    /** Name of the pack on disk and its id in {@code /datapack list}. */
+    static final String PACK_PREFIX = "ui-datapack";
 
     /** Every materialised pack is a single zip file. */
     private static final String ZIP_SUFFIX = ".zip";
@@ -458,8 +458,9 @@ final class DatapackPackBootstrap {
     /**
      * Removes everything in {@code datapack/} that is not the current archive or its
      * hash file: old language variants ({@code UI-Datapack-en.zip} /
-     * {@code UI-Datapack-ru.zip}), {@code .tmp} leftovers and the folder every
-     * release before 1.8.5-beta.49 extracted. Unknown files are left alone.
+     * {@code UI-Datapack-ru.zip}), the pre-rename {@code UI-Datapack.zip},
+     * {@code .tmp} leftovers and the folder every release before 1.8.5-beta.49
+     * extracted. Unknown files are left alone.
      */
     private static void cleanupStale(Path packRoot, String keepZip, ComponentLogger log) {
         File[] children = packRoot.toFile().listFiles();
@@ -468,7 +469,8 @@ final class DatapackPackBootstrap {
             String name = child.getName();
             if (HASH_FILE.equals(name) || name.equals(keepZip)) continue;
             boolean temp = name.endsWith(".tmp");
-            if (!temp && !name.startsWith(PACK_PREFIX)) continue;
+            // Case-insensitive: releases before the rename used UI-Datapack*.zip.
+            if (!temp && !name.toLowerCase(Locale.ROOT).startsWith(PACK_PREFIX)) continue;
             if (child.isDirectory()) {
                 log.info("Removing legacy extracted datapack folder '" + name
                         + "' — the bundled pack is a single zip now.");
