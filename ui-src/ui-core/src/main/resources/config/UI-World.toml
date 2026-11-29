@@ -84,7 +84,7 @@ MAGMA_BLOCK = 1.0
 [meteor.types]
 # wet = water, hot = lava, basic = blackstone, ore = random ore,
 # ancient = ancient debris. Weights are relative; by default every type except
-# ancient has the same chance, and ancient is 5x rarer (0.2).
+# ancient has the same chance, and ancient is 2x rarer (0.5).
 # Default: 1.0
 wet = 1.0
 # Default: 1.0
@@ -93,8 +93,8 @@ hot = 1.0
 basic = 1.0
 # Default: 1.0
 ore = 1.0
-# Default: 0.2 (5x rarer than the other types)
-ancient = 0.2
+# Default: 0.5 (2x rarer than the other types)
+ancient = 0.5
 
 # cooldown section.
 [meteor.cooldown]
