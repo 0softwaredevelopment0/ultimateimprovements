@@ -1,0 +1,12 @@
+name: UI-Player
+version: '${project.version}'
+description: UltimateImprovements — player features add-on (armor/trim effects, attributes, vanish, elytra wear, leash)
+main: com.ultimateimprovements.core.UIPlayer
+api-version: '26.3'
+author: rizer001
+dependencies:
+  server:
+    UI-Core:
+      load: BEFORE
+      required: true
+      join-classpath: true

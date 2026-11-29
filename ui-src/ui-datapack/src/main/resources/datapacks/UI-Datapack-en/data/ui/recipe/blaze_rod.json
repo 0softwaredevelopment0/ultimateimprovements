@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "group": "blaze_rod",
+  "category": "misc",
+  "pattern": [
+    "BB"
+  ],
+  "key": {
+    "B": [
+      "minecraft:blaze_powder"
+    ]
+  },
+  "result": {
+    "id": "minecraft:blaze_rod",
+    "count": 1
+  }
+}

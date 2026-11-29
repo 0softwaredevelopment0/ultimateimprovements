@@ -1,0 +1,16 @@
+name: UI-Protection
+version: '${project.version}'
+description: UltimateImprovements — block protection + void protection add-on
+main: com.ultimateimprovements.core.UIProtection
+api-version: '26.3'
+author: rizer001
+dependencies:
+  server:
+    UI-Core:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    UI-Shared:
+      load: BEFORE
+      required: true
+      join-classpath: true

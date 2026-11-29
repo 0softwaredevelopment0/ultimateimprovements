@@ -1,0 +1,12 @@
+name: UI-Display
+version: '${project.version}'
+description: UltimateImprovements — tab, scoreboard and boss bar add-on
+main: com.ultimateimprovements.core.UIDisplay
+api-version: '26.3'
+author: rizer001
+dependencies:
+  server:
+    UI-Core:
+      load: BEFORE
+      required: true
+      join-classpath: true

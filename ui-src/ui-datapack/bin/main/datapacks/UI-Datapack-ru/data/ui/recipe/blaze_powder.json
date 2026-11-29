@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "group": "blaze_powder",
+  "category": "misc",
+  "pattern": [
+    "BRT",
+    "RGR",
+    "HRM"
+  ],
+  "key": {
+    "R": [
+      "minecraft:resin_brick"
+    ],
+    "G": [
+      "minecraft:gold_block"
+    ],
+    "B": [
+      "minecraft:experience_bottle"
+    ],
+    "T": [
+      "minecraft:trial_key"
+    ],
+    "H": [
+      "minecraft:honeycomb_block"
+    ],
+    "M": [
+      "minecraft:magma_block"
+    ]
+  },
+  "result": {
+    "id": "minecraft:blaze_powder",
+    "count": 1
+  }
+}

@@ -1,0 +1,912 @@
+# UI-Auth — player authentication.
+#
+# Settings under [auth]; messages under [messages.auth.*] (ru) and
+# [messages_en.auth.*] (en). Active language follows messages.lang.
+[auth]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+# Minimum value.
+# DEPRECATED — use [auth.password].min_length below; kept for old configs.
+# Default: 8
+min_password_length = 8
+# Maximum value.
+# Default: 32
+max_password_length = 32
+# Duration.
+# Default: 60
+session_duration_minutes = 60
+# Timeout.
+# Default: 60
+login_timeout_seconds = 60
+# Maximum value.
+# Default: 5
+max_wrong_attempts = 5
+# Cooldown after a wrong password, for the account AND its IP.
+# Default: 15
+request_cooldown_seconds = 15
+# Maximum value.
+# Default: 3
+max_accounts_per_ip = 3
+# Reject loopback client IPs (127.0.0.0/8 and ::1).
+# Keep disabled for direct localhost testing; enable when loopback addresses must never authenticate.
+# Default: false
+reject_loopback_ips = false
+# Clear a stale Invulnerable NBT flag when a player joins.
+# The flag may be intentional (for example /ui god on a staff member), so this
+# is off by default. Enable it only to defend against "immortal player"
+# leftovers of an interrupted authentication freeze.
+# Default: false
+clear_stale_invulnerability = false
+
+# "Request a force login" button on the login dialog.
+# The button only asks staff for help (/ui auth forcelogin <nick>) — it never
+# authenticates the player. Requests are announced in the console and in chat
+# to online holders of ui.alerts / OP; they can mute the chat notices with
+# /ui auth forceloginrequest <on|off>.
+[auth.forcelogin_request]
+# Master switch (true = show the button and send requests).
+# Default: true
+enabled = true
+# Minimum seconds between two request clicks from the same player (0 = no delay).
+# Default: 15
+cooldown_seconds = 15
+
+# Password requirements. Applies to registration, self password change and admin resets.
+[auth.password]
+# Minimum password length in characters.
+# Default: 8
+min_length = 8
+# Maximum password length in characters (also the field limit in the auth dialog).
+# Default: 32
+max_length = 32
+# Require at least one digit (0-9).
+# Default: true
+require_digit = true
+# Require at least one lowercase AND one uppercase English letter (a-z, A-Z).
+# Default: true
+require_case = true
+# Require at least one special character (!, @, #, $, %, &, *, ...).
+# Default: true
+require_special = true
+# Reject passwords that match the list below (case-insensitive).
+# Default: true
+block_common = true
+# Forbidden passwords, compared case-insensitively.
+# Default: the 25 most common leaked passwords
+common_passwords = [
+    "123456", "12345678", "123456789", "1234567890", "111111",
+    "123123", "password", "passw0rd", "qwerty", "qwerty123",
+    "qwertyuiop", "abc123", "letmein", "welcome", "admin",
+    "root", "iloveyou", "monkey", "dragon", "football",
+    "master", "sunshine", "princess", "minecraft", "minecraft123"
+]
+
+# messages section.
+
+[messages.auth]
+
+# gui section.
+
+[messages.auth.gui]
+# Default: Регистрация
+register = "Регистрация"
+# Default: Ввод пароля
+login = "Ввод пароля"
+# Default: Смена пароля
+change_password = "Смена пароля"
+# Default: Выход из аккаунта
+logout = "Выход из аккаунта"
+
+# messages section.
+# Placeholders: %remaining%, %min%, %max%, %count%, %limit%, %seconds%
+
+[messages.auth.messages]
+# Default: <green>✔ Регистрация успешна!</green>
+success_register = "<green>✔ Регистрация успешна!</green>"
+# Default: <green>✔ Вы успешно вошли!</green>
+success_login = "<green>✔ Вы успешно вошли!</green>"
+# Default: <red>❌ Неверный пароль! Попробуйте ещё раз.</red>
+wrong_password = "<red>❌ Неверный пароль! Попробуйте ещё раз.</red>"
+# Default: <red>❌ Неверный пароль!</red>
+wrong_password_short = "<red>❌ Неверный пароль!</red>"
+# Default: <red>❌ Неверный пароль! Осталось попыток: </red><yellow>%remaining%</yellow>
+wrong_password_remaining = "<red>❌ Неверный пароль! Осталось попыток: </red><yellow>%remaining%</yellow>"
+# Default: <red>❌ Пароль должен содержать минимум 4 символа!</red>
+short_password = "<red>❌ Пароль должен содержать минимум 4 символа!</red>"
+# Default: <red>❌ Пароль не должен превышать 32 символа!</red>
+long_password = "<red>❌ Пароль не должен превышать 32 символа!</red>"
+# Default: <red>❌ Пароль должен содержать минимум </red><yellow>%min%</yellow><red> символов!</red>
+password_too_short = "<red>❌ Пароль должен содержать минимум </red><yellow>%min%</yellow><red> символов!</red>"
+# Default: <red>❌ Пароль не должен превышать </red><yellow>%max%</yellow><red> символов!</red>
+password_too_long = "<red>❌ Пароль не должен превышать </red><yellow>%max%</yellow><red> символов!</red>"
+# Default: <red>❌ Пароль не может быть пустым.</red>
+password_empty = "<red>❌ Пароль не может быть пустым.</red>"
+# Default: <red>❌ Пароль должен содержать хотя бы одну цифру (0-9).</red>
+password_need_digit = "<red>❌ Пароль должен содержать хотя бы одну цифру (0-9).</red>"
+# Default: <red>❌ Пароль должен содержать строчную и заглавную английскую букву (a-z, A-Z).</red>
+password_need_case = "<red>❌ Пароль должен содержать строчную и заглавную английскую букву (a-z, A-Z).</red>"
+# Default: <red>❌ Пароль должен содержать спецсимвол (!, @, #, $, %, &, *, ...).</red>
+password_need_special = "<red>❌ Пароль должен содержать спецсимвол (!, @, #, $, %, &, *, ...).</red>"
+# Default: <red>❌ Этот пароль слишком простой — выберите другой.</red>
+password_common = "<red>❌ Этот пароль слишком простой — выберите другой.</red>"
+# Default: <red>❌ Сначала авторизуйтесь! Введите пароль в открывшемся окне.</red>
+need_auth = "<red>❌ Сначала авторизуйтесь! Введите пароль в открывшемся окне.</red>"
+# Default: <red>❌</red> <white>Ваш IP-адрес изменился. Войдите заново.</white>
+ip_changed = "<red>❌</red> <white>Ваш IP-адрес изменился. Войдите заново.</white>"
+# Display name (MiniMessage).
+# Default: <yellow>❌ Игрок с таким ником уже на сервере!</yellow>\n<white>Зайдите с другим ником.</white>
+duplicate_name_kick = "<yellow>❌ Игрок с таким ником уже на сервере!</yellow>\n<white>Зайдите с другим ником.</white>"
+# Maximum value.
+# Default: <red>❌</red> <yellow>%count%</yellow> <red>аккаунтов уже зарегистрировано с вашего IP-адреса!</red>\n<white>Максимум:</white> <yellow>%limit%</yellow> <white>аккаунтов на один IP.</white>
+max_accounts_per_ip = "<red>❌</red> <yellow>%count%</yellow> <red>аккаунтов уже зарегистрировано с вашего IP-адреса!</red>\n<white>Максимум:</white> <yellow>%limit%</yellow> <white>аккаунтов на один IP.</white>"
+# Default: <yellow>✦</yellow> <gray>Введите пароль в поле имени и нажмите</gray> <green>✔</green>
+enter_password_hint = "<yellow>✦</yellow> <gray>Введите пароль в поле имени и нажмите</gray> <green>✔</green>"
+# Default: <yellow>✦</yellow> <gray>Введите новый пароль в поле имени и нажмите</gray> <green>✔</green>
+enter_new_password_hint = "<yellow>✦</yellow> <gray>Введите новый пароль в поле имени и нажмите</gray> <green>✔</green>"
+# Default: <yellow>✦</yellow> <gray>/ui auth logout — пароль не требуется.</gray>
+enter_logout_password_hint = "<yellow>✦</yellow> <gray>/ui auth logout — пароль не требуется.</gray>"
+# Default: <red>❌ Введите пароль в поле имени предмета!</red>
+enter_password_field = "<red>❌ Введите пароль в поле имени предмета!</red>"
+# Default: <red>❌ Введите текущий пароль в поле имени предмета!</red>
+enter_current_password = "<red>❌ Введите текущий пароль в поле имени предмета!</red>"
+# Default: <red>❌ Введите новый пароль в поле имени предмета!</red>
+enter_new_password_field = "<red>❌ Введите новый пароль в поле имени предмета!</red>"
+# Default: <red>❌ Введите пароль в поле имени предмета!</red>
+enter_password_field_generic = "<red>❌ Введите пароль в поле имени предмета!</red>"
+# Default: <red>❌ Вы ещё не зарегистрированы! Сначала создайте пароль.</red>
+not_registered = "<red>❌ Вы ещё не зарегистрированы! Сначала создайте пароль.</red>"
+# Default: <yellow>✦</yellow> <gray>Смена пароля отменена.</gray>
+password_change_cancelled = "<yellow>✦</yellow> <gray>Смена пароля отменена.</gray>"
+# Default: <red>❌ Нельзя закрыть окно смены пароля!</red>
+cannot_close_change_password = "<red>❌ Нельзя закрыть окно смены пароля!</red>"
+# Default: <red>❌ Нельзя закрыть окно авторизации! Введите пароль.</red>
+cannot_close_auth = "<red>❌ Нельзя закрыть окно авторизации! Введите пароль.</red>"
+# Default: <yellow>✦</yellow> <gray>Выход из аккаунта отменён.</gray>
+logout_cancelled = "<yellow>✦</yellow> <gray>Выход из аккаунта отменён.</gray>"
+# Default: <yellow>✦</yellow> <gray>Открываю окно авторизации...</gray>
+opening_auth_window = "<yellow>✦</yellow> <gray>Открываю окно авторизации...</gray>"
+# Default: <red>❌ Ошибка открытия окна авторизации! Сообщите администратору.</red>
+auth_window_error = "<red>❌ Ошибка открытия окна авторизации! Сообщите администратору.</red>"
+# Default: <red>❌ Ошибка проверки пароля! Попробуйте ещё раз.</red>
+auth_check_error = "<red>❌ Ошибка проверки пароля! Попробуйте ещё раз.</red>"
+# Default: <red>❌ Не удалось создать аккаунт — он уже зарегистрирован.</red>\n<gray>Перезайдите и войдите с паролем.</gray>
+register_conflict = "<red>❌ Не удалось создать аккаунт — он уже зарегистрирован.</red>\n<gray>Перезайдите и войдите с паролем.</gray>"
+# Default: <red>❌ Ошибка смены пароля! Попробуйте ещё раз.</red>
+change_password_error = "<red>❌ Ошибка смены пароля! Попробуйте ещё раз.</red>"
+# Default: <green>✔</green> <white>Пароль успешно изменён!</white>
+password_changed = "<green>✔</green> <white>Пароль успешно изменён!</white>"
+# Default: <gray>Приятной игры! Сессия активна 1 час.</gray>
+session_active = "<gray>Приятной игры! Сессия активна 1 час.</gray>"
+# Message text (MiniMessage).
+# Default: <green>✔</green> <white>Администратор принудительно авторизовал вас!</white>
+force_login_message = "<green>✔</green> <white>Администратор принудительно авторизовал вас!</white>"
+# Limit.
+# Default: <red>❌ Подождите </red><yellow>%seconds%</yellow> <red>секунд до следующего запроса!</red>
+rate_limit = "<red>❌ Подождите </red><yellow>%seconds%</yellow> <red>секунд до следующего запроса!</red>"
+# Default: <gray>Введите пароль в окне входа, которое откроется при подключении.</gray>
+try_again_hint = "<gray>Введите пароль в окне входа, которое откроется при подключении.</gray>"
+# Default: <gold>✦</gold> <white>Вы уже вошли!</white>
+already_authenticated = "<gold>✦</gold> <white>Вы уже вошли!</white>"
+# Title text (MiniMessage).
+# Default: <gold>✦</gold> <white>Войдите, чтобы продолжить.</white>
+login_title = "<gold>✦</gold> <white>Войдите, чтобы продолжить.</white>"
+# Title text (MiniMessage).
+# Default: <gold>✦</gold> <white>Придумайте пароль для регистрации.</white>
+register_title = "<gold>✦</gold> <white>Придумайте пароль для регистрации.</white>"
+# Default: <gray>Используйте: </gray><gold>/ui auth logout</gold>
+logout_usage = "<gray>Используйте: </gray><gold>/ui auth logout</gold>"
+# Default: <gray>Введите пароль в открывшемся окне авторизации.</gray>\n<gray>Если окно не появилось — перезайдите на сервер.</gray>
+dialog_join_hint = "<gray>Введите пароль в открывшемся окне авторизации.</gray>\n<gray>Если окно не появилось — перезайдите на сервер.</gray>"
+# Default: <red>❌ Действие заблокировано — вы ещё не авторизованы.</red>\n<gray>Если окно авторизации не открылось — перезайдите на сервер.</gray>
+dialog_missing_hint = "<red>❌ Действие заблокировано — вы ещё не авторизованы.</red>\n<gray>Если окно авторизации не открылось — перезайдите на сервер.</gray>"
+# Default: <gray>Окно 2FA не появилось? Откройте ссылку:</gray> <blue><u>%url%</u></blue>
+twofa_chat_fallback = "<gray>Окно 2FA не появилось? Откройте ссылку:</gray> <blue><u>%url%</u></blue>"
+# Default: <gray>Отменено.</gray>
+cancelled = "<gray>Отменено.</gray>"
+# Default: <yellow>⚠ Не пишите пароли в чат — откройте окно смены пароля.</yellow>
+no_password_in_chat = "<yellow>⚠ Не пишите пароли в чат — откройте окно смены пароля.</yellow>"
+# Default: <red>❌ Введите текущий пароль в окне смены пароля.</red>
+current_password_required = "<red>❌ Введите текущий пароль в окне смены пароля.</red>"
+# Default: <red>❌ Текущий и новый пароль обязательны.</red>
+changepass_fields_required = "<red>❌ Текущий и новый пароль обязательны.</red>"
+# Default: <red>❌ Система авторизации не инициализирована!</red>
+not_initialized = "<red>❌ Система авторизации не инициализирована!</red>"
+
+# admin section.
+# Placeholders: %subcommand%, %player%, %password%, %seconds%, %attempts%, %details%
+
+[messages.auth.admin]
+# Default: <red>❌ Использование: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>
+usage = "<red>❌ Использование: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Сессия сброшена.</red>\n<gray>Вы вышли из аккаунта — при следующем входе введите пароль заново.</gray>
+kick_logout = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Сессия сброшена.</red>\n<gray>Вы вышли из аккаунта — при следующем входе введите пароль заново.</gray>"
+# Default: <red>❌ Ник игрока и новый пароль обязательны.</red>
+chgpass_dialog_fields = "<red>❌ Ник игрока и новый пароль обязательны.</red>"
+# Default: <red>❌ Игрок </red><yellow>%player%</yellow><red> не зарегистрирован!</red>
+chgpass_dialog_not_registered = "<red>❌ Игрок </red><yellow>%player%</yellow><red> не зарегистрирован!</red>"
+# Default: <red>❌ Система авторизации не инициализирована!</red>
+chgpass_dialog_not_initialized = "<red>❌ Система авторизации не инициализирована!</red>"
+# Default: <green>✔</green> <white>Пароль игрока </white><yellow>%player%</yellow><white> изменён.</white>
+chgpass_dialog_success = "<green>✔</green> <white>Пароль игрока </white><yellow>%player%</yellow><white> изменён.</white>"
+# Default: <dark_red>❌</dark_red> <red>Не удалось сменить пароль (проверьте длину).</red>
+chgpass_dialog_fail = "<dark_red>❌</dark_red> <red>Не удалось сменить пароль (проверьте длину).</red>"
+# Default: <red>❌ Игрок</red> <yellow>%player%</yellow> <red>не зарегистрирован!</red>
+chgpass_not_registered = "<red>❌ Игрок</red> <yellow>%player%</yellow> <red>не зарегистрирован!</red>"
+# Default: <red>❌ Система авторизации не инициализирована!</red>
+chgpass_not_initialized = "<red>❌ Система авторизации не инициализирована!</red>"
+# Default: <red>❌ Система авторизации отключена в конфиге!</red>
+system_disabled = "<red>❌ Система авторизации отключена в конфиге!</red>"
+# Default: <red>❌ Неизвестная сабкоманда: </red><white>%subcommand%</white>
+unknown_subcommand = "<red>❌ Неизвестная сабкоманда: </red><white>%subcommand%</white>"
+# Default: <red>❌ Эта команда только для игроков!</red>
+player_only = "<red>❌ Эта команда только для игроков!</red>"
+# Default: <red>❌ Вы не авторизованы!</red>
+not_authenticated = "<red>❌ Вы не авторизованы!</red>"
+# Default: <red>❌ У вас нет прав на принудительный вход!</red>
+forcelogin_no_permission = "<red>❌ У вас нет прав на принудительный вход!</red>"
+# Default: <red>❌ Использование: </red><white>/ui auth forcelogin <ник></white>
+forcelogin_usage = "<red>❌ Использование: </red><white>/ui auth forcelogin <ник></white>"
+# Default: <red>❌ Игрок</red> <yellow>%player%</yellow> <red>не зарегистрирован!</red>
+forcelogin_not_registered = "<red>❌ Игрок</red> <yellow>%player%</yellow> <red>не зарегистрирован!</red>"
+# Default: <red>❌ Система авторизации не инициализирована!</red>
+forcelogin_not_initialized = "<red>❌ Система авторизации не инициализирована!</red>"
+# Default: <green>✔</green> <white>Игрок</white> <yellow>%player%</yellow> <white>принудительно авторизован.</white>
+forcelogin_success = "<green>✔</green> <white>Игрок</white> <yellow>%player%</yellow> <white>принудительно авторизован.</white>"
+# Default: <red>❌ Не удалось авторизовать игрока</red> <yellow>%player%</yellow>
+forcelogin_fail = "<red>❌ Не удалось авторизовать игрока</red> <yellow>%player%</yellow>"
+# Default: <red>❌ У вас нет прав на сброс авторизации!</red>
+resetauth_no_permission = "<red>❌ У вас нет прав на сброс авторизации!</red>"
+# Default: <red>❌ Использование: </red><white>/ui auth resetauth <ник></white>
+resetauth_usage = "<red>❌ Использование: </red><white>/ui auth resetauth <ник></white>"
+# Default: <red>❌ Игрок</red> <yellow>%player%</yellow> <red>не зарегистрирован!</red>
+resetauth_not_registered = "<red>❌ Игрок</red> <yellow>%player%</yellow> <red>не зарегистрирован!</red>"
+# Default: <red>❌ Система авторизации не инициализирована!</red>
+resetauth_not_initialized = "<red>❌ Система авторизации не инициализирована!</red>"
+# Default: <green>✔</green> <white>Регистрация игрока</white> <yellow>%player%</yellow> <white>полностью удалена.</white>
+resetauth_success = "<green>✔</green> <white>Регистрация игрока</white> <yellow>%player%</yellow> <white>полностью удалена.</white>"
+# Default: <red>❌ Не удалось удалить регистрацию игрока</red> <yellow>%player%</yellow>
+resetauth_fail = "<red>❌ Не удалось удалить регистрацию игрока</red> <yellow>%player%</yellow>"
+# Default: <red>❌ У вас нет прав на сброс сессий!</red>
+delsession_no_permission = "<red>❌ У вас нет прав на сброс сессий!</red>"
+# Default: <red>❌ Использование: </red><white>/ui auth delsession <ник></white>
+delsession_usage = "<red>❌ Использование: </red><white>/ui auth delsession <ник></white>"
+# Default: <red>❌ Игрок</red> <yellow>%player%</yellow> <red>не зарегистрирован!</red>
+delsession_not_registered = "<red>❌ Игрок</red> <yellow>%player%</yellow> <red>не зарегистрирован!</red>"
+# Default: <red>❌ Система авторизации не инициализирована!</red>
+delsession_not_initialized = "<red>❌ Система авторизации не инициализирована!</red>"
+# Default: <green>✔</green> <white>Сессия игрока</white> <yellow>%player%</yellow> <white>сброшена (выход).</white>
+delsession_success = "<green>✔</green> <white>Сессия игрока</white> <yellow>%player%</yellow> <white>сброшена (выход).</white>"
+# Default: <gray>При следующем входе ему придётся снова ввести пароль.</gray>
+delsession_info = "<gray>При следующем входе ему придётся снова ввести пароль.</gray>"
+# Default: <red>❌ Не удалось сбросить сессию игрока</red> <yellow>%player%</yellow>
+delsession_fail = "<red>❌ Не удалось сбросить сессию игрока</red> <yellow>%player%</yellow>"
+# Default: <red>❌ У вас нет прав на смену паролей!</red>
+chgpass_no_permission = "<red>❌ У вас нет прав на смену паролей!</red>"
+# Default: <red>❌ Использование: </red><white>/ui auth chgpass <ник> <новый_пароль></white>
+chgpass_usage = "<red>❌ Использование: </red><white>/ui auth chgpass <ник> <новый_пароль></white>"
+# Default: <green>✔</green> <white>Пароль игрока</white> <yellow>%player%</yellow> <white>изменён на</white> <green>%password%</green><white>.</white>
+chgpass_success = "<green>✔</green> <white>Пароль игрока</white> <yellow>%player%</yellow> <white>изменён на</white> <green>%password%</green><white>.</white>"
+# Default: <gray>Сессия сброшена — игроку нужно войти заново.</gray>
+chgpass_session_reset = "<gray>Сессия сброшена — игроку нужно войти заново.</gray>"
+# Default: <red>❌ Не удалось сменить пароль игрока</red> <yellow>%player%</yellow>
+chgpass_fail = "<red>❌ Не удалось сменить пароль игрока</red> <yellow>%player%</yellow>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Ваша регистрация удалена администратором!</red>\n<gray>При следующем входе нужно зарегистрироваться заново.</gray>
+kick_resetauth = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Ваша регистрация удалена администратором!</red>\n<gray>При следующем входе нужно зарегистрироваться заново.</gray>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Ваша сессия сброшена администратором!</red>\n<gray>При следующем входе нужно снова ввести пароль.</gray>
+kick_delsession = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Ваша сессия сброшена администратором!</red>\n<gray>При следующем входе нужно снова ввести пароль.</gray>"
+# Default: <red>⏱ Время входа истекло!</red>\n<gray>Вы не вошли за %seconds% секунд.</gray>
+kick_timeout = "<red>⏱ Время входа истекло!</red>\n<gray>Вы не вошли за %seconds% секунд.</gray>"
+# Default: <red>❌ Слишком много неверных попыток!</red>\n<gray>Вы ввели неверный пароль %attempts% раз.</gray>
+kick_too_many_attempts = "<red>❌ Слишком много неверных попыток!</red>\n<gray>Вы ввели неверный пароль %attempts% раз.</gray>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Авторизация временно недоступна.</red>\n<gray>База аккаунтов недоступна. Попробуйте позже или обратитесь к администратору.</gray>
+kick_storage_unavailable = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Авторизация временно недоступна.</red>\n<gray>База аккаунтов недоступна. Попробуйте позже или обратитесь к администратору.</gray>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Авторизация недоступна: сервер не смог определить ваш IP-адрес.</red>\n<gray>Подключение не передало корректный адрес клиента. Проверьте настройки forwarding на прокси и попробуйте снова.</gray>
+kick_invalid_client_ip = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Авторизация недоступна: сервер не смог определить ваш IP-адрес.</red>\n<gray>Подключение не передало корректный адрес клиента. Проверьте настройки forwarding на прокси и попробуйте снова.</gray>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n%details%\n\n
+kick_duplicate_name = "<yellow>✦</yellow> UltimateImprovements\n\n%details%\n\n"
+
+# dialog section.
+# Placeholders: %account%, %url%
+
+
+# twofa section (2FA command output and challenge notices).
+
+# Placeholders: %account%
+
+[messages.auth.twofa]
+# Default: <gold>✦ <white>Двухфакторная аутентификация (2FA)
+banner = [
+    "<gold>✦ <white>Двухфакторная аутентификация (2FA)",
+    "<gray>━━━━━━━━━━━━━━━━━━━━━",
+    "<yellow>Закрепить аккаунт через GitHub?",
+    "<white>1. Введите: <yellow>/ui auth 2fa setup <github_username>",
+    "<white>2. При следующем входе придёт ссылка авторизации GitHub.",
+    "<gray>Настроить 2FA можно позже той же командой.",
+    "<gray>━━━━━━━━━━━━━━━━━━━━━",
+]
+# Default: <dark_red>❌</dark_red> <red>Использование: </red><white>/ui auth 2fa setup <github_username></white>
+usage_setup = "<dark_red>❌</dark_red> <red>Использование: </red><white>/ui auth 2fa setup <github_username></white>"
+# Default: <dark_red>❌</dark_red> <red>Сначала войдите, чтобы настроить 2FA!</red>
+login_required_setup = "<dark_red>❌</dark_red> <red>Сначала войдите, чтобы настроить 2FA!</red>"
+# Default: <dark_red>❌</dark_red> <red>Сначала войдите, чтобы отключить 2FA!</red>
+login_required_disable = "<dark_red>❌</dark_red> <red>Сначала войдите, чтобы отключить 2FA!</red>"
+# Default: <dark_red>❌</dark_red> <red>2FA не включена!</red>
+not_enabled = "<dark_red>❌</dark_red> <red>2FA не включена!</red>"
+# Default: <gold>✦ <white>2FA <dark_gray>— <gray>Настройка
+setup_title = "<gold>✦ <white>2FA <dark_gray>— <gray>Настройка"
+# Default: <gray>━━━━━━━━━━━━━━━━━━━━━
+divider = "<gray>━━━━━━━━━━━━━━━━━━━━━"
+# Default: <green>✔ 2FA включена!
+setup_enabled = "<green>✔ 2FA включена!"
+# Default: <red>❌ Этот GitHub-аккаунт уже привязан к другому игроку.</red>
+github_taken = "<red>❌ Этот GitHub-аккаунт уже привязан к другому игроку.</red>"
+# Default: <gray>Аккаунт GitHub: <white>%account%
+github_account = "<gray>Аккаунт GitHub: <white>%account%"
+# Default: <gray>При следующем входе придёт ссылка авторизации GitHub.
+login_link_hint = "<gray>При следующем входе придёт ссылка авторизации GitHub."
+# Default: <gray>При входе придёт ссылка авторизации GitHub.
+login_link_hint_short = "<gray>При входе придёт ссылка авторизации GitHub."
+# Default: <green>✔ 2FA включена
+status_enabled = "<green>✔ 2FA включена"
+# Default: <red>❌ 2FA отключена
+status_disabled = "<red>❌ 2FA отключена"
+# Default: <red>⚠ GitHub 2FA отключена в конфиге (auth.twofa.github.enabled: false)
+config_disabled = "<red>⚠ GitHub 2FA отключена в конфиге (auth.twofa.github.enabled: false)"
+# Default: <gray>Отключить: <yellow>/ui auth 2fa disable
+disable_hint = "<gray>Отключить: <yellow>/ui auth 2fa disable"
+# Default: <gray>Включить: <yellow>/ui auth 2fa setup <github_username>
+enable_hint = "<gray>Включить: <yellow>/ui auth 2fa setup <github_username>"
+# Default: <green>✅</green> <white>Вход выполнен (GitHub 2FA отключена в конфиге).</white>
+login_2fa_disabled = "<green>✅</green> <white>Вход выполнен (GitHub 2FA отключена в конфиге).</white>"
+# Default: <green>✅</green> <white>Вход выполнен (2FA сброшена — GitHub не привязан).</white>
+login_2fa_reset = "<green>✅</green> <white>Вход выполнен (2FA сброшена — GitHub не привязан).</white>"
+# Default: <red>❌ GitHub 2FA не настроена! Обратитесь к администратору.</red>
+not_configured = "<red>❌ GitHub 2FA не настроена! Обратитесь к администратору.</red>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Проверка 2FA временно недоступна.</red>\n<gray>База аккаунтов недоступна. Попробуйте позже.</gray>
+storage_error = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Проверка 2FA временно недоступна.</red>\n<gray>База аккаунтов недоступна. Попробуйте позже.</gray>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ 2FA включена, но GitHub-аккаунт не привязан.</red>\n<gray>Обратитесь к администратору, чтобы восстановить привязку.</gray>
+binding_missing = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ 2FA включена, но GitHub-аккаунт не привязан.</red>\n<gray>Обратитесь к администратору, чтобы восстановить привязку.</gray>"
+# Default: <red>❌ Время 2FA истекло! Перезайдите, чтобы получить новое окно входа.</red>
+timeout = "<red>❌ Время 2FA истекло! Перезайдите, чтобы получить новое окно входа.</red>"
+# Default: <red>❌ Ошибка 2FA! Перезайдите, чтобы получить новое окно входа.</red>
+error = "<red>❌ Ошибка 2FA! Перезайдите, чтобы получить новое окно входа.</red>"
+# Default: <green>✅</green> <white>Авторизация GitHub подтверждена! Добро пожаловать.</white>
+approved_callback = "<green>✅</green> <white>Авторизация GitHub подтверждена! Добро пожаловать.</white>"
+# Default: <green>✅</green> <white>Авторизация GitHub успешна! Добро пожаловать.</white>
+approved_complete = "<green>✅</green> <white>Авторизация GitHub успешна! Добро пожаловать.</white>"
+
+[messages.auth.dialog]
+# Title text (MiniMessage).
+# Default: <gold>✦ Авторизация</gold>
+title = "<gold>✦ Авторизация</gold>"
+# Title text (MiniMessage).
+# Default: <gray>Авторизация на сервере</gray>
+external_title = "<gray>Авторизация на сервере</gray>"
+# Title text (MiniMessage).
+# Default: <gold>✦ Требуется вход</gold>
+login_title = "<gold>✦ Требуется вход</gold>"
+# Title text (MiniMessage).
+# Default: <gold>✦ Требуется регистрация</gold>
+register_title = "<gold>✦ Требуется регистрация</gold>"
+# Default: <white>Введите пароль, чтобы войти.</white>
+body_login = "<white>Введите пароль, чтобы войти.</white>"
+# Default: <white>Придумайте пароль для регистрации.</white>
+body_register = "<white>Придумайте пароль для регистрации.</white>"
+# Default: <gray>Пароль</gray>
+password_label = "<gray>Пароль</gray>"
+# Default: <green>✔ Продолжить</green>
+continue_button = "<green>✔ Продолжить</green>"
+# Default: <red>❌ Отмена</red>
+cancel_button = "<red>❌ Отмена</red>"
+# Default: <red>❌ Выйти с сервера</red>
+exit_button = "<red>❌ Выйти с сервера</red>"
+# Default: <yellow>✦ Запросить принудительный вход</yellow>
+forcelogin_request_button = "<yellow>✦ Запросить принудительный вход</yellow>"
+# Default: <green>✔ Выйти</green>
+logout_confirm_button = "<green>✔ Выйти</green>"
+# Title text (MiniMessage).
+# Default: <gold>✦ Выход из аккаунта</gold>
+logout_title = "<gold>✦ Выход из аккаунта</gold>"
+# Default: <gray>Текущий пароль</gray>
+old_password_label = "<gray>Текущий пароль</gray>"
+# Default: <gray>Новый пароль</gray>
+new_password_label = "<gray>Новый пароль</gray>"
+# Default: <gray>Ник игрока</gray>
+target_label = "<gray>Ник игрока</gray>"
+# Title text (MiniMessage).
+# Default: <gold>✦ Двухфакторная аутентификация</gold>
+twofa_title = "<gold>✦ Двухфакторная аутентификация</gold>"
+# Default: <green>✔ Открыть GitHub</green>
+twofa_open_button = "<green>✔ Открыть GitHub</green>"
+# Default: <red>❌ Отмена</red>
+twofa_cancel_button = "<red>❌ Отмена</red>"
+# Default: <red>❌ Вход отменён.</red>\n<gray>Вы отменили процесс авторизации.</gray>
+kick_cancelled = "<red>❌ Вход отменён.</red>\n<gray>Вы отменили процесс авторизации.</gray>"
+
+# logout dialog body.
+
+[messages.auth.dialog.logout]
+# Default: <white>Сбросить сессию и выйти из аккаунта?</white>\n<gray>Следующий вход снова потребует пароль.</gray>
+body = "<white>Сбросить сессию и выйти из аккаунта?</white>\n<gray>Следующий вход снова потребует пароль.</gray>"
+
+# changepassword dialog body.
+
+[messages.auth.dialog.changepassword]
+# Default: <white>Введите текущий пароль и новый пароль:</white>
+body = "<white>Введите текущий пароль и новый пароль:</white>"
+
+# chgpass dialog body.
+
+[messages.auth.dialog.chgpass]
+# Default: <white>Укажите ник игрока и новый пароль:</white>
+body = "<white>Укажите ник игрока и новый пароль:</white>"
+
+# twofa dialog body.
+
+[messages.auth.dialog.twofa]
+# Default: <white>Подтвердите вход через GitHub.</white>\n<gray>Аккаунт: <white>%account%</white>. Ссылка действительна 5 минут.</gray>
+body = "<white>Подтвердите вход через GitHub.</white>\n<gray>Аккаунт: <white>%account%</white>. Ссылка действительна 5 минут.</gray>"
+
+# force-login request section.
+# Placeholders: %player%, %command%, %seconds%
+
+[messages.auth.forcelogin_request]
+# Default: <green>✔</green> <white>Запрос на принудительный вход отправлен администрации.</white>
+sent = "<green>✔</green> <white>Запрос на принудительный вход отправлен администрации.</white>"
+# Default: <red>❌ Подождите </red><yellow>%seconds%</yellow> <red>секунд до следующего запроса!</red>
+cooldown = "<red>❌ Подождите </red><yellow>%seconds%</yellow> <red>секунд до следующего запроса!</red>"
+# Sent to the console and to alert holders; the chat copy is clickable.
+# Default: <gold>✦</gold> <white>Игрок</white> <yellow>%player%</yellow> <white>запрашивает принудительный вход.</white> <gray>Подтвердить:</gray> <yellow>%command%</yellow>
+notify = "<gold>✦</gold> <white>Игрок</white> <yellow>%player%</yellow> <white>запрашивает принудительный вход.</white> <gray>Подтвердить:</gray> <yellow>%command%</yellow>"
+# Default: <green>Нажмите, чтобы выполнить</green>\n<gray>%command%</gray>
+hover = "<green>Нажмите, чтобы выполнить</green>\n<gray>%command%</gray>"
+# Default: <green>✔</green> <white>Уведомления о запросах принудительного входа включены.</white>
+toggle_on = "<green>✔</green> <white>Уведомления о запросах принудительного входа включены.</white>"
+# Default: <yellow>✦</yellow> <white>Уведомления о запросах принудительного входа отключены.</white>
+toggle_off = "<yellow>✦</yellow> <white>Уведомления о запросах принудительного входа отключены.</white>"
+# Default: <red>❌ Использование: </red><white>/ui auth forceloginrequest <on|off></white>
+usage = "<red>❌ Использование: </red><white>/ui auth forceloginrequest <on|off></white>"
+
+# protection section.
+# Placeholders: %radius%, %value%, %points%, %r%, %cost%, %name%, %subcommand%, %player%, %password%, %seconds%, %attempts%, %details%
+
+[messages_en.auth]
+
+# gui section.
+
+[messages_en.auth.gui]
+# Default: Register
+register = "Register"
+# Default: Enter password
+login = "Enter password"
+# Default: Change password
+change_password = "Change password"
+# Default: Account logout
+logout = "Account logout"
+
+# messages section.
+# Placeholders: %remaining%, %min%, %max%, %count%, %limit%, %seconds%
+
+[messages_en.auth.messages]
+# Default: <green>✔ Registration successful!</green>
+success_register = "<green>✔ Registration successful!</green>"
+# Default: <green>✔ You have successfully logged in!</green>
+success_login = "<green>✔ You have successfully logged in!</green>"
+# Default: <red>❌ Incorrect password! Try again.</red>
+wrong_password = "<red>❌ Incorrect password! Try again.</red>"
+# Default: <red>❌ Incorrect password!</red>
+wrong_password_short = "<red>❌ Incorrect password!</red>"
+# Default: <red>❌ Incorrect password! Remaining attempts: </red><yellow>%remaining%</yellow>
+wrong_password_remaining = "<red>❌ Incorrect password! Remaining attempts: </red><yellow>%remaining%</yellow>"
+# Default: <red>❌ Password must be at least 4 characters!</red>
+short_password = "<red>❌ Password must be at least 4 characters!</red>"
+# Default: <red>❌ Password must not exceed 32 characters!</red>
+long_password = "<red>❌ Password must not exceed 32 characters!</red>"
+# Default: <red>❌ Password must be at least </red><yellow>%min%</yellow><red> characters!</red>
+password_too_short = "<red>❌ Password must be at least </red><yellow>%min%</yellow><red> characters!</red>"
+# Default: <red>❌ Password must not exceed </red><yellow>%max%</yellow><red> characters!</red>
+password_too_long = "<red>❌ Password must not exceed </red><yellow>%max%</yellow><red> characters!</red>"
+# Default: <red>❌ The password must not be empty.</red>
+password_empty = "<red>❌ The password must not be empty.</red>"
+# Default: <red>❌ The password must contain at least one digit (0-9).</red>
+password_need_digit = "<red>❌ The password must contain at least one digit (0-9).</red>"
+# Default: <red>❌ The password must contain a lowercase and an uppercase English letter (a-z, A-Z).</red>
+password_need_case = "<red>❌ The password must contain a lowercase and an uppercase English letter (a-z, A-Z).</red>"
+# Default: <red>❌ The password must contain a special character (!, @, #, $, %, &, *, ...).</red>
+password_need_special = "<red>❌ The password must contain a special character (!, @, #, $, %, &, *, ...).</red>"
+# Default: <red>❌ This password is too common — choose another one.</red>
+password_common = "<red>❌ This password is too common — choose another one.</red>"
+# Default: <red>❌ Please authenticate first! Enter your password in the opened window.</red>
+need_auth = "<red>❌ Please authenticate first! Enter your password in the opened window.</red>"
+# Default: <red>❌</red> <white>Your IP address has changed. Please log in again.</white>
+ip_changed = "<red>❌</red> <white>Your IP address has changed. Please log in again.</white>"
+# Display name (MiniMessage).
+# Default: <yellow>❌ A player with this name is already on the server!</yellow>\n<white>Please join with a different nam…
+duplicate_name_kick = "<yellow>❌ A player with this name is already on the server!</yellow>\n<white>Please join with a different name.</white>"
+# Maximum value.
+# Default: <red>❌</red> <yellow>%count%</yellow> <red>accounts are already registered from your IP address!</red>\n<whit…
+max_accounts_per_ip = "<red>❌</red> <yellow>%count%</yellow> <red>accounts are already registered from your IP address!</red>\n<white>Maximum:</white> <yellow>%limit%</yellow> <white>accounts per IP.</white>"
+# Default: <yellow>✦</yellow> <gray>Type your password in the name field, then click</gray> <green>✔</green>
+enter_password_hint = "<yellow>✦</yellow> <gray>Type your password in the name field, then click</gray> <green>✔</green>"
+# Default: <yellow>✦</yellow> <gray>Enter new password in the name field, then click</gray> <green>✔</green>
+enter_new_password_hint = "<yellow>✦</yellow> <gray>Enter new password in the name field, then click</gray> <green>✔</green>"
+# Default: <yellow>✦</yellow> <gray>/ui auth logout — no password required.</gray>
+enter_logout_password_hint = "<yellow>✦</yellow> <gray>/ui auth logout — no password required.</gray>"
+# Default: <red>❌ Enter your password in the item name field!</red>
+enter_password_field = "<red>❌ Enter your password in the item name field!</red>"
+# Default: <red>❌ Enter your current password in the item name field!</red>
+enter_current_password = "<red>❌ Enter your current password in the item name field!</red>"
+# Default: <red>❌ Enter a new password in the item name field!</red>
+enter_new_password_field = "<red>❌ Enter a new password in the item name field!</red>"
+# Default: <red>❌ Enter your password in the item name field!</red>
+enter_password_field_generic = "<red>❌ Enter your password in the item name field!</red>"
+# Default: <red>❌ You are not registered yet! First, create a password.</red>
+not_registered = "<red>❌ You are not registered yet! First, create a password.</red>"
+# Default: <yellow>✦</yellow> <gray>Password change cancelled.</gray>
+password_change_cancelled = "<yellow>✦</yellow> <gray>Password change cancelled.</gray>"
+# Default: <red>❌ You cannot close the password change window!</red>
+cannot_close_change_password = "<red>❌ You cannot close the password change window!</red>"
+# Default: <red>❌ You cannot close the authorization window! Please enter your password.</red>
+cannot_close_auth = "<red>❌ You cannot close the authorization window! Please enter your password.</red>"
+# Default: <yellow>✦</yellow> <gray>Account logout cancelled.</gray>
+logout_cancelled = "<yellow>✦</yellow> <gray>Account logout cancelled.</gray>"
+# Default: <yellow>✦</yellow> <gray>Opening authorization window...</gray>
+opening_auth_window = "<yellow>✦</yellow> <gray>Opening authorization window...</gray>"
+# Default: <red>❌ Error opening authorization window! Report to an administrator.</red>
+auth_window_error = "<red>❌ Error opening authorization window! Report to an administrator.</red>"
+# Default: <red>❌ Error checking password! Please try again.</red>
+auth_check_error = "<red>❌ Error checking password! Please try again.</red>"
+# Default: <red>❌ Could not create the account — it is already registered.</red>\n<gray>Reconnect and log in with your password.</gray>
+register_conflict = "<red>❌ Could not create the account — it is already registered.</red>\n<gray>Reconnect and log in with your password.</gray>"
+# Default: <red>❌ Password change error! Please try again.</red>
+change_password_error = "<red>❌ Password change error! Please try again.</red>"
+# Default: <green>✔</green> <white>Password successfully changed!</white>
+password_changed = "<green>✔</green> <white>Password successfully changed!</white>"
+# Default: <gray>Enjoy your game! Session active for 1 hour.</gray>
+session_active = "<gray>Enjoy your game! Session active for 1 hour.</gray>"
+# Message text (MiniMessage).
+# Default: <green>✔</green> <white>You have been force authorized by an administrator!</white>
+force_login_message = "<green>✔</green> <white>You have been force authorized by an administrator!</white>"
+# Limit.
+# Default: <red>❌ Please wait </red><yellow>%seconds%</yellow> <red>seconds before the next request!</red>
+rate_limit = "<red>❌ Please wait </red><yellow>%seconds%</yellow> <red>seconds before the next request!</red>"
+# Default: <gray>Enter your password in the login window that opens on join.</gray>
+try_again_hint = "<gray>Enter your password in the login window that opens on join.</gray>"
+# Default: <gold>✦</gold> <white>You are already logged in!</white>
+already_authenticated = "<gold>✦</gold> <white>You are already logged in!</white>"
+# Title text (MiniMessage).
+# Default: <dark_gray>Enter password</dark_gray>
+login_title = "<dark_gray>Enter password</dark_gray>"
+# Title text (MiniMessage).
+# Default: <dark_gray>Register</dark_gray>
+register_title = "<dark_gray>Register</dark_gray>"
+# Default: <gray>Use: </gray><gold>/ui auth logout</gold>
+logout_usage = "<gray>Use: </gray><gold>/ui auth logout</gold>"
+# Default: <gray>Enter your password in the authorization window that has just opened.</gray>\n<gray>If no window appeared, reconnect to the server.</gray>
+dialog_join_hint = "<gray>Enter your password in the authorization window that has just opened.</gray>\n<gray>If no window appeared, reconnect to the server.</gray>"
+# Default: <red>❌ Action blocked — you are not authorized yet.</red>\n<gray>If the authorization window did not open, reconnect to the server.</gray>
+dialog_missing_hint = "<red>❌ Action blocked — you are not authorized yet.</red>\n<gray>If the authorization window did not open, reconnect to the server.</gray>"
+# Default: <gray>No 2FA window? Open the link:</gray> <blue><u>%url%</u></blue>
+twofa_chat_fallback = "<gray>No 2FA window? Open the link:</gray> <blue><u>%url%</u></blue>"
+# Default: <gray>Cancelled.</gray>
+cancelled = "<gray>Cancelled.</gray>"
+# Default: <yellow>⚠ Do not type passwords in chat — open the password change window.</yellow>
+no_password_in_chat = "<yellow>⚠ Do not type passwords in chat — open the password change window.</yellow>"
+# Default: <red>❌ Enter your current password in the password change window.</red>
+current_password_required = "<red>❌ Enter your current password in the password change window.</red>"
+# Default: <red>❌ Old and new password are required.</red>
+changepass_fields_required = "<red>❌ Old and new password are required.</red>"
+# Default: <red>❌ Authorization system is not initialized!</red>
+not_initialized = "<red>❌ Authorization system is not initialized!</red>"
+
+# admin section.
+# Placeholders: %subcommand%, %player%, %password%, %seconds%, %attempts%, %details%
+
+[messages_en.auth.admin]
+# Default: <red>❌ Usage: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>
+usage = "<red>❌ Usage: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>"
+# Default: <green>✔</green> You have successfully logged out!\n<gray>On next login you will need to enter your password …
+kick_logout = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Session reset.</red>\n<gray>You logged out — enter your password again on the next login.</gray>"
+# Default: <red>❌ Player nickname and new password are required.</red>
+chgpass_dialog_fields = "<red>❌ Player nickname and new password are required.</red>"
+# Default: <red>❌ Player </red><yellow>%player%</yellow><red> is not registered!</red>
+chgpass_dialog_not_registered = "<red>❌ Player </red><yellow>%player%</yellow><red> is not registered!</red>"
+# Default: <red>❌ Authorization system is not initialized!</red>
+chgpass_dialog_not_initialized = "<red>❌ Authorization system is not initialized!</red>"
+# Default: <green>✔</green> <white>Password of player </white><yellow>%player%</yellow><white> changed.</white>
+chgpass_dialog_success = "<green>✔</green> <white>Password of player </white><yellow>%player%</yellow><white> changed.</white>"
+# Default: <dark_red>❌</dark_red> <red>Failed to change the password (check the length).</red>
+chgpass_dialog_fail = "<dark_red>❌</dark_red> <red>Failed to change the password (check the length).</red>"
+# Default: <red>❌ Player</red> <yellow>%player%</yellow> <red>is not registered!</red>
+chgpass_not_registered = "<red>❌ Player</red> <yellow>%player%</yellow> <red>is not registered!</red>"
+# Default: <red>❌ Authorization system is not initialized!</red>
+chgpass_not_initialized = "<red>❌ Authorization system is not initialized!</red>"
+# Default: <red>❌ Authorization system is disabled in config!</red>
+system_disabled = "<red>❌ Authorization system is disabled in config!</red>"
+# Command.
+# Default: <red>❌ Unknown subcommand: </red><white>%subcommand%</white>
+unknown_subcommand = "<red>❌ Unknown subcommand: </red><white>%subcommand%</white>"
+# Default: <red>❌ Only players can use this command!</red>
+player_only = "<red>❌ Only players can use this command!</red>"
+# Default: <red>❌ You are not logged in!</red>
+not_authenticated = "<red>❌ You are not logged in!</red>"
+# Permission node.
+# Default: <red>❌ You don't have permission to force log in!</red>
+forcelogin_no_permission = "<red>❌ You don't have permission to force log in!</red>"
+# Default: <red>❌ Usage: </red><white>/ui auth forcelogin <nick></white>
+forcelogin_usage = "<red>❌ Usage: </red><white>/ui auth forcelogin <nick></white>"
+# Default: <red>❌ Player</red> <yellow>%player%</yellow> <red>is not registered!</red>
+forcelogin_not_registered = "<red>❌ Player</red> <yellow>%player%</yellow> <red>is not registered!</red>"
+# Default: <red>❌ Authorization system is not initialized!</red>
+forcelogin_not_initialized = "<red>❌ Authorization system is not initialized!</red>"
+# Default: <green>✔</green> <white>Player</white> <yellow>%player%</yellow> <white>force authorized.</white>
+forcelogin_success = "<green>✔</green> <white>Player</white> <yellow>%player%</yellow> <white>force authorized.</white>"
+# Default: <red>❌ Failed to authorize player</red> <yellow>%player%</yellow>
+forcelogin_fail = "<red>❌ Failed to authorize player</red> <yellow>%player%</yellow>"
+# Permission node.
+# Default: <red>❌ You don't have permission to reset authorization!</red>
+resetauth_no_permission = "<red>❌ You don't have permission to reset authorization!</red>"
+# Default: <red>❌ Usage: </red><white>/ui auth resetauth <nick></white>
+resetauth_usage = "<red>❌ Usage: </red><white>/ui auth resetauth <nick></white>"
+# Default: <red>❌ Player</red> <yellow>%player%</yellow> <red>is not registered!</red>
+resetauth_not_registered = "<red>❌ Player</red> <yellow>%player%</yellow> <red>is not registered!</red>"
+# Default: <red>❌ Authorization system is not initialized!</red>
+resetauth_not_initialized = "<red>❌ Authorization system is not initialized!</red>"
+# Default: <green>✔</green> <white>Registration of player</white> <yellow>%player%</yellow> <white>completely removed.</…
+resetauth_success = "<green>✔</green> <white>Registration of player</white> <yellow>%player%</yellow> <white>completely removed.</white>"
+# Default: <red>❌ Failed to delete registration of player</red> <yellow>%player%</yellow>
+resetauth_fail = "<red>❌ Failed to delete registration of player</red> <yellow>%player%</yellow>"
+# Permission node.
+# Default: <red>❌ You don't have permission to reset sessions!</red>
+delsession_no_permission = "<red>❌ You don't have permission to reset sessions!</red>"
+# Default: <red>❌ Usage: </red><white>/ui auth delsession <nick></white>
+delsession_usage = "<red>❌ Usage: </red><white>/ui auth delsession <nick></white>"
+# Default: <red>❌ Player</red> <yellow>%player%</yellow> <red>is not registered!</red>
+delsession_not_registered = "<red>❌ Player</red> <yellow>%player%</yellow> <red>is not registered!</red>"
+# Default: <red>❌ Authorization system is not initialized!</red>
+delsession_not_initialized = "<red>❌ Authorization system is not initialized!</red>"
+# Default: <green>✔</green> <white>Session of player</white> <yellow>%player%</yellow> <white>reset (logout).</white>
+delsession_success = "<green>✔</green> <white>Session of player</white> <yellow>%player%</yellow> <white>reset (logout).</white>"
+# Default: <gray>They will need to enter their password again on next login.</gray>
+delsession_info = "<gray>They will need to enter their password again on next login.</gray>"
+# Default: <red>❌ Failed to reset session of player</red> <yellow>%player%</yellow>
+delsession_fail = "<red>❌ Failed to reset session of player</red> <yellow>%player%</yellow>"
+# Permission node.
+# Default: <red>❌ You don't have permission to change passwords!</red>
+chgpass_no_permission = "<red>❌ You don't have permission to change passwords!</red>"
+# Default: <red>❌ Usage: </red><white>/ui auth chgpass <nick> <new_password></white>
+chgpass_usage = "<red>❌ Usage: </red><white>/ui auth chgpass <nick> <new_password></white>"
+# Default: <green>✔</green> <white>Password of player</white> <yellow>%player%</yellow> <white>changed to</white> <green…
+chgpass_success = "<green>✔</green> <white>Password of player</white> <yellow>%player%</yellow> <white>changed to</white> <green>%password%</green><white>.</white>"
+# Default: <gray>Session reset — player must log in again.</gray>
+chgpass_session_reset = "<gray>Session reset — player must log in again.</gray>"
+# Default: <red>❌ Failed to change password of player</red> <yellow>%player%</yellow>
+chgpass_fail = "<red>❌ Failed to change password of player</red> <yellow>%player%</yellow>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Your registration has been deleted by an administrator!</red…
+kick_resetauth = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Your registration has been deleted by an administrator!</red>\n<gray>On next login you will need to register again.</gray>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Your session has been reset by an administrator!</red>\n<gra…
+kick_delsession = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Your session has been reset by an administrator!</red>\n<gray>On next login you will need to enter your password again.</gray>"
+# Timeout.
+# Default: <red>⏱ Login timeout!</red>\n<gray>You did not log in within %seconds% seconds.</gray>
+kick_timeout = "<red>⏱ Login timeout!</red>\n<gray>You did not log in within %seconds% seconds.</gray>"
+# Default: <red>❌ Too many incorrect attempts!</red>\n<gray>You entered the wrong password %attempts% times.</gray>
+kick_too_many_attempts = "<red>❌ Too many incorrect attempts!</red>\n<gray>You entered the wrong password %attempts% times.</gray>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Authorization is temporarily unavailable.</red>\n<gray>The account database is unreachable. Try again later or contact an administrator.</gray>
+kick_storage_unavailable = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Authorization is temporarily unavailable.</red>\n<gray>The account database is unreachable. Try again later or contact an administrator.</gray>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Authentication is unavailable: the server could not determine your client IP address.</red>\n<gray>The connection did not provide a valid client address. Check proxy forwarding configuration and try again.</gray>
+kick_invalid_client_ip = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Authentication is unavailable: the server could not determine your client IP address.</red>\n<gray>The connection did not provide a valid client address. Check proxy forwarding configuration and try again.</gray>"
+# Display name (MiniMessage).
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n%details%\n\n
+kick_duplicate_name = "<yellow>✦</yellow> UltimateImprovements\n\n%details%\n\n"
+
+# dialog section.
+# Placeholders: %account%, %url%
+
+
+# twofa section (2FA command output and challenge notices).
+
+# Placeholders: %account%
+
+[messages_en.auth.twofa]
+# Default: <gold>✦ <white>Two-Factor Authentication (2FA)
+banner = [
+    "<gold>✦ <white>Two-Factor Authentication (2FA)",
+    "<gray>━━━━━━━━━━━━━━━━━━━━━",
+    "<yellow>Want to secure your account via GitHub?",
+    "<white>1. Enter: <yellow>/ui auth 2fa setup <github_username>",
+    "<white>2. On next login you will receive a GitHub authorization link.",
+    "<gray>You can set up 2FA later with the same command.",
+    "<gray>━━━━━━━━━━━━━━━━━━━━━",
+]
+# Default: <dark_red>❌</dark_red> <red>Usage: </red><white>/ui auth 2fa setup <github_username></white>
+usage_setup = "<dark_red>❌</dark_red> <red>Usage: </red><white>/ui auth 2fa setup <github_username></white>"
+# Default: <dark_red>❌</dark_red> <red>You must be logged in to set up 2FA!</red>
+login_required_setup = "<dark_red>❌</dark_red> <red>You must be logged in to set up 2FA!</red>"
+# Default: <dark_red>❌</dark_red> <red>You must be logged in to disable 2FA!</red>
+login_required_disable = "<dark_red>❌</dark_red> <red>You must be logged in to disable 2FA!</red>"
+# Default: <dark_red>❌</dark_red> <red>2FA is not enabled!</red>
+not_enabled = "<dark_red>❌</dark_red> <red>2FA is not enabled!</red>"
+# Default: <gold>✦ <white>2FA <dark_gray>— <gray>Setup
+setup_title = "<gold>✦ <white>2FA <dark_gray>— <gray>Setup"
+# Default: <gray>━━━━━━━━━━━━━━━━━━━━━
+divider = "<gray>━━━━━━━━━━━━━━━━━━━━━"
+# Default: <green>✔ 2FA enabled!
+setup_enabled = "<green>✔ 2FA enabled!"
+# Default: <red>❌ This GitHub account is already linked to another player.</red>
+github_taken = "<red>❌ This GitHub account is already linked to another player.</red>"
+# Default: <gray>GitHub account: <white>%account%
+github_account = "<gray>GitHub account: <white>%account%"
+# Default: <gray>On the next login you will receive a GitHub authorization link.
+login_link_hint = "<gray>On the next login you will receive a GitHub authorization link."
+# Default: <gray>On login you will get a GitHub authorization link.
+login_link_hint_short = "<gray>On login you will get a GitHub authorization link."
+# Default: <green>✔ 2FA enabled
+status_enabled = "<green>✔ 2FA enabled"
+# Default: <red>❌ 2FA disabled
+status_disabled = "<red>❌ 2FA disabled"
+# Default: <red>⚠ GitHub 2FA is disabled in the config (auth.twofa.github.enabled: false)
+config_disabled = "<red>⚠ GitHub 2FA is disabled in the config (auth.twofa.github.enabled: false)"
+# Default: <gray>Disable: <yellow>/ui auth 2fa disable
+disable_hint = "<gray>Disable: <yellow>/ui auth 2fa disable"
+# Default: <gray>Enable: <yellow>/ui auth 2fa setup <github_username>
+enable_hint = "<gray>Enable: <yellow>/ui auth 2fa setup <github_username>"
+# Default: <green>✅</green> <white>Logged in (GitHub 2FA is disabled in the config).</white>
+login_2fa_disabled = "<green>✅</green> <white>Logged in (GitHub 2FA is disabled in the config).</white>"
+# Default: <green>✅</green> <white>Logged in (2FA reset — no GitHub account linked).</white>
+login_2fa_reset = "<green>✅</green> <white>Logged in (2FA reset — no GitHub account linked).</white>"
+# Default: <red>❌ GitHub 2FA is not configured! Contact an administrator.</red>
+not_configured = "<red>❌ GitHub 2FA is not configured! Contact an administrator.</red>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ 2FA verification is temporarily unavailable.</red>\n<gray>The account database is unreachable. Try again later.</gray>
+storage_error = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ 2FA verification is temporarily unavailable.</red>\n<gray>The account database is unreachable. Try again later.</gray>"
+# Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ 2FA is enabled but no GitHub account is linked.</red>\n<gray>Contact an administrator to restore the binding.</gray>
+binding_missing = "<yellow>✦</yellow> UltimateImprovements\n\n<red>❌ 2FA is enabled but no GitHub account is linked.</red>\n<gray>Contact an administrator to restore the binding.</gray>"
+# Default: <red>❌ 2FA timeout! Reconnect to get a new login window.</red>
+timeout = "<red>❌ 2FA timeout! Reconnect to get a new login window.</red>"
+# Default: <red>❌ 2FA error! Reconnect to get a new login window.</red>
+error = "<red>❌ 2FA error! Reconnect to get a new login window.</red>"
+# Default: <green>✅</green> <white>GitHub authorization confirmed! Welcome.</white>
+approved_callback = "<green>✅</green> <white>GitHub authorization confirmed! Welcome.</white>"
+# Default: <green>✅</green> <white>GitHub authorization successful! Welcome.</white>
+approved_complete = "<green>✅</green> <white>GitHub authorization successful! Welcome.</white>"
+
+[messages_en.auth.dialog]
+# Title text (MiniMessage).
+# Default: <gold>✦ Authentication</gold>
+title = "<gold>✦ Authentication</gold>"
+# Title text (MiniMessage).
+# Default: <gray>Server Authentication</gray>
+external_title = "<gray>Server Authentication</gray>"
+# Title text (MiniMessage).
+# Default: <gold>✦ Login Required</gold>
+login_title = "<gold>✦ Login Required</gold>"
+# Title text (MiniMessage).
+# Default: <gold>✦ Registration Required</gold>
+register_title = "<gold>✦ Registration Required</gold>"
+# Default: <white>Enter your password to log in.</white>
+body_login = "<white>Enter your password to log in.</white>"
+# Default: <white>Choose a password to register.</white>
+body_register = "<white>Choose a password to register.</white>"
+# Default: <gray>Password</gray>
+password_label = "<gray>Password</gray>"
+# Default: <green>✔ Continue</green>
+continue_button = "<green>✔ Continue</green>"
+# Default: <red>❌ Cancel</red>
+cancel_button = "<red>❌ Cancel</red>"
+# Default: <red>❌ Exit Server</red>
+exit_button = "<red>❌ Exit Server</red>"
+# Default: <yellow>✦ Request force login</yellow>
+forcelogin_request_button = "<yellow>✦ Request force login</yellow>"
+# Default: <green>✔ Log out</green>
+logout_confirm_button = "<green>✔ Log out</green>"
+# Title text (MiniMessage).
+# Default: <gold>✦ Account logout</gold>
+logout_title = "<gold>✦ Account logout</gold>"
+# Default: <gray>Current password</gray>
+old_password_label = "<gray>Current password</gray>"
+# Default: <gray>New password</gray>
+new_password_label = "<gray>New password</gray>"
+# Default: <gray>Player nickname</gray>
+target_label = "<gray>Player nickname</gray>"
+# Title text (MiniMessage).
+# Default: <gold>✦ Two-Factor Authentication</gold>
+twofa_title = "<gold>✦ Two-Factor Authentication</gold>"
+# Default: <green>✔ Open GitHub</green>
+twofa_open_button = "<green>✔ Open GitHub</green>"
+# Default: <red>❌ Cancel</red>
+twofa_cancel_button = "<red>❌ Cancel</red>"
+# Default: <red>❌ Authentication cancelled.</red>\n<gray>You cancelled the authentication process.</gray>
+kick_cancelled = "<red>❌ Authentication cancelled.</red>\n<gray>You cancelled the authentication process.</gray>"
+
+# logout dialog body.
+
+[messages_en.auth.dialog.logout]
+# Default: <white>Reset the session and log out of the account?</white>\n<gray>The next login will ask for the password again.</gray>
+body = "<white>Reset the session and log out of the account?</white>\n<gray>The next login will ask for the password again.</gray>"
+
+# changepassword dialog body.
+
+[messages_en.auth.dialog.changepassword]
+# Default: <white>Enter your current password and the new password:</white>
+body = "<white>Enter your current password and the new password:</white>"
+
+# chgpass dialog body.
+
+[messages_en.auth.dialog.chgpass]
+# Default: <white>Enter the player nickname and the new password:</white>
+body = "<white>Enter the player nickname and the new password:</white>"
+
+# twofa dialog body.
+
+[messages_en.auth.dialog.twofa]
+# Default: <white>Confirm the login through GitHub.</white>\n<gray>Account: <white>%account%</white>. The link is valid for 5 minutes.</gray>
+body = "<white>Confirm the login through GitHub.</white>\n<gray>Account: <white>%account%</white>. The link is valid for 5 minutes.</gray>"
+
+# force-login request section.
+# Placeholders: %player%, %command%, %seconds%
+
+[messages_en.auth.forcelogin_request]
+# Default: <green>✔</green> <white>Your force-login request was sent to the staff.</white>
+sent = "<green>✔</green> <white>Your force-login request was sent to the staff.</white>"
+# Default: <red>❌ Please wait </red><yellow>%seconds%</yellow> <red>seconds before the next request!</red>
+cooldown = "<red>❌ Please wait </red><yellow>%seconds%</yellow> <red>seconds before the next request!</red>"
+# Sent to the console and to alert holders; the chat copy is clickable.
+# Default: <gold>✦</gold> <white>Player</white> <yellow>%player%</yellow> <white>requests a force login.</white> <gray>Confirm with:</gray> <yellow>%command%</yellow>
+notify = "<gold>✦</gold> <white>Player</white> <yellow>%player%</yellow> <white>requests a force login.</white> <gray>Confirm with:</gray> <yellow>%command%</yellow>"
+# Default: <green>Click to run</green>\n<gray>%command%</gray>
+hover = "<green>Click to run</green>\n<gray>%command%</gray>"
+# Default: <green>✔</green> <white>Force-login request notifications enabled.</white>
+toggle_on = "<green>✔</green> <white>Force-login request notifications enabled.</white>"
+# Default: <yellow>✦</yellow> <white>Force-login request notifications disabled.</white>
+toggle_off = "<yellow>✦</yellow> <white>Force-login request notifications disabled.</white>"
+# Default: <red>❌ Usage: </red><white>/ui auth forceloginrequest <on|off></white>
+usage = "<red>❌ Usage: </red><white>/ui auth forceloginrequest <on|off></white>"
+
+# codepanel section.
+# Placeholders: %seconds%, %subcommand%, %flag%, %value%, %name%, %code%, %commands%, %players%, %color%, %remaining%, %max%, %duration%, %date%, %entity%
+
+# Auth settings (sub-sections).
+
+[auth.lockout]
+# Growth factor of the wrong-password lock after each consecutive failure:
+# 15 s -> 30 s -> 60 s -> ... An active lock is never shortened by a new penalty.
+# 1 = constant lock (old behaviour).
+# Default: 2
+backoff_multiplier = 2
+# Upper bound of one lockout period, in seconds.
+# Default: 300
+max_seconds = 300
+
+[auth.check_ip]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+
+# check duplicate name section.
+
+[auth.check_duplicate_name]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+
+# twofa section.
+
+[auth.twofa]
+
+# github section.
+
+[auth.twofa.github]
+# Master switch (true = feature on).
+# Default: false
+enabled = false
+# Default: ""
+client_id = ""
+# Default: ""
+client_secret = ""
+# Default: 8080
+port = 8080
+# URL.
+# Default: ""
+public_url = ""
+
+# Saves players who fall into the void (configurable teleport).

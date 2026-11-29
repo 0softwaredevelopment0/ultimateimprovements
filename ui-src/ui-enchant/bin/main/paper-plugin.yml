@@ -1,0 +1,24 @@
+name: UI-Enchant
+version: '${project.version}'
+description: UltimateImprovements — custom enchantments add-on
+main: com.ultimateimprovements.core.UIEnchant
+api-version: '26.3'
+author: rizer001
+dependencies:
+  server:
+    UI-Core:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    UI-Shared:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    UI-Datapack:
+      load: BEFORE
+      required: false
+      join-classpath: false
+permissions:
+  ui.enchant.itemstealing.steal:
+    description: Allows stealing an item from another player with the Item Stealing enchantment
+    default: false

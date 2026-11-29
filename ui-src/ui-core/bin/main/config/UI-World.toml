@@ -1,0 +1,815 @@
+# UI-World — world mechanics (wireless redstone, meteors, block friction, challenges).
+
+# ==================================================================
+# WORLD MECHANICS
+# ==================================================================
+
+# Wireless redstone transmitters/receivers.
+
+[wireless_redstone]
+# Enable wireless redstone transmitters/receivers.
+# Default: true
+enabled = true
+
+# Falling meteors.
+[meteor]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+# World name used when "worlds" below is empty.
+# Default: "world"
+world = "world"
+# Worlds where meteors may fall near players (a list). Leave empty to use the
+# single "world" name above; add "ui_space" to also shower the space dimension.
+# Default: [] (empty = the "world" value above)
+worlds = []
+# Default: 1
+count_per_spawn = 1
+# Duration.
+# Default: 60
+fall_duration_ticks = 60
+# Maximum value.
+# Default: 10
+max_active = 10
+# Log the periodic scheduler lines to the console: "Next meteor in N minute(s)"
+# and "No players online in '<world>', skipping." (every cycle).
+# Default: false (silent)
+log_scheduler = false
+
+# Meteor size — the radius of the block sphere, in blocks (1 = the center block
+# alone, 8 = a 17-block-wide meteor), and the explosion scales with it.
+[meteor.size]
+# How the size of the NEXT meteor is chosen:
+#   "static" - always "static"
+#   "list"   - a random entry of "list" every time
+#   "range"  - a random integer between the two bounds of "range" (inclusive)
+# Default: "range"
+mode = "range"
+# Size used by mode = "static" (1..12).
+# Default: 2
+static = 2
+# Possible sizes picked by mode = "list" (each entry 1..12).
+# Default: [1, 2, 3, 4]
+list = [1, 2, 3, 4]
+# Size range used by mode = "range": "<min>-<max>", both 1..12 inclusive.
+# Default: "1-8"
+range = "1-8"
+
+# Explosion power scales with the meteor size: power = base + per_size * size.
+[meteor.explosion]
+# Power at size 0 (the "floor" of the formula).
+# Default: 2.0
+base = 2.0
+# Power added per block of radius.
+# Default: 3.0
+per_size = 3.0
+# Hard cap on the resulting explosion power.
+# Default: 30.0
+max = 30.0
+
+# Blocks the meteor sphere is built from, with relative weights (a block with
+# weight 2.0 appears twice as often as one with 1.0).
+[meteor.blocks]
+# Default: 1.0
+DEEPSLATE = 1.0
+# Default: 1.0
+COBBLED_DEEPSLATE = 1.0
+# Default: 1.0
+BASALT = 1.0
+# Default: 1.0
+MAGMA_BLOCK = 1.0
+
+# Meteor types — the material of the single center block. The shell is always
+# built from [meteor.blocks]. "ore" picks a random entry of [meteor.core_ores].
+[meteor.types]
+# wet = water, hot = lava, basic = blackstone, ore = random ore,
+# ancient = ancient debris. Weights are relative; by default every type except
+# ancient has the same chance, and ancient is 5x rarer (0.2).
+# Default: 1.0
+wet = 1.0
+# Default: 1.0
+hot = 1.0
+# Default: 1.0
+basic = 1.0
+# Default: 1.0
+ore = 1.0
+# Default: 0.2 (5x rarer than the other types)
+ancient = 0.2
+
+# cooldown section.
+[meteor.cooldown]
+# How the cooldown before the NEXT meteor is chosen:
+#   "static" - always "static"
+#   "list"   - a random entry of "list" every time
+#   "range"  - a random number of seconds between the two bounds of "range"
+# Every time value is a number plus one suffix: s = seconds, m = minutes,
+# h = hours, d = days (e.g. "30m", "2h", "1d"). The range is "<min>-<max>".
+# The timer starts over after every meteor and after every skipped meteor.
+# Default: "range"
+mode = "range"
+# Cooldown used by mode = "static".
+# Default: "30m"
+static = "30m"
+# Possible cooldowns picked by mode = "list".
+# Default: ["15m", "10m", "5m", "20m"]
+list = ["15m", "10m", "5m", "20m"]
+# Cooldown range used by mode = "range"; the exact value is picked to the second.
+# Default: "40m-50m"
+range = "40m-50m"
+
+# spawn radius section.
+[meteor.spawn_radius]
+# Minimum value.
+# Default: 30
+min = 30
+# Maximum value.
+# Default: 120
+max = 120
+
+# height section.
+[meteor.height]
+# Minimum value.
+# Default: -64
+min = -64
+# Maximum value.
+# Default: 320
+max = 320
+
+# Ores used by the "ore" meteor type (weighted; equal by default).
+[meteor.core_ores]
+# Default: 1.0
+DEEPSLATE_DIAMOND_ORE = 1.0
+# Default: 1.0
+DEEPSLATE_IRON_ORE = 1.0
+# Default: 1.0
+DEEPSLATE_GOLD_ORE = 1.0
+# Default: 1.0
+DEEPSLATE_EMERALD_ORE = 1.0
+# Default: 1.0
+DEEPSLATE_LAPIS_ORE = 1.0
+# Default: 1.0
+DEEPSLATE_REDSTONE_ORE = 1.0
+# Default: 1.0
+DEEPSLATE_COAL_ORE = 1.0
+# Default: 1.0
+DEEPSLATE_COPPER_ORE = 1.0
+
+# Custom block friction behaviour.
+[block_friction]
+# Default: 0.989
+BLUE_ICE = 0.989
+
+# Infinitely growing sculk. Every sculk catalyst is pulsed by the plugin on a
+# cooldown, which keeps the vanilla bloom alive: the catalyst converts blocks
+# from the #minecraft:sculk_replaceable tag (stone, deepslate, dirt, gravel,
+# sand, ...), grows veins and occasionally shriekers, forever. Ores, containers,
+# tile entities and builds of other materials are untouched - that is vanilla.
+[sculk]
+# Master switch (true = every loaded catalyst keeps blooming).
+# Default: true
+enabled = true
+# Pulse cooldown in ticks (20 = one second).
+# Default: 20
+interval_ticks = 20
+# Charge added to the catalyst's vanilla spreader per pulse. This is the spread
+# strength: higher = more blocks converted per pulse.
+# Default: 10
+charge_per_pulse = 10
+# Upper bound of catalysts bloomed per pulse (round-robin). A TPS guard for
+# worlds with hundreds of catalysts.
+# Default: 32
+max_catalysts_per_pulse = 32
+# Skip a pulse while the average tick time is above this value (milliseconds).
+# Default: 50.0
+max_mspt = 50.0
+# Each pulse starts the bloom from one RANDOM block out of the six faces of the
+# catalyst. Solid neighbours simply waste that pulse (vanilla cannot start a
+# bloom inside a solid block), so a walled-in catalyst never spreads; a
+# catalyst with at least one air/water face above a replaceable surface starts
+# growing within a few pulses.
+
+# World filter. The whitelist and the blacklist are independent: each can be
+# switched on or off, they can be active at the same time, and the blacklist
+# wins (whitelist picks the allowed set, blacklist removes worlds from it).
+# World names are case-insensitive and must match the server's world folders
+# (e.g. "world", "world_nether", "world_the_end").
+[sculk.worlds]
+# Restrict growth to the whitelisted worlds only.
+# Default: false
+whitelist_enabled = false
+# Worlds where sculk is allowed (used only when whitelist_enabled = true).
+# Default: [] (empty whitelist + enabled = no growth anywhere)
+whitelist = []
+# Forbid growth in the blacklisted worlds (wins over the whitelist).
+# Default: false
+blacklist_enabled = false
+# Worlds where sculk must NOT grow (used only when blacklist_enabled = true).
+# Default: []
+blacklist = []
+
+# Contact hazards. The growth module turns the world into sculk; this section
+# makes standing on the result hurt. Every interval_ticks the plugin inspects
+# the block the player occupies (or the block right under the feet - see each
+# rule's "offset") and applies the matching debuff. Nothing is event-driven: the
+# effect is refreshed for as long as the player stays there and expires on its
+# own (duration_ticks) after stepping off. The hazards are independent of
+# /ui sculk start|stop - stopping the spread does not disarm the blocks that
+# already exist.
+[sculk.hazards]
+# Master switch for all contact hazards.
+# Default: true
+enabled = true
+# How often the hazard pulse runs, in ticks (20 = one second).
+# Default: 20
+interval_ticks = 20
+# Skip creative players - the blocks cannot hurt them anyway.
+# Default: true
+ignore_creative = true
+# Skip spectators - they can fly through the sculk.
+# Default: true
+ignore_spectator = true
+# When true, hazards only fire in the worlds allowed by [sculk.worlds]
+# (whitelist/blacklist of the growth module). false = hazards work everywhere.
+# Default: false
+use_growth_world_filter = false
+# Permission that makes a player immune to every hazard. Empty string = no
+# bypass permission. The node is also registered in the permission registry.
+# Immunity requires an EXPLICIT grant of this exact node: wildcards such as
+# "*" or "ui.*" (the usual admin setup) do NOT count, so an OP testing the
+# mechanic still gets hurt.
+# Default: "ui.sculk.hazards.bypass"
+bypass_permission = "ui.sculk.hazards.bypass"
+
+# Per-rule keys shared by all tables below:
+#   enabled              - switch of this single rule (default true)
+#   blocks               - block materials that trigger the rule (a list)
+#   offset               - which block is inspected, counted from the block the
+#                          player's feet are in: 0 = the feet block itself,
+#                          -1 = the block the player stands on (one below).
+#   radius               - proximity radius in blocks: 0 (default) = only the
+#                          block selected by offset (pure contact); 1-4 = also
+#                          react to a matching block inside a cube of that size
+#                          around the player, nearest block first. Use 1-2 if the
+#                          sculk should hurt when merely walking next to it. A
+#                          rule with radius > 0 ignores offset. Cost: every pulse
+#                          scans (2*radius+1)^3 blocks per player per rule.
+#   effect / duration_ticks / amplifier
+#                        - potion effect name (registry key, e.g. "wither"),
+#                          its duration in ticks and its amplifier (0 = level I,
+#                          254 = level 255). Keep duration_ticks >= interval_ticks
+#                          so the debuff never lapses while the player stays on
+#                          the block; a value of duration_ticks = interval_ticks
+#                          may show a one-tick gap in the HUD.
+#                          Wither, poison and regeneration only apply their
+#                          effect when the REMAINING duration is a multiple of
+#                          40/25/50 >> amplifier, so a one-second wither (20t)
+#                          shows the icon but deals no damage. The module lifts
+#                          too-short durations to one such interval (wither I =
+#                          40t = 2 s) and logs it.
+#   particles / ambient / icon
+#                        - potion effect rendering flags.
+#   fangs                - true = summon evoker fangs at the block instead of a
+#                          potion effect (the fangs then use fangs_count and
+#                          fangs_attack_delay_ticks; effect keys are ignored).
+
+# Sculk vein: the vein has no collision, so the player literally stands in its
+# block -> offset 0, wither I for two seconds.
+[sculk.hazards.vein]
+# Default: true
+enabled = true
+# Default: ["SCULK_VEIN"]
+blocks = ["SCULK_VEIN"]
+# Default: 0
+offset = 0
+# Proximity radius in blocks (0 = contact only, 1-4 = aura around the player).
+# Default: 0
+radius = 0
+# Default: "WITHER"
+effect = "WITHER"
+# Two seconds: wither I only damages when the remaining duration is a multiple
+# of 40 ticks, so a one-second wither is purely cosmetic.
+# Default: 40
+duration_ticks = 40
+# Default: 0 (level I)
+amplifier = 0
+# Default: true
+particles = true
+# Default: false
+ambient = false
+# Default: true
+icon = true
+
+# Sculk block: a full block, so a player standing on it occupies the block one
+# level above it -> offset -1, wither I for two seconds.
+[sculk.hazards.block]
+# Default: true
+enabled = true
+# Default: ["SCULK"]
+blocks = ["SCULK"]
+# Default: -1
+offset = -1
+# Proximity radius in blocks (0 = contact only, 1-4 = aura around the player).
+# Default: 0
+radius = 0
+# Default: "WITHER"
+effect = "WITHER"
+# Two seconds: see the note on [sculk.hazards.vein].
+# Default: 40
+duration_ticks = 40
+# Default: 0 (level I)
+amplifier = 0
+# Default: true
+particles = true
+# Default: false
+ambient = false
+# Default: true
+icon = true
+
+# Sculk shrieker: only half a block tall, so the player's feet are inside its
+# block -> offset 0. Instead of a potion effect the rule summons evoker fangs at
+# the centre of the shrieker's block; the fangs have no owner, so they damage
+# the player standing on them (and any mob in the hitbox).
+[sculk.hazards.shrieker]
+# Default: true
+enabled = true
+# Default: ["SCULK_SHRIEKER"]
+blocks = ["SCULK_SHRIEKER"]
+# Default: 0
+offset = 0
+# Proximity radius in blocks (0 = contact only, 1-4 = aura around the player).
+# Default: 0
+radius = 0
+# Summon evoker fangs instead of a potion effect.
+# Default: true
+fangs = true
+# How many fangs to summon per pulse.
+# Default: 1
+fangs_count = 1
+# Delay in ticks before the fangs attack (Paper requires >= 1; 1 = instant).
+# Default: 1
+fangs_attack_delay_ticks = 1
+
+# Sculk sensor (and the calibrated variant): half a block tall, so the player's
+# feet are inside its block -> offset 0, slowness 255 for one second.
+[sculk.hazards.sensor]
+# Default: true
+enabled = true
+# Default: ["SCULK_SENSOR", "CALIBRATED_SCULK_SENSOR"]
+blocks = ["SCULK_SENSOR", "CALIBRATED_SCULK_SENSOR"]
+# Default: 0
+offset = 0
+# Proximity radius in blocks (0 = contact only, 1-4 = aura around the player).
+# Default: 0
+radius = 0
+# Default: "SLOWNESS"
+effect = "SLOWNESS"
+# Default: 20
+duration_ticks = 20
+# Default: 254 (level 255)
+amplifier = 254
+# Default: true
+particles = true
+# Default: false
+ambient = false
+# Default: true
+icon = true
+
+# Sculk catalyst: a full block, so a player standing on it occupies the block
+# one level above it -> offset -1, mining fatigue 255 for one second.
+[sculk.hazards.catalyst]
+# Default: true
+enabled = true
+# Default: ["SCULK_CATALYST"]
+blocks = ["SCULK_CATALYST"]
+# Default: -1
+offset = -1
+# Proximity radius in blocks (0 = contact only, 1-4 = aura around the player).
+# Default: 0
+radius = 0
+# Default: "MINING_FATIGUE"
+effect = "MINING_FATIGUE"
+# Default: 20
+duration_ticks = 20
+# Default: 254 (level 255)
+amplifier = 254
+# Default: true
+particles = true
+# Default: false
+ambient = false
+# Default: true
+icon = true
+
+# ---- NETHER PORTAL BREAKING ----
+
+# Break a nether portal when a player/entity enters it. The check is periodic:
+# every `check_interval_ticks` the allowed worlds are scanned and a portal block
+# under a matching entity is broken naturally (the obsidian frame stays).
+[nether_portal]
+# Master switch (true = feature on).
+# Default: false
+enabled = false
+# Who to scan: "players" (players only) or "entities" (every entity).
+# Default: "players"
+target = "players"
+# Scan period in ticks (20 ticks = 1 second). Keep it below the 80-tick portal
+# delay, otherwise vanilla may teleport the entity before the scan.
+# Default: 20
+check_interval_ticks = 20
+# World filter: "all" (list is ignored), "whitelist" or "blacklist".
+# Default: "all"
+world_mode = "all"
+# Dimension IDs ("minecraft:overworld", "minecraft:the_nether",
+# "namespace:path"). Used only by whitelist/blacklist; unknown dimensions are
+# logged once at startup/reload and ignored afterwards. The example below does
+# not exist — replace it with your own dimensions.
+# Default: ["minecraft:example"]
+worlds = ["minecraft:example"]
+# Force minecraft:players_nether_portal_default_delay = 80 in every allowed
+# world, so the portal is always broken before vanilla teleports the entity.
+# Default: true
+set_default_delay_gamerule = true
+# Force minecraft:players_nether_portal_creative_delay = 80 as well (creative
+# players would otherwise teleport almost instantly).
+# Default: true
+set_creative_delay_gamerule = true
+# How often the gamerules above are re-applied, in ticks (200 = 10 seconds).
+# Default: 200
+gamerule_interval_ticks = 200
+
+# block collapse section.
+[features.block_collapse]
+# Master switch (true = feature on).
+# Default: false
+enabled = false
+# Default: 1.0
+rate = 1.0
+# Interval in ticks (20 ticks = 1 second).
+# Default: 20
+interval_ticks = 20
+# Interval in ticks (20 ticks = 1 second).
+# Default: 600
+save_interval_seconds = 600
+# Master switch (true = feature on).
+# Default: true
+lore_enabled = true
+# Interval in ticks (20 ticks = 1 second).
+# Default: 100
+lore_interval_ticks = 100
+# Default: false
+log_block_actions = false
+# Default: 5.0
+default_heaviness = 5.0
+# Default: []
+heaviness_overrides = []
+
+# scan section.
+[features.block_collapse.scan]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+# Delay.
+# Default: 1
+delay_seconds = 1
+# Interval in ticks (20 ticks = 1 second).
+# Default: 1
+interval_seconds = 1
+# Default: 16
+area = 16
+# Maximum value.
+# Default: 50.0
+max_mspt = 50.0
+
+# dragonegg section.
+[features.dragonegg]
+# Master switch (true = feature on).
+# Default: false
+enabled = false
+# World name.
+# Default: "world_the_end"
+world = "world_the_end"
+# Default: 0
+x = 0
+# Default: 142
+y = 142
+# Default: 0
+z = 0
+# Interval in ticks (20 ticks = 1 second).
+# Default: 1728000
+interval_ticks = 1728000
+# Chance (0.0-1.0 or percent, see the value).
+# Default: 1.0
+spawn_chance = 1.0
+
+# enderchest section.
+[features.enderchest]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+# Chance (0.0-1.0 or percent, see the value).
+# Default: 0.001
+explosion_chance = 0.001
+# Power.
+# Default: 10.0
+explosion_power = 10.0
+# Damage.
+# Default: 1
+damage = 1
+
+# quick close section.
+[features.enderchest.quick_close]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+# Default: 1000
+threshold_ms = 1000
+# Damage.
+# Default: 1
+damage = 1
+
+# look away section.
+[features.enderchest.quick_close.look_away]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+# Default: 45.0
+angle_threshold = 45.0
+# Damage.
+# Default: 20
+explosion_damage = 20
+
+# magnet section.
+[features.magnet]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+# Interval in ticks (20 ticks = 1 second).
+# Default: 1
+interval_ticks = 1
+# Default: 0.05
+item_y_boost = 0.05
+
+# radius section.
+[features.magnet.radius]
+# Minimum value.
+# Default: 3
+min = 3
+# Maximum value.
+# Default: 15
+max = 15
+
+# force section.
+[features.magnet.force]
+# Default: 0.01
+base = 0.01
+# Distance in blocks.
+# Default: 0.3
+distance_multiplier = 0.3
+# Maximum value.
+# Default: 1
+max = 1
+# Maximum value.
+# Default: 0.5
+max_speed = 0.5
+
+# force curve section.
+[features.magnet.force_curve]
+# Power.
+# Default: 0.5
+power_exponent = 0.5
+# Power.
+# Default: 20.0
+power_normalize = 20.0
+
+# distance curve section.
+[features.magnet.distance_curve]
+# Default: "smoothstep"
+type = "smoothstep"
+# Minimum value.
+# Default: 0.0
+min_factor = 0.0
+
+# particles section.
+[features.magnet.particles]
+# Maximum value.
+# Default: 50
+center_max = 50
+# Maximum value.
+# Default: 30
+blocks_max = 30
+# Maximum value.
+# Default: 25
+crit_max = 25
+# Maximum value.
+# Default: 15
+portal_max = 15
+
+# unbreakable breaker section.
+[features.unbreakable_breaker]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+
+# blocks section.
+[features.unbreakable_breaker.blocks]
+
+# BEDROCK section.
+[features.unbreakable_breaker.blocks.BEDROCK]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+# Maximum value.
+# Default: 100
+max_damage = 100
+# Minimum value.
+# Default: "-"
+min_tool_tier = "-"
+# Default: false
+require_haste = false
+# Default: true
+drop_block = true
+# Default: true
+break_naturally = true
+# Default: true
+play_effects = true
+# Default: 0.5
+efficiency_multiplier = 0.5
+# Default: 0.3
+haste_multiplier = 0.3
+
+# damage section.
+[features.unbreakable_breaker.blocks.BEDROCK.damage]
+# Default: 4.0
+netherite_pickaxe = 4.0
+# Default: 2.5
+diamond_pickaxe = 2.5
+# Default: 1.0
+iron_pickaxe = 1.0
+# Default: 0.7
+copper_pickaxe = 0.7
+# Default: 0.5
+wooden_pickaxe = 0.5
+# Default: 0.4
+golden_pickaxe = 0.4
+# Default: 0.3
+default = 0.3
+
+# BARRIER section.
+[features.unbreakable_breaker.blocks.BARRIER]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+# Maximum value.
+# Default: 80.0
+max_damage = 80.0
+# Minimum value.
+# Default: "-"
+min_tool_tier = "-"
+# Default: false
+require_haste = false
+# Default: true
+drop_block = true
+# Default: true
+break_naturally = true
+# Default: true
+play_effects = true
+# Default: 0.5
+efficiency_multiplier = 0.5
+# Default: 0.3
+haste_multiplier = 0.3
+
+# damage section.
+[features.unbreakable_breaker.blocks.BARRIER.damage]
+# Default: 4.0
+netherite_pickaxe = 4.0
+# Default: 2.5
+diamond_pickaxe = 2.5
+# Default: 1.0
+iron_pickaxe = 1.0
+# Default: 0.7
+copper_pickaxe = 0.7
+# Default: 0.5
+wooden_pickaxe = 0.5
+# Default: 0.4
+golden_pickaxe = 0.4
+# Default: 0.3
+default = 0.3
+
+# Multi-block structure integrity checks and decay.
+[structure_integrity]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+# Maximum value.
+# Default: 1000.0
+stress_max = 1000.0
+# Default: 100.0
+stress_threshold = 100.0
+# Default: 1.0
+stress_per_open_close = 1.0
+# Default: 0.03333
+stress_decay_per_second = 0.03333
+# Default: 0.1
+base_degradation_rate = 0.1
+# Default: 2.0
+degradation_exponent = 2.0
+# Default: 0.01
+degradation_time_exponent = 0.01
+# Default: 0.01666
+integrity_recovery_per_second = 0.01666
+# Power.
+# Default: 10.0
+explosion_power = 10.0
+# Damage.
+# Default: 8192.0
+explosion_damage = 8192.0
+# Radius in blocks.
+# Default: 12
+explosion_damage_radius = 12
+
+# ---- MESSAGES ----
+
+[messages.meteor]
+# Default: <red>❌ Использование: </red><white>/ui meteor spawn [количество]|status|skip|unskip|reset</white>
+usage = "<red>❌ Использование: </red><white>/ui meteor spawn [количество]|status|skip|unskip|reset</white>"
+# Default: <red>❌ Неизвестная подкоманда meteor: </red><white>%sub%</white>
+unknown_sub = "<red>❌ Неизвестная подкоманда meteor: </red><white>%sub%</white>"
+# Permission node.
+# Default: <red>❌ У вас нет прав для вызова метеоров!</red>
+no_permission = "<red>❌ У вас нет прав для вызова метеоров!</red>"
+# Default: <red>❌ Неверное количество!</red>
+invalid_count = "<red>❌ Неверное количество!</red>"
+# Default: <red>❌ Модуль метеоров отключён в configs/UI-World.toml!</red>
+module_disabled = "<red>❌ Модуль метеоров отключён в configs/UI-World.toml!</red>"
+# Default: <red>❌ Модуль метеоров не инициализирован!</red>
+module_not_init = "<red>❌ Модуль метеоров не инициализирован!</red>"
+# Default: <green>✔</green> <white>Вызвано </white><yellow>%count%</yellow><white> метеор(ов)!</white>
+spawned = "<green>✔</green> <white>Вызвано </white><yellow>%count%</yellow><white> метеор(ов)!</white>"
+# No meteor could be created at all (see the server console).
+# Default: <red>❌ Не удалось вызвать метеор — причина в консоли сервера.</red>
+spawn_failed = "<red>❌ Не удалось вызвать метеор — причина в консоли сервера.</red>"
+# Only part of the requested meteors were created (active meteor cap).
+# Default: <yellow>⚠ Вызвано </yellow><white>%spawned%</white><yellow> из </yellow><white>%count%</white><yellow> метеоров — достигнут лимит активных.</yellow>
+spawn_partial = "<yellow>⚠ Вызвано </yellow><white>%spawned%</white><yellow> из </yellow><white>%count%</white><yellow> метеоров — достигнут лимит активных.</yellow>"
+# Time until the next meteor (%time% is a value like "12m 34s").
+# Default: <gray>Следующий метеор через </gray><yellow>%time%</yellow><gray>.</gray>
+status = "<gray>Следующий метеор через </gray><yellow>%time%</yellow><gray>.</gray>"
+# No timer is armed (module disabled or not scheduled yet).
+# Default: <gray>Следующий метеор сейчас <red>не запланирован</red>.</gray>
+status_off = "<gray>Следующий метеор сейчас <red>не запланирован</red>.</gray>"
+# Default: <green>✔ <white>Следующий метеор будет пропущен, и таймер начнётся заново.</white>
+skip_set = "<green>✔ <white>Следующий метеор будет пропущен, и таймер начнётся заново.</white>"
+# Default: <gray>Следующий метеор уже помечен как пропускаемый.</gray>
+skip_already = "<gray>Следующий метеор уже помечен как пропускаемый.</gray>"
+# Default: <gray>Нет запланированного пропуска метеора.</gray>
+unskip_none = "<gray>Нет запланированного пропуска метеора.</gray>"
+# Default: <green>✔ <white>Пропуск следующего метеора отменён.</white>
+unskip_done = "<green>✔ <white>Пропуск следующего метеора отменён.</white>"
+# %time% is the freshly picked cooldown.
+# Default: <green>✔ <white>Таймер метеора сброшен. Следующий метеор через </white><yellow>%time%</yellow><gray>.</gray>
+reset_done = "<green>✔ <white>Таймер метеора сброшен. Следующий метеор через </white><yellow>%time%</yellow><gray>.</gray>"
+
+[messages.nether_portal]
+usage = "<gray>Использование:</gray> <white>/ui netherportal on|off|mode player|entity|status</white>"
+enabled = "<green>✔ <white>Ломание незер-порталов теперь <green>включено</green>.</white>"
+disabled = "<green>✔ <white>Ломание незер-порталов теперь <red>выключено</red>.</white>"
+mode_changed = "<green>✔ <white>Режим изменён на <yellow>%mode%</yellow>.</white>"
+invalid_mode = "<red>Неверный режим: <white>%mode%</white>. Используйте <white>player</white> или <white>entity</white>.</red>"
+status_header = "<dark_gray>────────── <white>Незер-порталы</white> <dark_gray>──────────</dark_gray>"
+status_state = "<gray>Состояние: </gray>%state%"
+status_target = "<gray>Цель: </gray><white>%target%</white><gray> · проверка каждые </gray><white>%interval%t</white>"
+status_worlds = "<gray>Миры: </gray>%worlds%"
+status_gamerules = "<gray>Геймрулы: </gray>%gamerules%<gray> · каждые </gray><white>%interval%t</white>"
+status_broken = "<gray>Порталов сломано с перезагрузки: </gray><yellow>%count%</yellow>"
+
+# ---- MESSAGES (ENGLISH) ----
+
+[messages_en.meteor]
+usage = "<red>❌ Usage: </red><white>/ui meteor spawn [count]|status|skip|unskip|reset</white>"
+unknown_sub = "<red>❌ Unknown meteor subcommand: </red><white>%sub%</white>"
+no_permission = "<red>❌ You don't have permission to spawn meteors!</red>"
+invalid_count = "<red>❌ Invalid count!</red>"
+module_disabled = "<red>❌ Meteor module is disabled in configs/UI-World.toml!</red>"
+module_not_init = "<red>❌ Meteor module is not initialized!</red>"
+spawned = "<green>✔</green> <white>Spawned </white><yellow>%count%</yellow><white> meteor(s)!</white>"
+spawn_failed = "<red>❌ Could not spawn a meteor — see the server console for the reason.</red>"
+spawn_partial = "<yellow>⚠ Spawned </yellow><white>%spawned%</white><yellow> of </yellow><white>%count%</white><yellow> meteor(s) — active limit reached.</yellow>"
+status = "<gray>Next meteor in </gray><yellow>%time%</yellow><gray>.</gray>"
+status_off = "<gray>The next meteor is <red>not scheduled</red>.</gray>"
+skip_set = "<green>✔ <white>The next meteor will be skipped and the timer will start over.</white>"
+skip_already = "<gray>The next meteor is already marked to be skipped.</gray>"
+unskip_none = "<gray>There is no pending meteor skip.</gray>"
+unskip_done = "<green>✔ <white>The pending meteor skip was cancelled.</white>"
+reset_done = "<green>✔ <white>Meteor timer reset. Next meteor in </white><yellow>%time%</yellow><gray>.</gray>"
+
+[messages_en.nether_portal]
+usage = "<gray>Usage:</gray> <white>/ui netherportal on|off|mode player|entity|status</white>"
+enabled = "<green>✔ <white>Nether portal breaking is now <green>enabled</green>.</white>"
+disabled = "<green>✔ <white>Nether portal breaking is now <red>disabled</red>.</white>"
+mode_changed = "<green>✔ <white>Target changed to <yellow>%mode%</yellow>.</white>"
+invalid_mode = "<red>Invalid mode: <white>%mode%</white>. Use <white>player</white> or <white>entity</white>.</red>"
+status_header = "<dark_gray>────────── <white>Nether portal</white> <dark_gray>──────────</dark_gray>"
+status_state = "<gray>State: </gray>%state%"
+status_target = "<gray>Target: </gray><white>%target%</white><gray> · check every </gray><white>%interval%t</white>"
+status_worlds = "<gray>Worlds: </gray>%worlds%"
+status_gamerules = "<gray>Gamerules: </gray>%gamerules%<gray> · every </gray><white>%interval%t</white>"
+status_broken = "<gray>Portals broken since reload: </gray><yellow>%count%</yellow>"

@@ -1,0 +1,186 @@
+# UltimateImprovements — UI-Punish configuration.
+# This single file holds the addon's settings AND its messages (RU + EN).
+# Language: the global switch is messages.lang in UI-Core.toml ("en" or "ru").
+# Every value can be edited; the file is re-read by /ui reload.
+# Missing keys are auto-repaired from the bundled defaults on startup.
+
+# ==================================================================
+# SETTINGS
+# ==================================================================
+
+
+# Access control for the punish module.
+[access_control]
+# Interval in ticks (20 ticks = 1 second).
+# Default: 20
+check_interval_ticks = 20
+
+# Countdown warnings before a scheduled whitelist removal
+# (/ui whitelist remove <player> -t <time> or a temp entry expiring).
+# The affected player receives repeated chat messages: one at every configured
+# threshold, then every second once second_report_from is reached, mirroring
+# the scheduled-restart announcements. The messages live in UI-Core.toml under
+# messages[_en].punishment.timed.removal_warning / removal_kick.
+[access_control.warnings]
+# Master switch. false = no countdown warnings (removals still happen).
+# Default: true
+enabled = true
+# Announce thresholds, measured before the removal. Any order; duplicates and
+# invalid entries are ignored. Units: s (seconds), m (minutes), h (hours),
+# d (days).
+# Default: ["1h", "30m", "15m", "5m", "1m", "45s", "30s", "15s"]
+warning_times = ["1h", "30m", "15m", "5m", "1m", "45s", "30s", "15s"]
+# Start the per-second countdown when this much time is left (10s = 10, 9, 8
+# ... seconds). 0, 0s or "off" disables the per-second report.
+# Default: "10s"
+second_report_from = "10s"
+
+# BLOCK punishment — soft, dialog-only lock.
+# The blocked player is NOT kicked: they stay online behind a modal dialog and
+# cannot move, interact, chat or run commands until the block expires or an
+# admin runs /ui punish unblock <player>. The block is stored in the database
+# (punishments.type = 'block'), so it survives restarts and reconnects.
+[punish.block]
+# How often (ticks) the block dialog is re-sent (refreshed) while the block is
+# active: 20 ticks = 1 second. The refresh also re-opens a dialog the player
+# closed and keeps the remaining time current. Every refresh pass also checks
+# whether the block has expired and lifts it automatically.
+# 0 = no periodic refresh (the dialog is re-sent only on join and on any
+# attempted action; expiry is still checked once per second).
+# Default: 20
+reopen_interval_ticks = 20
+
+# Unified pardon — lifting punishments (bans, mutes, blocks, warnings).
+# /ui punish pardon <ban|mute|block|warn|all> <player|all> [-r:<reason>] [-id:<n>] [-s] [-dry] [-confirm]
+# Every removal path goes through one manager: the audit trail (who lifted the
+# punishment, when and why) is written to the punishments/warns tables.
+[punish.pardon]
+# How many active records a single pardon may lift WITHOUT -confirm.
+# A larger batch only prints a preview with a clickable confirmation button.
+# A mass pardon (<player> = all) ALWAYS asks for -confirm, whatever this value is.
+# Default: 5
+confirm_threshold = 5
+
+# Operator lists — OP whitelist + OP blacklist share ONE periodic check task.
+# Both checks run in a single pass with the interval below.
+[op_lists]
+# Shared check interval in ticks (20 ticks = 1 second; 0 disables the
+# periodic check — join/add/enable checks still work).
+# Default: 20
+check_interval_ticks = 20
+
+# OP whitelist: players WITHOUT an entry here lose OP.
+[op_lists.whitelist]
+# Feature switch — whether the OP whitelist system runs at all.
+# The runtime on/off state is separate and is controlled by the command
+# (/ui opwhitelist on|off), persisted in the database.
+# Default: true
+enabled = true
+
+# OP blacklist: players WITH an entry here lose OP.
+[op_lists.blacklist]
+# Feature switch — whether the OP blacklist system runs at all.
+# The runtime on/off state is separate and is controlled by the command
+# (/ui opblacklist on|off), persisted in the database.
+# Default: true
+enabled = true
+
+# ==================================================================
+# MESSAGES — RUSSIAN (active when lang = "ru")
+# ==================================================================
+
+# Unified pardon (/ui punish pardon): feedback, preview, audit broadcast and the
+# notices sent to the pardoned player.
+# Placeholders: %player%, %actor%, %type%, %types%, %reason%, %count%, %id%, %flag%, %command%
+[messages.punish.pardon]
+usage = "<red>❌ Использование:</red> <white>/ui punish pardon <ban|mute|block|warn|all> <игрок|all> -r \"<причина>\" [-id:<n>] [-s] [-dry] [-confirm]</white>"
+unknown_type = "<red>❌ Неизвестный тип наказания: </red><yellow>%type%</yellow><red>.</red> <gray>Доступно: </gray><white>ban, mute, block, warn, all</white>"
+unknown_flag = "<red>❌ Неизвестный флаг: </red><yellow>%flag%</yellow>"
+kick_not_pardonable = "<red>❌ Кики — записи лога, их нельзя снять.</red> <gray>Доступно: </gray><white>ban, mute, block, warn, all</white>"
+nothing_found = "<yellow>⚠</yellow> <white>Активных наказаний (%types%) не найдено для</white> <yellow>%player%</yellow>"
+invalid_id = "<red>❌ Неверный ID: </red><yellow>%id%</yellow>"
+preview_header = "<gray>═══ <white>⚖ Предпросмотр снятия</white> <dark_gray>(%count% записей, %player%)</dark_gray> ═══</gray>"
+line = "  <white>#%id%</white> <gray>%type%</gray> <yellow>%player%</yellow> <dark_gray>|</dark_gray> <gray>%reason%</gray>"
+preview_more = "  <dark_gray>… и ещё %count%</dark_gray>"
+confirm_hint = "<gray>Ничего не изменено. </gray><click:run_command:%command%><dark_aqua>[✔ Подтвердить]</dark_aqua></click>"
+dry_run = "<yellow>⚠</yellow> <gray>Пробный запуск — ничего не изменено.</gray>"
+result = "<green>✔</green> <white>Снято наказаний:</white> <yellow>%count%</yellow> <white>у</white> <yellow>%player%</yellow>"
+broadcast = "<green>✔</green> <yellow>%player%</yellow> <gray>помилован (%types%) —</gray> <white>%actor%</white><gray> | Причина:</gray> <white>%reason%</white>"
+notice_ban = "<green>✔</green> <white>Вы разбанены.</white>"
+notice_mute = "<green>✔</green> <white>С вас снят мут.</white>"
+notice_block = "<green>✔</green> <white>Блокировка снята.</white>"
+notice_warn = "<green>✔</green> <white>С вашего аккаунта снято предупреждение.</white>"
+notice_other = "<green>✔</green> <white>Наказание снято.</white>"
+reason_required = "<red>❌ Требуется причина: </red><white>-r \"<причина>\"</white>"
+type_ban = "<red>бан</red>"
+type_mute = "<red>мут</red>"
+type_block = "<dark_red>блок</dark_red>"
+type_warn = "<yellow>варн</yellow>"
+type_kick = "<gray>кик</gray>"
+type_all = "<white>все</white>"
+all_players = "все игроки онлайн"
+
+# Punishment event log (/ui punish logs): the history of punishments handed out,
+# pardoned by a moderator and expired on their own.
+# Placeholders: %id%, %type%, %player%, %actor%, %time%, %reason%, %count%,
+# %page%, %total%, %command%, %value%
+[messages.punish.logs]
+usage = "<red>❌ Использование:</red> <white>/ui punish logs view [-p <страница>] [-t <тип>]</white>\n<white>/ui punish logs purge -a|-t <1h|30m|7d|2w> [-confirm]</white>"
+unknown_type = "<red>❌ Неизвестный тип: </red><yellow>%type%</yellow><red>.</red> <gray>Доступно: </gray><white>all, ban, mute, block, warn, kick</white>"
+header = "<gray>═══ <white>📜 Логи наказаний</white> <dark_gray>(%count% записей, %type%)</dark_gray> ═══</gray>"
+empty = "  <dark_gray>(записей нет)</dark_gray>"
+page = "<white>Страница %page%/%total%</white>"
+entry_punish = "  <white>#%id%</white> %type% <yellow>%player%</yellow> <gray>выдал</gray> <white>%actor%</white> <dark_gray>| %time%</dark_gray>\n      <gray>%reason%</gray>"
+entry_pardon = "  <white>#%id%</white> %type% <yellow>%player%</yellow> <green>снято</green> <gray>—</gray> <white>%actor%</white> <dark_gray>| %time%</dark_gray>\n      <gray>%reason%</gray>"
+entry_expire = "  <white>#%id%</white> %type% <yellow>%player%</yellow> <dark_gray>истекло | %time%</dark_gray>"
+purge_usage = "<red>❌ Использование:</red> <white>/ui punish logs purge -a [-confirm]</white> <gray>|</gray> <white>/ui punish logs purge -t <1h|30m|7d|2w></white>"
+purge_confirm = "<yellow>⚠</yellow> <white>Это удалит ВСЕ логи наказаний</white> <dark_gray>(%count% записей)</dark_gray><white>.</white> <click:run_command:%command%><dark_aqua>[✔ Подтвердить]</dark_aqua></click>"
+purge_done = "<green>✔</green> <white>Удалено записей лога:</white> <yellow>%count%</yellow>"
+purge_invalid_time = "<red>❌ Неверное время: </red><yellow>%value%</yellow> <gray>— число с суффиксом: s, m, h, d, w (например 30m, 12h, 7d)</gray>"
+
+# ==================================================================
+# MESSAGES — ENGLISH (active when lang = "en")
+# ==================================================================
+
+[messages_en.punish.pardon]
+usage = "<red>❌ Usage:</red> <white>/ui punish pardon <ban|mute|block|warn|all> <player|all> -r \"<reason>\" [-id:<n>] [-s] [-dry] [-confirm]</white>"
+unknown_type = "<red>❌ Unknown punishment type: </red><yellow>%type%</yellow><red>.</red> <gray>Available: </gray><white>ban, mute, block, warn, all</white>"
+unknown_flag = "<red>❌ Unknown flag: </red><yellow>%flag%</yellow>"
+kick_not_pardonable = "<red>❌ Kicks are log entries and cannot be pardoned.</red> <gray>Available: </gray><white>ban, mute, block, warn, all</white>"
+nothing_found = "<yellow>⚠</yellow> <white>No active %types% punishment found for</white> <yellow>%player%</yellow>"
+invalid_id = "<red>❌ Invalid ID: </red><yellow>%id%</yellow>"
+preview_header = "<gray>═══ <white>⚖ Pardon preview</white> <dark_gray>(%count% record(s), %player%)</dark_gray> ═══</gray>"
+line = "  <white>#%id%</white> <gray>%type%</gray> <yellow>%player%</yellow> <dark_gray>|</dark_gray> <gray>%reason%</gray>"
+preview_more = "  <dark_gray>… and %count% more</dark_gray>"
+confirm_hint = "<gray>Nothing was changed. </gray><click:run_command:%command%><dark_aqua>[✔ Confirm]</dark_aqua></click>"
+dry_run = "<yellow>⚠</yellow> <gray>Dry run — nothing was changed.</gray>"
+result = "<green>✔</green> <white>Pardoned</white> <yellow>%count%</yellow> <white>punishment(s) of</white> <yellow>%player%</yellow>"
+broadcast = "<green>✔</green> <yellow>%player%</yellow> <gray>pardoned (%types%) by</gray> <white>%actor%</white><gray> | Reason:</gray> <white>%reason%</white>"
+notice_ban = "<green>✔</green> <white>You have been unbanned.</white>"
+notice_mute = "<green>✔</green> <white>You have been unmuted.</white>"
+notice_block = "<green>✔</green> <white>You have been unblocked.</white>"
+notice_warn = "<green>✔</green> <white>A warning has been removed from your account.</white>"
+notice_other = "<green>✔</green> <white>A punishment has been lifted.</white>"
+reason_required = "<red>❌ A reason is required: </red><white>-r \"<reason>\"</white>"
+type_ban = "<red>ban</red>"
+type_mute = "<red>mute</red>"
+type_block = "<dark_red>block</dark_red>"
+type_warn = "<yellow>warn</yellow>"
+type_kick = "<gray>kick</gray>"
+type_all = "<white>all</white>"
+all_players = "all online players"
+
+[messages_en.punish.logs]
+usage = "<red>❌ Usage:</red> <white>/ui punish logs view [-p <page>] [-t <type>]</white>\n<white>/ui punish logs purge -a|-t <1h|30m|7d|2w> [-confirm]</white>"
+unknown_type = "<red>❌ Unknown type: </red><yellow>%type%</yellow><red>.</red> <gray>Available: </gray><white>all, ban, mute, block, warn, kick</white>"
+header = "<gray>═══ <white>📜 Punishment logs</white> <dark_gray>(%count% entries, %type%)</dark_gray> ═══</gray>"
+empty = "  <dark_gray>(no log entries)</dark_gray>"
+page = "<white>Page %page%/%total%</white>"
+entry_punish = "  <white>#%id%</white> %type% <yellow>%player%</yellow> <gray>applied by</gray> <white>%actor%</white> <dark_gray>| %time%</dark_gray>\n      <gray>%reason%</gray>"
+entry_pardon = "  <white>#%id%</white> %type% <yellow>%player%</yellow> <green>lifted</green> <gray>by</gray> <white>%actor%</white> <dark_gray>| %time%</dark_gray>\n      <gray>%reason%</gray>"
+entry_expire = "  <white>#%id%</white> %type% <yellow>%player%</yellow> <dark_gray>expired | %time%</dark_gray>"
+purge_usage = "<red>❌ Usage:</red> <white>/ui punish logs purge -a [-confirm]</white> <gray>|</gray> <white>/ui punish logs purge -t <1h|30m|7d|2w></white>"
+purge_confirm = "<yellow>⚠</yellow> <white>This deletes ALL punishment logs</white> <dark_gray>(%count% entries)</dark_gray><white>.</white> <click:run_command:%command%><dark_aqua>[✔ Confirm]</dark_aqua></click>"
+purge_done = "<green>✔</green> <white>Deleted</white> <yellow>%count%</yellow> <white>punishment log entries.</white>"
+purge_invalid_time = "<red>❌ Invalid time: </red><yellow>%value%</yellow> <gray>— use a number with a suffix: s, m, h, d, w (e.g. 30m, 12h, 7d)</gray>"
+

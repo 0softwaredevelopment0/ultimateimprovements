@@ -1,0 +1,12 @@
+name: UI-MBS
+version: '${project.version}'
+description: UltimateImprovements — multi-block structures (NBT templates, markers, lightning, magnet, reactor/generator)
+main: com.ultimateimprovements.mbs.UIMBS
+api-version: '26.3'
+author: rizer001
+dependencies:
+  server:
+    UI-Core:
+      load: BEFORE
+      required: true
+      join-classpath: true
