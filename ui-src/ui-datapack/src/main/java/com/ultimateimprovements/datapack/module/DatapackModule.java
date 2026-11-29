@@ -7,7 +7,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 /**
  * Datapack — reports the state of the bundled UI-Datapack and verifies that the
  * discovered pack is enabled in the world (the pack itself is built into
- * {@code plugins/UltimateImprovements/datapack/UI-Datapack.zip} by the
+ * {@code plugins/UltimateImprovements/datapack/ui-datapack.zip} by the
  * bootstrapper, before the worlds load).
  * <p>
  * Enabled parts are read from {@code datapack.*} in the UI-Datapack config

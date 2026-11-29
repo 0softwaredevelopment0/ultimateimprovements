@@ -57,7 +57,7 @@ public class DatapackInstaller {
         plugin.getServer().getScheduler().runTaskLater(plugin, this::removeLegacyWorldCopy, 40L);
 
         try {
-            String packName = "UI-Datapack";
+            String packName = "ui-datapack";
             Datapack pack = findPack(packName);
             if (pack == null) {
                 ConsoleLogger.warn("[Datapack] " + packName + " was not discovered at startup. "
@@ -88,7 +88,8 @@ public class DatapackInstaller {
             if (Bukkit.getWorlds().isEmpty()) return;
             World first = Bukkit.getWorlds().get(0);
             File datapacks = new File(first.getWorldFolder(), "datapacks");
-            File[] copies = datapacks.listFiles((dir, name) -> name.startsWith("UI-Datapack"));
+            File[] copies = datapacks.listFiles((dir, name) ->
+                    name.toLowerCase(java.util.Locale.ROOT).startsWith("ui-datapack"));
             if (copies == null) return;
             for (File legacy : copies) {
                 ConsoleLogger.warn("[Datapack] Removing legacy world copy "
@@ -116,7 +117,7 @@ public class DatapackInstaller {
 
     /**
      * Finds the discovered UI-Datapack by name. Paper registers plugin packs under
-     * {@code "<plugin>/<id>"} (e.g. {@code UI-Datapack/UI-Datapack}), so both the
+     * {@code "<plugin>/<id>"} (e.g. {@code UI-Datapack/ui-datapack}), so both the
      * bare id and the namespaced form are accepted; {@code contains} stays as a
      * fallback for older registration formats.
      */
@@ -126,7 +127,10 @@ public class DatapackInstaller {
             String name = p.getName();
             if (name == null) continue;
             if (name.equals(expectedName) || name.endsWith("/" + expectedName)) return p;
-            if (fallback == null && name.contains("UI-Datapack")) fallback = p;
+            if (fallback == null
+                    && name.toLowerCase(java.util.Locale.ROOT).contains("ui-datapack")) {
+                fallback = p;
+            }
         }
         return fallback;
     }

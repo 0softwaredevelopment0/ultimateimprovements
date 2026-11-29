@@ -43,7 +43,7 @@ class DatapackPackBootstrapTest {
     @BeforeEach
     void setUp() throws IOException {
         temp = Files.createTempDirectory("ui-datapack-test");
-        Path pack = temp.resolve("datapacks/UI-Datapack");
+        Path pack = temp.resolve("datapacks/ui-datapack");
         write(pack.resolve("pack.mcmeta"),
                 "{\"pack\":{\"description\":{\"text\":\"datapack.description\"}}}");
         write(pack.resolve("data/ui/recipe/foo.json"), "{\"type\":\"minecraft:crafting_shaped\"}");
@@ -74,9 +74,9 @@ class DatapackPackBootstrapTest {
     @Test
     void buildsByteIdenticalArchivesForIdenticalInputs() throws Exception {
         byte[] first = DatapackPackBootstrap.buildZip(
-                source, "datapacks/UI-Datapack/", allParts(), filter, DatapackMessages.empty());
+                source, "datapacks/ui-datapack/", allParts(), filter, DatapackMessages.empty());
         byte[] second = DatapackPackBootstrap.buildZip(
-                source, "datapacks/UI-Datapack/", allParts(), filter, DatapackMessages.empty());
+                source, "datapacks/ui-datapack/", allParts(), filter, DatapackMessages.empty());
 
         assertNotNull(first);
         assertArrayEquals(first, second, "the archive must be deterministic, otherwise hash.txt never matches");
@@ -85,7 +85,7 @@ class DatapackPackBootstrapTest {
     @Test
     void writesEntriesInSortedOrder() throws Exception {
         byte[] archive = DatapackPackBootstrap.buildZip(
-                source, "datapacks/UI-Datapack/", allParts(), filter, DatapackMessages.empty());
+                source, "datapacks/ui-datapack/", allParts(), filter, DatapackMessages.empty());
         List<String> names = entryNames(archive);
         List<String> sorted = new ArrayList<>(names);
         sorted.sort(Comparator.naturalOrder());
@@ -99,7 +99,7 @@ class DatapackPackBootstrapTest {
         parts.put(DatapackParts.CUSTOM_RECIPES, false);
 
         List<String> names = entryNames(DatapackPackBootstrap.buildZip(
-                source, "datapacks/UI-Datapack/", parts, filter, DatapackMessages.empty()));
+                source, "datapacks/ui-datapack/", parts, filter, DatapackMessages.empty()));
 
         assertFalse(names.contains("data/ui/recipe/foo.json"), "custom_recipes is off");
         assertTrue(names.contains("data/minecraft/recipe/bar.json"), "other parts stay enabled");
@@ -110,7 +110,7 @@ class DatapackPackBootstrapTest {
     @Test
     void returnsNullForAnEmptySource() throws Exception {
         assertNull(DatapackPackBootstrap.buildZip(
-                temp.toFile(), "datapacks/UI-Datapack-missing/", allParts(), filter, DatapackMessages.empty()));
+                temp.toFile(), "datapacks/ui-datapack-missing/", allParts(), filter, DatapackMessages.empty()));
     }
 
     @Test
@@ -129,14 +129,14 @@ class DatapackPackBootstrapTest {
 
         DatapackMessages english = DatapackMessages.load(config.toFile(), source, "en", logger());
         byte[] en = DatapackPackBootstrap.buildZip(
-                source, "datapacks/UI-Datapack/", allParts(), filter, english);
+                source, "datapacks/ui-datapack/", allParts(), filter, english);
         assertEquals("{\"parent\":\"ui:datapack/start\",\"display\":{\"title\":{\"text\":\"Boom \\\"quoted\\\"\"}}}",
                 entryText(en, "data/ui/advancement/datapack/kaboom.json"));
         assertEquals("{\"pack\":{\"description\":{\"text\":\"Test pack\"}}}", entryText(en, "pack.mcmeta"));
 
         DatapackMessages russian = DatapackMessages.load(config.toFile(), source, "ru", logger());
         byte[] ru = DatapackPackBootstrap.buildZip(
-                source, "datapacks/UI-Datapack/", allParts(), filter, russian);
+                source, "datapacks/ui-datapack/", allParts(), filter, russian);
         assertEquals("{\"parent\":\"ui:datapack/start\",\"display\":{\"title\":{\"text\":\"Бум\"}}}",
                 entryText(ru, "data/ui/advancement/datapack/kaboom.json"));
     }
@@ -149,7 +149,7 @@ class DatapackPackBootstrapTest {
                 temp.resolve("missing.toml").toFile(), source, "en", logger());
 
         byte[] archive = DatapackPackBootstrap.buildZip(
-                source, "datapacks/UI-Datapack/", allParts(), filter, messages);
+                source, "datapacks/ui-datapack/", allParts(), filter, messages);
         assertTrue(entryText(archive, "data/ui/advancement/datapack/kaboom.json")
                 .contains("datapack.advancement.test_kaboom.title"));
     }
