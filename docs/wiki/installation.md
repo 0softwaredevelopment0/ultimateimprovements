@@ -23,16 +23,14 @@ Do not mix JARs from different releases. The family uses explicit plugin depende
 
 ## Datapack installation
 
-The datapack is shipped in the dedicated **UI-Datapack** plugin. The bootstrapper registers the bundled pack before worlds load. The normal installation flow does not require manually running \`/datapack enable\` or performing an extra restart solely to discover the pack.
-
-The datapack has English and Russian distribution variants (the content is equivalent; display text differs). Its settings are in:
+The datapack is shipped as a single language-neutral pack in the dedicated **UI-Datapack** plugin. The bootstrapper registers it before worlds load. The normal installation flow does not require manually running \`/datapack enable\` or performing an extra restart solely to discover the pack. Display texts for both languages live in the config and are written into the pack while it is built. The settings are in:
 
 \`plugins/UltimateImprovements/configs/UI-Datapack.toml\`
 
 Relevant settings include:
 
 - \`datapack.enabled\` — master switch.
-- \`datapack.lang\` — \`"en"\`, \`"ru"\` or \`"auto"\`; auto follows the language selected in UI-Core.
+- \`datapack.lang\` — \`"en"\`, \`"ru"\` or \`"auto"\`; selects the message section (\`[messages]\` or \`[messages_en]\`).
 - \`datapack.position\` — \`"top"\` or \`"bottom"\` when datapack resources conflict with a world's own packs.
 - \`datapack.modules.*\` — feature-level datapack switches.
 

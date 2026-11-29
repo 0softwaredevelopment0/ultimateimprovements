@@ -7,14 +7,16 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * PackLanguage — the single source of truth for the bundled datapack's language.
+ * PackLanguage — the single source of truth for the bundled datapack's message
+ * language.
  * <p>
  * Two very different pieces have to agree on it: {@link DatapackPackBootstrap}
- * (picks {@code UI-Datapack-en} or {@code UI-Datapack-ru}) and
- * {@link EnchantmentRegistryBootstrap} (picks the enchantment display names, see
- * there for why the language is baked in at bootstrap time). If they diverged, a
- * Russian server would render English names for enchantments that came from the
- * Russian pack, so the resolution lives in one place only.
+ * (writes the {@code [messages]} / {@code [messages_en]} texts into the zip, see
+ * {@link DatapackMessages}) and {@link EnchantmentRegistryBootstrap} (picks the
+ * enchantment display names, see there for why the language is baked in at
+ * bootstrap time). If they diverged, a Russian server would render English names
+ * for enchantments that came from the Russian config section, so the resolution
+ * lives in one place only.
  * <p>
  * Resolution order: explicit {@code datapack.lang} ({@code "en"}/{@code "ru"}) wins,
  * anything else ({@code "auto"}, blank, unknown) follows {@code messages.lang} from

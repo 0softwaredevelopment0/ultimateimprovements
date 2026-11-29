@@ -18,9 +18,9 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
  * {@link EnchantmentRegistryBootstrap}: they used to be datapack files, and the item tags
  * that survived the migration still ship here.
  * <p>
- * The archive is language-specific ({@code UI-Datapack-en.zip} or
- * {@code UI-Datapack-ru.zip}, see {@link DatapackPackBootstrap}) and its pack id is
- * used for {@code /datapack list}, so the active variant is visible there. Paper reads
+ * The archive is a single language-neutral {@code UI-Datapack.zip} (the display
+ * texts are substituted into it at build time, see {@link DatapackPackBootstrap})
+ * and its pack id is used for {@code /datapack list}. Paper reads
  * a zip exactly like a folder ({@code FilePackResources}).
  */
 public class UIDatapackBootstrap implements PluginBootstrap {
@@ -47,7 +47,8 @@ public class UIDatapackBootstrap implements PluginBootstrap {
                 if (preparedPack == null) {
                     return; // master toggle off — nothing to register
                 }
-                // The pack id carries the language (UI-Datapack-en / UI-Datapack-ru).
+                // The pack id is stable (UI-Datapack); the language only changes
+                // the texts written into the archive.
                 String packId = preparedPack.packId();
                 event.registrar().discoverPack(preparedPack.path(), packId, configurer -> configurer
                         .autoEnableOnServerStart(true)

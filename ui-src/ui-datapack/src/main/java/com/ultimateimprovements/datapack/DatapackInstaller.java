@@ -57,7 +57,7 @@ public class DatapackInstaller {
         plugin.getServer().getScheduler().runTaskLater(plugin, this::removeLegacyWorldCopy, 40L);
 
         try {
-            String packName = "UI-Datapack-" + DatapackModules.getLanguage();
+            String packName = "UI-Datapack";
             Datapack pack = findPack(packName);
             if (pack == null) {
                 ConsoleLogger.warn("[Datapack] " + packName + " was not discovered at startup. "
@@ -116,7 +116,7 @@ public class DatapackInstaller {
 
     /**
      * Finds the discovered UI-Datapack by name. Paper registers plugin packs under
-     * {@code "<plugin>/<id>"} (e.g. {@code UI-Datapack/UI-Datapack-ru}), so both the
+     * {@code "<plugin>/<id>"} (e.g. {@code UI-Datapack/UI-Datapack}), so both the
      * bare id and the namespaced form are accepted; {@code contains} stays as a
      * fallback for older registration formats.
      */

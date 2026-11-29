@@ -164,7 +164,7 @@ public final class DatapackModules {
     }
 
     /**
-     * The language variant actually registered at startup ({"en"} or {"ru"}).
+     * The message language baked into the registered pack ({"en"} or {"ru"}).
      * Mirrors {@code DatapackPackBootstrap}; changing it requires a server restart.
      */
     public static String getLanguage() {

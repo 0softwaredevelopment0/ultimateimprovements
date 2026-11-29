@@ -32,17 +32,18 @@ import java.util.zip.ZipOutputStream;
  * {@code DATAPACK_DISCOVERY} event (runs very early, before UI-Core is loaded, so it
  * cannot use the family's {@code CompositeConfig}).
  * <p>
- * The addon ships the SAME pack in two language variants:
- * {@code datapacks/UI-Datapack-en/**} and {@code datapacks/UI-Datapack-ru/**} — the
- * content is identical, only the displayed names/descriptions are translated. The
- * variant is selected by {@code datapack.lang} in
- * {@code plugins/UltimateImprovements/configs/UI-Datapack.toml} ({"en"} or {"ru"};
- * {@code auto} follows {@code messages.lang} from {@code UI-Core.toml}).
+ * The addon ships ONE language-neutral pack at {@code datapacks/UI-Datapack/**}.
+ * Its JSON files carry config keys in the {@code "text"} fields; the translations
+ * live in {@code configs/UI-Datapack.toml} (Russian under {@code [messages]},
+ * English under {@code [messages_en]}) and {@link DatapackMessages} writes the
+ * selected language into the archive while it is built. The language is
+ * {@code datapack.lang} ({"en"} or {"ru"}; {@code auto} follows
+ * {@code messages.lang} from {@code UI-Core.toml}).
  * <p>
  * It also reads {@code datapack.enabled} / {@code datapack.position} /
  * {@code datapack.modules.*} from the same TOML, builds the enabled subset of the
- * selected pack <b>in memory as a zip</b> and materialises it as
- * {@code plugins/UltimateImprovements/datapack/UI-Datapack-<lang>.zip} (or returns
+ * pack <b>in memory as a zip</b> and materialises it as
+ * {@code plugins/UltimateImprovements/datapack/UI-Datapack.zip} (or returns
  * {@code null} when the master toggle is off). Paper discovers a {@code .zip} file
  * just like a folder ({@code FilePackResources}), so no file tree is written.
  * <p>
@@ -61,10 +62,10 @@ final class DatapackPackBootstrap {
 
     private DatapackPackBootstrap() {}
 
-    /** Bundled resource folder prefix inside the JAR (the language suffix follows). */
-    private static final String JAR_PREFIX = "datapacks/UI-Datapack-";
+    /** Bundled resource folder prefix inside the JAR. */
+    private static final String JAR_PREFIX = "datapacks/UI-Datapack/";
 
-    /** Name prefix of the pack on disk (the language suffix follows). */
+    /** Name of the pack on disk. */
     static final String PACK_PREFIX = "UI-Datapack";
 
     /** Every materialised pack is a single zip file. */
@@ -79,9 +80,6 @@ final class DatapackPackBootstrap {
      * and the cache never hits.
      */
     private static final LocalDateTime ENTRY_TIME = LocalDateTime.of(2000, 1, 1, 0, 0, 0);
-
-    private static final String EN = PackLanguage.EN;
-    private static final String RU = PackLanguage.RU;
 
     /**
      * The prepared pack, where it goes in the datapack stack
@@ -134,26 +132,15 @@ final class DatapackPackBootstrap {
         Datapack.Position position = parsePosition(configuredPosition, log);
         String lang = PackLanguage.resolve(configuredLang, shared, log);
 
-        File source = locateSource(lang, log);
-        if (source == null) {
-            // The requested variant is not in this JAR (e.g. a stripped build) — the
-            // other one is better than shipping no datapack at all.
-            String fallback = EN.equals(lang) ? RU : EN;
-            source = locateSource(fallback, log);
-            if (source != null) {
-                log.warn("Bundled datapack '" + PACK_PREFIX + "-" + lang + "' was not found — "
-                        + "falling back to '" + PACK_PREFIX + "-" + fallback + "'.");
-                lang = fallback;
-            }
-        }
+        File source = locateSource(log);
         if (source == null) {
             throw new IOException("UI-Datapack resources not found — no JAR/dir contains '"
-                    + JAR_PREFIX + "<lang>/pack.mcmeta'");
+                    + JAR_PREFIX + "pack.mcmeta'");
         }
 
-        log.info("Datapack language: " + lang + " (datapack.lang: " + configuredLang + ")");
+        log.info("Datapack message language: " + lang + " (datapack.lang: " + configuredLang + ")");
 
-        String packName = PACK_PREFIX + "-" + lang;
+        String packName = PACK_PREFIX;
         String zipName = packName + ZIP_SUFFIX;
         File packRootFile = new File(shared, "datapack");
         if (!packRootFile.isDirectory() && !packRootFile.mkdirs() && !packRootFile.isDirectory()) {
@@ -163,14 +150,16 @@ final class DatapackPackBootstrap {
         Path target = packRoot.resolve(zipName);
         Path hashFile = packRoot.resolve(HASH_FILE);
 
-        String jarPrefix = JAR_PREFIX + lang + "/";
+        String jarPrefix = JAR_PREFIX;
         AdvancementFilter filter = AdvancementFilter.load(shared,
-                advancementReader(source, lang), log, legacyAdvancementsOff);
+                advancementReader(source), log, legacyAdvancementsOff);
+        DatapackMessages messages = DatapackMessages.load(configFile, source, lang, log);
 
-        byte[] archive = buildZip(source, jarPrefix, parts, filter);
+        byte[] archive = buildZip(source, jarPrefix, parts, filter, messages);
         if (archive == null) {
             throw new IOException(packName + " build produced no files");
         }
+        messages.logMissing(log);
         String hash = sha256(archive);
 
         boolean reused = isCached(target, hashFile, zipName, hash);
@@ -210,7 +199,7 @@ final class DatapackPackBootstrap {
     // SOURCE LOCATION
     // =========================
 
-    private static File locateSource(String lang, ComponentLogger log) {
+    private static File locateSource(ComponentLogger log) {
         List<File> candidates = new ArrayList<>();
         File self = codeSource(UIDatapackBootstrap.class);
         if (self != null) {
@@ -226,14 +215,14 @@ final class DatapackPackBootstrap {
             }
         }
         for (File candidate : candidates) {
-            if (hasDatapack(candidate, lang)) return candidate;
+            if (hasDatapack(candidate)) return candidate;
         }
         // Last resort: scan the plugins folder for the addon JAR.
         File plugins = new File("plugins");
         File[] jars = plugins.listFiles((d, n) -> n.endsWith(".jar"));
         if (jars != null) {
             for (File jar : jars) {
-                if (hasDatapack(jar, lang)) return jar;
+                if (hasDatapack(jar)) return jar;
             }
         }
         log.warn("Datapack source not found via code source; will rely on discovered pack if any.");
@@ -249,9 +238,9 @@ final class DatapackPackBootstrap {
         }
     }
 
-    private static boolean hasDatapack(File file, String lang) {
+    private static boolean hasDatapack(File file) {
         if (file == null) return false;
-        String entry = JAR_PREFIX + lang + "/pack.mcmeta";
+        String entry = JAR_PREFIX + "pack.mcmeta";
         try {
             if (file.isFile()) {
                 try (ZipFile zip = new ZipFile(file)) {
@@ -270,9 +259,8 @@ final class DatapackPackBootstrap {
      * Reads one achievement JSON from the pack source so {@link AdvancementFilter}
      * can follow the parent chain without a hand-kept copy of the tree.
      */
-    private static java.util.function.Function<String, byte[]> advancementReader(
-            File source, String lang) {
-        String folder = JAR_PREFIX + lang + "/" + AdvancementFilter.PATH_PREFIX + "datapack/";
+    private static java.util.function.Function<String, byte[]> advancementReader(File source) {
+        String folder = JAR_PREFIX + AdvancementFilter.PATH_PREFIX + "datapack/";
         if (source.isDirectory()) {
             return id -> {
                 try {
@@ -350,7 +338,8 @@ final class DatapackPackBootstrap {
      */
     static byte[] buildZip(File source, String jarPrefix,
                            Map<String, Boolean> parts,
-                           AdvancementFilter filter) throws Exception {
+                           AdvancementFilter filter,
+                           DatapackMessages messages) throws Exception {
         Map<String, byte[]> files = collect(source, jarPrefix, parts, filter);
         if (files.isEmpty()) return null;
 
@@ -365,6 +354,8 @@ final class DatapackPackBootstrap {
                 if (AdvancementFilter.isAdvancementPath(rel)) {
                     data = filter.rewrite(rel, data);
                 }
+                // Config keys -> translated text (advancements, pack description).
+                data = messages.apply(rel, data);
                 ZipEntry entry = new ZipEntry(rel);
                 // Local fields (no time zone dependency, no extra timestamp field).
                 entry.setTimeLocal(ENTRY_TIME);
@@ -466,8 +457,9 @@ final class DatapackPackBootstrap {
 
     /**
      * Removes everything in {@code datapack/} that is not the current archive or its
-     * hash file: the other language variant, {@code .tmp} leftovers and the folder
-     * every release before 1.8.5-beta.49 extracted. Unknown files are left alone.
+     * hash file: old language variants ({@code UI-Datapack-en.zip} /
+     * {@code UI-Datapack-ru.zip}), {@code .tmp} leftovers and the folder every
+     * release before 1.8.5-beta.49 extracted. Unknown files are left alone.
      */
     private static void cleanupStale(Path packRoot, String keepZip, ComponentLogger log) {
         File[] children = packRoot.toFile().listFiles();
