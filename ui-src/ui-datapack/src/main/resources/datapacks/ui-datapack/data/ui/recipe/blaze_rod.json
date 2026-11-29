@@ -4,11 +4,28 @@
   "group": "blaze_rod",
   "category": "misc",
   "pattern": [
-    "BB"
+    "BRT",
+    "RGR",
+    "HRM"
   ],
   "key": {
+    "R": [
+      "minecraft:resin_brick"
+    ],
+    "G": [
+      "minecraft:gold_block"
+    ],
     "B": [
-      "minecraft:blaze_powder"
+      "minecraft:experience_bottle"
+    ],
+    "T": [
+      "minecraft:trial_key"
+    ],
+    "H": [
+      "minecraft:honeycomb_block"
+    ],
+    "M": [
+      "minecraft:magma_block"
     ]
   },
   "result": {
