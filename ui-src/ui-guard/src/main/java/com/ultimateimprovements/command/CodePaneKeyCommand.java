@@ -67,7 +67,7 @@ public class CodePaneKeyCommand {
         sender.sendMessage(MessageUtil.parse(MessagesManager.getString("codepane.help.flag_blacklist", "<gray>blacklist:<name1,name2...>  — block these players</gray>")));
         sender.sendMessage(MessageUtil.parse(MessagesManager.getString("codepane.help.flag_blacklist_parens", "<gray>blacklist:(<name1,name2...>)  — same, but in parentheses</gray>")));
         sender.sendMessage(MessageUtil.parse(MessagesManager.getString("codepane.help.flag_command", "<gray>command:(<cmd with spaces>),(<cmd 2>)  — commands separated by commas</gray>")));
-        sender.sendMessage(MessageUtil.parse(MessagesManager.getString("codepane.help.flag_command_entity", "<gray>  %entity% — replaced with player's nickname</gray>")));
+        sender.sendMessage(MessageUtil.parse(MessagesManager.getString("codepane.help.flag_command_entity", "<gray>  %entity% / %player% — replaced with player's nickname (leading / is ignored)</gray>")));
         sender.sendMessage("");
         sender.sendMessage(MessageUtil.parse(MessagesManager.getString("codepane.help.examples_header", "<gray>Examples:</gray>")));
         sender.sendMessage(MessageUtil.parse(MessagesManager.getString("codepane.help.example1", "<gray> /ui codepane key add mydoor 1234 attempts:3 time:1h</gray>")));

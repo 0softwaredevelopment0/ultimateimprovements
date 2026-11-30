@@ -38,11 +38,15 @@ public class CodePanelDatabase {
         }
 
         public boolean isPlayerAllowed(String playerName) {
+            if (playerName == null) return whitelist.isEmpty() && blacklist.isEmpty();
+            // Player names are case-insensitive in Minecraft, while the parsed lists
+            // are stored lower-cased — compare both sides in the same case.
+            String name = playerName.toLowerCase(java.util.Locale.ROOT);
             if (!whitelist.isEmpty()) {
-                return whitelist.contains(playerName.toLowerCase());
+                return whitelist.contains(name);
             }
             if (!blacklist.isEmpty()) {
-                return !blacklist.contains(playerName.toLowerCase());
+                return !blacklist.contains(name);
             }
             return true; // no restrictions
         }
@@ -58,7 +62,7 @@ public class CodePanelDatabase {
             }
             if (cleaned.isEmpty()) return result;
             for (String part : cleaned.split(",")) {
-                String trimmed = part.trim().toLowerCase();
+                String trimmed = part.trim().toLowerCase(java.util.Locale.ROOT);
                 if (!trimmed.isEmpty()) result.add(trimmed);
             }
             return result;

@@ -3,6 +3,25 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.0-alpha.2] - 2026-11-30
+
+### Fixed
+- **Code panel keys now actually run their commands.** The bound commands were
+  dispatched verbatim: a stored command that started with `/` (for example
+  `command:(/give %entity% diamond)`) made Brigadier reject the line and
+  `dispatchCommand` returned `false` silently, so an accepted code appeared to
+  do nothing. Leading slashes are now stripped, `%player%` / `$player` /
+  `{player}` / `{entity}` work in addition to `%entity%` / `$entity`, one
+  failing command no longer aborts the rest, and every dispatch is logged
+  (`executed` or `not executed (unknown command?)`) so a broken key is visible
+  in the console. A key with no command or only blank entries is reported too.
+- **Whitelist/blacklist checks in the code panel are case-insensitive.** Lists
+  are stored lower-cased, so a player with uppercase letters in their name
+  (`Steve`) used to be rejected by a `whitelist:Steve` key even though it
+  matched.
+- Code matching trims surrounding whitespace on both the stored key code and
+  the entered code.
+
 ## [1.21.0-alpha.1] - 2026-11-30
 
 ### Changed
