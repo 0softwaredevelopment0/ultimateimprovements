@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "group": "cobweb",
+  "category": "misc",
+  "pattern": [
+    "SFS",
+    "FSF",
+    "SFS"
+  ],
+  "key": {
+    "S": [
+      "minecraft:string"
+    ],
+    "F": [
+      "minecraft:feather"
+    ]
+  },
+  "result": {
+    "id": "minecraft:cobweb",
+    "count": 1
+  }
+}
