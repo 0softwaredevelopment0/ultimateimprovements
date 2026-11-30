@@ -169,14 +169,26 @@ BLUE_ICE = 0.989
 # Default: true
 enabled = true
 # Pulse cooldown in ticks (20 = one second).
+# Keep it at least 2 x charge_per_pulse, otherwise charge cursors pile up faster
+# than they decay (see charge_per_pulse below).
 # Default: 20
 interval_ticks = 20
-# Charge added to the catalyst's vanilla spreader per pulse. This is the spread
-# strength: higher = more blocks converted per pulse.
-# Default: 10
+# Charge added to the catalyst's vanilla spreader per pulse = how many spread
+# attempts one bloom gets.
+#
+# WARNING: do not raise this to large values (50, 100, ...). Each pulse adds a
+# NEW charge cursor to the catalyst's block entity; cursors do not merge, and a
+# cursor probes all six neighbouring faces every server tick until its charge
+# decays. A big value therefore turns into permanent per-tick load in
+# Level.tickBlockEntities (SculkSpreader.updateCursors), which shows up as tick
+# time / lag long after the pulse itself finished - one catalyst with
+# charge_per_pulse = 100 can cost several milliseconds per tick.
+# To make sculk grow faster, lower interval_ticks instead of raising the charge.
+# Default: 10 (do not exceed 10; 3-5 is plenty)
 charge_per_pulse = 10
 # Upper bound of catalysts bloomed per pulse (round-robin). A TPS guard for
-# worlds with hundreds of catalysts.
+# worlds with hundreds of catalysts: every catalyst waits ceil(count / max)
+# pulses for its turn, so lowering this also slows the growth down.
 # Default: 32
 max_catalysts_per_pulse = 32
 # Skip a pulse while the average tick time is above this value (milliseconds).

@@ -97,6 +97,17 @@ The growth system periodically pulses loaded sculk catalysts so vanilla sculk sp
 
 The [sculk] section in **UI-World.toml** controls pulse intervals, per-pulse catalyst limits, performance thresholds and world filters.
 
+> **Do not use large `charge_per_pulse` values (50, 100, ...).** Each pulse adds a
+> new charge cursor to the catalyst's block entity; cursors do not merge, and
+> every cursor probes all six neighbouring faces on every server tick until its
+> charge decays. A large charge therefore becomes permanent per-tick load in
+> `Level.tickBlockEntities` (`SculkSpreader.updateCursors`) and shows up as lag
+> minutes after the pulse, even though the pulse itself was cheap. Keep
+> `charge_per_pulse` in the 3-10 range and keep `interval_ticks` at least
+> `2 x charge_per_pulse`, so cursors decay before the next bloom is added.
+> Prefer a shorter `interval_ticks` (or more catalysts per pulse) when growth
+> feels too slow - growing "wider" is cheap, growing "harder" is not.
+
 ### Sculk contact hazards
 
 A separate hazard module can apply effects when a player stands near/on configured sculk blocks. Documented rules include wither, evoker fangs, slowness and mining fatigue. Each hazard rule has its own enable switch, block list, offset/radius, effect duration/amplifier and visual settings.

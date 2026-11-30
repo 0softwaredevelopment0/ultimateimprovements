@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [Unreleased]
+
+### Documentation
+- **`charge_per_pulse` is documented as a lag hazard.** The comment in
+  `UI-World.toml` now warns against large values (50, 100, ...): each pulse adds
+  a new charge cursor to the catalyst's block entity, cursors do not merge, and
+  every cursor probes six neighbouring faces each server tick until its charge
+  decays, so a big charge becomes sustained
+  `SculkSpreader.updateCursors` tick time long after the pulse. The wiki
+  (`world-and-player.md`, `troubleshooting.md`) gained the same note plus the
+  `interval_ticks >= 2 x charge_per_pulse` rule and the "grow wider, not
+  harder" guidance. No behaviour change.
+
 ## [1.21.0-alpha.2] - 2026-11-30
 
 ### Fixed

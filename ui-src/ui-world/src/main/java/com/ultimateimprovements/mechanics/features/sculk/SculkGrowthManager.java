@@ -68,6 +68,17 @@ import java.util.concurrent.ThreadLocalRandom;
  * above {@code max_mspt}. The vanilla bloom itself may touch the neighbouring
  * chunk of a loaded one, exactly as a mob death near a chunk border would.
  * <p>
+ * <b>{@code charge_per_pulse} is a per-tick cost, not a pulse cost.</b> Every
+ * bloom adds a new charge cursor to the catalyst's block entity; cursors do not
+ * merge, and a cursor probes all six neighbouring faces on every server tick
+ * until its charge decays. The pulse that calls {@link SculkCatalyst#bloom} is
+ * cheap, but a large charge keeps paying in
+ * {@code Level.tickBlockEntities} for the whole charge lifetime, so the
+ * multiplier {@code charge_per_pulse x tracked catalysts} is what the profiler
+ * shows as {@code SculkSpreader.updateCursors} load. Keep the charge small
+ * (3-10) and {@code interval_ticks >= 2 x charge_per_pulse}, so cursors decay
+ * before the next bloom is added.
+ * <p>
  * <b>World filter.</b> The whitelist and the blacklist can be enabled
  * independently and at the same time: the whitelist (when on) restricts growth
  * to its worlds, then the blacklist (when on) removes worlds from the

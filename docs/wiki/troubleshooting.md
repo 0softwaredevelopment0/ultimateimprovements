@@ -54,6 +54,16 @@ Not every setting is reloadable. A normal reload handles per-addon TOML settings
 
 A server restart is required for startup-time Paper bootstrap behavior, datapack discovery/placement and custom registry registrations such as the enchantment registry. Follow the comment in the relevant TOML template.
 
+## Server lags while sculk is growing
+
+Check `charge_per_pulse` in the `[sculk]` section of **UI-World.toml** first.
+
+- Each pulse adds a new charge cursor to the catalyst's block entity. Cursors do not merge, and every cursor probes all six neighbouring faces each server tick until its charge decays.
+- Large values (50, 100, ...) therefore cause sustained `SculkCatalystBlockEntity` / `SculkSpreader.updateCursors` tick time that appears as lag long after the pulse, independently of `interval_ticks`.
+- Keep `charge_per_pulse` at 3-10 and `interval_ticks` at least twice that value. Make growth faster by lowering `interval_ticks` or adding catalysts, not by raising the charge.
+- Otherwise lower `max_catalysts_per_pulse`, lower `max_mspt`, or restrict the growth with the `[sculk.worlds]` filter.
+- `/ui sculk status` shows the tracked catalyst count; `/ui sculk stop` removes the load immediately if the mechanic is not needed.
+
 ## A permission is denied
 
 - Verify the exact node, including sub-action nodes.
