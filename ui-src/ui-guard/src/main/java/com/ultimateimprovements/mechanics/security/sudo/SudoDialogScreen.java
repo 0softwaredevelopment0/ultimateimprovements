@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.security.sudo;
 
+import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.ConsoleLogger;
 import net.kyori.adventure.text.Component;
@@ -62,7 +63,7 @@ public class SudoDialogScreen {
 
         // ─── Titles ───
         net.minecraft.network.chat.Component title = toNative(
-            MM.deserialize(Main.getInstance().getConfig().getString("messages.sudo.dialog.title",
+            MM.deserialize(MessagesManager.getString("sudo.dialog.title",
                 "<gold>✦ Sudo Mode Required</gold>"))
         );
         net.minecraft.network.chat.Component externalTitle = toNative(
@@ -72,15 +73,15 @@ public class SudoDialogScreen {
         // ─── Body text ───
         net.minecraft.network.chat.Component bodyText = toNative(
             MM.deserialize(registered
-                ? Main.getInstance().getConfig().getString("messages.sudo.dialog.body_login",
+                ? MessagesManager.getString("sudo.dialog.body_login",
                     "<white>Enter your sudo password to continue.</white>")
-                : Main.getInstance().getConfig().getString("messages.sudo.dialog.body_register",
+                : MessagesManager.getString("sudo.dialog.body_register",
                     "<white>Set a sudo password. <yellow>Do not forget it!</yellow></white>"))
         );
 
         // ─── Password input field ───
         net.minecraft.network.chat.Component pwLabel = toNative(
-            MM.deserialize(Main.getInstance().getConfig().getString("messages.sudo.dialog.password_label",
+            MM.deserialize(MessagesManager.getString("sudo.dialog.password_label",
                 "<gray>Sudo Password</gray>"))
         );
         int maxPwLen = Main.getInstance().getConfig().getInt("auth.max_password_length", 32);
@@ -88,11 +89,11 @@ public class SudoDialogScreen {
 
         // ─── Buttons ───
         net.minecraft.network.chat.Component continueLabel = toNative(
-            MM.deserialize(Main.getInstance().getConfig().getString("messages.sudo.dialog.continue_button",
+            MM.deserialize(MessagesManager.getString("sudo.dialog.continue_button",
                 "<green>✔ Continue</green>"))
         );
         net.minecraft.network.chat.Component cancelLabel = toNative(
-            MM.deserialize(Main.getInstance().getConfig().getString("messages.sudo.dialog.cancel_button",
+            MM.deserialize(MessagesManager.getString("sudo.dialog.cancel_button",
                 "<gray>❌ Cancel</gray>"))
         );
 
@@ -110,7 +111,7 @@ public class SudoDialogScreen {
         actionButtons.add(continueBtn);
         if (registered) {
             net.minecraft.network.chat.Component resetLabel = toNative(
-                MM.deserialize(Main.getInstance().getConfig().getString("messages.sudo.dialog.reset_button",
+                MM.deserialize(MessagesManager.getString("sudo.dialog.reset_button",
                     "<yellow>Reset password</yellow>"))
             );
             actionButtons.add(new ActionButton(

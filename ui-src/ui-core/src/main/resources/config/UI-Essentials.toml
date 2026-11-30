@@ -364,7 +364,7 @@ player_limit_value = 1
 
 # home section.
 # Placeholders: %min%, %max%, %length%, %name%, %world%, %x%, %y%, %z%, %used%, %player%, %num%, %count%
-[messages.home]
+[messages_ru.home]
 # Default: <red>❌ Только игроки могут использовать эту команду!</red>
 player_only = "<red>❌ Только игроки могут использовать эту команду!</red>"
 # Permission node.
@@ -471,7 +471,7 @@ op_list_title = "<gold>  ✦ </gold><white>Дома игрока </white><yellow
 
 # power section.
 # Placeholders: %action%, %seconds%, %unit%, %by_player%, %reason%, %by%, %from%
-[messages.power]
+[messages_ru.power]
 # ── Vanilla /stop and /restart (deprecated, console confirmation) ──
 # %command%
 vanilla_deprecated = "<yellow>⚠</yellow> <gray>Команда <white>%command%</white> устарела. Используйте <hover:show_text:'<gray>Нажмите, чтобы вставить /ui power off в чат</gray>'><click:suggest_command:'/ui power off'><white>/ui power off</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Нажмите, чтобы вставить /ui power reboot в чат</gray>'><click:suggest_command:'/ui power reboot'><white>/ui power reboot</white></click></hover>.</gray>"
@@ -584,26 +584,26 @@ autorestart_unavailable = "<red>Авторестарт недоступен.</re
 
 # actionbar section.
 # Placeholders: %action%, %seconds%
-[messages.power.actionbar]
+[messages_ru.power.actionbar]
 # Format string (MiniMessage).
 # Default: <red>⚡</red> <white>Сервер %action% через</white> <yellow>%seconds%</yellow> <white>секунд</white>
 format = "<red>⚡</red> <white>Сервер %action% через</white> <yellow>%seconds%</yellow> <white>секунд</white>"
 
 # bossbar section.
 # Placeholders: %action%, %seconds%
-[messages.power.bossbar]
+[messages_ru.power.bossbar]
 # Default: <red>⚡ Сервер %action% через</red> <yellow>%seconds%</yellow> <red>секунд</red>
 text = "<red>⚡ Сервер %action% через</red> <yellow>%seconds%</yellow> <red>секунд</red>"
 
 # modeprotect section.
-[messages.features.modeprotect]
+[messages_ru.features.modeprotect]
 # Message text (MiniMessage).
 # Default: <red>Вы не можете сменить режим игры в этом мире!</red>
 message = "<red>Вы не можете сменить режим игры в этом мире!</red>"
 
 # misc section.
 # Placeholders: %player%
-[messages.misc]
+[messages_ru.misc]
 # Permission node.
 # Default: <red>❌ У вас нет прав для использования ваниша!</red>
 vanish_no_permission = "<red>❌ У вас нет прав для использования ваниша!</red>"
@@ -638,7 +638,7 @@ speed_disabled = "<red>⚡</red> <white>Отображение скорости:
 
 # rtp section.
 # Placeholders: %player%, %seconds%, %coords%
-[messages.rtp]
+[messages_ru.rtp]
 # Default: <red>❌ Только игроки могут использовать эту команду!</red>
 player_only = "<red>❌ Только игроки могут использовать эту команду!</red>"
 # Default: <red>❌ Случайная телепортация отключена на этом сервере.</red>
@@ -669,7 +669,7 @@ usage = "<red>❌ Использование: </red><white>/ui rtp [игрок]<
 
 # near section.
 # Placeholders: %radius%, %count%, %num%, %player%, %distance%
-[messages.near]
+[messages_ru.near]
 # Default: <red>❌ Только игроки могут использовать эту команду!</red>
 player_only = "<red>❌ Только игроки могут использовать эту команду!</red>"
 # Default: <red>❌ Эта команда отключена на этом сервере.</red>
@@ -690,7 +690,7 @@ blocks = "%distance% блоков"
 
 # report section.
 # Placeholders: %player%, %verdict%, %name%
-[messages.report]
+[messages_ru.report]
 # Default: <green>✔</green> <white>Репорт на игрока </white><yellow>%player%</yellow> <white>отправлен!</white>
 success = "<green>✔</green> <white>Репорт на игрока </white><yellow>%player%</yellow> <white>отправлен!</white>"
 # Default: <yellow>⚠</yellow> <white>На вас была подана жалоба!</white>
@@ -702,7 +702,7 @@ no_active_report = "<yellow>✦</yellow> <white>У вас нет активны�
 
 # errors section.
 # Placeholders: %player%
-[messages.report.errors]
+[messages_ru.report.errors]
 # Default: <red>❌ У вас уже есть активный репорт! Дождитесь его модерации.</red>
 already_pending = "<red>❌ У вас уже есть активный репорт! Дождитесь его модерации.</red>"
 # Default: <red>❌ Игрок <yellow>%player%</yellow> <red>ни разу не заходил на сервер!</red>
@@ -714,7 +714,7 @@ db_error = "<red>❌ Ошибка базы данных при создании 
 
 # moderation section.
 # Placeholders: %name%, %verdict%
-[messages.report.moderation]
+[messages_ru.report.moderation]
 # Default: <green>✔</green> <white>Напишите заключение по репорту </white><yellow>%name%</yellow>
 enter_conclusion = "<green>✔</green> <white>Напишите заключение по репорту </white><yellow>%name%</yellow>"
 # Default: <gray>Напишите текст или </gray><red>cancel</red><gray> для отмены.</gray>
@@ -727,7 +727,7 @@ cancelled = "<yellow>✦</yellow> <gray>Модерация отменена.</gr
 verdict_saved = "<green>✔</green> <white>Вердикт </white><yellow>%verdict%</yellow> <white>сохранён по репорту </white><yellow>%name%</yellow>"
 
 # verdict section.
-[messages.report.verdict]
+[messages_ru.report.verdict]
 # Default: Подтверждён
 confirmed = "Подтверждён"
 # Default: Отклонён
@@ -737,7 +737,7 @@ closed = "Закрыт"
 
 # admin section.
 # Placeholders: %name%
-[messages.report.admin]
+[messages_ru.report.admin]
 # Default: <yellow>⚠</yellow> <white>Удалить </white><yellow>%name%</yellow><white>? Напишите </white><yellow>/ui reports remove confirm</yellow><white> для подтверждения.</white>
 remove_confirm = "<yellow>⚠</yellow> <white>Удалить </white><yellow>%name%</yellow><white>? Напишите </white><yellow>/ui reports remove confirm</yellow><white> для подтверждения.</white>"
 
@@ -747,7 +747,7 @@ remove_confirm = "<yellow>⚠</yellow> <white>Удалить </white><yellow>%na
 
 # home section.
 # Placeholders: %min%, %max%, %length%, %name%, %world%, %x%, %y%, %z%, %used%, %player%, %num%, %count%
-[messages_en.home]
+[messages.home]
 # Default: <red>❌ Only players can use this command!</red>
 player_only = "<red>❌ Only players can use this command!</red>"
 # Permission node.
@@ -854,7 +854,7 @@ op_list_title = "<gold>  ✦ </gold><white>Player's Homes </white><yellow>%playe
 
 # power section.
 # Placeholders: %action%, %seconds%, %unit%, %by_player%, %reason%, %by%, %from%
-[messages_en.power]
+[messages.power]
 # ── Vanilla /stop and /restart (deprecated, console confirmation) ──
 # %command%
 vanilla_deprecated = "<yellow>⚠</yellow> <gray>The <white>%command%</white> command is deprecated. Use <hover:show_text:'<gray>Click to insert /ui power off into chat</gray>'><click:suggest_command:'/ui power off'><white>/ui power off</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Click to insert /ui power reboot into chat</gray>'><click:suggest_command:'/ui power reboot'><white>/ui power reboot</white></click></hover> instead.</gray>"
@@ -962,14 +962,14 @@ autorestart_unavailable = "<red>Automatic restart is unavailable.</red>"
 
 # actionbar section.
 # Placeholders: %action%, %seconds%
-[messages_en.power.actionbar]
+[messages.power.actionbar]
 # Format string (MiniMessage).
 # Default: <red>⚡</red> <white>Server %action% in</white> <yellow>%seconds%</yellow> <white>seconds</white>
 format = "<red>⚡</red> <white>Server %action% in</white> <yellow>%seconds%</yellow> <white>seconds</white>"
 
 # bossbar section.
 # Placeholders: %action%, %seconds%
-[messages_en.power.bossbar]
+[messages.power.bossbar]
 # Default: <red>⚡ Server %action% in</red> <yellow>%seconds%</yellow> <red>seconds</red>
 text = "<red>⚡ Server %action% in</red> <yellow>%seconds%</yellow> <red>seconds</red>"
 
@@ -982,14 +982,14 @@ text = "<red>⚡ Server %action% in</red> <yellow>%seconds%</yellow> <red>second
 # ==========================================================================
 
 # modeprotect section.
-[messages_en.features.modeprotect]
+[messages.features.modeprotect]
 # Message text (MiniMessage).
 # Default: <red>You cannot change your game mode in this world!</red>
 message = "<red>You cannot change your game mode in this world!</red>"
 
 # misc section.
 # Placeholders: %player%
-[messages_en.misc]
+[messages.misc]
 # Permission node.
 # Default: <red>❌ You don't have permission to use vanish!</red>
 vanish_no_permission = "<red>❌ You don't have permission to use vanish!</red>"
@@ -1024,7 +1024,7 @@ speed_disabled = "<red>⚡</red> <white>Speed display: </white><red>OFF</red>"
 
 # rtp section.
 # Placeholders: %player%, %seconds%, %coords%
-[messages_en.rtp]
+[messages.rtp]
 player_only = "<red>❌ Only players can use this command!</red>"
 disabled = "<red>❌ Random teleport is disabled on this server.</red>"
 no_permission_other = "<red>❌ You don't have permission to teleport other players!</red>"
@@ -1040,7 +1040,7 @@ usage = "<red>❌ Usage: </red><white>/ui rtp [player]</white>"
 
 # near section.
 # Placeholders: %radius%, %count%, %num%, %player%, %distance%
-[messages_en.near]
+[messages.near]
 player_only = "<red>❌ Only players can use this command!</red>"
 disabled = "<red>❌ This command is disabled on this server.</red>"
 invalid_radius = "<red>❌ Invalid radius! Usage: </red><white>/ui near [radius]</white>"
@@ -1052,7 +1052,7 @@ blocks = "%distance% blocks"
 
 # report section.
 # Placeholders: %player%, %verdict%, %name%
-[messages_en.report]
+[messages.report]
 # Default: <green>✔</green> <white>Report on player </white><yellow>%player%</yellow> <white>submitted!</white>
 success = "<green>✔</green> <white>Report on player </white><yellow>%player%</yellow> <white>submitted!</white>"
 # Default: <yellow>⚠</yellow> <white>A report has been filed against you!</white>
@@ -1064,7 +1064,7 @@ no_active_report = "<yellow>✦</yellow> <white>You have no active reports.</whi
 
 # errors section.
 # Placeholders: %player%
-[messages_en.report.errors]
+[messages.report.errors]
 # Default: <red>❌ You already have an active report! Wait for moderation.</red>
 already_pending = "<red>❌ You already have an active report! Wait for moderation.</red>"
 # Default: <red>❌ Player <yellow>%player%</yellow> <red>has never joined the server!</red>
@@ -1076,7 +1076,7 @@ db_error = "<red>❌ Database error while creating report!</red>"
 
 # moderation section.
 # Placeholders: %name%, %verdict%
-[messages_en.report.moderation]
+[messages.report.moderation]
 # Default: <green>✔</green> <white>Write a conclusion for report </white><yellow>%name%</yellow>
 enter_conclusion = "<green>✔</green> <white>Write a conclusion for report </white><yellow>%name%</yellow>"
 # Default: <gray>Write text or </gray><red>cancel</red><gray> to abort.</gray>
@@ -1089,7 +1089,7 @@ cancelled = "<yellow>✦</yellow> <gray>Moderation cancelled.</gray>"
 verdict_saved = "<green>✔</green> <white>Verdict </white><yellow>%verdict%</yellow> <white>saved for report </white><yellow>%name%</yellow>"
 
 # verdict section.
-[messages_en.report.verdict]
+[messages.report.verdict]
 # Default: Confirmed
 confirmed = "Confirmed"
 # Default: Rejected
@@ -1099,5 +1099,5 @@ closed = "Closed"
 
 # admin section.
 # Placeholders: %name%
-[messages_en.report.admin]
+[messages.report.admin]
 remove_confirm = "<yellow>⚠</yellow> <white>Delete </white><yellow>%name%</yellow><white>? Type </white><yellow>/ui reports remove confirm</yellow><white> to confirm.</white>"

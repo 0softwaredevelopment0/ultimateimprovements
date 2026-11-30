@@ -212,16 +212,16 @@ item_lore = ["<i:false><gray>Gives <aqua>{level}</aqua> times more experience.</
 # MESSAGES
 # ==================================================================
 
-[messages.crafting]
+[messages_ru.crafting]
 # Actionbar hint when a player tries to craft a custom item
 # in a workbench / inventory instead of a Crafter block.
 crafter_only = "<gold>✧</gold> <gray>Этот предмет можно скрафтить только в</gray> <aqua>Крафтере</aqua><gray>!</gray>"
 
-[messages_en.crafting]
+[messages.crafting]
 crafter_only = "<gold>✧</gold> <gray>This item can only be crafted in a</gray> <aqua>Crafter</aqua><gray>!</gray>"
 
 # ── Remote Detonator (Russian) ──
-[messages.remote_detonator]
+[messages_ru.remote_detonator]
 name = "<white>Дистанционный детонатор *</white>"
 lore = ["<gray>ПКМ по воздуху — подорвать привязанный ТНТ</gray>", "<gray>Shift + ПКМ по ТНТ — привязать</gray>", "<gray>Shift + ПКМ по воздуху — сбросить привязку</gray>"]
 bound = "<green>✔</green> <white>Привязано к ТНТ:</white> <gold>%world% %x% %y% %z%</gold>"
@@ -239,7 +239,7 @@ air_only = "<red>Взрывать детонатором можно только
 shift_air_only = "<red>Сбросить привязку можно только Shift+ПКМ по воздуху!</red>"
 
 # ── Portable Workbench (Russian) ──
-[messages.portable_workbench]
+[messages_ru.portable_workbench]
 name = "<white>Портативный верстак *</white>"
 lore = ["<gray>Открывает верстак в любом месте.</gray>", "<gray>Заряды: <green>%charges%</green><gray>/%max%</gray> <dark_gray>(%percent%%%)</dark_gray>", "<gray>Ломается после последнего заряда.</gray>"]
 opened = "<gray>Верстак открыт. Заряды:</gray> <green>%charges%</green><gray>/%max%</gray> <dark_gray>(%percent%%%)</dark_gray>"
@@ -247,7 +247,7 @@ low = "<yellow>⚠</yellow> <gray>Зарядов осталось:</gray> <yello
 broken = "<red>✧</red> <gray>Портативный верстак износился и сломался.</gray>"
 
 # ── Remote Detonator (English) ──
-[messages_en.remote_detonator]
+[messages.remote_detonator]
 name = "<white>Remote Detonator *</white>"
 lore = ["<gray>RMB in the air — detonate the bound TNT</gray>", "<gray>Shift + RMB on TNT — bind it</gray>", "<gray>Shift + RMB in the air — clear the binding</gray>"]
 bound = "<green>✔</green> <white>Bound to TNT at</white> <gold>%world% %x% %y% %z%</gold>"
@@ -265,7 +265,7 @@ air_only = "<red>You have to click RMB to AIR to use detonator!</red>"
 shift_air_only = "<red>You have to click Shift+RMB to AIR to use detonator!</red>"
 
 # ── Portable Workbench (English) ──
-[messages_en.portable_workbench]
+[messages.portable_workbench]
 name = "<white>Portable Workbench *</white>"
 lore = ["<gray>Opens a crafting table anywhere.</gray>", "<gray>Charges: <green>%charges%</green><gray>/%max%</gray> <dark_gray>(%percent%%%)</dark_gray>", "<gray>Breaks after the last charge.</gray>"]
 opened = "<gray>Workbench opened. Charges:</gray> <green>%charges%</green><gray>/%max%</gray> <dark_gray>(%percent%%%)</dark_gray>"

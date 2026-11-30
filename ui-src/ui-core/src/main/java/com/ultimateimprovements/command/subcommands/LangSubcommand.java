@@ -49,7 +49,7 @@ public final class LangSubcommand implements SubCommand {
 
     private static boolean status(CommandSender sender) {
         sender.sendMessage(MessageUtil.parse(MessagesManager.getString("language.status",
-                        "<gray>Current UI language: <yellow>%lang%</yellow> <dark_gray>(/ui language set <en|ru>)")
+                        "<gray>Current UI language: <yellow>%lang%</yellow> <dark_gray>(/ui language set <lang>)")
                 .replace("%lang%", MessagesManager.currentLanguage())));
         return true;
     }
@@ -57,15 +57,16 @@ public final class LangSubcommand implements SubCommand {
     private static boolean set(CommandSender sender, String[] args) {
         if (args.length < 3) {
             sender.sendMessage(MessageUtil.parse(MessagesManager.getString("language.set_usage",
-                    "<red>❌ Usage: </red><white>/ui language set <en|ru></white>")));
+                    "<red>❌ Usage: </red><white>/ui language set <lang></white>")));
             return true;
         }
 
         String requested = args[2].toLowerCase(Locale.ROOT);
-        if (!requested.equals("en") && !requested.equals("ru")) {
+        if (!com.ultimateimprovements.config.MessageLanguages.isValid(requested)) {
             sender.sendMessage(MessageUtil.parse(MessagesManager.getString("language.invalid",
                             "<red>❌ Unknown language: </red><yellow>%lang%</yellow>"
-                                    + "<red>. Available: </red><white>en</white><red>, </red><white>ru</white>")
+                                    + "<red>. Use a language code such as </red><white>en</white>"
+                                    + "<red> or </red><white>ru</white>")
                     .replace("%lang%", args[2])));
             return true;
         }
@@ -94,7 +95,7 @@ public final class LangSubcommand implements SubCommand {
         sender.sendMessage(MessageUtil.parse(MessagesManager.getString("language.usage",
                 "<red>❌ Usage:</red>\n"
                         + "<white>/ui language status</white> <gray>— show the current language</gray>\n"
-                        + "<white>/ui language set <en|ru></white> <gray>— change the language</gray>")));
+                        + "<white>/ui language set <lang></white> <gray>— change the language</gray>")));
     }
 
     @Override

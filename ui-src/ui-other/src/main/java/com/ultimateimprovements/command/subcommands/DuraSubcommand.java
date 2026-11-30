@@ -28,7 +28,7 @@ import java.util.Locale;
  *       the numbers apply exactly as typed.</li>
  * </ul>
  * All user-facing texts live in the composite config under
- * {@code messages.durability.*} (RU) and {@code messages_en.durability.*} (EN).
+ * {@code messages_ru.durability.*} (RU) and {@code messages.durability.*} (EN).
  * Permission: {@code ui.command.item.durability} (or the {@code ui.command.item}
  * umbrella), default FALSE.
  */

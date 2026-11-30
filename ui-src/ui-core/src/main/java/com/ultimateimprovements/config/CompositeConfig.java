@@ -13,7 +13,7 @@ import java.util.TreeSet;
  * <p>
  * Every read/write is routed by first path segment: keys owned by an addon come
  * from its {@code configs/UI-<Addon>.toml} in-memory view, everything else from the
- * core view. {@code messages.<group>.*} / {@code messages_en.<group>.*} are routed by
+ * core view. {@code messages.<group>.*} / {@code messages_<lang>.<group>.*} are routed by
  * the message group (second segment), because messages of an addon live in ITS file.
  * <p>
  * This keeps every existing {@code Main.getInstance().getConfig().get*(...)} call

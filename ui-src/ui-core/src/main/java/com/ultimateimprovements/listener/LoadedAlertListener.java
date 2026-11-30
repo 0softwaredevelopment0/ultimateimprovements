@@ -32,8 +32,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * /ui reload applies them without a restart).
  * <p>
  * Message texts are configurable per language in {@code UI-Core.toml}:
- * {@code [messages.loaded_alert]} / {@code [messages_en.loaded_alert]}
- * and {@code [messages.luckperms_warning]} / {@code [messages_en.luckperms_warning]}
+ * {@code [messages_ru.loaded_alert]} / {@code [messages.loaded_alert]}
+ * and {@code [messages_ru.luckperms_warning]} / {@code [messages.luckperms_warning]}
  * ({@code message} + {@code download} keys).
  */
 public final class LoadedAlertListener implements Listener {

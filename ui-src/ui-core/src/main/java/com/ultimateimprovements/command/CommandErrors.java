@@ -16,7 +16,7 @@ import java.util.Locale;
  * Every message is prefixed with a three-digit code so players and staff can
  * reference errors unambiguously. The five DEFAULT codes are handled here and
  * their texts live in the config (both language sections:
- * {@code messages.general.errors.*} / {@code messages_en.general.errors.*}):
+ * {@code messages_ru.general.errors.*} / {@code messages.general.errors.*}):
  * <ul>
  *   <li>{@code 001} — invalid command syntax or unknown command;</li>
  *   <li>{@code 002} — insufficient permissions, requires "X";</li>

@@ -57,8 +57,8 @@ class TimedAccessWarningsMessagesTest {
         for (String path : List.of(
                 "messages.punishment.timed.removal_warning",
                 "messages.punishment.timed.addition_warning",
-                "messages_en.punishment.timed.removal_warning",
-                "messages_en.punishment.timed.addition_warning")) {
+                "messages.punishment.timed.removal_warning",
+                "messages.punishment.timed.addition_warning")) {
             List<String> lines = cfg.getStringList(path);
             assertFalse(lines.isEmpty(), path + " missing");
             String text = String.join("\n", lines);

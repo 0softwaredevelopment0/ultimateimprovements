@@ -8,8 +8,8 @@ import org.bukkit.command.CommandSender;
 /**
  * Localized text of {@code /ui op}, {@code /ui deop} and {@code /ui oplist}.
  * <p>
- * Keys live in UI-Admin.toml under {@code messages.op.*} (Russian) and
- * {@code messages_en.op.*} (English). The defaults passed to every call are the
+ * Keys live in UI-Admin.toml under {@code messages_ru.op.*} (Russian) and
+ * {@code messages.op.*} (English). The defaults passed to every call are the
  * English fallbacks used when an older config has not been regenerated yet.
  * Placeholders use the project-wide {@code %name%} syntax and are substituted
  * before MiniMessage parsing.

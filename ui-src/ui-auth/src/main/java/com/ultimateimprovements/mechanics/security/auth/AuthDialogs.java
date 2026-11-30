@@ -39,8 +39,8 @@ import java.util.Optional;
  * <p>
  * Every visible string comes from the composite config through
  * {@link MessagesManager}, i.e. it respects {@code messages.lang} and falls back
- * between the Russian ({@code messages.auth.dialog.*}) and English
- * ({@code messages_en.auth.dialog.*}) sections of {@code UI-Auth.toml}.
+ * between the Russian ({@code messages_ru.auth.dialog.*}) and English
+ * ({@code messages.auth.dialog.*}) sections of {@code UI-Auth.toml}.
  * <p>
  * Same conventions as {@code KitDialogs}: {@link DialogAction#CLOSE} instead of
  * {@code WAIT_FOR_RESPONSE} (otherwise the client shows the “Waiting for server…”

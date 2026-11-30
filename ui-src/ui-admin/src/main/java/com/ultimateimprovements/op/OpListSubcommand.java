@@ -20,8 +20,8 @@ import java.util.List;
  *   /ui oplist          — show page 1
  *   /ui oplist <page>   — show specific page
  * <p>
- * All player-facing text is localized in UI-Admin.toml under {@code messages.op.list}
- * / {@code messages_en.op.list}.
+ * All player-facing text is localized in UI-Admin.toml under {@code messages_ru.op.list}
+ * / {@code messages.op.list}.
  */
 public final class OpListSubcommand {
 

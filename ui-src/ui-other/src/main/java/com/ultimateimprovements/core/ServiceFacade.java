@@ -52,8 +52,9 @@ public final class ServiceFacade {
     // ========================================================================
 
     /**
-     * Returns a string from {@code config.yml#messages.<path>} (with a fallback to
-     * {@code config.yml#messages_en.<path>}). The section prefix is NOT required in path.
+     * Returns a string from the active language section (English lives in
+     * {@code config.yml#messages.<path>}; other languages use
+     * {@code messages_<lang>.<path>}). The section prefix is NOT required in path.
      * <pre>ServiceFacade.message("auth.gui.register", "Register");</pre>
      * <p>
      * Since v26.2 a separate messages.yml/messages-en.yml no longer exists —

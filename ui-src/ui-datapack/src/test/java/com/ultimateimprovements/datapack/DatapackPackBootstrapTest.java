@@ -117,12 +117,12 @@ class DatapackPackBootstrapTest {
     void substitutesConfigKeysWithTheSelectedTranslation() throws Exception {
         Path config = temp.resolve("configs/UI-Datapack.toml");
         write(config, String.join("\n",
-                "[messages.datapack]",
+                "[messages_ru.datapack]",
                 "description = \"Датапак\"",
                 "\"advancement.test_kaboom.title\" = \"Бум\"",
                 "\"advancement.test_start.title\" = \"Старт\"",
                 "",
-                "[messages_en.datapack]",
+                "[messages.datapack]",
                 "description = \"Test pack\"",
                 "\"advancement.test_kaboom.title\" = \"Boom \\\"quoted\\\"\"",
                 "\"advancement.test_start.title\" = \"Start\""));

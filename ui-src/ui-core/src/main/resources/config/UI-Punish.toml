@@ -98,7 +98,7 @@ enabled = true
 # Unified pardon (/ui punish pardon): feedback, preview, audit broadcast and the
 # notices sent to the pardoned player.
 # Placeholders: %player%, %actor%, %type%, %types%, %reason%, %count%, %id%, %flag%, %command%
-[messages.punish.pardon]
+[messages_ru.punish.pardon]
 usage = "<red>❌ Использование:</red> <white>/ui punish pardon <ban|mute|block|warn|all> <игрок|all> -r \"<причина>\" [-id:<n>] [-s] [-dry] [-confirm]</white>"
 unknown_type = "<red>❌ Неизвестный тип наказания: </red><yellow>%type%</yellow><red>.</red> <gray>Доступно: </gray><white>ban, mute, block, warn, all</white>"
 unknown_flag = "<red>❌ Неизвестный флаг: </red><yellow>%flag%</yellow>"
@@ -130,7 +130,7 @@ all_players = "все игроки онлайн"
 # pardoned by a moderator and expired on their own.
 # Placeholders: %id%, %type%, %player%, %actor%, %time%, %reason%, %count%,
 # %page%, %total%, %command%, %value%
-[messages.punish.logs]
+[messages_ru.punish.logs]
 usage = "<red>❌ Использование:</red> <white>/ui punish logs view [-p <страница>] [-t <тип>]</white>\n<white>/ui punish logs purge -a|-t <1h|30m|7d|2w> [-confirm]</white>"
 unknown_type = "<red>❌ Неизвестный тип: </red><yellow>%type%</yellow><red>.</red> <gray>Доступно: </gray><white>all, ban, mute, block, warn, kick</white>"
 header = "<gray>═══ <white>📜 Логи наказаний</white> <dark_gray>(%count% записей, %type%)</dark_gray> ═══</gray>"
@@ -148,7 +148,7 @@ purge_invalid_time = "<red>❌ Неверное время: </red><yellow>%value
 # MESSAGES — ENGLISH (active when lang = "en")
 # ==================================================================
 
-[messages_en.punish.pardon]
+[messages.punish.pardon]
 usage = "<red>❌ Usage:</red> <white>/ui punish pardon <ban|mute|block|warn|all> <player|all> -r \"<reason>\" [-id:<n>] [-s] [-dry] [-confirm]</white>"
 unknown_type = "<red>❌ Unknown punishment type: </red><yellow>%type%</yellow><red>.</red> <gray>Available: </gray><white>ban, mute, block, warn, all</white>"
 unknown_flag = "<red>❌ Unknown flag: </red><yellow>%flag%</yellow>"
@@ -176,7 +176,7 @@ type_kick = "<gray>kick</gray>"
 type_all = "<white>all</white>"
 all_players = "all online players"
 
-[messages_en.punish.logs]
+[messages.punish.logs]
 usage = "<red>❌ Usage:</red> <white>/ui punish logs view [-p <page>] [-t <type>]</white>\n<white>/ui punish logs purge -a|-t <1h|30m|7d|2w> [-confirm]</white>"
 unknown_type = "<red>❌ Unknown type: </red><yellow>%type%</yellow><red>.</red> <gray>Available: </gray><white>all, ban, mute, block, warn, kick</white>"
 header = "<gray>═══ <white>📜 Punishment logs</white> <dark_gray>(%count% entries, %type%)</dark_gray> ═══</gray>"

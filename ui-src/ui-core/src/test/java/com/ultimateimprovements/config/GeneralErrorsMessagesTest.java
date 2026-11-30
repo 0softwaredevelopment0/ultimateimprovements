@@ -43,20 +43,20 @@ class GeneralErrorsMessagesTest {
             Map<String, Object> root = new Toml()
                     .read(new InputStreamReader(in, StandardCharsets.UTF_8)).toMap();
 
-            Map<String, Object> ru = errorsSection(root, "messages");
-            Map<String, Object> en = errorsSection(root, "messages_en");
+            Map<String, Object> ru = errorsSection(root, "messages_ru");
+            Map<String, Object> en = errorsSection(root, "messages");
 
             // Quoted numeric keys for the default codes (001-005, 011)
             for (String code : new String[]{"001", "002", "003", "004", "005", "011"}) {
                 assertNotNull(ru.get(code), "messages.general.errors." + code + " (ru) missing");
-                assertNotNull(en.get(code), "messages_en.general.errors." + code + " (en) missing");
+                assertNotNull(en.get(code), "messages.general.errors." + code + " (en) missing");
             }
 
             // Error 018 — module disabled — plus its %module% clause
             assertNotNull(ru.get("018"), "messages.general.errors.018 (ru) missing");
             assertNotNull(ru.get("module"), "messages.general.errors.module (ru) missing");
-            assertNotNull(en.get("018"), "messages_en.general.errors.018 (en) missing");
-            assertNotNull(en.get("module"), "messages_en.general.errors.module (en) missing");
+            assertNotNull(en.get("018"), "messages.general.errors.018 (en) missing");
+            assertNotNull(en.get("module"), "messages.general.errors.module (en) missing");
 
             assertTrue(((String) ru.get("018")).contains("модулю"),
                     "ru 018 text should mention the disabled module");

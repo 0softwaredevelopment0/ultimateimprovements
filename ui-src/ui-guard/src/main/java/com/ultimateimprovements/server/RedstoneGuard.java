@@ -210,7 +210,7 @@ public final class RedstoneGuard {
                         + " <gray>(iterations=" + iterations + ", limit " + chunkIterationsLimit + ")</gray>"
         );
 
-        // Alert text lives in the config (messages.redstone_guard / messages_en.redstone_guard)
+        // Alert text lives in the config (messages_ru.redstone_guard / messages.redstone_guard)
         String message = MessagesManager.getString(
                         "redstone_guard.chunk_blocked",
                         "<white>MSPT </white><red>%mspt%</red> <gray>→ </gray><red>Chunk blocked </red>"

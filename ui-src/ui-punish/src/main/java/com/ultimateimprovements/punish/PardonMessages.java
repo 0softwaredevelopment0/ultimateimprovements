@@ -6,9 +6,9 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 /**
  * PardonMessages — every text of {@code /ui punish pardon}.
  * <p>
- * All strings live in the composite config under {@code messages.punish.pardon.*}
+ * All strings live in the composite config under {@code messages_ru.punish.pardon.*}
  * (Russian, active when {@code messages.lang = "ru"}) and
- * {@code messages_en.punish.pardon.*} (English, the default). The Russian section
+ * {@code messages.punish.pardon.*} (English, the default). The Russian section
  * is a full translation, not a fallback. The defaults below are only a safety net
  * for a config written before these keys existed.
  * <p>

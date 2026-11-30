@@ -11,16 +11,18 @@ import java.util.Locale;
  * language.
  * <p>
  * Two very different pieces have to agree on it: {@link DatapackPackBootstrap}
- * (writes the {@code [messages]} / {@code [messages_en]} texts into the zip, see
+ * (writes the {@code [messages]} / {@code [messages_<lang>]} texts into the zip, see
  * {@link DatapackMessages}) and {@link EnchantmentRegistryBootstrap} (picks the
  * enchantment display names, see there for why the language is baked in at
  * bootstrap time). If they diverged, a Russian server would render English names
  * for enchantments that came from the Russian config section, so the resolution
  * lives in one place only.
  * <p>
- * Resolution order: explicit {@code datapack.lang} ({@code "en"}/{@code "ru"}) wins,
- * anything else ({@code "auto"}, blank, unknown) follows {@code messages.lang} from
- * {@code UI-Core.toml}, falling back to {@link #DEFAULT_LANG}.
+ * Resolution order: explicit {@code datapack.lang} (a language code such as
+ * {@code "en"} or {@code "ru"}) wins, anything else ({@code "auto"}, blank,
+ * unknown) follows {@code messages.lang} from {@code UI-Core.toml}, falling
+ * back to {@link #DEFAULT_LANG}. A language without its own datapack section
+ * falls back to {@code messages.fallback} and then English.
  */
 final class PackLanguage {
 
@@ -33,7 +35,7 @@ final class PackLanguage {
     private PackLanguage() {}
 
     /**
-     * Resolves the language: an explicit {@code datapack.lang} ("en"/"ru") wins,
+     * Resolves the language: an explicit {@code datapack.lang} code wins,
      * anything else ("auto", blank, unknown) follows {@code messages.lang} from
      * {@code UI-Core.toml}, falling back to {@link #DEFAULT_LANG}.
      */
@@ -44,7 +46,8 @@ final class PackLanguage {
         if (configured != null && !configured.isBlank()
                 && !"auto".equalsIgnoreCase(configured.trim())) {
             log.warn("Unknown datapack.lang '" + configured
-                    + "' (expected 'en', 'ru' or 'auto') — following messages.lang instead.");
+                    + "' (expected a language code such as 'en'/'ru', or 'auto')"
+                    + " — following messages.lang instead.");
         }
         String global = readCoreLanguage(shared);
         return global == null ? DEFAULT_LANG : global;
@@ -62,10 +65,10 @@ final class PackLanguage {
         }
     }
 
-    /** @return "en"/"ru" for a valid language value, otherwise {@code null} */
+    /** @return the normalized language code, or {@code null} when it is not a valid code */
     static String normalize(String lang) {
         if (lang == null) return null;
         String value = lang.trim().toLowerCase(Locale.ROOT);
-        return EN.equals(value) || RU.equals(value) ? value : null;
+        return com.ultimateimprovements.config.MessageLanguages.isValid(value) ? value : null;
     }
 }

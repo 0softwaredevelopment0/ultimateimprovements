@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.security.serverlockdown;
 
+import com.ultimateimprovements.config.MessageLanguages;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.core.UIGuard;
 import com.ultimateimprovements.database.StateStore;
@@ -142,10 +143,12 @@ public final class ServerLockdownManager implements Listener {
      * missing or empty.
      */
     private void reloadAlertThresholds() {
-        String lang = Main.getInstance().getConfig().getString("messages.lang", "en");
-        String root = "en".equalsIgnoreCase(lang) ? "messages_en" : "messages";
-        ConfigurationSection sec = Main.getInstance().getConfig()
-                .getConfigurationSection(root + ".server_lockdown.alerts");
+        ConfigurationSection sec = null;
+        for (String root : MessageLanguages.sections(Main.getInstance().getConfig())) {
+            sec = Main.getInstance().getConfig()
+                    .getConfigurationSection(root + ".server_lockdown.alerts");
+            if (sec != null) break;
+        }
         List<AlertThreshold> out = new ArrayList<>();
         if (sec != null) {
             for (String key : sec.getKeys(false)) {
@@ -671,10 +674,12 @@ public final class ServerLockdownManager implements Listener {
      * a built-in default when the list is empty.
      */
     private static String kickMessageRaw() {
-        String lang = Main.getInstance().getConfig().getString("messages.lang", "en");
-        String root = "en".equalsIgnoreCase(lang) ? "messages_en" : "messages";
-        List<String> lines = Main.getInstance().getConfig()
-                .getStringList(root + ".server_lockdown.kick_message");
+        List<String> lines = List.of();
+        for (String root : MessageLanguages.sections(Main.getInstance().getConfig())) {
+            lines = Main.getInstance().getConfig()
+                    .getStringList(root + ".server_lockdown.kick_message");
+            if (!lines.isEmpty()) break;
+        }
         if (lines.isEmpty()) {
             lines = List.of(
                     "<red>🔒 Server is under lockdown — new connections are temporarily disabled.</red>",
@@ -692,7 +697,7 @@ public final class ServerLockdownManager implements Listener {
      * permission {@code ui.alerts} / legacy alerts / OP — see
      * {@link AlertBroadcast} — plus a console log line). Message keys live in
      * both config language sections
-     * ({@code messages.server_lockdown.*} / {@code messages_en.server_lockdown.*}).
+     * ({@code messages.server_lockdown.*} / {@code messages.server_lockdown.*}).
      */
     private void notifyAdmins(String key, String def) {
         AlertBroadcast.send(com.ultimateimprovements.config.MessagesManager.getString(key, def));

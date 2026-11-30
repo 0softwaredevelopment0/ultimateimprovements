@@ -327,13 +327,13 @@ leave = "<white>[<red>-<white>] <player> <red>left the game"
 
 # chat ping section.
 # Placeholders: %sender%
-[messages.chat_ping]
+[messages_ru.chat_ping]
 # Default: <gray>🔔 Вас пинганул</gray> <white>%sender%</white>
 notification = "<gray>🔔 Вас пинганул</gray> <white>%sender%</white>"
 
 # chat filter section.
 # Placeholders: %message%, %source%
-[messages.chat_filter]
+[messages_ru.chat_filter]
 # Message text (MiniMessage).
 # Default: <dark_red>❌</dark_red> <red>Ваше сообщение заблокировано за запрещённый контент!</red>
 message = "<dark_red>❌</dark_red> <red>Ваше сообщение заблокировано за запрещённый контент!</red>"
@@ -344,7 +344,7 @@ violation_match = "<gray>└</gray> <white>Совпадение:</white> %source
 
 # chat limits section.
 # Placeholders: %caps%, %limit%
-[messages.chat_limits]
+[messages_ru.chat_limits]
 caps = "<dark_red>❌</dark_red> <red>Слишком много КАПСА: %caps% из %limit% допустимых. Пиши обычным текстом.</red>"
 random = "<dark_red>❌</dark_red> <red>Сообщение выглядит как случайный набор символов и не отправлено.</red>"
 cooldown = "<dark_red>❌</dark_red> <red>Не так быстро! Подожди ещё %remaining% с.</red>"
@@ -359,13 +359,13 @@ unicode = "<dark_red>❌</dark_red> <red>Unicode-символы в этом ча
 
 # chat ping section.
 # Placeholders: %sender%
-[messages_en.chat_ping]
+[messages.chat_ping]
 # Default: <gray>🔔 You were pinged by</gray> <white>%sender%</white>
 notification = "<gray>🔔 You were pinged by</gray> <white>%sender%</white>"
 
 # chat filter section.
 # Placeholders: %message%, %source%
-[messages_en.chat_filter]
+[messages.chat_filter]
 # Message text (MiniMessage).
 # Default: <dark_red>❌</dark_red> <red>Your message was flagged for prohibited content!</red>
 message = "<dark_red>❌</dark_red> <red>Your message was flagged for prohibited content!</red>"
@@ -376,7 +376,7 @@ violation_match = "<gray>└</gray> <white>Match:</white> %source%"
 
 # chat limits section.
 # Placeholders: %caps%, %limit%
-[messages_en.chat_limits]
+[messages.chat_limits]
 caps = "<dark_red>❌</dark_red> <red>Too many capital letters: %caps% of the allowed %limit%. Please write normally.</red>"
 random = "<dark_red>❌</dark_red> <red>Your message looks like random characters and was not sent.</red>"
 cooldown = "<dark_red>❌</dark_red> <red>Slow down! Wait %remaining%s before the next message.</red>"

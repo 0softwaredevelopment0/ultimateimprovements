@@ -32,8 +32,8 @@ import java.util.stream.Collectors;
  * stale entry is simply removed. A player with real OP but no list entry can
  * still be revoked, so the two states never deadlock each other.
  * <p>
- * All player-facing text is localized in UI-Admin.toml under {@code messages.op}
- * / {@code messages_en.op}.
+ * All player-facing text is localized in UI-Admin.toml under {@code messages_ru.op}
+ * / {@code messages.op}.
  */
 public final class DeopSubcommand {
 

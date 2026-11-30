@@ -47,8 +47,8 @@ class MultimeterMessagesTest {
             Map<String, Object> root = new Toml()
                     .read(new InputStreamReader(in, StandardCharsets.UTF_8)).toMap();
 
-            Map<String, Object> ru = multimeterSection(root, "messages");
-            Map<String, Object> en = multimeterSection(root, "messages_en");
+            Map<String, Object> ru = multimeterSection(root, "messages_ru");
+            Map<String, Object> en = multimeterSection(root, "messages");
 
             assertEquals("METER", ru.get("prefix"), "ru structures.multimeter.prefix");
             assertEquals("METER", en.get("prefix"), "en structures.multimeter.prefix");

@@ -18,7 +18,7 @@ All primary commands use the \`/ui\` root (also available as \`/ultimateimprovem
 | \`/ui modules disable <path>\` | Disable a non-essential module by path or name |
 | \`/ui addon list\` | List addon presence/status |
 | \`/ui language status\` | Show the current UI language |
-| \`/ui language set <en\|ru>\` | Change the UI language |
+| \`/ui language set <lang>\` | Change the UI language (any configured code, e.g. \`en\`, \`ru\`, \`cn\`) |
 | \`/ui config regen <UI-Addon.toml>\` | Back up and regenerate a config |
 | \`/ui config reset <addon\|all>\` | Back up and reset an addon config |
 

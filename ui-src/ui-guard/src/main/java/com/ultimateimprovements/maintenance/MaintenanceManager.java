@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
  * When maintenance is enabled, only the whitelist can join the server.
  * All settings and the whitelist are stored in SQLite (maintenance_whitelist + maintenance_meta),
  * except the kick_message and message texts — those live in
- * {@code config.yml#messages.maintenance.*} (or fall back to {@code #messages_en.*}).
+ * {@code config.yml#messages.maintenance.*} (English default; other languages use {@code messages_<lang>.maintenance.*}, with {@code messages.fallback} as the lookup fallback).
  */
 public class MaintenanceManager implements Listener {
 
@@ -307,7 +307,7 @@ public class MaintenanceManager implements Listener {
     }
 
     // =========================
-    // BROADCASTS — from config.yml:messages.maintenance.* (with a messages_en.* fallback)
+    // BROADCASTS — from the active language section (English: messages.maintenance.*, with messages.fallback as fallback)
     // =========================
 
     private void broadcastMaintenance(boolean enabled, String timeStr) {

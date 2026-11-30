@@ -30,7 +30,7 @@ The datapack is shipped as a single language-neutral pack in the dedicated **UI-
 Relevant settings include:
 
 - \`datapack.enabled\` — master switch.
-- \`datapack.lang\` — \`"en"\`, \`"ru"\` or \`"auto"\`; selects the message section (\`[messages]\` or \`[messages_en]\`).
+- \`datapack.lang\` — a language code such as \`"en"\`/\`"ru"\`, or \`"auto"\`; selects the message section (\`[messages]\` for English, \`[messages_ru]\` for Russian, \`[messages_<code>]\` for a custom language, with \`messages.fallback\` then English as fallbacks).
 - \`datapack.position\` — \`"top"\` or \`"bottom"\` when datapack resources conflict with a world's own packs.
 - \`datapack.modules.*\` — feature-level datapack switches.
 

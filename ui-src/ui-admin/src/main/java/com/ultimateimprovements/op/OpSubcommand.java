@@ -31,8 +31,8 @@ import java.util.stream.Collectors;
  *   <li>no OP, listed — repair: the list entry exists, the flag is missing;</li>
  *   <li>OP, not listed — record the existing OP in the list.</li>
  * </ul>
- * All player-facing text is localized in UI-Admin.toml under {@code messages.op}
- * / {@code messages_en.op}.
+ * All player-facing text is localized in UI-Admin.toml under {@code messages_ru.op}
+ * / {@code messages.op}.
  */
 public final class OpSubcommand {
 

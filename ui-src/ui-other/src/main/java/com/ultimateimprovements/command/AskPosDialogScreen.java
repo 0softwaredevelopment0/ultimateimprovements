@@ -1,6 +1,6 @@
 package com.ultimateimprovements.command;
 
-import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.util.ConsoleLogger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -67,8 +67,8 @@ public class AskPosDialogScreen {
 
         // ─── Titles ───
         net.minecraft.network.chat.Component title = toNative(
-            MM.deserialize(Main.getInstance().getConfig().getString(
-                "messages.askpos.dialog.title", "<gold>✦ Position Request</gold>"))
+            MM.deserialize(MessagesManager.getString(
+                "askpos.dialog.title", "<gold>✦ Position Request</gold>"))
         );
         net.minecraft.network.chat.Component externalTitle = toNative(
             MM.deserialize("<gray>Request coordinates</gray>")
@@ -79,27 +79,27 @@ public class AskPosDialogScreen {
         if (errorMessage != null && !errorMessage.isEmpty()) {
             bodyStr = "<red>❌ " + errorMessage + "</red>\n\n<white>Enter the nickname of the player:</white>";
         } else {
-            bodyStr = Main.getInstance().getConfig().getString(
-                "messages.askpos.dialog.body",
+            bodyStr = MessagesManager.getString(
+                "askpos.dialog.body",
                 "<white>Enter the nickname of the player whose coordinates you want:</white>");
         }
         net.minecraft.network.chat.Component bodyText = toNative(MM.deserialize(bodyStr));
 
         // ─── Nickname input field ───
         net.minecraft.network.chat.Component inputLabel = toNative(
-            MM.deserialize(Main.getInstance().getConfig().getString(
-                "messages.askpos.dialog.nick_label", "<gray>Player Nickname</gray>"))
+            MM.deserialize(MessagesManager.getString(
+                "askpos.dialog.nick_label", "<gray>Player Nickname</gray>"))
         );
         TextInput nickInput = new TextInput(200, inputLabel, false, "", 16, Optional.empty());
 
         // ─── Buttons ───
         net.minecraft.network.chat.Component confirmLabel = toNative(
-            MM.deserialize(Main.getInstance().getConfig().getString(
-                "messages.askpos.dialog.confirm_button", "<green>✔ Confirm</green>"))
+            MM.deserialize(MessagesManager.getString(
+                "askpos.dialog.confirm_button", "<green>✔ Confirm</green>"))
         );
         net.minecraft.network.chat.Component cancelLabel = toNative(
-            MM.deserialize(Main.getInstance().getConfig().getString(
-                "messages.askpos.dialog.cancel_button", "<red>❌ Cancel</red>"))
+            MM.deserialize(MessagesManager.getString(
+                "askpos.dialog.cancel_button", "<red>❌ Cancel</red>"))
         );
 
         ActionButton confirmBtn = new ActionButton(
@@ -155,28 +155,28 @@ public class AskPosDialogScreen {
 
         // ─── Titles ───
         net.minecraft.network.chat.Component title = toNative(
-            MM.deserialize(Main.getInstance().getConfig().getString(
-                "messages.askpos.dialog.title", "<gold>✦ Position Request</gold>"))
+            MM.deserialize(MessagesManager.getString(
+                "askpos.dialog.title", "<gold>✦ Position Request</gold>"))
         );
         net.minecraft.network.chat.Component externalTitle = toNative(
             MM.deserialize("<gray>Incoming request</gray>")
         );
 
         // ─── Body text ───
-        String bodyStr = Main.getInstance().getConfig().getString(
-            "messages.askpos.dialog.response_body",
+        String bodyStr = MessagesManager.getString(
+            "askpos.dialog.response_body",
             "<white>Player </white><yellow>%player%</yellow><white> requests your coordinates and world.</white>")
             .replace("%player%", senderName == null ? "?" : senderName);
         net.minecraft.network.chat.Component bodyText = toNative(MM.deserialize(bodyStr));
 
         // ─── Buttons ───
         net.minecraft.network.chat.Component acceptLabel = toNative(
-            MM.deserialize(Main.getInstance().getConfig().getString(
-                "messages.askpos.dialog.accept_button", "<green>✔ Confirm</green>"))
+            MM.deserialize(MessagesManager.getString(
+                "askpos.dialog.accept_button", "<green>✔ Confirm</green>"))
         );
         net.minecraft.network.chat.Component declineLabel = toNative(
-            MM.deserialize(Main.getInstance().getConfig().getString(
-                "messages.askpos.dialog.decline_button", "<red>❌ Cancel</red>"))
+            MM.deserialize(MessagesManager.getString(
+                "askpos.dialog.decline_button", "<red>❌ Cancel</red>"))
         );
 
         ActionButton acceptBtn = new ActionButton(

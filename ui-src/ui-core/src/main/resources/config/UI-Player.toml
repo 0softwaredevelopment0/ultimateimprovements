@@ -1043,17 +1043,17 @@ ignore_creative = true
 
 # sunburn section.
 # Placeholders: %head%
-[messages.sunburn]
+[messages_ru.sunburn]
 # Default: <red>☀</red> <white>От солнца ваша голова</white> <yellow>%head%</yellow> <white>сгорела!</white>
 head_broken = "<red>☀</red> <white>От солнца ваша голова</white> <yellow>%head%</yellow> <white>сгорела!</white>"
 
 # suicide section.
 # Placeholders: %seconds%, %timeout%
-[messages.suicide]
+[messages_ru.suicide]
 
 # messages section.
 # Placeholders: %seconds%, %timeout%, %sender%, %target%
-[messages.suicide.messages]
+[messages_ru.suicide.messages]
 # Default: <dark_red>❌</dark_red> <red>Подождите</red> <yellow>%seconds%</yellow> <red>секунд перед повторным использованием!</red>
 cooldown_message = "<dark_red>❌</dark_red> <red>Подождите</red> <yellow>%seconds%</yellow> <red>секунд перед повторным использованием!</red>"
 # Default: <dark_red>❌</dark_red> <red>У вас уже запущен обратный отсчёт!</red>
@@ -1092,29 +1092,29 @@ forced_nocancel = "<red>Отменить нельзя!</red>"
 forced_sender_success = "<green>✔</green> <white>Игрок</white> <yellow>%target%</yellow> <white>совершил принудительный суицид.</white>"
 
 # bossbar section.
-[messages.suicide.bossbar]
+[messages_ru.suicide.bossbar]
 # Default: <dark_red>☠</dark_red> <red>Суицид через</red> <yellow>%seconds%</yellow> <red>секунд</red>
 title = "<dark_red>☠</dark_red> <red>Суицид через</red> <yellow>%seconds%</yellow> <red>секунд</red>"
 
 # elytra_wear section.
 # Placeholders: %durability%
-[messages.elytra_wear]
+[messages_ru.elytra_wear]
 # Default: <red>✦</red> <white>Ваши элитры треснули! Осталось прочности: </white><red>%durability%</red>
 torn = "<red>✦</red> <white>Ваши элитры треснули! Осталось прочности: </white><red>%durability%</red>"
 
 # sunburn section.
 # Placeholders: %head%
-[messages_en.sunburn]
+[messages.sunburn]
 # Default: <red>☀</red> <white>Your</white> <yellow>%head%</yellow> <white>burned away in the sun!</white>
 head_broken = "<red>☀</red> <white>Your</white> <yellow>%head%</yellow> <white>burned away in the sun!</white>"
 
 # suicide section.
 # Placeholders: %seconds%, %timeout%, %sender%, %target%
-[messages_en.suicide]
+[messages.suicide]
 
 # messages section.
 # Placeholders: %seconds%, %timeout%, %sender%, %target%
-[messages_en.suicide.messages]
+[messages.suicide.messages]
 # Cooldown.
 # Default: <dark_red>❌</dark_red> <red>Please wait</red> <yellow>%seconds%</yellow> <red>seconds before using this again…
 cooldown_message = "<dark_red>❌</dark_red> <red>Please wait</red> <yellow>%seconds%</yellow> <red>seconds before using this again!</red>"
@@ -1158,11 +1158,11 @@ forced_sender_success = "<green>✔</green> <white>Player</white> <yellow>%targe
 
 # bossbar section.
 # Placeholders: %seconds%
-[messages_en.suicide.bossbar]
+[messages.suicide.bossbar]
 # Title text (MiniMessage).
 # Default: <dark_red>☠</dark_red> <red>Suicide in</red> <yellow>%seconds%</yellow> <red>seconds</red>
 title = "<dark_red>☠</dark_red> <red>Suicide in</red> <yellow>%seconds%</yellow> <red>seconds</red>"
 
-[messages_en.elytra_wear]
+[messages.elytra_wear]
 # Default: <red>✦</red> <white>Your elytra tore! Durability left: </white><red>%durability%</red>
 torn = "<red>✦</red> <white>Your elytra tore! Durability left: </white><red>%durability%</red>"
