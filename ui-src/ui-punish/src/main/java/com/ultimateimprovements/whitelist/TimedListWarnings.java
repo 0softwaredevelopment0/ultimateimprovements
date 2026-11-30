@@ -29,12 +29,11 @@ import java.util.Set;
  * {@link TimedAccessLists} and announces the remaining time with the same
  * cadence as the scheduled restart: configured thresholds
  * ({@code 1h}, {@code 30m}, ...) and a per-second report near the end.
- * Four operations are watched, all with the same thresholds and per-second
- * window: a scheduled <b>whitelist removal</b>, a scheduled <b>blacklist
- * addition</b>, a scheduled <b>OP whitelist removal</b> (losing OP) and a
- * scheduled <b>OP blacklist addition</b> (losing OP). Only the affected player
- * receives the messages, and OP-list warnings are sent only while the player
- * actually has OP.
+ * Every scheduled add/remove on all four lists (whitelist, blacklist, OP
+ * whitelist, OP blacklist) announces the same generic action: "you will be
+ * added to the &lt;list&gt; in X minutes" / "you will be removed from the
+ * &lt;list&gt; in X minutes". All countdowns share the configured thresholds
+ * and per-second window. Only the affected player receives the messages.
  * <p>
  * Warning progress is keyed by player + execution time, so a replaced
  * schedule starts a fresh countdown and a finished/cancelled one is dropped
@@ -127,10 +126,10 @@ public final class TimedListWarnings extends BukkitRunnable implements Listener 
         long now = System.currentTimeMillis();
         Set<String> seen = new HashSet<>();
 
-        watch(TimedAccessLists.AccessList.WHITELIST, "remove", now, seen);
-        watch(TimedAccessLists.AccessList.BLACKLIST, "add", now, seen);
-        watch(TimedAccessLists.AccessList.OPWHITELIST, "remove", now, seen);
-        watch(TimedAccessLists.AccessList.OPBLACKLIST, "add", now, seen);
+        for (TimedAccessLists.AccessList list : TimedAccessLists.AccessList.values()) {
+            watch(list, "add", now, seen);
+            watch(list, "remove", now, seen);
+        }
 
         STATES.keySet().retainAll(seen);
     }
@@ -188,21 +187,11 @@ public final class TimedListWarnings extends BukkitRunnable implements Listener 
         };
     }
 
-    /**
-     * True while the scheduled operation would still change the player's
-     * membership. OP-list warnings are meaningful only for an operator:
-     * somebody without OP has nothing to lose.
-     */
+    /** True while the scheduled operation would still change the player's membership. */
     private static boolean isAffected(TimedAccessLists.AccessList list,
                                       Player player, String effect) {
         boolean contains = list.contains(player.getName());
-        boolean membershipChanges = effect.equals("remove") ? contains : !contains;
-        if (!membershipChanges) return false;
-        if (list == TimedAccessLists.AccessList.OPWHITELIST
-                || list == TimedAccessLists.AccessList.OPBLACKLIST) {
-            return player.isOp();
-        }
-        return true;
+        return effect.equals("remove") ? contains : !contains;
     }
 
     /** Delivers offline notices and makes the next tick re-announce the exact time. */
@@ -275,15 +264,9 @@ public final class TimedListWarnings extends BukkitRunnable implements Listener 
                                  String effect, long seconds) {
         TimeValue time = splitUnits(seconds);
         String listName = list.displayName();
-        switch (list) {
-            case OPWHITELIST -> player.sendMessage(PunishmentMessages.buildOpWhitelistRemovalWarning(
-                    listName, time.value(), time.unitKey()));
-            case OPBLACKLIST -> player.sendMessage(PunishmentMessages.buildOpBlacklistAdditionWarning(
-                    listName, time.value(), time.unitKey()));
-            default -> player.sendMessage(effect.equals("add")
-                    ? PunishmentMessages.buildAccessAdditionWarning(listName, time.value(), time.unitKey())
-                    : PunishmentMessages.buildAccessRemovalWarning(listName, time.value(), time.unitKey()));
-        }
+        player.sendMessage(effect.equals("add")
+                ? PunishmentMessages.buildAccessAdditionWarning(listName, time.value(), time.unitKey())
+                : PunishmentMessages.buildAccessRemovalWarning(listName, time.value(), time.unitKey()));
     }
 
     /** Resolves an online player by name, ignoring the stored name's case. */

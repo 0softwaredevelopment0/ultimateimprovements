@@ -796,14 +796,6 @@ removal_warning = ["<yellow>⚠</yellow> <white>Вы будете удалены
 # Placeholders: %list%, %time%, %unit% (the unit words below).
 # Default: ["<yellow>⚠</yellow> <white>Вы будете добавлены в</white> <yellow>%list%</yellow> <white>через</white> <yellow>%time%</yellow> <white>%unit%</white>."]
 addition_warning = ["<yellow>⚠</yellow> <white>Вы будете добавлены в</white> <yellow>%list%</yellow> <white>через</white> <yellow>%time%</yellow> <white>%unit%</white>."]
-# Countdown before a scheduled removal from the OP whitelist (operator status is revoked).
-# Placeholders: %list%, %time%, %unit%.
-# Default: ["<yellow>⚠</yellow> <white>Ваш статус оператора будет снят через</white> <yellow>%time%</yellow> <white>%unit%</white> <dark_gray>— вы будете удалены из</dark_gray> <yellow>%list%</yellow><white>.</white>"]
-op_whitelist_removal_warning = ["<yellow>⚠</yellow> <white>Ваш статус оператора будет снят через</white> <yellow>%time%</yellow> <white>%unit%</white> <dark_gray>— вы будете удалены из</dark_gray> <yellow>%list%</yellow><white>.</white>"]
-# Countdown before a scheduled addition to the OP blacklist (operator status is revoked).
-# Placeholders: %list%, %time%, %unit%.
-# Default: ["<yellow>⚠</yellow> <white>Ваш статус оператора будет снят через</white> <yellow>%time%</yellow> <white>%unit%</white> <dark_gray>— вы будете добавлены в</dark_gray> <yellow>%list%</yellow><white>.</white>"]
-op_blacklist_addition_warning = ["<yellow>⚠</yellow> <white>Ваш статус оператора будет снят через</white> <yellow>%time%</yellow> <white>%unit%</white> <dark_gray>— вы будете добавлены в</dark_gray> <yellow>%list%</yellow><white>.</white>"]
 # The player was added back while a removal was pending.
 # Placeholders: %list%.
 # Default: ["<green>✔</green> <white>Вы снова добавлены в</white> <yellow>%list%</yellow> <white>и не будете удалены.</white>"]
@@ -1599,14 +1591,6 @@ removal_warning = ["<yellow>⚠</yellow> <white>You will be removed from the</wh
 # Placeholders: %list%, %time%, %unit% (the unit words below).
 # Default: ["<yellow>⚠</yellow> <white>You will be added to the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%time%</yellow> <white>%unit%</white>."]
 addition_warning = ["<yellow>⚠</yellow> <white>You will be added to the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%time%</yellow> <white>%unit%</white>."]
-# Countdown before a scheduled removal from the OP whitelist (operator status is revoked).
-# Placeholders: %list%, %time%, %unit%.
-# Default: ["<yellow>⚠</yellow> <white>Your operator status will be removed in</white> <yellow>%time%</yellow> <white>%unit%</white> <dark_gray>— you are being removed from the</dark_gray> <yellow>%list%</yellow><white>.</white>"]
-op_whitelist_removal_warning = ["<yellow>⚠</yellow> <white>Your operator status will be removed in</white> <yellow>%time%</yellow> <white>%unit%</white> <dark_gray>— you are being removed from the</dark_gray> <yellow>%list%</yellow><white>.</white>"]
-# Countdown before a scheduled addition to the OP blacklist (operator status is revoked).
-# Placeholders: %list%, %time%, %unit%.
-# Default: ["<yellow>⚠</yellow> <white>Your operator status will be removed in</white> <yellow>%time%</yellow> <white>%unit%</white> <dark_gray>— you are being added to the</dark_gray> <yellow>%list%</yellow><white>.</white>"]
-op_blacklist_addition_warning = ["<yellow>⚠</yellow> <white>Your operator status will be removed in</white> <yellow>%time%</yellow> <white>%unit%</white> <dark_gray>— you are being added to the</dark_gray> <yellow>%list%</yellow><white>.</white>"]
 # The player was added back while a removal was pending.
 # Placeholders: %list%.
 # Default: ["<green>✔</green> <white>You were added back to the</white> <yellow>%list%</yellow> <white>and will not be removed.</white>"]

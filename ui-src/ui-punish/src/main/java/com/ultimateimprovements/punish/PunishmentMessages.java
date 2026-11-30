@@ -194,46 +194,6 @@ public final class PunishmentMessages {
     }
 
     /**
-     * Countdown before a scheduled OP-whitelist removal executes: the player
-     * will lose operator status. Text:
-     * {@code messages[_en].punishment.timed.op_whitelist_removal_warning}.
-     */
-    public static Component buildOpWhitelistRemovalWarning(String listName, long amount, String unitKey) {
-        return buildUnitWarning("timed.op_whitelist_removal_warning",
-                "<yellow>⚠</yellow> <white>Your operator status will be removed in</white> "
-                        + "<yellow>%time%</yellow> <white>%unit%</white> "
-                        + "<dark_gray>— you are being removed from the</dark_gray> "
-                        + "<yellow>%list%</yellow><white>.</white>",
-                listName, amount, unitKey);
-    }
-
-    /**
-     * Countdown before a scheduled OP-blacklist addition executes: the player
-     * will lose operator status. Text:
-     * {@code messages[_en].punishment.timed.op_blacklist_addition_warning}.
-     */
-    public static Component buildOpBlacklistAdditionWarning(String listName, long amount, String unitKey) {
-        return buildUnitWarning("timed.op_blacklist_addition_warning",
-                "<yellow>⚠</yellow> <white>Your operator status will be removed in</white> "
-                        + "<yellow>%time%</yellow> <white>%unit%</white> "
-                        + "<dark_gray>— you are being added to the</dark_gray> "
-                        + "<yellow>%list%</yellow><white>.</white>",
-                listName, amount, unitKey);
-    }
-
-    /** Renders a unit-based countdown message with an English fallback. */
-    private static Component buildUnitWarning(String key, String fallback,
-                                              String listName, long amount, String unitKey) {
-        String unit = unitWord(unitKey);
-        String msg = raw(key);
-        if (msg.isEmpty()) msg = fallback;
-        msg = msg.replace("%list%", listName == null ? "" : listName)
-                .replace("%time%", String.valueOf(amount))
-                .replace("%unit%", unit);
-        return MessageUtil.parse(msg);
-    }
-
-    /**
      * Chat notice sent when the player is added back while a whitelist removal
      * was pending, so they know they will not be removed.
      * Text: {@code messages[_en].punishment.timed.readded_notice}.

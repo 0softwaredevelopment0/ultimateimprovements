@@ -17,10 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Guards the countdown messages for timed access lists: whitelist removals,
- * blacklist additions and the OP-list warnings (OP-whitelist removal, OP-blacklist
- * addition). Every text must exist in both language sections so the
- * config-repair step can fill it on existing installations.
+ * Guards the countdown messages for timed access lists. Every pending add or
+ * remove on all four lists reuses the same two messages: {@code addition_warning}
+ * and {@code removal_warning}. Both must exist in both language sections so the
+ * config-repair step can fill them on existing installations.
  */
 class TimedAccessWarningsMessagesTest {
 
@@ -57,12 +57,8 @@ class TimedAccessWarningsMessagesTest {
         for (String path : List.of(
                 "messages.punishment.timed.removal_warning",
                 "messages.punishment.timed.addition_warning",
-                "messages.punishment.timed.op_whitelist_removal_warning",
-                "messages.punishment.timed.op_blacklist_addition_warning",
                 "messages_en.punishment.timed.removal_warning",
-                "messages_en.punishment.timed.addition_warning",
-                "messages_en.punishment.timed.op_whitelist_removal_warning",
-                "messages_en.punishment.timed.op_blacklist_addition_warning")) {
+                "messages_en.punishment.timed.addition_warning")) {
             List<String> lines = cfg.getStringList(path);
             assertFalse(lines.isEmpty(), path + " missing");
             String text = String.join("\n", lines);
