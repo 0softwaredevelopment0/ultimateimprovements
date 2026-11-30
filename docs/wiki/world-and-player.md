@@ -94,8 +94,11 @@ The growth system periodically pulses loaded sculk catalysts so vanilla sculk sp
 - **/ui sculk status**
 - **/ui sculk start**
 - **/ui sculk stop**
+- **/ui sculk purge [-l &lt;limit&gt;]**
 
 The [sculk] section in **UI-World.toml** controls pulse intervals, per-pulse catalyst limits, performance thresholds and world filters.
+
+**/ui sculk purge** is maintenance, not a switch: it clears the vanilla charge cursors that every loaded catalyst block entity is ticking, so a lag spike caused by already-accumulated charges stops immediately instead of waiting for them to decay. Without `-l` every charged catalyst in the loaded chunks is purged; `-l <limit>` caps one run at N catalysts (run the command again for the next batch), which keeps a large world responsive. It also clears catalysts the plugin does not track (vanilla mob deaths, generated ancient cities) and works while growth is disabled. The command requires **ui.command.sculk.purge** (OP by default), reports how many charges were removed from how many catalysts, and warns when nothing was found.
 
 > **Do not use large `charge_per_pulse` values (50, 100, ...).** Each pulse adds a
 > new charge cursor to the catalyst's block entity; cursors do not merge, and

@@ -184,6 +184,9 @@ interval_ticks = 20
 # time / lag long after the pulse itself finished - one catalyst with
 # charge_per_pulse = 100 can cost several milliseconds per tick.
 # To make sculk grow faster, lower interval_ticks instead of raising the charge.
+# After lowering this value, run /ui sculk purge to drop the charges that are
+# already queued in the catalysts; otherwise the old load keeps ticking until
+# they decay.
 # Default: 10 (do not exceed 10; 3-5 is plenty)
 charge_per_pulse = 10
 # Upper bound of catalysts bloomed per pulse (round-robin). A TPS guard for

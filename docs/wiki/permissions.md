@@ -56,7 +56,7 @@ Some command families have child permissions. Examples from source include punis
 
 ## Complete permission constant inventory
 
-The current core source contains 204 permission-string declarations representing 203 distinct node values. The following list contains those unique nodes. Treat it as a spelling reference; code paths and default permission registration determine actual access.
+The current core source contains 215 permission-string declarations representing 215 distinct node values. The following list contains those unique nodes. Treat it as a spelling reference; code paths and default permission registration determine actual access.
 
 - `ui`
 - `ui.*`
@@ -219,6 +219,7 @@ The current core source contains 204 permission-string declarations representing
 - `ui.command.rtp.other`
 - `ui.command.scoreboard`
 - `ui.command.scoreboardnick`
+- `ui.command.sculk.purge`
 - `ui.command.sculk.start`
 - `ui.command.sculk.status`
 - `ui.command.sculk.stop`

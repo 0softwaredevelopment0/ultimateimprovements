@@ -232,6 +232,8 @@ public final class Permissions {
     public static final String CMD_SCULK_START = "ui.command.sculk.start";
     /** /ui sculk stop — disable growth and persist the switch in the DB. */
     public static final String CMD_SCULK_STOP = "ui.command.sculk.stop";
+    /** /ui sculk purge — drop every pending vanilla sculk charge cursor. */
+    public static final String CMD_SCULK_PURGE = "ui.command.sculk.purge";
     public static final String CMD_REDSTONE_LIST = "ui.command.redstone.list";
     public static final String CMD_POWER_OFF = "ui.command.power.off";
     public static final String CMD_POWER_REBOOT = "ui.command.power.reboot";
@@ -560,6 +562,7 @@ public final class Permissions {
                 new Permission(CMD_SCULK_STATUS, "Show sculk growth status (/ui sculk status) — active catalyst count, growth state and world filter", PermissionDefault.FALSE),
                 new Permission(CMD_SCULK_START, "Enable sculk growth (/ui sculk start) — the switch is persisted in the database", PermissionDefault.FALSE),
                 new Permission(CMD_SCULK_STOP, "Disable sculk growth (/ui sculk stop) — the switch is persisted in the database", PermissionDefault.FALSE),
+                new Permission(CMD_SCULK_PURGE, "Purge every pending sculk charge cursor (/ui sculk purge [-l <limit>]) — clears the block-entity load behind a sculk lag spike", PermissionDefault.OP),
                 new Permission(CMD_REDSTONE_LIST, "List blocked redstone chunks", PermissionDefault.FALSE),
                 new Permission(CMD_POWER_OFF, "Request server shutdown (also gates vanilla /stop)", PermissionDefault.OP),
                 new Permission(CMD_POWER_REBOOT, "Request server restart (also gates vanilla /restart)", PermissionDefault.OP),

@@ -63,6 +63,7 @@ Check `charge_per_pulse` in the `[sculk]` section of **UI-World.toml** first.
 - Keep `charge_per_pulse` at 3-10 and `interval_ticks` at least twice that value. Make growth faster by lowering `interval_ticks` or adding catalysts, not by raising the charge.
 - Otherwise lower `max_catalysts_per_pulse`, lower `max_mspt`, or restrict the growth with the `[sculk.worlds]` filter.
 - `/ui sculk status` shows the tracked catalyst count; `/ui sculk stop` removes the load immediately if the mechanic is not needed.
+- `/ui sculk purge` (OP by default, `ui.command.sculk.purge`) drops every charge cursor the loaded catalysts are still ticking, so a spike caused by an already-set `charge_per_pulse` stops at once; `-l <limit>` purges only N catalysts per run.
 
 ## A permission is denied
 

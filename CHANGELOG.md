@@ -3,7 +3,21 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
-## [Unreleased]
+## [1.21.0-alpha.3] - 2026-11-30
+
+### Added
+- **`/ui sculk purge [-l <limit>]`** — drops every pending vanilla sculk charge
+  cursor from the loaded catalyst block entities, so a tick-load spike caused by
+  accumulated charges stops immediately instead of waiting for the cursors to
+  decay. The scan walks the chunk block-entity maps (no block snapshots), covers
+  every world and every loaded chunk, and also clears catalysts the plugin does
+  not track (vanilla mob deaths, generated ancient cities). `-l <limit>` purges
+  at most N charged catalysts per run for large worlds; without the flag
+  everything loaded is purged. The command reports the number of charges and
+  catalysts cleared (plus the elapsed time), warns when nothing was found, and
+  notes when the limit was hit or when growth is still running. It requires the
+  new **`ui.command.sculk.purge`** node, which defaults to OP; `/ui sculk stop`
+  is not required and growth is not touched. See `SculkPurge`.
 
 ### Documentation
 - **`charge_per_pulse` is documented as a lag hazard.** The comment in

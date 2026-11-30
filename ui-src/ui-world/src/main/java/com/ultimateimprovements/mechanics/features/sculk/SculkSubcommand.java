@@ -12,21 +12,26 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * {@code /ui sculk status|start|stop} — control panel of the sculk growth.
+ * {@code /ui sculk status|start|stop|purge} — control panel of the sculk growth.
  * <p>
  * Every action has its own permission, so a server can hand out the read-only
  * status without allowing staff to stop the infection:
  * <ul>
  *   <li>{@code ui.command.sculk.status} — state, active catalyst count, filter;</li>
  *   <li>{@code ui.command.sculk.start} — enable growth (persisted in the DB);</li>
- *   <li>{@code ui.command.sculk.stop} — disable growth (persisted in the DB).</li>
+ *   <li>{@code ui.command.sculk.stop} — disable growth (persisted in the DB);</li>
+ *   <li>{@code ui.command.sculk.purge} — drop every pending vanilla charge
+ *       cursor ({@code /ui sculk purge [-l <limit>]}), OP by default.</li>
  * </ul>
+ * {@code purge} is maintenance, not a switch: it empties the charge cursors the
+ * catalyst block entities are ticking, so a lag spike caused by old charges
+ * stops immediately, and growth continues normally from the next pulse.
  */
 public final class SculkSubcommand {
 
     private SculkSubcommand() {}
 
-    /** {@code /ui sculk <status|start|stop>} dispatcher. */
+    /** {@code /ui sculk <status|start|stop|purge>} dispatcher. */
     public static boolean execute(CommandSender sender, String[] args) {
         if (args.length < 2) {
             usage(sender);
@@ -36,6 +41,7 @@ public final class SculkSubcommand {
             case "status" -> status(sender);
             case "start" -> toggle(sender, true);
             case "stop" -> toggle(sender, false);
+            case "purge" -> purge(sender, args);
             default -> {
                 sender.sendMessage(MessageUtil.parse("<red>✖</red> <white>Unknown sculk subcommand: </white><yellow>"
                         + args[1] + "</yellow>"));
@@ -47,12 +53,21 @@ public final class SculkSubcommand {
 
     /** Tab-complete: only the actions the sender is allowed to run. */
     public static List<String> tabComplete(CommandSender sender, String[] args) {
-        if (args.length != 2) return List.of();
-        List<String> out = new ArrayList<>(3);
-        if (sender.hasPermission(Permissions.CMD_SCULK_STATUS)) out.add("status");
-        if (sender.hasPermission(Permissions.CMD_SCULK_START)) out.add("start");
-        if (sender.hasPermission(Permissions.CMD_SCULK_STOP)) out.add("stop");
-        return out;
+        if (args.length == 2) {
+            List<String> out = new ArrayList<>(4);
+            if (sender.hasPermission(Permissions.CMD_SCULK_STATUS)) out.add("status");
+            if (sender.hasPermission(Permissions.CMD_SCULK_START)) out.add("start");
+            if (sender.hasPermission(Permissions.CMD_SCULK_STOP)) out.add("stop");
+            if (sender.hasPermission(Permissions.CMD_SCULK_PURGE)) out.add("purge");
+            return out;
+        }
+        if (args.length >= 3 && args[1].equalsIgnoreCase("purge")
+                && sender.hasPermission(Permissions.CMD_SCULK_PURGE)) {
+            if (args.length == 3) return List.of("-l");
+            if (args.length == 4 && args[2].equalsIgnoreCase("-l")) return List.of("10", "50", "100");
+            return List.of();
+        }
+        return List.of();
     }
 
     // =========================
@@ -127,6 +142,80 @@ public final class SculkSubcommand {
         return true;
     }
 
+    /**
+     * {@code /ui sculk purge [-l <limit>]} — drops every pending vanilla charge
+     * cursor of the loaded sculk catalysts. Independent of the growth switch,
+     * so it also works while growth is disabled (stray charges from mob deaths
+     * or generated structures keep ticking either way).
+     */
+    private static boolean purge(CommandSender sender, String[] args) {
+        if (!require(sender, Permissions.CMD_SCULK_PURGE)) return true;
+
+        int limit = 0; // 0 / negative = no limit
+        for (int i = 2; i < args.length; i++) {
+            String flag = args[i].toLowerCase(Locale.ROOT);
+            if (flag.equals("-l") || flag.equals("--limit") || flag.equals("-limit")) {
+                if (i + 1 >= args.length) {
+                    sender.sendMessage(MessageUtil.parse("<red>✖</red> <white>The </white><yellow>"
+                            + args[i] + "</yellow><white> flag needs a number: </white>"
+                            + "<yellow>/ui sculk purge -l &lt;limit&gt;</yellow>"));
+                    return true;
+                }
+                String raw = args[++i];
+                try {
+                    limit = Integer.parseInt(raw);
+                } catch (NumberFormatException e) {
+                    sender.sendMessage(MessageUtil.parse("<red>✖</red> <white>Not a number: </white><yellow>"
+                            + raw + "</yellow><white>. Usage: </white>"
+                            + "<yellow>/ui sculk purge [-l &lt;limit&gt;]</yellow>"));
+                    return true;
+                }
+                if (limit <= 0) {
+                    sender.sendMessage(MessageUtil.parse("<red>✖</red> <white>The limit must be a positive"
+                            + " number (got </white><yellow>" + limit + "</yellow><white>).</white>"));
+                    return true;
+                }
+            } else {
+                sender.sendMessage(MessageUtil.parse("<red>✖</red> <white>Unknown argument: </white><yellow>"
+                        + args[i] + "</yellow><white>. Usage: </white>"
+                        + "<yellow>/ui sculk purge [-l &lt;limit&gt;]</yellow>"));
+                return true;
+            }
+        }
+
+        long started = System.nanoTime();
+        SculkPurge.Result result = SculkPurge.purge(limit);
+        long millis = (System.nanoTime() - started) / 1_000_000L;
+
+        if (result.catalysts() == 0) {
+            sender.sendMessage(MessageUtil.parse("<yellow>⚠</yellow> <white>Purged </white><yellow>0</yellow>"
+                    + "<white> charges — no charged sculk catalyst was found in the loaded chunks.</white>"
+                    + " <dark_gray>(already clean, or the catalysts sit in unloaded chunks;"
+                    + " " + millis + " ms)</dark_gray>"));
+        } else {
+            sender.sendMessage(MessageUtil.parse("<green>✔</green> <white>Purged </white><yellow>"
+                    + result.charges() + "</yellow><white> charge(s) from </white><yellow>"
+                    + result.catalysts() + "</yellow><white> catalyst(s)</white>"
+                    + " <dark_gray>(" + millis + " ms)</dark_gray>"));
+        }
+        if (result.limitReached()) {
+            sender.sendMessage(MessageUtil.parse("<gray>→ Limit of </gray><white>" + limit
+                    + "</white><gray> catalyst(s) reached — run the command again if charges"
+                    + " remain.</gray>"));
+        }
+        if (result.failed() > 0) {
+            sender.sendMessage(MessageUtil.parse("<red>✖</red> <white>" + result.failed()
+                    + " catalyst(s) could not be cleared — see the console log.</white>"));
+        }
+
+        SculkGrowthManager manager = SculkGrowthManager.getInstance();
+        if (result.catalysts() > 0 && manager != null && manager.isRunning()) {
+            sender.sendMessage(MessageUtil.parse("<gray>Growth is still running — the next pulse starts"
+                    + " fresh charges.</gray>"));
+        }
+        return true;
+    }
+
     // =========================
     // HELPERS
     // =========================
@@ -138,7 +227,8 @@ public final class SculkSubcommand {
     }
 
     private static void usage(CommandSender sender) {
-        sender.sendMessage(MessageUtil.parse("<red>✖ Usage:</red> <white>/ui sculk status|start|stop</white>"));
+        sender.sendMessage(MessageUtil.parse("<red>✖ Usage:</red> <white>/ui sculk status|start|stop</white>"
+                + " <dark_gray>·</dark_gray> <white>/ui sculk purge [-l &lt;limit&gt;]</white>"));
     }
 
     /** One line describing the contact hazards (module state, pulse, rules). */
