@@ -291,22 +291,37 @@ public final class TimedAccessLists {
         return PENDING.containsKey(stateKey(list));
     }
 
-    /** One pending player removal, as seen by the countdown-warning ticker. */
-    public record PendingRemoval(String player, long executeAt) {}
+    /** One pending list operation, as seen by status views and the warning ticker. */
+    public record PendingOperation(String player, String effect, long executeAt) {}
 
     /**
-     * Snapshot of the pending player removals for the given list.
-     * Used by {@link TimedListWarnings}; the caller must be on the main thread.
+     * Snapshot of all pending player operations of the given list.
+     * Used by the status views and {@link TimedListWarnings}; the caller must be
+     * on the main thread.
      */
-    static List<PendingRemoval> pendingRemovals(AccessList list) {
-        List<PendingRemoval> result = new ArrayList<>();
+    public static List<PendingOperation> pendingPlayerOperations(AccessList list) {
+        List<PendingOperation> result = new ArrayList<>();
         for (PendingEntry entry : PENDING.values()) {
-            if (entry.list() == list && "player".equals(entry.scope())
-                    && "remove".equals(entry.effect())) {
-                result.add(new PendingRemoval(entry.target(), entry.executeAt()));
+            if (entry.list() == list && "player".equals(entry.scope())) {
+                result.add(new PendingOperation(entry.target(), entry.effect(), entry.executeAt()));
             }
         }
         return result;
+    }
+
+    /** The pending player operation of a list for one player, or null. */
+    public static PendingOperation pendingPlayerOperation(AccessList list, String player) {
+        if (player == null || player.isBlank()) return null;
+        PendingEntry entry = PENDING.get(playerKey(list, player));
+        if (entry == null) return null;
+        return new PendingOperation(entry.target(), entry.effect(), entry.executeAt());
+    }
+
+    /** The pending enable/disable operation of a list, or null. */
+    public static PendingOperation pendingStateOperation(AccessList list) {
+        PendingEntry entry = PENDING.get(stateKey(list));
+        if (entry == null) return null;
+        return new PendingOperation("*", entry.effect(), entry.executeAt());
     }
 
     // =========================

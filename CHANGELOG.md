@@ -3,6 +3,25 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.18.0-alpha.1] - 2026-11-30
+
+### Added
+- **`/ui liststatus <all|whitelist|blacklist> [player]`** — shows the player's
+  membership in the selected access lists together with every pending timer
+  (scheduled add/remove of the player, scheduled enable/disable of the list).
+  The command defaults to the sender; viewing another player requires
+  `ui.command.liststatus.other` (OP by default), while self-view is open to
+  everyone via `ui.command.liststatus`. Permission denials use error code 002.
+- **`/ui whitelist status` and `/ui blacklist status`** — list view that marks
+  pending operations: red nicks are members that will be removed, gray nicks are
+  players that will be added, each with the remaining time. Pending list
+  enable/disable appears in the header.
+- **Blacklist addition countdown warnings** — players scheduled to be added to
+  the blacklist (`/ui blacklist add <player> -t …`, `add-temp`) now receive the
+  same threshold and per-second warnings as whitelist removals. The message is
+  configurable as `messages[_en].punishment.timed.addition_warning` in
+  `UI-Core.toml`; both countdowns share `[access_control.warnings]`.
+
 ## [1.17.0-alpha.5] - 2026-11-29
 
 ### Changed

@@ -154,6 +154,8 @@ The current core source contains 204 permission-string declarations representing
 - `ui.command.kit.resetglobalcd`
 - `ui.command.language`
 - `ui.command.listhomes`
+- `ui.command.liststatus`
+- `ui.command.liststatus.other`
 - `ui.command.lockdown`
 - `ui.command.maintenance`
 - `ui.command.menu`

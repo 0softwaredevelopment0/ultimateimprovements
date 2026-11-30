@@ -167,6 +167,10 @@ public final class Permissions {
     public static final String CMD_OPWHITELIST = "ui.command.opwhitelist";
     public static final String CMD_OPBLACKLIST = "ui.command.opblacklist";
     public static final String CMD_WHITELIST = "ui.command.whitelist";
+    /** /ui liststatus — view your own whitelist/blacklist status and pending timers. */
+    public static final String CMD_LISTSTATUS = "ui.command.liststatus";
+    /** /ui liststatus <list> <player> — view another player's status. */
+    public static final String CMD_LISTSTATUS_OTHER = "ui.command.liststatus.other";
     public static final String CMD_MAINTENANCE = "ui.command.maintenance";
     /** /ui console lockdown — console lockout control. NEVER granted by default (not a child of ui.* / ui.command.*). */
     public static final String CMD_CONSOLE = "ui.command.console";
@@ -490,6 +494,8 @@ public final class Permissions {
                 new Permission(CMD_OPWHITELIST, "Manage the operator whitelist", PermissionDefault.FALSE),
                 new Permission(CMD_OPBLACKLIST, "Manage the operator blacklist", PermissionDefault.FALSE),
                 new Permission(CMD_WHITELIST, "Manage the whitelist", PermissionDefault.FALSE),
+                new Permission(CMD_LISTSTATUS, "View your own whitelist/blacklist status and pending timers (/ui liststatus)", PermissionDefault.TRUE),
+                new Permission(CMD_LISTSTATUS_OTHER, "View another player's whitelist/blacklist status (/ui liststatus <list> <player>)", PermissionDefault.OP),
                 new Permission(CMD_MAINTENANCE, "Toggle maintenance mode", PermissionDefault.FALSE),
                 new Permission(CMD_CONSOLE, "Control the console lockdown (/ui console lockdown) — emergency console lockout; deliberately NOT granted by default (no OP, no wildcard implication)", PermissionDefault.FALSE),
                 new Permission(CMD_LOCKDOWN, "Control the server lockdown (/ui lockdown) — emergency new-connections lockout; deliberately NOT granted by default (no OP, no wildcard implication)", PermissionDefault.FALSE),

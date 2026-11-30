@@ -85,6 +85,11 @@ public class UIPunish extends JavaPlugin {
                     com.ultimateimprovements.command.subcommands.LegacySubCommandAdapter.tc(
                             (s, a) -> com.ultimateimprovements.command.subcommands.BlacklistSubcommand.tabComplete(a))));
             registry.register(com.ultimateimprovements.command.subcommands.LegacySubCommandAdapter.of(
+                    "liststatus",
+                    com.ultimateimprovements.command.subcommands.ListStatusCommand::execute,
+                    com.ultimateimprovements.command.subcommands.LegacySubCommandAdapter.tc(
+                            (s, a) -> com.ultimateimprovements.command.subcommands.ListStatusCommand.tabComplete(a))));
+            registry.register(com.ultimateimprovements.command.subcommands.LegacySubCommandAdapter.of(
                     "opwhitelist",
                     com.ultimateimprovements.command.subcommands.OpWhitelistSubcommand::execute,
                     com.ultimateimprovements.command.subcommands.LegacySubCommandAdapter.tc(
