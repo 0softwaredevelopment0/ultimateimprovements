@@ -191,6 +191,7 @@ public class UIOther extends JavaPlugin {
         com.ultimateimprovements.command.GetPosDialogHandler.register(this);
         com.ultimateimprovements.command.SharePosDialogHandler.register(this);
         com.ultimateimprovements.command.ChgDimDialogHandler.register(this);
+        com.ultimateimprovements.command.ExpSplitDialogHandler.register(this);
 
         // ── Per-player state cleanup on quit ──
         // Several static per-UUID maps (cooldowns, reply targets, code-panel

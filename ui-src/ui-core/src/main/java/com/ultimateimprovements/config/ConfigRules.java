@@ -581,6 +581,8 @@ final class ConfigRules {
             string("changedimmension.dialog.return_button", false, 128),
             string("changedimmension.dialog.cancel_button", false, 128),
 
+            integer("expsplit.confirm_timeout_seconds", 1, 3600),
+
             bool("motd.enabled"),
             notBlank("motd.line1", 512),
             notBlank("motd.line2", 512),

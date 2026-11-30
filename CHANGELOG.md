@@ -3,6 +3,24 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.2-alpha.1] - 2026-11-30
+
+### Added
+- **`/ui expsplit -t all` now requires an in-game confirmation dialog.** The
+  mass split always opens a Custom Screen (with or without `-l`) that shows the
+  number of online players, the level cap when `-l` is present, and the expiry
+  time. **✔ Split all** executes the split, **❌ Cancel** aborts it and reports
+  the abort in chat, and an unanswered dialog is closed and aborted after
+  `expsplit.confirm_timeout_seconds` (default **15**, minimum 1, in
+  `UI-Other.toml`). Closing the window with Escape ends in the same timeout
+  path, because the client never reports that close. The dialog uses
+  `DialogAction.CLOSE` plus an explicit clear-dialog packet, so no
+  «Waiting for server…» screen appears. The `-l` cap is carried through the
+  pending confirmation, so `-l` and `-t all` work together. Console senders
+  (no client dialog) still execute the mass split directly, and the pending
+  entry is dropped when the player quits. New
+  `ExpSplitConfirmDialogScreen` + `ExpSplitDialogHandler`.
+
 ## [1.21.1-alpha.1] - 2026-11-30
 
 ### Added

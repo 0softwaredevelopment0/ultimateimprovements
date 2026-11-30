@@ -1,6 +1,7 @@
 package com.ultimateimprovements.command.subcommands;
 
 import com.ultimateimprovements.command.CommandErrors;
+import com.ultimateimprovements.command.ExpSplitDialogHandler;
 import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.util.MessageUtil;
@@ -34,7 +35,8 @@ import java.util.Locale;
  *       experience exactly as if they had run the command themselves: the
  *       bottle is placed into the target's inventory, never the executor's.
  *       Every target is notified that the executor split their experience.
- *       {@code all} means every online player.</li>
+ *       {@code all} means every online player and is always confirmed through a
+ *       dialog first (executor-side; the console skips the dialog).</li>
  * </ul>
  * <p>
  * The bottle is an ordinary {@link Material#EXPERIENCE_BOTTLE} (Bottle o'
@@ -269,56 +271,20 @@ public final class ExpSplitSubcommand {
             return true;
         }
 
-        // ── -t all — every online player ──
+        // ── -t all — every online player (confirmed through a dialog for players) ──
         if (targetArg.equalsIgnoreCase("all")) {
             if (!sender.hasPermission(Permissions.CMD_EXPSPLIT_OTHERS_ALL)) {
                 CommandErrors.noPermission(sender, Permissions.CMD_EXPSPLIT_OTHERS_ALL);
                 return true;
             }
 
-            int success = 0;
-            int xpTotal = 0;
-            int noXp = 0;
-            int full = 0;
-            int capped = 0;
-
-            for (Player target : Bukkit.getOnlinePlayers()) {
-                SplitResult result = apply(target, maxLevel);
-                switch (result.status()) {
-                    case SUCCESS -> {
-                        success++;
-                        xpTotal += result.xp();
-                        if (result.capped()) capped++;
-                        if (target != self) notifyTarget(target, sender, result.xp());
-                    }
-                    case NO_XP -> noXp++;
-                    case INVENTORY_FULL -> full++;
-                }
-            }
-
-            if (success > 0) {
-                sender.sendMessage(MessageUtil.parse(
-                        msg("all_success", DEF_ALL_SUCCESS)
-                                .replace("%count%", String.valueOf(success))
-                                .replace("%xp%", String.valueOf(xpTotal))));
+            if (self == null) {
+                // The console has no client-side dialog; it is a trusted sender.
+                runAll(sender, maxLevel);
             } else {
-                sender.sendMessage(MessageUtil.parse(msg("no_xp", DEF_NO_XP)));
-            }
-            if (capped > 0) {
-                sender.sendMessage(MessageUtil.parse(
-                        msg("warn_max_level_capped_all", DEF_MAX_LEVEL_CAPPED_ALL)
-                                .replace("%level%", String.valueOf(maxLevel))
-                                .replace("%count%", String.valueOf(capped))));
-            }
-            if (noXp > 0) {
-                sender.sendMessage(MessageUtil.parse(
-                        msg("all_skipped_no_xp", DEF_ALL_SKIPPED_NO_XP)
-                                .replace("%count%", String.valueOf(noXp))));
-            }
-            if (full > 0) {
-                sender.sendMessage(MessageUtil.parse(
-                        msg("all_skipped_inventory_full", DEF_ALL_SKIPPED_FULL)
-                                .replace("%count%", String.valueOf(full))));
+                // Always confirm, with or without -l. The pending request carries
+                // the -l cap into the confirmed execution.
+                ExpSplitDialogHandler.begin(self, maxLevel);
             }
             return true;
         }
@@ -365,6 +331,67 @@ public final class ExpSplitSubcommand {
                             .replace("%target%", target.getName())));
         }
         return true;
+    }
+
+    /**
+     * Executes a mass split for every online player — the confirmed body of
+     * {@code /ui expsplit -t all}. Called directly for the console and from
+     * {@link ExpSplitDialogHandler} after the player confirms the dialog.
+     * <p>
+     * Each target acts on its own bar: the bottle goes into the target's
+     * inventory and the target is notified with the executor's nickname (the
+     * executor is skipped to avoid a duplicate self-notification).
+     *
+     * @param sender   who executed the command (player or console)
+     * @param maxLevel the {@code -l} value, or {@code null}
+     */
+    public static void runAll(CommandSender sender, Integer maxLevel) {
+        Player self = sender instanceof Player p ? p : null;
+
+        int success = 0;
+        int xpTotal = 0;
+        int noXp = 0;
+        int full = 0;
+        int capped = 0;
+
+        for (Player target : Bukkit.getOnlinePlayers()) {
+            SplitResult result = apply(target, maxLevel);
+            switch (result.status()) {
+                case SUCCESS -> {
+                    success++;
+                    xpTotal += result.xp();
+                    if (result.capped()) capped++;
+                    if (target != self) notifyTarget(target, sender, result.xp());
+                }
+                case NO_XP -> noXp++;
+                case INVENTORY_FULL -> full++;
+            }
+        }
+
+        if (success > 0) {
+            sender.sendMessage(MessageUtil.parse(
+                    msg("all_success", DEF_ALL_SUCCESS)
+                            .replace("%count%", String.valueOf(success))
+                            .replace("%xp%", String.valueOf(xpTotal))));
+        } else {
+            sender.sendMessage(MessageUtil.parse(msg("no_xp", DEF_NO_XP)));
+        }
+        if (capped > 0) {
+            sender.sendMessage(MessageUtil.parse(
+                    msg("warn_max_level_capped_all", DEF_MAX_LEVEL_CAPPED_ALL)
+                            .replace("%level%", String.valueOf(maxLevel))
+                            .replace("%count%", String.valueOf(capped))));
+        }
+        if (noXp > 0) {
+            sender.sendMessage(MessageUtil.parse(
+                    msg("all_skipped_no_xp", DEF_ALL_SKIPPED_NO_XP)
+                            .replace("%count%", String.valueOf(noXp))));
+        }
+        if (full > 0) {
+            sender.sendMessage(MessageUtil.parse(
+                    msg("all_skipped_inventory_full", DEF_ALL_SKIPPED_FULL)
+                            .replace("%count%", String.valueOf(full))));
+        }
     }
 
     /** Reports a self-split result to the sender, including the {@code -l} cap warning. */
