@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.20.0-alpha.1] - 2026-11-30
+
+### Changed
+- **Access-list countdowns now cover every scheduled action on all four lists.**
+  Any pending add or remove on the whitelist, blacklist, OP whitelist or OP
+  blacklist sends the same generic warning: "you will be **added to** the
+  &lt;list&gt; in X minutes" or "you will be **removed from** the &lt;list&gt;
+  in X minutes", using the localized list name and the existing time units.
+  The OP-specific "your operator status will be removed" texts were removed;
+  `punishment.timed.addition_warning` / `removal_warning` are the only action
+  messages. OP-list warnings still require the corresponding `[op_lists.*]`
+  feature switch, but no longer require the player to already be OP, so a
+  scheduled OP-whitelist addition also announces itself.
+
 ## [1.19.0-alpha.1] - 2026-11-30
 
 ### Added
