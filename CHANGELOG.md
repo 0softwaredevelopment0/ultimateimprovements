@@ -3,6 +3,25 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.1-alpha.1] - 2026-11-30
+
+### Added
+- **`/ui expsplit [-l <lvl>] [-t <player|all>]`** — the experience-splitting
+  command gained two flags. `-l <lvl>` splits at most that many whole levels
+  from the top of the bar and keeps the lower levels plus the current bar
+  fraction (a value of 0, a negative number, NaN/infinity or a non-number is
+  declined; when the cap is greater than or equal to the player's level the
+  whole bar is split anyway and a warning is shown). `-t <player|all>` makes the
+  target player(s) run the split on themselves: their XP leaves their own bar
+  and the bottle goes into **their** inventory, and every target is notified
+  with the executor's nickname. `-t all` covers every online player and the
+  executor gets an aggregate report (successes, skipped empty bars, skipped full
+  inventories). Four permission nodes: `ui.command.expsplit` and
+  `ui.command.expsplit.maxlevel` default to everyone, while
+  `ui.command.expsplit.others` and `ui.command.expsplit.others.all` default to
+  OP. The command now has `-l`/`-t` tab-completion, help-card usage lines and
+  bilingual message keys in `UI-Other.toml`.
+
 ## [1.21.0-alpha.3] - 2026-11-30
 
 ### Added

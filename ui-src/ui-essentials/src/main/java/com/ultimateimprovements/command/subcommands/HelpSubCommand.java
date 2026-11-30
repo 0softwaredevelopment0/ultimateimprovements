@@ -174,7 +174,10 @@ public class HelpSubCommand implements SubCommand {
         cmd("god", "Toggle god mode").u("<on|off> [player|all]", "");
         cmd("suicide", "Commit suicide").u("", "kills your character");
         cmd("forcesuicide", "Force-suicide a player").u("<player>", "");
-        cmd("expsplit", "Split experience").u("", "packs your XP into an experience bottle");
+        cmd("expsplit", "Split experience")
+                .u("[-l <lvl>] [-t <player|all>]", "packs XP into experience bottles (-l caps the levels split, -t targets others)")
+                .perm("ui.command.expsplit", "ui.command.expsplit.maxlevel",
+                        "ui.command.expsplit.others", "ui.command.expsplit.others.all");
         cmd("showspeed", "Minecart speed display").u("<on|off>", "");
         cmd("bossbar", "Toggle the BossBar").u("<on|off>", "");
         cmd("vanish", "Vanish a player").u("[player]", "");
