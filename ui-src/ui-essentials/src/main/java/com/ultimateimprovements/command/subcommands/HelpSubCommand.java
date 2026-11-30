@@ -175,7 +175,7 @@ public class HelpSubCommand implements SubCommand {
         cmd("suicide", "Commit suicide").u("", "kills your character");
         cmd("forcesuicide", "Force-suicide a player").u("<player>", "");
         cmd("expsplit", "Split experience")
-                .u("[-l <lvl>] [-t <player|all>]", "packs XP into experience bottles (-l caps the levels split, -t targets others)")
+                .u("[-l <lvl>] [-t <player|all>]", "packs XP into experience bottles (-l caps the levels split, -t targets others, -t all asks for confirmation)")
                 .perm("ui.command.expsplit", "ui.command.expsplit.maxlevel",
                         "ui.command.expsplit.others", "ui.command.expsplit.others.all");
         cmd("showspeed", "Minecart speed display").u("<on|off>", "");

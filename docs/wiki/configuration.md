@@ -162,6 +162,10 @@ These options are consumed during startup bootstrap. Restart after changing the 
 
 \`UI-Other.toml\` has an \`[uninstall]\` section for \`/ui uninstall\`. \`enabled\` (default \`false\`) is the master switch; while it is off the command answers with error \`018\`. \`mode\` is \`whitelist\` (default: only the nicknames in \`players\` may run it) or \`blacklist\` (every player except those nicknames). Nicknames are matched case-insensitively and the console is always exempt from the list. The special permission \`ui.command.uninstall\` is required in both modes and defaults to \`FALSE\` (not even OPs get it). The command is also listed in \`sudo.dangerous_commands\` in \`UI-Guard.toml\`, so players must have an active sudo session.
 
+### Experience split confirmation
+
+\`UI-Other.toml\` has an \`[expsplit]\` section. \`confirm_timeout_seconds\` (default \`15\`, range \`1..3600\`) is the lifetime of the \`/ui expsplit -t all\` confirmation dialog: an unanswered dialog is closed and the mass split is aborted, with a chat notification. The \`-l\` cap is preserved through the confirmation, so \`/ui expsplit -l 5 -t all\` asks once and then splits up to five levels for every online player. The console has no dialog and executes directly.
+
 ### Meteor cooldown
 
 `UI-World.toml` has a `[meteor.cooldown]` section that controls the spawn timer. `mode` is `static` (always `static`), `list` (a random entry of `list`) or `range` (a random number of seconds between the two bounds of `range`). Every time value is a number plus one suffix — `s` seconds, `m` minutes, `h` hours, `d` days — e.g. `30m`, `2h`, `1d`; a range is written `40m-50m`. The bundled defaults are `mode = "range"`, `static = "30m"`, `list = ["15m", "10m", "5m", "20m"]` and `range = "40m-50m"`. Invalid entries are reported in the console and replaced by the defaults. The timer starts over after every meteor and after every skipped meteor; `/ui meteor status|skip|unskip|reset` reads and controls it at runtime.

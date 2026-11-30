@@ -28,6 +28,7 @@ public class PlayerQuitCleanupListener implements Listener {
         // ui-other
         MsgCommand.cleanup(id);
         AskCordsManager.cleanup(id);
+        com.ultimateimprovements.command.ExpSplitDialogHandler.cleanup(id);
 
         // ui-shared
         OmniscannerManager.cleanup(id);

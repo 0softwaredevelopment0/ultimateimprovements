@@ -184,6 +184,13 @@ mode = "whitelist"
 # Default: []
 players = []
 
+# Experience split command (/ui expsplit) — confirmation for the mass target.
+[expsplit]
+# How long the -t all confirmation dialog waits for an answer before it is
+# closed and the split is aborted (seconds, minimum 1).
+# Default: 15
+confirm_timeout_seconds = 15
+
 # Dimension change command (/ui changedimmension) and its dialog.
 [changedimmension]
 # World name.
@@ -1822,7 +1829,7 @@ list_row_global_cooldown = " <gold>[</gold><yellow>global %seconds%s</yellow><go
 # Exp-split messages (ru).
 # /ui expsplit packs the whole experience bar into a Bottle o' Enchanting;
 # right-click unpacks it again (the bottle is never thrown).
-# Placeholders: %xp%
+# Placeholders: %xp%, %count%, %level%, %seconds%
 [messages_ru.expsplit]
 # No experience on the bar — nothing to pack.
 # Default: <red>❌ У вас нет опыта для разделения!</red>
@@ -1887,9 +1894,37 @@ all_skipped_inventory_full = "<red>Пропущено <yellow>%count%</yellow> �
 # Target notification for -t (executor nickname + amount split).
 # Default: <yellow>%executor%</yellow> <white>разделил ваш опыт в колбу (<yellow>%xp%</yellow> XP).</white>
 notified_by_other = "<yellow>%executor%</yellow> <white>разделил ваш опыт в колбу (<yellow>%xp%</yellow> XP).</white>"
+# ── -t all confirmation dialog ──
+# Dialog title.
+# Default: <gold>✦ Подтвердите разделение опыта ✦</gold>
+confirm_all_title = "<gold>✦ Подтвердите разделение опыта ✦</gold>"
+# External (window header) title.
+# Default: <gray>Разделить опыт всех</gray>
+confirm_all_external_title = "<gray>Разделить опыт всех</gray>"
+# Body when -l was given. Placeholders: %count%, %level%, %seconds%
+# Default: <white>Разделить опыт <yellow>%count%</yellow> игрок(ов) в их собственные инвентари?</white>\n<gray>Максимум уровней: <yellow>%level%</yellow> на игрока.</gray>\n<dark_gray>Это нельзя отменить. Окно закроется через <yellow>%seconds%</yellow> с.</dark_gray>
+confirm_all_body = "<white>Разделить опыт <yellow>%count%</yellow> игрок(ов) в их собственные инвентари?</white>\n<gray>Максимум уровней: <yellow>%level%</yellow> на игрока.</gray>\n<dark_gray>Это нельзя отменить. Окно закроется через <yellow>%seconds%</yellow> с.</dark_gray>"
+# Body without -l. Placeholders: %count%, %seconds%
+# Default: <white>Разделить опыт <yellow>%count%</yellow> игрок(ов) в их собственные инвентари?</white>\n<dark_gray>Это нельзя отменить. Окно закроется через <yellow>%seconds%</yellow> с.</dark_gray>
+confirm_all_body_no_level = "<white>Разделить опыт <yellow>%count%</yellow> игрок(ов) в их собственные инвентари?</white>\n<dark_gray>Это нельзя отменить. Окно закроется через <yellow>%seconds%</yellow> с.</dark_gray>"
+# Confirm button.
+# Default: <green>✔ Разделить всем</green>
+confirm_all_confirm_button = "<green>✔ Разделить всем</green>"
+# Cancel button.
+# Default: <red>❌ Отмена</red>
+confirm_all_cancel_button = "<red>❌ Отмена</red>"
+# Chat line after the player declines.
+# Default: <gray>✦ Разделение опыта отменено.</gray>
+confirm_cancelled = "<gray>✦ Разделение опыта отменено.</gray>"
+# Chat line when the dialog expires unanswered.
+# Default: <red>⌛ Время подтверждения истекло — разделение опыта отменено.</red>
+confirm_timeout = "<red>⌛ Время подтверждения истекло — разделение опыта отменено.</red>"
+# Chat line when a click arrives after the confirmation expired/was replaced.
+# Default: <red>❌ Это подтверждение больше недействительно — разделение опыта отменено.</red>
+confirm_expired = "<red>❌ Это подтверждение больше недействительно — разделение опыта отменено.</red>"
 
 # Exp-split messages (en).
-# Placeholders: %xp%
+# Placeholders: %xp%, %count%, %level%, %seconds%
 [messages.expsplit]
 # Default: <red>❌ You have no experience to split!</red>
 no_xp = "<red>❌ You have no experience to split!</red>"
@@ -1946,6 +1981,34 @@ all_skipped_inventory_full = "<red>Skipped <yellow>%count%</yellow> player(s) wi
 # Target notification for -t (executor nickname + amount split).
 # Default: <yellow>%executor%</yellow> <white>split your experience into a flask (<yellow>%xp%</yellow> XP).</white>
 notified_by_other = "<yellow>%executor%</yellow> <white>split your experience into a flask (<yellow>%xp%</yellow> XP).</white>"
+# ── -t all confirmation dialog ──
+# Dialog title.
+# Default: <gold>✦ Confirm Experience Split ✦</gold>
+confirm_all_title = "<gold>✦ Confirm Experience Split ✦</gold>"
+# External (window header) title.
+# Default: <gray>Split everyone's XP</gray>
+confirm_all_external_title = "<gray>Split everyone's XP</gray>"
+# Body when -l was given. Placeholders: %count%, %level%, %seconds%
+# Default: <white>Split the experience of <yellow>%count%</yellow> online player(s) into their own inventories?</white>\n<gray>Max level: <yellow>%level%</yellow> per player.</gray>\n<dark_gray>This cannot be undone. Expires in <yellow>%seconds%</yellow> s.</dark_gray>
+confirm_all_body = "<white>Split the experience of <yellow>%count%</yellow> online player(s) into their own inventories?</white>\n<gray>Max level: <yellow>%level%</yellow> per player.</gray>\n<dark_gray>This cannot be undone. Expires in <yellow>%seconds%</yellow> s.</dark_gray>"
+# Body without -l. Placeholders: %count%, %seconds%
+# Default: <white>Split the experience of <yellow>%count%</yellow> online player(s) into their own inventories?</white>\n<dark_gray>This cannot be undone. Expires in <yellow>%seconds%</yellow> s.</dark_gray>
+confirm_all_body_no_level = "<white>Split the experience of <yellow>%count%</yellow> online player(s) into their own inventories?</white>\n<dark_gray>This cannot be undone. Expires in <yellow>%seconds%</yellow> s.</dark_gray>"
+# Confirm button.
+# Default: <green>✔ Split all</green>
+confirm_all_confirm_button = "<green>✔ Split all</green>"
+# Cancel button.
+# Default: <red>❌ Cancel</red>
+confirm_all_cancel_button = "<red>❌ Cancel</red>"
+# Chat line after the player declines.
+# Default: <gray>✦ Experience split aborted.</gray>
+confirm_cancelled = "<gray>✦ Experience split aborted.</gray>"
+# Chat line when the dialog expires unanswered.
+# Default: <red>⌛ The confirmation expired — the experience split was aborted.</red>
+confirm_timeout = "<red>⌛ The confirmation expired — the experience split was aborted.</red>"
+# Chat line when a click arrives after the confirmation expired/was replaced.
+# Default: <red>❌ This confirmation is no longer valid — the experience split was aborted.</red>
+confirm_expired = "<red>❌ This confirmation is no longer valid — the experience split was aborted.</red>"
 
 # Durability command messages (ru).
 # /ui item durability scales the VANILLA damage component of the held item.
