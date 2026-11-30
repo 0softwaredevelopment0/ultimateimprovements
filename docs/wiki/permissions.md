@@ -119,6 +119,9 @@ The current core source contains 215 permission-string declarations representing
 - `ui.command.endersee`
 - `ui.command.execchat`
 - `ui.command.expsplit`
+- `ui.command.expsplit.maxlevel`
+- `ui.command.expsplit.others`
+- `ui.command.expsplit.others.all`
 - `ui.command.feed`
 - `ui.command.fly`
 - `ui.command.fly.other`

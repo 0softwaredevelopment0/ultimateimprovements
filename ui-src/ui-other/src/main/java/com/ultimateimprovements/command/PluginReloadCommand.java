@@ -142,7 +142,8 @@ public class PluginReloadCommand implements CommandExecutor, TabCompleter {
         //    /ui console, /ui lockdown are registered by the UI-Guard addon ──
         registry.register(LegacySubCommandAdapter.of("repstatus",
                 (s, a) -> { RepStatusSubcommand.execute(s); return true; }));
-        registry.register(LegacySubCommandAdapter.of("expsplit", ExpSplitSubcommand::execute));
+        registry.register(LegacySubCommandAdapter.of("expsplit", ExpSplitSubcommand::execute,
+                tc(ExpSplitSubcommand::tabComplete)));
         registry.register(LegacySubCommandAdapter.of("radview",
                 (s, a) -> { MiscSubcommand.radview(s, a); return true; },
                 tc((s, a) -> { if (a.length == 2) return List.of("on", "off"); return List.of(); })));

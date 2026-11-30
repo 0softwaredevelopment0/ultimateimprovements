@@ -1848,6 +1848,45 @@ collect_success = "<green>✔</green> <white>Получено <yellow>%xp%</yell
 # The flask carries no stored experience (corrupted tag).
 # Default: <red>❌ В этой колбе нет опыта!</red>
 bottle_empty = "<red>❌ В этой колбе нет опыта!</red>"
+# Usage line shown for bad or missing arguments.
+# Default: <yellow>Usage:</yellow> <white>/ui expsplit [-l <lvl>] [-t <player|all>]</white>
+usage = "<yellow>Usage:</yellow> <white>/ui expsplit [-l <lvl>] [-t <player|all>]</white>"
+# The -l value is 0, negative, NaN/infinite or not a number.
+# Default: <red>❌ Неверный максимальный уровень: <white>%value%</white> — нужно целое число больше 0.</red>
+invalid_level = "<red>❌ Неверный максимальный уровень: <white>%value%</white> — нужно целое число больше 0.</red>"
+# The -t target nickname is not online.
+# Default: <red>❌ Игрок <yellow>%player%</yellow> не в сети!</red>
+unknown_player = "<red>❌ Игрок <yellow>%player%</yellow> не в сети!</red>"
+# The -l value was >= the player's level — all experience was split anyway.
+# Default: <yellow>⚠</yellow> <white>Указан максимум <yellow>%level%</yellow> ур., но у вас только <yellow>%current%</yellow> — разделён весь опыт.</white>
+warn_max_level_capped = "<yellow>⚠</yellow> <white>Указан максимум <yellow>%level%</yellow> ур., но у вас только <yellow>%current%</yellow> — разделён весь опыт.</white>"
+# The -l value was >= the level of some players in -t all (aggregated warning).
+# Default: <yellow>⚠</yellow> <white>Максимум <yellow>%level%</yellow> ур. не меньше уровня <yellow>%count%</yellow> игрок(ов) — у них разделён весь опыт.</white>
+warn_max_level_capped_all = "<yellow>⚠</yellow> <white>Максимум <yellow>%level%</yellow> ур. не меньше уровня <yellow>%count%</yellow> игрок(ов) — у них разделён весь опыт.</white>"
+# Confirmation when -l was below the player's level (only part of the bar was split).
+# Default: <green>✔</green> <white><yellow>%levels%</yellow> ур. (<yellow>%xp%</yellow> XP) помещено в колбу!</white>
+split_success_partial = "<green>✔</green> <white><yellow>%levels%</yellow> ур. (<yellow>%xp%</yellow> XP) помещено в колбу!</white>"
+# Executor confirmation for -t <player>.
+# Default: <green>✔</green> <white>Опыт игрока <yellow>%target%</yellow> (<yellow>%xp%</yellow> XP) помещён в его инвентарь.</white>
+other_success = "<green>✔</green> <white>Опыт игрока <yellow>%target%</yellow> (<yellow>%xp%</yellow> XP) помещён в его инвентарь.</white>"
+# -t target has no experience.
+# Default: <red>❌ У игрока <yellow>%target%</yellow> нет опыта для разделения.</red>
+other_no_xp = "<red>❌ У игрока <yellow>%target%</yellow> нет опыта для разделения.</red>"
+# -t target has no free inventory slot.
+# Default: <red>❌ У игрока <yellow>%target%</yellow> полный инвентарь — место для колбы не найдено.</red>
+other_inventory_full = "<red>❌ У игрока <yellow>%target%</yellow> полный инвентарь — место для колбы не найдено.</red>"
+# Summary for -t all.
+# Default: <green>✔</green> <white>Опыт <yellow>%count%</yellow> игрок(ов) разделён в их инвентари (всего <yellow>%xp%</yellow> XP).</white>
+all_success = "<green>✔</green> <white>Опыт <yellow>%count%</yellow> игрок(ов) разделён в их инвентари (всего <yellow>%xp%</yellow> XP).</white>"
+# -t all: players skipped because they had no experience.
+# Default: <gray>Пропущено <yellow>%count%</yellow> игрок(ов) без опыта.</gray>
+all_skipped_no_xp = "<gray>Пропущено <yellow>%count%</yellow> игрок(ов) без опыта.</gray>"
+# -t all: players skipped because their inventory was full.
+# Default: <red>Пропущено <yellow>%count%</yellow> игрок(ов) с полным инвентарём.</red>
+all_skipped_inventory_full = "<red>Пропущено <yellow>%count%</yellow> игрок(ов) с полным инвентарём.</red>"
+# Target notification for -t (executor nickname + amount split).
+# Default: <yellow>%executor%</yellow> <white>разделил ваш опыт в колбу (<yellow>%xp%</yellow> XP).</white>
+notified_by_other = "<yellow>%executor%</yellow> <white>разделил ваш опыт в колбу (<yellow>%xp%</yellow> XP).</white>"
 
 # Exp-split messages (en).
 # Placeholders: %xp%
@@ -1868,6 +1907,45 @@ split_success = "<green>✔</green> <white>All experience (<yellow>%xp%</yellow>
 collect_success = "<green>✔</green> <white>Received <yellow>%xp%</yellow> XP from the flask!</white>"
 # Default: <red>❌ This flask holds no experience!</red>
 bottle_empty = "<red>❌ This flask holds no experience!</red>"
+# Usage line shown for bad or missing arguments.
+# Default: <yellow>Usage:</yellow> <white>/ui expsplit [-l <lvl>] [-t <player|all>]</white>
+usage = "<yellow>Usage:</yellow> <white>/ui expsplit [-l <lvl>] [-t <player|all>]</white>"
+# The -l value is 0, negative, NaN/infinite or not a number.
+# Default: <red>❌ Invalid max level: <white>%value%</white> — a whole number greater than 0 is required.</red>
+invalid_level = "<red>❌ Invalid max level: <white>%value%</white> — a whole number greater than 0 is required.</red>"
+# The -t target nickname is not online.
+# Default: <red>❌ Player <yellow>%player%</yellow> is not online!</red>
+unknown_player = "<red>❌ Player <yellow>%player%</yellow> is not online!</red>"
+# The -l value was >= the player's level — all experience was split anyway.
+# Default: <yellow>⚠</yellow> <white>Max level <yellow>%level%</yellow> was requested, but you only have <yellow>%current%</yellow> — all experience was split.</white>
+warn_max_level_capped = "<yellow>⚠</yellow> <white>Max level <yellow>%level%</yellow> was requested, but you only have <yellow>%current%</yellow> — all experience was split.</white>"
+# The -l value was >= the level of some players in -t all (aggregated warning).
+# Default: <yellow>⚠</yellow> <white>Max level <yellow>%level%</yellow> was >= the level of <yellow>%count%</yellow> player(s) — all of their experience was split.</white>
+warn_max_level_capped_all = "<yellow>⚠</yellow> <white>Max level <yellow>%level%</yellow> was >= the level of <yellow>%count%</yellow> player(s) — all of their experience was split.</white>"
+# Confirmation when -l was below the player's level (only part of the bar was split).
+# Default: <green>✔</green> <white><yellow>%levels%</yellow> level(s) (<yellow>%xp%</yellow> XP) packed into the flask!</white>
+split_success_partial = "<green>✔</green> <white><yellow>%levels%</yellow> level(s) (<yellow>%xp%</yellow> XP) packed into the flask!</white>"
+# Executor confirmation for -t <player>.
+# Default: <green>✔</green> <white>Split <yellow>%xp%</yellow> XP of <yellow>%target%</yellow> into their inventory.</white>
+other_success = "<green>✔</green> <white>Split <yellow>%xp%</yellow> XP of <yellow>%target%</yellow> into their inventory.</white>"
+# -t target has no experience.
+# Default: <red>❌ <yellow>%target%</yellow> has no experience to split.</red>
+other_no_xp = "<red>❌ <yellow>%target%</yellow> has no experience to split.</red>"
+# -t target has no free inventory slot.
+# Default: <red>❌ <yellow>%target%</yellow> has a full inventory — no room for the flask.</red>
+other_inventory_full = "<red>❌ <yellow>%target%</yellow> has a full inventory — no room for the flask.</red>"
+# Summary for -t all.
+# Default: <green>✔</green> <white>Split the experience of <yellow>%count%</yellow> player(s) into their inventories (<yellow>%xp%</yellow> XP total).</white>
+all_success = "<green>✔</green> <white>Split the experience of <yellow>%count%</yellow> player(s) into their inventories (<yellow>%xp%</yellow> XP total).</white>"
+# -t all: players skipped because they had no experience.
+# Default: <gray>Skipped <yellow>%count%</yellow> player(s) with no experience.</gray>
+all_skipped_no_xp = "<gray>Skipped <yellow>%count%</yellow> player(s) with no experience.</gray>"
+# -t all: players skipped because their inventory was full.
+# Default: <red>Skipped <yellow>%count%</yellow> player(s) with a full inventory.</red>
+all_skipped_inventory_full = "<red>Skipped <yellow>%count%</yellow> player(s) with a full inventory.</red>"
+# Target notification for -t (executor nickname + amount split).
+# Default: <yellow>%executor%</yellow> <white>split your experience into a flask (<yellow>%xp%</yellow> XP).</white>
+notified_by_other = "<yellow>%executor%</yellow> <white>split your experience into a flask (<yellow>%xp%</yellow> XP).</white>"
 
 # Durability command messages (ru).
 # /ui item durability scales the VANILLA damage component of the held item.

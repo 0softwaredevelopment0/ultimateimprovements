@@ -107,6 +107,7 @@ Punishment durations accept forms such as \`30s\`, \`5m\`, \`2h\` and \`7d\`; th
 | \`/ui god [player]\` | God mode |
 | \`/ui suicide\` | Confirmed suicide action |
 | \`/ui forcesuicide <player>\` | Force-suicide action |
+| \`/ui expsplit [-l <lvl>] [-t <player\|all>]\` | Pack XP into a bottle; \`-l\` caps the levels split, \`-t\` targets others (OP) |
 
 Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a backup. See [Security and moderation](security-and-moderation.md).
 

@@ -40,7 +40,9 @@ class PermissionDefaultsTest {
             Permissions.CMD_LANGUAGE,
             Permissions.CMD_ITEM_VIEW,
             Permissions.CMD_LISTSTATUS,
-            Permissions.CMD_OPLISTSTATUS);
+            Permissions.CMD_OPLISTSTATUS,
+            Permissions.CMD_EXPSPLIT,
+            Permissions.CMD_EXPSPLIT_MAXLEVEL);
 
     private static Map<String, PermissionDefault> defaultsByName() {
         return Permissions.buildPermissions().stream()
@@ -87,6 +89,15 @@ class PermissionDefaultsTest {
                 "/forceop must be OP-only by default");
         assertEquals(PermissionDefault.OP, defaults.get(Permissions.CMD_CRASH),
                 "/crash must be OP-only by default");
+    }
+
+    @Test
+    void expSplitOthersIsOpOnly() {
+        Map<String, PermissionDefault> defaults = defaultsByName();
+        assertEquals(PermissionDefault.OP, defaults.get(Permissions.CMD_EXPSPLIT_OTHERS),
+                "splitting another player's XP must be OP-only by default");
+        assertEquals(PermissionDefault.OP, defaults.get(Permissions.CMD_EXPSPLIT_OTHERS_ALL),
+                "splitting every online player's XP must be OP-only by default");
     }
 
     @Test
