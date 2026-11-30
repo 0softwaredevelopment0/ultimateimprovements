@@ -282,7 +282,7 @@ public final class ConsoleLockdownManager implements Listener {
      * Notifies ADMINS about lockdown changes (players with the alert
      * permissions — {@code ui.alerts} etc. — plus a console log line).
      * Message keys live in both config language sections
-     * ({@code messages.console_lockdown.*} / {@code messages_en.console_lockdown.*}).
+     * ({@code messages_ru.console_lockdown.*} / {@code messages.console_lockdown.*}).
      */
     private void notifyAdmins(String key, String def) {
         AlertBroadcast.send(MessagesManager.getString(key, def));

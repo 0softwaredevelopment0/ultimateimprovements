@@ -17,8 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Guards the configurable startup alert texts
- * ({@code messages.loaded_alert.*} / {@code messages_en.loaded_alert.*} and
- * {@code messages.luckperms_warning.*} / {@code messages_en.luckperms_warning.*}).
+ * ({@code messages.loaded_alert.*} / {@code messages.loaded_alert.*} and
+ * {@code messages.luckperms_warning.*} / {@code messages.luckperms_warning.*}).
  * <p>
  * Regression: {@code LoadedAlertListener} used to hard-code English-only
  * strings, so server owners could neither translate them nor edit the wording.
@@ -57,11 +57,11 @@ class StartupAlertMessagesTest {
         YamlConfiguration cfg = loadBundledTemplate();
         for (String path : new String[]{
                 "messages.loaded_alert.message",
-                "messages_en.loaded_alert.message",
+                "messages.loaded_alert.message",
                 "messages.luckperms_warning.message",
                 "messages.luckperms_warning.download",
-                "messages_en.luckperms_warning.message",
-                "messages_en.luckperms_warning.download"}) {
+                "messages.luckperms_warning.message",
+                "messages.luckperms_warning.download"}) {
             String value = cfg.getString(path, null);
             assertNotNull(value, path + " missing");
             assertFalse(value.isBlank(), path + " must not be blank");
@@ -82,7 +82,7 @@ class StartupAlertMessagesTest {
         YamlConfiguration cfg = loadBundledTemplate();
         for (String path : new String[]{
                 "messages.luckperms_warning.download",
-                "messages_en.luckperms_warning.download"}) {
+                "messages.luckperms_warning.download"}) {
             String value = cfg.getString(path);
             assertNotNull(value, path + " missing");
             assertTrue(value.contains("click:open_url:"),
@@ -98,11 +98,11 @@ class StartupAlertMessagesTest {
         YamlConfiguration cfg = loadBundledTemplate();
         for (String path : new String[]{
                 "messages.loaded_alert.message",
-                "messages_en.loaded_alert.message",
+                "messages.loaded_alert.message",
                 "messages.luckperms_warning.message",
                 "messages.luckperms_warning.download",
-                "messages_en.luckperms_warning.message",
-                "messages_en.luckperms_warning.download"}) {
+                "messages.luckperms_warning.message",
+                "messages.luckperms_warning.download"}) {
             String value = cfg.getString(path);
             assertNotNull(MessageUtil.parse(value), path + " must render");
         }

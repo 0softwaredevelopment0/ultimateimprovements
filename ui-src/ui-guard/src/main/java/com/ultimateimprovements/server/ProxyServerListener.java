@@ -67,7 +67,7 @@ public class ProxyServerListener implements Listener {
     }
 
     public static void reloadConfig() {
-        // Message lives in messages.proxy_server / messages_en.proxy_server
+        // Message lives in messages_ru.proxy_server / messages.proxy_server
         String legacy = Main.getInstance().getConfig()
                 .getString("proxy_server.no_permission_message", null);
         String localized = MessagesManager.getString("proxy_server.no_permission", null);

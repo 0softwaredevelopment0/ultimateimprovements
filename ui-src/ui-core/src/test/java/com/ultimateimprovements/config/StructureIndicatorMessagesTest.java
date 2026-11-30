@@ -47,8 +47,8 @@ class StructureIndicatorMessagesTest {
             Map<String, Object> root = new Toml()
                     .read(new InputStreamReader(in, StandardCharsets.UTF_8)).toMap();
 
-            Map<String, Object> ru = indicatorSection(root, "messages");
-            Map<String, Object> en = indicatorSection(root, "messages_en");
+            Map<String, Object> ru = indicatorSection(root, "messages_ru");
+            Map<String, Object> en = indicatorSection(root, "messages");
 
             assertEquals("STRUCT", ru.get("prefix"), "ru structures.structure_indicator.prefix");
             assertEquals("STRUCT", en.get("prefix"), "en structures.structure_indicator.prefix");

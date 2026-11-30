@@ -3,6 +3,22 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.0-alpha.1] - 2026-11-30
+
+### Changed
+- **Messages are now English by default and language sections use a code
+  suffix.** The unsuffixed `messages.*` section is English (the default):
+  Russian moved to `messages_ru.*`, and any language added by hand uses
+  `messages_<code>.*` (for example `messages_cn.*`). Existing installations are
+  migrated automatically on startup: the old `messages` content is moved to
+  `messages_ru` and the old `messages_en` content becomes the new `messages`.
+- **New `messages.fallback` setting.** It picks the section consulted when a
+  key is missing from the active `messages.lang` and defaults to `en`. Lookup
+  order is: active language → configured fallback → English → built-in default.
+- **`/ui language set` accepts any valid language code**, not only `en`/`ru`,
+  so a manually added translation can be selected without a plugin update. The
+  datapack language setting follows the same generic section mapping.
+
 ## [1.20.0-alpha.1] - 2026-11-30
 
 ### Changed

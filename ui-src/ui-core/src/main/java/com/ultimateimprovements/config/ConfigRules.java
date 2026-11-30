@@ -649,7 +649,7 @@ final class ConfigRules {
             bool("server_lockdown.kill_switch"),
             string("server_lockdown.grace_time", true, 16),
             // Note: server_lockdown.kick_message is a MESSAGE (lives under
-            // messages/messages_en.server_lockdown, routed by message group),
+            // messages_ru/messages.server_lockdown, routed by message group),
             // so it is intentionally NOT a ConfigRules settings key here.
 
             bool("command_policy.enabled"),

@@ -37,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * break is simulated: the stack is removed, with sound and particles).
  * <p>
  * Settings: {@code [portable_workbench]} in {@code configs/UI-Items.toml}.
- * Texts: {@code [messages.portable_workbench]} / {@code [messages_en.portable_workbench]}.
+ * Texts: {@code [messages_ru.portable_workbench]} / {@code [messages.portable_workbench]}.
  */
 public class PortableWorkbenchListener implements Listener {
 

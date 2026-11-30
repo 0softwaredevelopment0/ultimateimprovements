@@ -22,10 +22,11 @@ import java.util.Set;
  * <p>
  * The family shares a single data folder ({@link UltimateDirs}); each addon gets its own
  * {@code configs/UI-<Addon>.toml} that holds BOTH its settings and its messages
- * ({@code messages} RU + {@code messages_en} EN) so the whole addon is configured
- * in one editable file. The per-addon language lives in {@code lang} inside each file
- * ("en" | "ru"); {@code messages.lang} in UI-Core.toml keeps working as the
- * global fallback.
+ * ({@code messages} EN/default + {@code messages_ru} RU, plus any
+ * {@code messages_<lang>} section added by hand) so the whole addon is configured
+ * in one editable file. The global language lives in {@code messages.lang} inside
+ * {@code UI-Core.toml}; {@code messages.fallback} (default "en") controls the
+ * lookup fallback.
  * <p>
  * The public surface of {@code Main.getConfig()} is unchanged: keys are routed to the
  * owning addon's file by their first path segment ({@link #routeKey(String)}).
@@ -138,13 +139,13 @@ public final class AddonConfigManager {
             new MovedBlock("UI-Other", "structure_integrity", "UI-World"),
             // messages
             new MovedBlock("UI-Other", "messages.power", "UI-Essentials"),
-            new MovedBlock("UI-Other", "messages_en.power", "UI-Essentials"),
+            new MovedBlock("UI-Other", "messages_ru.power", "UI-Essentials"),
             new MovedBlock("UI-Other", "messages.suicide", "UI-Player"),
-            new MovedBlock("UI-Other", "messages_en.suicide", "UI-Player"),
+            new MovedBlock("UI-Other", "messages_ru.suicide", "UI-Player"),
             new MovedBlock("UI-Other", "messages.sunburn", "UI-Player"),
-            new MovedBlock("UI-Other", "messages_en.sunburn", "UI-Player"),
+            new MovedBlock("UI-Other", "messages_ru.sunburn", "UI-Player"),
             new MovedBlock("UI-Core", "messages.features.modeprotect", "UI-Essentials"),
-            new MovedBlock("UI-Core", "messages_en.features.modeprotect", "UI-Essentials")
+            new MovedBlock("UI-Core", "messages_ru.features.modeprotect", "UI-Essentials")
     );
 
     /**
@@ -311,16 +312,80 @@ public final class AddonConfigManager {
                 }
             }
         }
+        // Old installations still use `messages` (RU) + `messages` (EN): convert
+        // them to the current `messages` (EN/default) + `messages_ru` layout before
+        // the bundled defaults are merged in.
+        int migrated = migrateMessageLayout(view);
         // Repair: fill missing keys from the bundled commented TOML template so new
         // plugin versions add new settings/messages even when the file already exists.
         int repaired = repairFromBundle(addon, view);
         // Upgrades of values that ALREADY exist on disk but changed their default shape
         // in a newer version — repairFromBundle only fills MISSING keys.
         int upgraded = upgradeExistingValues(addon, view);
-        if (repaired > 0 || upgraded > 0) {
+        if (migrated > 0 || repaired > 0 || upgraded > 0) {
             writeAddonToml(addon, toml, view);
         }
         return view;
+    }
+
+    /**
+     * Converts the pre-1.20 language layout to the current one:
+     * <ul>
+     *   <li>old {@code messages} (Russian) → {@code messages_ru};</li>
+     *   <li>old {@code messages} (English) → {@code messages} (the new
+     *       unsuffixed default section).</li>
+     * </ul>
+     * Runs before {@link #repairFromBundle} so the newly generated template keys
+     * are merged into the migrated sections, and is idempotent: once
+     * {@code messages} is gone the method is a no-op. Languages added by hand
+     * ({@code messages_cn}, ...) are never touched.
+     *
+     * @return number of moved leaves (0 when the file is already in the new layout)
+     */
+    private static int migrateMessageLayout(YamlConfiguration view) {
+        if (view.getConfigurationSection(MessageLanguages.DEFAULT_SECTION + "_en") == null) return 0;
+
+        String active = view.getString(MessageLanguages.DEFAULT_SECTION + ".lang",
+                MessageLanguages.DEFAULT);
+        List<String> oldRu = leavesUnder(view, MessageLanguages.DEFAULT_SECTION);
+        List<String> oldEn = leavesUnder(view, MessageLanguages.DEFAULT_SECTION + "_en");
+
+        int moved = 0;
+        String ruPrefix = MessageLanguages.SECTION_PREFIX + "ru.";
+        for (String key : oldRu) {
+            String suffix = key.substring(MessageLanguages.DEFAULT_SECTION.length() + 1);
+            if (suffix.equals("lang") || suffix.equals("fallback")) continue;
+            String target = ruPrefix + suffix;
+            if (!view.isSet(target)) {
+                view.set(target, view.get(key));
+                moved++;
+            }
+            view.set(key, null);
+        }
+        for (String key : oldEn) {
+            String suffix = key.substring(MessageLanguages.DEFAULT_SECTION.length() + 4);
+            view.set(MessageLanguages.DEFAULT_SECTION + "." + suffix, view.get(key));
+            view.set(key, null);
+            moved++;
+        }
+
+        view.set(MessageLanguages.DEFAULT_SECTION + ".lang", MessageLanguages.normalize(active));
+        if (!view.isSet(MessageLanguages.DEFAULT_SECTION + ".fallback")) {
+            view.set(MessageLanguages.DEFAULT_SECTION + ".fallback", MessageLanguages.DEFAULT);
+        }
+        ConsoleLogger.info("[Config] Migrated messages: old messages → messages_ru, "
+                + "messages_en → messages (English is the default section)");
+        return moved;
+    }
+
+    /** @return every leaf key under {@code prefix} (the prefix itself excluded). */
+    private static List<String> leavesUnder(YamlConfiguration view, String prefix) {
+        List<String> leaves = new ArrayList<>();
+        for (String key : view.getKeys(true)) {
+            if (view.isConfigurationSection(key)) continue;
+            if (key.startsWith(prefix + ".")) leaves.add(key);
+        }
+        return leaves;
     }
 
     /**
@@ -374,8 +439,8 @@ public final class AddonConfigManager {
      * 1.12.0-alpha.4. Used once to upgrade untouched installs.
      */
     private static final Map<String, String> OLD_DOWNLOAD_LINES = Map.of(
-            "messages", "<yellow>Скачать: <white>https://luckperms.net/download</white></yellow>",
-            "messages_en", "<yellow>Download: <white>https://luckperms.net/download</white></yellow>");
+            "messages_ru", "<yellow>Скачать: <white>https://luckperms.net/download</white></yellow>",
+            "messages", "<yellow>Download: <white>https://luckperms.net/download</white></yellow>");
 
     /**
      * Upgrades values that already exist on disk but changed their default shape in a
@@ -385,7 +450,7 @@ public final class AddonConfigManager {
      * "Time remaining" line in 1.8.5-alpha.34, but the live {@code block} key already
      * existed — the new line never appeared).
      * <p>
-     * Currently: {@code messages.punishment.block} and {@code messages_en.punishment.block} —
+     * Currently: {@code messages.punishment.block} (EN) and {@code messages.punishment.block} —
      * when the stored list has no {@code %duration%} entry, the standard time line is
      * inserted right after the {@code %reason%} line (i.e. between Reason and the
      * appeal/Discord lines). Idempotent: a list that already has the line is untouched.
@@ -400,7 +465,7 @@ public final class AddonConfigManager {
         if ("UI-Auth".equals(addon)) return upgradeAuthUsageLine(view);
         if (!"UI-Core".equals(addon)) return 0;
         int upgraded = 0;
-        for (String root : new String[]{"messages", "messages_en"}) {
+        for (String root : new String[]{"messages", "messages_ru"}) {
             String path = root + ".punishment.block";
             if (!view.isSet(path)) continue;
             List<String> lines = view.getStringList(path);
@@ -569,11 +634,11 @@ public final class AddonConfigManager {
      */
     private static int upgradeAuthUsageLine(YamlConfiguration view) {
         int upgraded = 0;
-        upgraded += upgradeAuthUsageValue(view, "messages_en.auth.admin.usage",
+        upgraded += upgradeAuthUsageValue(view, "messages.auth.admin.usage",
                 Set.of("<red>❌ Usage: </red><white>/ui auth 2fa|logout|forcelogin|resetauth|chgpass|delsession</white>",
                         "<red>❌ Usage: </red><white>/ui auth 2fa|logout|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>"),
                 AUTH_USAGE_EN);
-        upgraded += upgradeAuthUsageValue(view, "messages.auth.admin.usage",
+        upgraded += upgradeAuthUsageValue(view, "messages_ru.auth.admin.usage",
                 Set.of("<red>❌ Использование: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|resetauth|chgpass|delsession</white>"),
                 AUTH_USAGE_RU);
         if (upgraded > 0) {

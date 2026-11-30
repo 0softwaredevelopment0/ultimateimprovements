@@ -43,7 +43,7 @@ class RecipeChooserMessagesTest {
     @DisplayName("Bundled UI-Other.toml has the chooser keys for showcraft and craftrecipe in both languages")
     void bundledTemplateHasChooserMessagesInBothLanguages() throws Exception {
         Map<String, Object> root = root();
-        for (String messagesKey : new String[]{"messages", "messages_en"}) {
+        for (String messagesKey : new String[]{"messages_ru", "messages"}) {
             for (String section : SECTIONS) {
                 Map<String, Object> messages = section(root, messagesKey, section);
                 for (String key : KEYS) {

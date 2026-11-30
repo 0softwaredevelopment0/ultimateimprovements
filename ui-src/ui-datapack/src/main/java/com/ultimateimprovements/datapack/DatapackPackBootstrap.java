@@ -34,8 +34,8 @@ import java.util.zip.ZipOutputStream;
  * <p>
  * The addon ships ONE language-neutral pack at {@code datapacks/ui-datapack/**}.
  * Its JSON files carry config keys in the {@code "text"} fields; the translations
- * live in {@code configs/UI-Datapack.toml} (Russian under {@code [messages]},
- * English under {@code [messages_en]}) and {@link DatapackMessages} writes the
+ * live in {@code configs/UI-Datapack.toml} (Russian under {@code [messages_ru]},
+ * English under {@code [messages]}) and {@link DatapackMessages} writes the
  * selected language into the archive while it is built. The language is
  * {@code datapack.lang} ({"en"} or {"ru"}; {@code auto} follows
  * {@code messages.lang} from {@code UI-Core.toml}).

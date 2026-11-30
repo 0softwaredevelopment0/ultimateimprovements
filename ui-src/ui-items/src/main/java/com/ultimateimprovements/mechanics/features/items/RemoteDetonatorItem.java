@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.features.items;
 
+import com.ultimateimprovements.config.MessageLanguages;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
@@ -23,7 +24,7 @@ import java.util.List;
  * detonation costs one use; the item breaks when the last use is spent.
  * <p>
  * Name, lore and every message live in {@code configs/UI-Items.toml} under
- * {@code [messages.remote_detonator]} (RU) / {@code [messages_en.remote_detonator]}
+ * {@code [messages_ru.remote_detonator]} (RU) / {@code [messages.remote_detonator]}
  * (EN), so the item is fully bilingual.
  */
 public final class RemoteDetonatorItem {
@@ -117,13 +118,14 @@ public final class RemoteDetonatorItem {
     }
 
     private static List<Component> loreLines() {
-        String base = "en".equals(MessagesManager.currentLanguage())
-                ? "messages_en.remote_detonator"
-                : "messages.remote_detonator";
-
         List<String> raw = new ArrayList<>();
         Main main = Main.getInstance();
-        if (main != null) raw = main.getConfig().getStringList(base + ".lore");
+        if (main != null) {
+            for (String section : MessageLanguages.sections(main.getConfig())) {
+                raw = main.getConfig().getStringList(section + ".remote_detonator.lore");
+                if (!raw.isEmpty()) break;
+            }
+        }
         if (raw == null || raw.isEmpty()) raw = DEFAULT_LORE;
 
         List<Component> lines = new ArrayList<>(raw.size());

@@ -15,8 +15,8 @@ import java.util.regex.PatternSyntaxException;
  * <p>
  * Extracted from {@link ConfigIntegrityValidator} to reduce class size.
  * Every console text is configurable in both languages via
- * {@link ConfigValidationMessages} ({@code [messages.config_validation]} /
- * {@code [messages_en.config_validation]} in {@code UI-Core.toml}).
+ * {@link ConfigValidationMessages} ({@code [messages_ru.config_validation]} /
+ * {@code [messages.config_validation]} in {@code UI-Core.toml}).
  */
 final class ConfigValueValidator {
 

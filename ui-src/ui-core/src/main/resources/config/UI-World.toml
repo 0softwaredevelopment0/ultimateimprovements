@@ -728,7 +728,7 @@ explosion_damage_radius = 12
 
 # ---- MESSAGES ----
 
-[messages.meteor]
+[messages_ru.meteor]
 # Default: <red>❌ Использование: </red><white>/ui meteor spawn [количество]|status|skip|unskip|reset</white>
 usage = "<red>❌ Использование: </red><white>/ui meteor spawn [количество]|status|skip|unskip|reset</white>"
 # Default: <red>❌ Неизвестная подкоманда meteor: </red><white>%sub%</white>
@@ -768,7 +768,7 @@ unskip_done = "<green>✔ <white>Пропуск следующего метео�
 # Default: <green>✔ <white>Таймер метеора сброшен. Следующий метеор через </white><yellow>%time%</yellow><gray>.</gray>
 reset_done = "<green>✔ <white>Таймер метеора сброшен. Следующий метеор через </white><yellow>%time%</yellow><gray>.</gray>"
 
-[messages.nether_portal]
+[messages_ru.nether_portal]
 usage = "<gray>Использование:</gray> <white>/ui netherportal on|off|mode player|entity|status</white>"
 enabled = "<green>✔ <white>Ломание незер-порталов теперь <green>включено</green>.</white>"
 disabled = "<green>✔ <white>Ломание незер-порталов теперь <red>выключено</red>.</white>"
@@ -783,7 +783,7 @@ status_broken = "<gray>Порталов сломано с перезагрузк
 
 # ---- MESSAGES (ENGLISH) ----
 
-[messages_en.meteor]
+[messages.meteor]
 usage = "<red>❌ Usage: </red><white>/ui meteor spawn [count]|status|skip|unskip|reset</white>"
 unknown_sub = "<red>❌ Unknown meteor subcommand: </red><white>%sub%</white>"
 no_permission = "<red>❌ You don't have permission to spawn meteors!</red>"
@@ -801,7 +801,7 @@ unskip_none = "<gray>There is no pending meteor skip.</gray>"
 unskip_done = "<green>✔ <white>The pending meteor skip was cancelled.</white>"
 reset_done = "<green>✔ <white>Meteor timer reset. Next meteor in </white><yellow>%time%</yellow><gray>.</gray>"
 
-[messages_en.nether_portal]
+[messages.nether_portal]
 usage = "<gray>Usage:</gray> <white>/ui netherportal on|off|mode player|entity|status</white>"
 enabled = "<green>✔ <white>Nether portal breaking is now <green>enabled</green>.</white>"
 disabled = "<green>✔ <white>Nether portal breaking is now <red>disabled</red>.</white>"

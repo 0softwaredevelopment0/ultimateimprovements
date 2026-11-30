@@ -1,7 +1,7 @@
 # UltimateImprovements — UI-Datapack configuration.
 # This single file holds the addon's settings AND all datapack messages
-# (Russian under [messages], English under [messages_en]).
-# Language: the global switch is messages.lang in UI-Core.toml ("en" or "ru").
+# ([messages] = default/English, [messages_ru] = Russian, [messages_<code>] = extra).
+# Language: the global switch is messages.lang in UI-Core.toml.
 # The bundled datapack has its own switch: datapack.lang below.
 # Every value can be edited; the file is re-read by /ui reload.
 # Missing keys are auto-repaired from the bundled defaults on startup.
@@ -27,10 +27,10 @@
 # Default: true
 enabled = true
 
-# Datapack message language: "en", "ru" or "auto".
+# Datapack message language: a language code such as "en"/"ru", or "auto".
 # The pack itself is language-neutral (one zip): the bootstrapper writes the
 # advancement names/descriptions and the pack description from the matching
-# [messages] / [messages_en] section below into the archive while building it.
+# [messages] / [messages_<code>] section below into the archive while building it.
 # "auto" follows messages.lang from UI-Core.toml.
 # Requires a server restart (the pack is built once, at startup).
 # Default: "auto"
@@ -90,9 +90,10 @@ vanilla_tags = true
 # The bundled datapack no longer ships a Russian and an English copy.
 # Its JSON files carry config keys (for example
 # "datapack.advancement.kaboom.title") and the bootstrapper replaces them
-# with the text below while it builds the zip. Both translations live here:
-# [messages] is Russian, [messages_en] is English. The language is picked by
-# datapack.lang (auto = messages.lang from UI-Core.toml).
+# with the text below while it builds the zip. The translations live here:
+# [messages] is the default (English), [messages_ru] is Russian and any
+# [messages_<code>] section added by hand is used for that language. The
+# language is picked by datapack.lang (auto = messages.lang from UI-Core.toml).
 #
 # MiniMessage is NOT applied to datapack messages: a title is a plain
 # Minecraft text component, so write plain text only.
@@ -100,441 +101,441 @@ vanilla_tags = true
 # Requires a server restart (the pack is built at startup).
 
 # ── Russian (active when datapack.lang = "ru") ──
-[messages.datapack]
+[messages_ru.datapack]
 # Description shown in /datapack list.
 description = "Датапак плагина UI."
 
 # a_netherite_king
-[messages.datapack.advancement.a_netherite_king]
+[messages_ru.datapack.advancement.a_netherite_king]
 title = "Король незерита"
 description = "Соберите 1 незеритовый блок."
 
 # ah_where_oxyden
-[messages.datapack.advancement.ah_where_oxyden]
+[messages_ru.datapack.advancement.ah_where_oxyden]
 title = "Чёрт, где кислород?"
 description = "Умрите из-за нехватки кислорода."
 
 # blowed_by_echest
-[messages.datapack.advancement.blowed_by_echest]
+[messages_ru.datapack.advancement.blowed_by_echest]
 title = "Непредвиденные последствия"
 description = "Думайте, перед тем как сделать что-то..."
 
 # burn_inside_dfc
-[messages.datapack.advancement.burn_inside_dfc]
+[messages_ru.datapack.advancement.burn_inside_dfc]
 title = "Большая микроволновка"
 description = "Получите летальную дозу радиации в ядре DFC."
 
 # craft_antimatter
-[messages.datapack.advancement.craft_antimatter]
+[messages_ru.datapack.advancement.craft_antimatter]
 title = "Магические субстанции"
 description = "Создайте колбу антиматерии."
 
 # craft_dosimeter
-[messages.datapack.advancement.craft_dosimeter]
+[messages_ru.datapack.advancement.craft_dosimeter]
 title = "Дозиметрические измерения"
 description = "Создайте дозиметр"
 
 # craft_echo_shard
-[messages.datapack.advancement.craft_echo_shard]
+[messages_ru.datapack.advancement.craft_echo_shard]
 title = "Отголоски в печи"
 description = "Создайте осколок эха."
 
 # craft_ender_chest
-[messages.datapack.advancement.craft_ender_chest]
+[messages_ru.datapack.advancement.craft_ender_chest]
 title = "Большие вместимости"
 description = "Создайте эндер-сундук."
 
 # craft_healthmeter
-[messages.datapack.advancement.craft_healthmeter]
+[messages_ru.datapack.advancement.craft_healthmeter]
 title = "Доктор для мобов"
 description = "Создайте измеритель ОЗ."
 
 # craft_locator
-[messages.datapack.advancement.craft_locator]
+[messages_ru.datapack.advancement.craft_locator]
 title = "Сквозь текстуры"
 description = "Создайте радар существ."
 
 # craft_nether_star
-[messages.datapack.advancement.craft_nether_star]
+[messages_ru.datapack.advancement.craft_nether_star]
 title = "Победа без боя"
 description = "Создайте звезду незера."
 
 # craft_reinforced_deepslate
-[messages.datapack.advancement.craft_reinforced_deepslate]
+[messages_ru.datapack.advancement.craft_reinforced_deepslate]
 title = "Выглядит прочно..."
 description = "Создайте укреплённый глубинный сланец."
 
 # craft_shoker
-[messages.datapack.advancement.craft_shoker]
+[messages_ru.datapack.advancement.craft_shoker]
 title = "Разряд!"
 description = "Создайте электрошокер."
 
 # critical_overload
-[messages.datapack.advancement.critical_overload]
+[messages_ru.datapack.advancement.critical_overload]
 title = "Критическая перегрузка"
 description = "Доведите DFC до критической перегрузки."
 
 # dfc_self_destruct
-[messages.datapack.advancement.dfc_self_destruct]
+[messages_ru.datapack.advancement.dfc_self_destruct]
 title = "Протокол самоуничтожения"
 description = "Иногда ты всё равно проигрываешь..."
 
 # dfc_unstable
-[messages.datapack.advancement.dfc_unstable]
+[messages_ru.datapack.advancement.dfc_unstable]
 title = "Растущие нестабильности..."
 description = "Доведите DFC до деградации сдерживающего поля."
 
 # earth_core
-[messages.datapack.advancement.earth_core]
+[messages_ru.datapack.advancement.earth_core]
 title = "Где тут ядро земли?..."
 description = "Достигните нижнего лимита установки блоков."
 
 # end_village_find
-[messages.datapack.advancement.end_village_find]
+[messages_ru.datapack.advancement.end_village_find]
 title = "Поколения прошлого"
 description = "Войдите в деревню энда."
 
 # explode_dfc
-[messages.datapack.advancement.explode_dfc]
+[messages_ru.datapack.advancement.explode_dfc]
 title = "Деструктивные последствия"
 description = "Взорвите DFC."
 
 # halt_the_plugin
-[messages.datapack.advancement.halt_the_plugin]
+[messages_ru.datapack.advancement.halt_the_plugin]
 title = "Отключение плагина"
 description = "Будьте на сервере пока этот плагин отключается."
 
 # high_temperatures
-[messages.datapack.advancement.high_temperatures]
+[messages_ru.datapack.advancement.high_temperatures]
 title = "Высокие температуры"
 description = "Расплавьте яйцо дракона."
 
 # hit_hit_to_pieces
-[messages.datapack.advancement.hit_hit_to_pieces]
+[messages_ru.datapack.advancement.hit_hit_to_pieces]
 title = "В щепки!"
 description = "Сломайте блок бедрока."
 
 # impossible
-[messages.datapack.advancement.impossible]
+[messages_ru.datapack.advancement.impossible]
 title = "Невозможное достежение"
 description = "Вы не можете получить это достежение."
 
 # inside_dfc
-[messages.datapack.advancement.inside_dfc]
+[messages_ru.datapack.advancement.inside_dfc]
 title = "В недрах ада"
 description = "Залезьте в ядро DFC во время его работы."
 
 # is_it_really_that_simple
-[messages.datapack.advancement.is_it_really_that_simple]
+[messages_ru.datapack.advancement.is_it_really_that_simple]
 title = "Это было так просто?"
 description = "Протокол самоуничтожения не был необратимым."
 
 # kaboom
-[messages.datapack.advancement.kaboom]
+[messages_ru.datapack.advancement.kaboom]
 title = "Кабум!"
 description = "Убейте сущность, нанеся ей 1,000 урона с булавы."
 
 # let_me_teleport
-[messages.datapack.advancement.let_me_teleport]
+[messages_ru.datapack.advancement.let_me_teleport]
 title = "Время телепорта!"
 description = "Телепортируйтесь 60 раз за минуту."
 
 # operator_incompetence
-[messages.datapack.advancement.operator_incompetence]
+[messages_ru.datapack.advancement.operator_incompetence]
 title = "Некомпитентность операторов"
 description = "Доведите DFC до остановки его работы."
 
 # out_of_memory
-[messages.datapack.advancement.out_of_memory]
+[messages_ru.datapack.advancement.out_of_memory]
 title = "java.lang.OutOfMemoryError"
 description = "Будьте на сервере когда он достигнет 95% использования ОЗУ."
 
 # power_of_fusion
-[messages.datapack.advancement.power_of_fusion]
+[messages_ru.datapack.advancement.power_of_fusion]
 title = "Сила слияния"
 description = "Будьте рядом с DFC, когда его слияние будет завершено."
 
 # react_with_antimatter
-[messages.datapack.advancement.react_with_antimatter]
+[messages_ru.datapack.advancement.react_with_antimatter]
 title = "Сила распада"
 description = "Прореагируйте с антиматерией."
 
 # saved_from_extinction
-[messages.datapack.advancement.saved_from_extinction]
+[messages_ru.datapack.advancement.saved_from_extinction]
 title = "Спасён от вымирания"
 description = "Успешно проведите процедуру экстренного отключения DFC."
 
 # senior_reactor_ops
-[messages.datapack.advancement.senior_reactor_ops]
+[messages_ru.datapack.advancement.senior_reactor_ops]
 title = "Главный ReactorOps"
 description = "Удерживайте целостность сдерживающего поля DFC в пределах 0-10% в течении 1 минуты."
 
 # server_not_responding
-[messages.datapack.advancement.server_not_responding]
+[messages_ru.datapack.advancement.server_not_responding]
 title = "Сервер не отвечает!"
 description = "Будьте на сервере когда он перестанет отвечать."
 
 # server_overload
-[messages.datapack.advancement.server_overload]
+[messages_ru.datapack.advancement.server_overload]
 title = "Что-то здесь не так..."
 description = "Будьте на сервере в момент его перегрузки."
 
 # start
-[messages.datapack.advancement.start]
+[messages_ru.datapack.advancement.start]
 title = "UltimateImprovements"
 description = "Спасибо за использование этого плагина!"
 
 # start_dfc
-[messages.datapack.advancement.start_dfc]
+[messages_ru.datapack.advancement.start_dfc]
 title = "Высшие науки"
 description = "Запустите DFC, что может пойти не так?"
 
 # suicide
-[messages.datapack.advancement.suicide]
+[messages_ru.datapack.advancement.suicide]
 title = "Суицид"
 description = "Совершите суицид."
 
 # the_space
-[messages.datapack.advancement.the_space]
+[messages_ru.datapack.advancement.the_space]
 title = "Космос"
 description = "Отправьтесь в космос."
 
 # vaporised_in_plasma
-[messages.datapack.advancement.vaporised_in_plasma]
+[messages_ru.datapack.advancement.vaporised_in_plasma]
 title = "Исчезнувший в плазме"
 description = "Будьте внутри ядра DFC во время его взрыва."
 
 # we_are_landing
-[messages.datapack.advancement.we_are_landing]
+[messages_ru.datapack.advancement.we_are_landing]
 title = "Приземляемся!"
 description = "Приземлитесь из космоса."
 
 # weaks_to_strongs
-[messages.datapack.advancement.weaks_to_strongs]
+[messages_ru.datapack.advancement.weaks_to_strongs]
 title = "Световая аттака"
 description = "Создайте фотонную пушку."
 
 # woodcutter_at_full_throttle
-[messages.datapack.advancement.woodcutter_at_full_throttle]
+[messages_ru.datapack.advancement.woodcutter_at_full_throttle]
 title = "Лесоруб на максималках"
 description = "Добудьте 7,200 блоков дерева за час."
 
 # ── English (active when datapack.lang = "en") ──
-[messages_en.datapack]
+[messages.datapack]
 # Description shown in /datapack list.
 description = "UI Plugin datapack."
 
 # a_netherite_king
-[messages_en.datapack.advancement.a_netherite_king]
+[messages.datapack.advancement.a_netherite_king]
 title = "A netherite king"
 description = "Collect one netherite block"
 
 # ah_where_oxyden
-[messages_en.datapack.advancement.ah_where_oxyden]
+[messages.datapack.advancement.ah_where_oxyden]
 title = "Ah, where the oxyden?"
 description = "Die because ran out of oxyden"
 
 # blowed_by_echest
-[messages_en.datapack.advancement.blowed_by_echest]
+[messages.datapack.advancement.blowed_by_echest]
 title = "Unforeseen Consequences"
 description = "Think before you do anything..."
 
 # burn_inside_dfc
-[messages_en.datapack.advancement.burn_inside_dfc]
+[messages.datapack.advancement.burn_inside_dfc]
 title = "Large Microwave"
 description = "Receive a lethal dose of radiation in the DFC core"
 
 # craft_antimatter
-[messages_en.datapack.advancement.craft_antimatter]
+[messages.datapack.advancement.craft_antimatter]
 title = "Magical Substances"
 description = "Create a flask of antimatter"
 
 # craft_dosimeter
-[messages_en.datapack.advancement.craft_dosimeter]
+[messages.datapack.advancement.craft_dosimeter]
 title = "Dosimetry Measurements"
 description = "Create a dosimeter"
 
 # craft_echo_shard
-[messages_en.datapack.advancement.craft_echo_shard]
+[messages.datapack.advancement.craft_echo_shard]
 title = "Echoes in the Furnace"
 description = "Create an Echo Fragment"
 
 # craft_ender_chest
-[messages_en.datapack.advancement.craft_ender_chest]
+[messages.datapack.advancement.craft_ender_chest]
 title = "Large capacities"
 description = "Create an Ender Chest"
 
 # craft_healthmeter
-[messages_en.datapack.advancement.craft_healthmeter]
+[messages.datapack.advancement.craft_healthmeter]
 title = "Doctor for Creatures"
 description = "Create an HP Meter"
 
 # craft_locator
-[messages_en.datapack.advancement.craft_locator]
+[messages.datapack.advancement.craft_locator]
 title = "Through the Textures"
 description = "Create a creature radar"
 
 # craft_nether_star
-[messages_en.datapack.advancement.craft_nether_star]
+[messages.datapack.advancement.craft_nether_star]
 title = "Victory Without a Fight"
 description = "Create a Nether Star"
 
 # craft_reinforced_deepslate
-[messages_en.datapack.advancement.craft_reinforced_deepslate]
+[messages.datapack.advancement.craft_reinforced_deepslate]
 title = "It looks pretty sturdy..."
 description = "Craft a reinforced deepslate"
 
 # craft_shoker
-[messages_en.datapack.advancement.craft_shoker]
+[messages.datapack.advancement.craft_shoker]
 title = "Discharge!"
 description = "Create a stun gun"
 
 # critical_overload
-[messages_en.datapack.advancement.critical_overload]
+[messages.datapack.advancement.critical_overload]
 title = "Critical overload"
 description = "Bring the DFC to a meltdown restabilization phase."
 
 # dfc_self_destruct
-[messages_en.datapack.advancement.dfc_self_destruct]
+[messages.datapack.advancement.dfc_self_destruct]
 title = "Self-destruct protocol"
 description = "Sometimes you still lose..."
 
 # dfc_unstable
-[messages_en.datapack.advancement.dfc_unstable]
+[messages.datapack.advancement.dfc_unstable]
 title = "Increasing instability..."
 description = "Bring the DFC to containment field degradation"
 
 # earth_core
-[messages_en.datapack.advancement.earth_core]
+[messages.datapack.advancement.earth_core]
 title = "Where is the Earth's core here?"
 description = "Reach the lower limit for block placement."
 
 # end_village_find
-[messages_en.datapack.advancement.end_village_find]
+[messages.datapack.advancement.end_village_find]
 title = "People of the Past"
 description = "Enter the Ender Village"
 
 # explode_dfc
-[messages_en.datapack.advancement.explode_dfc]
+[messages.datapack.advancement.explode_dfc]
 title = "Destructive Consequences"
 description = "Blow Up the DFC"
 
 # halt_the_plugin
-[messages_en.datapack.advancement.halt_the_plugin]
+[messages.datapack.advancement.halt_the_plugin]
 title = "Halt the plugin"
 description = "Stay on the server while this plugin to halt."
 
 # high_temperatures
-[messages_en.datapack.advancement.high_temperatures]
+[messages.datapack.advancement.high_temperatures]
 title = "High Temperatures"
 description = "Melt the Dragon Egg"
 
 # hit_hit_to_pieces
-[messages_en.datapack.advancement.hit_hit_to_pieces]
+[messages.datapack.advancement.hit_hit_to_pieces]
 title = "Hit, hit, to pieces!"
 description = "Break the bedrock block."
 
 # impossible
-[messages_en.datapack.advancement.impossible]
+[messages.datapack.advancement.impossible]
 title = "Unachievable Achievement"
 description = "You cannot earn this achievement"
 
 # inside_dfc
-[messages_en.datapack.advancement.inside_dfc]
+[messages.datapack.advancement.inside_dfc]
 title = "In the Depths of Hell"
 description = "Climb into the DFC core while it's running."
 
 # is_it_really_that_simple
-[messages_en.datapack.advancement.is_it_really_that_simple]
+[messages.datapack.advancement.is_it_really_that_simple]
 title = "Is it really that simple?"
 description = "The Self-destruct isn't irreversible."
 
 # kaboom
-[messages_en.datapack.advancement.kaboom]
+[messages.datapack.advancement.kaboom]
 title = "Kaboom!"
 description = "Kill the creature by dealing 1,000 damage to it with a mace."
 
 # let_me_teleport
-[messages_en.datapack.advancement.let_me_teleport]
+[messages.datapack.advancement.let_me_teleport]
 title = "Let me teleport!"
 description = "Teleport 60 times in a minute"
 
 # operator_incompetence
-[messages_en.datapack.advancement.operator_incompetence]
+[messages.datapack.advancement.operator_incompetence]
 title = "Operator Incompetence"
 description = "Bring the DFC to a potential reaction stall."
 
 # out_of_memory
-[messages_en.datapack.advancement.out_of_memory]
+[messages.datapack.advancement.out_of_memory]
 title = "java.lang.OutOfMemoryError"
 description = "Stay on the server while it's reaches 95% RAM usage"
 
 # power_of_fusion
-[messages_en.datapack.advancement.power_of_fusion]
+[messages.datapack.advancement.power_of_fusion]
 title = "The power of fusion"
 description = "Be near DFC while the fusion process is completed."
 
 # react_with_antimatter
-[messages_en.datapack.advancement.react_with_antimatter]
+[messages.datapack.advancement.react_with_antimatter]
 title = "The force of decay"
 description = "React with antimatter"
 
 # saved_from_extinction
-[messages_en.datapack.advancement.saved_from_extinction]
+[messages.datapack.advancement.saved_from_extinction]
 title = "Saved from extinction"
 description = "Successfully perform the DFC emergency shutdown procedure."
 
 # senior_reactor_ops
-[messages_en.datapack.advancement.senior_reactor_ops]
+[messages.datapack.advancement.senior_reactor_ops]
 title = "Senior ReactorOps"
 description = "Keep the DFC shield integrity within the 0–10% range for one minute."
 
 # server_not_responding
-[messages_en.datapack.advancement.server_not_responding]
+[messages.datapack.advancement.server_not_responding]
 title = "The server has not responding!"
 description = "Stay on the server while it's not responding"
 
 # server_overload
-[messages_en.datapack.advancement.server_overload]
+[messages.datapack.advancement.server_overload]
 title = "Something's not right here..."
 description = "Stay on the server while it's overloaded."
 
 # start
-[messages_en.datapack.advancement.start]
+[messages.datapack.advancement.start]
 title = "UltimateImprovements"
 description = "Thanks for using this plugin!"
 
 # start_dfc
-[messages_en.datapack.advancement.start_dfc]
+[messages.datapack.advancement.start_dfc]
 title = "Advanced Science"
 description = "Start the DFC, what could go wrong?"
 
 # suicide
-[messages_en.datapack.advancement.suicide]
+[messages.datapack.advancement.suicide]
 title = "Suicide"
 description = "Commit a suicide"
 
 # the_space
-[messages_en.datapack.advancement.the_space]
+[messages.datapack.advancement.the_space]
 title = "The space"
 description = "Go to the space"
 
 # vaporised_in_plasma
-[messages_en.datapack.advancement.vaporised_in_plasma]
+[messages.datapack.advancement.vaporised_in_plasma]
 title = "Vaporised in the plasma"
 description = "Get vaporized in the DFC core when it explodes."
 
 # we_are_landing
-[messages_en.datapack.advancement.we_are_landing]
+[messages.datapack.advancement.we_are_landing]
 title = "We're landing!"
 description = "Land from space."
 
 # weaks_to_strongs
-[messages_en.datapack.advancement.weaks_to_strongs]
+[messages.datapack.advancement.weaks_to_strongs]
 title = "Light Attack"
 description = "Create a Photon Cannon"
 
 # woodcutter_at_full_throttle
-[messages_en.datapack.advancement.woodcutter_at_full_throttle]
+[messages.datapack.advancement.woodcutter_at_full_throttle]
 title = "The Woodcutter at Full Throttle"
 description = "Collect 7,200 wood blocks in 1 hour."

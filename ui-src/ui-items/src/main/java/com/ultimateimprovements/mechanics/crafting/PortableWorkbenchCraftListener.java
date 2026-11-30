@@ -33,7 +33,7 @@ import java.util.List;
  * Settings live in {@code configs/UI-Items.toml}:
  * <ul>
  *   <li>{@code [portable_workbench]} — {@code enabled}, {@code max_charges};</li>
- *   <li>{@code [messages.portable_workbench]} / {@code [messages_en.portable_workbench]}
+ *   <li>{@code [messages_ru.portable_workbench]} / {@code [messages.portable_workbench]}
  *       — {@code name}, {@code lore} ({@code %charges%}, {@code %max%}).</li>
  * </ul>
  */

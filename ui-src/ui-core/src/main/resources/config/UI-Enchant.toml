@@ -1,7 +1,7 @@
 # UI-Enchant — custom enchantments (charms + curses).
 #
-# Settings live under [enchant]; feedback messages under [messages.enchant] (ru)
-# and [messages_en.enchant] (en). The active language follows messages.lang.
+# Settings live under [enchant]; feedback messages under [messages.enchant] (default/English)
+# and [messages_ru.enchant] (Russian). The active language follows messages.lang.
 [enchant]
 # Master switch (true = feature on).
 # Default: true
@@ -24,7 +24,7 @@ item_stealing_require_permission = true
 
 # Meteor events: spawn chance, size, loot.
 
-[messages.enchant]
+[messages_ru.enchant]
 # Default: <green>✔ Предмет украден!</green>
 item_stealing_steal_success = "<green>✔ Предмет украден!</green>"
 # Default: <red>✘ Кража не удалась!</red>
@@ -50,7 +50,7 @@ ambiguous_enchant = "<white>%enchant%</white><red> — зачарование с
 # structures section.
 # Placeholders: %structure%, %error%, %id%, %temp%, %press%, %spin%, %shield%, %coords%, %status%, %cat%, %left%, %total%, %sec%, %name%, %percent%, %count%, %block%, %expected%, %int%, %stress%, %p1%, %p2%, %stab%, %cool%, %f%, %s%, %p%, %h%
 
-[messages_en.enchant]
+[messages.enchant]
 # Default: <green>✔ Item stolen!</green>
 item_stealing_steal_success = "<green>✔ Item stolen!</green>"
 # Default: <red>✘ The steal failed!</red>

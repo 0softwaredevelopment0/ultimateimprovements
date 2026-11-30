@@ -64,14 +64,14 @@ class AuthForceLoginRequestMessagesTest {
                 "messages.auth.forcelogin_request.toggle_off",
                 "messages.auth.forcelogin_request.usage",
                 "messages.auth.dialog.forcelogin_request_button",
-                "messages_en.auth.forcelogin_request.sent",
-                "messages_en.auth.forcelogin_request.cooldown",
-                "messages_en.auth.forcelogin_request.notify",
-                "messages_en.auth.forcelogin_request.hover",
-                "messages_en.auth.forcelogin_request.toggle_on",
-                "messages_en.auth.forcelogin_request.toggle_off",
-                "messages_en.auth.forcelogin_request.usage",
-                "messages_en.auth.dialog.forcelogin_request_button"}) {
+                "messages.auth.forcelogin_request.sent",
+                "messages.auth.forcelogin_request.cooldown",
+                "messages.auth.forcelogin_request.notify",
+                "messages.auth.forcelogin_request.hover",
+                "messages.auth.forcelogin_request.toggle_on",
+                "messages.auth.forcelogin_request.toggle_off",
+                "messages.auth.forcelogin_request.usage",
+                "messages.auth.dialog.forcelogin_request_button"}) {
             String value = cfg.getString(path, null);
             assertNotNull(value, path + " missing");
             assertFalse(value.isBlank(), path + " must not be blank");
@@ -94,7 +94,7 @@ class AuthForceLoginRequestMessagesTest {
         YamlConfiguration cfg = loadBundledTemplate();
         for (String path : new String[]{
                 "messages.auth.forcelogin_request.notify",
-                "messages_en.auth.forcelogin_request.notify"}) {
+                "messages.auth.forcelogin_request.notify"}) {
             String value = cfg.getString(path);
             assertNotNull(value, path + " missing");
             assertTrue(value.contains("%player%"), path + " must keep %player%");
@@ -102,7 +102,7 @@ class AuthForceLoginRequestMessagesTest {
         }
         for (String path : new String[]{
                 "messages.auth.forcelogin_request.cooldown",
-                "messages_en.auth.forcelogin_request.cooldown"}) {
+                "messages.auth.forcelogin_request.cooldown"}) {
             String value = cfg.getString(path);
             assertNotNull(value, path + " missing");
             assertTrue(value.contains("%seconds%"), path + " must keep %seconds%");
@@ -116,10 +116,10 @@ class AuthForceLoginRequestMessagesTest {
         for (String path : new String[]{
                 "messages.auth.forcelogin_request.notify",
                 "messages.auth.forcelogin_request.hover",
-                "messages_en.auth.forcelogin_request.notify",
-                "messages_en.auth.forcelogin_request.hover",
+                "messages.auth.forcelogin_request.notify",
+                "messages.auth.forcelogin_request.hover",
                 "messages.auth.dialog.forcelogin_request_button",
-                "messages_en.auth.dialog.forcelogin_request_button"}) {
+                "messages.auth.dialog.forcelogin_request_button"}) {
             String value = cfg.getString(path);
             assertNotNull(value, path + " missing");
             assertNotNull(MessageUtil.parse(value), path + " must render");

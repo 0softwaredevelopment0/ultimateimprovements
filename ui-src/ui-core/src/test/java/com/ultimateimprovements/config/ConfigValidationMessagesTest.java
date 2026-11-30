@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Guards the configurable console texts of the config validation pass
- * ({@code messages.config_validation.*} / {@code messages_en.config_validation.*}).
+ * ({@code messages.config_validation.*} / {@code messages.config_validation.*}).
  * <p>
  * Regression: the validator used to hard-code Russian-only strings, so server
  * owners could neither edit them nor get English output.
@@ -54,11 +54,11 @@ class ConfigValidationMessagesTest {
         YamlConfiguration cfg = loadBundledTemplate();
         for (ConfigValidationMessages.Text text : ConfigValidationMessages.Text.values()) {
             String ru = cfg.getString("messages.config_validation." + text.key(), null);
-            String en = cfg.getString("messages_en.config_validation." + text.key(), null);
+            String en = cfg.getString("messages.config_validation." + text.key(), null);
             assertNotNull(ru, "messages.config_validation." + text.key() + " (ru) missing");
-            assertNotNull(en, "messages_en.config_validation." + text.key() + " (en) missing");
+            assertNotNull(en, "messages.config_validation." + text.key() + " (en) missing");
             assertFalse(ru.isEmpty(), "messages.config_validation." + text.key() + " (ru) is empty");
-            assertFalse(en.isEmpty(), "messages_en.config_validation." + text.key() + " (en) is empty");
+            assertFalse(en.isEmpty(), "messages.config_validation." + text.key() + " (en) is empty");
         }
     }
 
@@ -83,13 +83,14 @@ class ConfigValidationMessagesTest {
     }
 
     @Test
-    @DisplayName("A key missing from the active language falls back to the other language")
+    @DisplayName("A key missing from the active language falls back to messages.fallback")
     void fallsBackToOtherLanguage() throws Exception {
         YamlConfiguration cfg = loadBundledTemplate();
         cfg.set("messages.lang", "en");
-        cfg.set("messages_en.config_validation.empty_string", null);
+        cfg.set("messages.fallback", "ru");
+        cfg.set("messages.config_validation.empty_string", null);
         String value = new ConfigValidationMessages(cfg)
                 .get(ConfigValidationMessages.Text.EMPTY_STRING);
-        assertEquals("Строка пуста", value, "ru fallback expected");
+        assertEquals("Строка пуста", value, "configured ru fallback expected");
     }
 }

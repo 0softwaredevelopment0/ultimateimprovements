@@ -103,15 +103,15 @@ public final class AddonCatalog {
 
         // Message groups that follow their settings block.
         routePath("UI-Essentials",
-                "messages.power", "messages_en.power",
-                "messages.features.modeprotect", "messages_en.features.modeprotect");
+                "messages.power", "messages_ru.power",
+                "messages.features.modeprotect", "messages_ru.features.modeprotect");
         routePath("UI-Player",
-                "messages.suicide", "messages_en.suicide",
-                "messages.sunburn", "messages_en.sunburn");
+                "messages.suicide", "messages_ru.suicide",
+                "messages.sunburn", "messages_ru.sunburn");
         routePath("UI-Display",
-                "messages.motd", "messages_en.motd");
+                "messages.motd", "messages_ru.motd");
         routePath("UI-World",
-                "messages.structure_integrity", "messages_en.structure_integrity");
+                "messages.structure_integrity", "messages_ru.structure_integrity");
     }
 
     /** Prefix → addon overrides (see {@link #addonOfPath(String)}). */
@@ -119,7 +119,7 @@ public final class AddonCatalog {
         for (String p : prefixes) PATH_TO_ADDON.put(p, addon);
     }
 
-    // Message groups (first segment under messages/messages_en) routed to addons.
+    // Message groups (first segment under messages / messages_<lang>) routed to addons.
     private static final Map<String, String> MSG_GROUP_TO_ADDON = new LinkedHashMap<>();
 
     private static void routeMsg(String addon, String... groups) {
@@ -182,7 +182,27 @@ public final class AddonCatalog {
             }
         }
         if (best != null) return PATH_TO_ADDON.get(best);
-        return addonOfRootKey(rootOf(path));
+        // Messages of every language follow their message group: the default
+        // section `messages.<group>` and any `messages_<lang>.<group>` added by
+        // hand. `messages.lang` / `messages.fallback` stay with CORE.
+        String root = rootOf(path);
+        if (root.equals(MessageLanguages.DEFAULT_SECTION)
+                || root.startsWith(MessageLanguages.SECTION_PREFIX)) {
+            String group = secondSegment(path);
+            if (group != null) {
+                String owner = MSG_GROUP_TO_ADDON.get(group);
+                if (owner != null) return owner;
+            }
+        }
+        return addonOfRootKey(root);
+    }
+
+    /** Second path segment of a dotted key, or {@code null}. */
+    private static String secondSegment(String path) {
+        int first = path.indexOf('.');
+        if (first < 0) return null;
+        int second = path.indexOf('.', first + 1);
+        return second > 0 ? path.substring(first + 1, second) : path.substring(first + 1);
     }
 
     /** First path segment of a dotted key. */
@@ -206,7 +226,7 @@ public final class AddonCatalog {
 
     /**
      * @return the addon owning the given message group (first segment under
-     *         {@code messages.<group>} / {@code messages_en.<group>});
+     *         {@code messages.<group>} / {@code messages.<group>});
      *         global groups (general, reputation, help, ...) stay with CORE.
      */
     public static String addonOfMsgGroup(String group) {

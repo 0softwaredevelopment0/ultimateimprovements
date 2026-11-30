@@ -8,10 +8,11 @@ All family members share one folder:
 
 The configuration system uses **one TOML file per logical addon/config owner**. Each file contains that owner's settings and message templates:
 
-- \`messages.*\` — Russian message set.
-- \`messages_en.*\` — English message set.
+- \`messages.*\` — default (English) message set; also holds \`messages.lang\` and \`messages.fallback\`.
+- \`messages_ru.*\` — Russian message set.
+- \`messages_<code>.*\` — any language added by hand, for example \`messages_cn.*\`.
 
-The global UI language is selected in \`UI-Core.toml\` with \`messages.lang = "en"\` or \`"ru"\`.
+The global UI language is selected in \`UI-Core.toml\` with \`messages.lang\` (\`"en"\` by default, \`"ru"\`, or a code such as \`"cn"\` when that section exists). \`messages.fallback\` (default \`"en"\`) selects the section used when a key is missing from the active language.
 
 ## Config files
 
@@ -82,8 +83,9 @@ The version check reads the actual running server version. Editing the JAR's \`a
 
 ## Language and messages
 
-- Set \`messages.lang\` in UI-Core.toml to \`"en"\` or \`"ru"\`.
-- Message text is stored alongside the settings in each owner's file.
+- Set \`messages.lang\` in UI-Core.toml to a language code: \`"en"\` (default), \`"ru"\`, or a code such as \`"cn"\` backed by a \`messages_cn\` section.
+- Set \`messages.fallback\` (default \`"en"\`) to the section consulted when the active language is missing a key.
+- Message text is stored alongside the settings in each owner's file. English lives in \`messages.*\`, other languages in \`messages_<code>.*\`.
 - Messages use MiniMessage formatting, for example \`<red>\`, \`<yellow>\`, \`<gradient:...>\` and clickable components where supported.
 - A few addon-local settings also document their own language fallback. Follow the comments in the generated file.
 

@@ -25,7 +25,7 @@ import java.util.List;
  * Enchanting) carrying the exact stored amount in PDC
  * {@code ui:exp_split_amount} (int). Everything the player sees — item name,
  * lore and every chat line — comes from the config
- * ({@code messages.expsplit.*} / {@code messages_en.expsplit.*}, routed to
+ * ({@code messages_ru.expsplit.*} / {@code messages.expsplit.*}, routed to
  * {@code configs/UI-Other.toml} by {@code AddonCatalog}).
  * <p>
  * Right-clicking never throws the bottle: UI-Items installs

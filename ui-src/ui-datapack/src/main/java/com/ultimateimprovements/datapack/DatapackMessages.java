@@ -24,11 +24,13 @@ import java.util.zip.ZipFile;
  * <p>
  * The bundled pack is language-neutral: a JSON file carries a config key in its
  * {@code "text"} fields (for example {@code datapack.advancement.kaboom.title})
- * instead of a translated string. Both translations live in
- * {@code configs/UI-Datapack.toml} — {@code [messages.datapack]} (Russian) and
- * {@code [messages_en.datapack]} (English) — and the language is chosen exactly
- * like everywhere else: {@code datapack.lang}, or {@code messages.lang} when it
- * is {@code auto} ({@link PackLanguage}).
+ * instead of a translated string. The translations live in
+ * {@code configs/UI-Datapack.toml} — {@code [messages.datapack]} for the default
+ * (English) texts, {@code [messages.datapack]} for Russian and
+ * {@code [messages_<lang>.datapack]} for any extra language added by hand. The
+ * language is chosen like everywhere else: {@code datapack.lang}, or
+ * {@code messages.lang} when it is {@code auto} ({@link PackLanguage}), with
+ * {@code messages.fallback} then English as fallbacks.
  * <p>
  * The substitution happens in {@link DatapackPackBootstrap#buildZip}, so the
  * archive (and its {@code hash.txt} entry) changes when either the pack source or
@@ -39,13 +41,7 @@ import java.util.zip.ZipFile;
  */
 final class DatapackMessages {
 
-    /** Russian message root in the config (matches the rest of the family). */
-    static final String RU_ROOT = "messages";
-
-    /** English message root in the config. */
-    static final String EN_ROOT = "messages_en";
-
-    /** Message group: {@code messages.datapack.*} / {@code messages_en.datapack.*}. */
+    /** Message group: {@code messages.datapack.*} / {@code messages_<lang>.datapack.*}. */
     static final String GROUP = "datapack";
 
     /** Bundled config template inside the plugin JAR. */
@@ -172,19 +168,20 @@ final class DatapackMessages {
     /** Parses one TOML document and picks the section for {@code lang}. */
     private static Map<String, String> parse(String tomlText, String lang) {
         Toml toml = new Toml().read(tomlText);
-        Map<String, String> russian = new HashMap<>();
-        Map<String, String> english = new HashMap<>();
-        flatten(tableMap(toml, RU_ROOT), GROUP, russian);
-        flatten(tableMap(toml, EN_ROOT), GROUP, english);
+        Toml settings = toml.getTable(com.ultimateimprovements.config.MessageLanguages.DEFAULT_SECTION);
+        String fallback = settings == null ? com.ultimateimprovements.config.MessageLanguages.DEFAULT
+                : com.ultimateimprovements.config.MessageLanguages.normalize(
+                        settings.getString("fallback", com.ultimateimprovements.config.MessageLanguages.DEFAULT));
 
-        boolean useRussian = PackLanguage.RU.equals(lang);
-        Map<String, String> selected = useRussian ? russian : english;
-        if (selected.isEmpty()) {
-            // A half-translated config (only one section present) must not turn
-            // every title into a raw key.
-            selected = useRussian ? english : russian;
+        for (String section : new java.util.LinkedHashSet<>(java.util.List.of(
+                com.ultimateimprovements.config.MessageLanguages.section(lang),
+                com.ultimateimprovements.config.MessageLanguages.section(fallback),
+                com.ultimateimprovements.config.MessageLanguages.DEFAULT_SECTION))) {
+            Map<String, String> values = new HashMap<>();
+            flatten(tableMap(toml, section), GROUP, values);
+            if (!values.isEmpty()) return Map.copyOf(values);
         }
-        return Map.copyOf(selected);
+        return Map.of();
     }
 
     /** @return {@code <root>.datapack} as a raw map, or an empty map */

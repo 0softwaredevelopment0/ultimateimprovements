@@ -1,5 +1,6 @@
 package com.ultimateimprovements.punish;
 
+import com.ultimateimprovements.config.MessageLanguages;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
 import net.kyori.adventure.text.Component;
@@ -38,12 +39,6 @@ public final class PunishmentMessages {
     // =========================
     // CONFIG PATHS
     // =========================
-    private static String path(String key) {
-        String lang = getConfig().getString("messages.lang", "en");
-        String root = "en".equalsIgnoreCase(lang) ? "messages_en" : "messages";
-        return root + ".punishment." + key;
-    }
-
     private static FileConfiguration getConfig() {
         return Main.getInstance().getConfig();
     }
@@ -51,11 +46,23 @@ public final class PunishmentMessages {
     /**
      * Reads a punishment message from the config. Messages are stored as
      * a YAML list of lines — joined into a single multi-line string with "\n".
+     * The active language is tried first, then {@code messages.fallback}
+     * (English by default).
      */
     private static String raw(String key) {
-        java.util.List<String> lines = getConfig().getStringList(path(key));
+        List<String> lines = list(key);
         if (lines.isEmpty()) return "";
         return String.join("\n", lines);
+    }
+
+    /** Reads a multi-line punishment list from the active language, then the fallback. */
+    private static List<String> list(String key) {
+        FileConfiguration config = getConfig();
+        for (String section : MessageLanguages.sections(config)) {
+            List<String> lines = config.getStringList(section + ".punishment." + key);
+            if (!lines.isEmpty()) return lines;
+        }
+        return List.of();
     }
 
     // =========================
@@ -246,7 +253,7 @@ public final class PunishmentMessages {
      * (ru: вайтлист / блэклист / оп-вайтлист / оп-блэклист).
      */
     public static String listDisplayName(String listKey) {
-        boolean ru = "ru".equalsIgnoreCase(getConfig().getString("messages.lang", "en"));
+        boolean ru = "ru".equalsIgnoreCase(MessageLanguages.current(getConfig()));
         return switch (listKey == null ? "" : listKey) {
             case "whitelist" -> ru ? "вайтлист" : "whitelist";
             case "blacklist" -> ru ? "блэклист" : "blacklist";
@@ -281,7 +288,7 @@ public final class PunishmentMessages {
      */
     public static List<String> buildBlockLines(String player, String punisher, String reason,
                                                 String duration, String discordUrl) {
-        List<String> lines = new ArrayList<>(getConfig().getStringList(path("block")));
+        List<String> lines = new ArrayList<>(list("block"));
 
         // Safety net: a config written by an older version may have no "Time remaining"
         // line yet (the block template gained it later, and the config repair only fills
@@ -364,10 +371,14 @@ public final class PunishmentMessages {
 
     /** Reads a single-line punishment message, falling back to {@code def}. */
     private static String scalar(String key, String def) {
-        List<String> lines = getConfig().getStringList(path(key));
+        List<String> lines = list(key);
         if (!lines.isEmpty()) return String.join("\n", lines);
-        String single = getConfig().getString(path(key));
-        return single != null && !single.isEmpty() ? single : def;
+        FileConfiguration config = getConfig();
+        for (String section : MessageLanguages.sections(config)) {
+            String single = config.getString(section + ".punishment." + key);
+            if (single != null && !single.isEmpty()) return single;
+        }
+        return def;
     }
 
     /**
@@ -406,6 +417,6 @@ public final class PunishmentMessages {
      * Returns the Discord appeal URL from the config.
      */
     public static String getDiscordUrl() {
-        return getConfig().getString(path("discord_url"), "https://dsc.gg/softwaredev");
+        return scalar("discord_url", "https://dsc.gg/softwaredev");
     }
 }

@@ -5,22 +5,19 @@ import org.bukkit.configuration.file.FileConfiguration;
 /**
  * Console texts of the config validation pass, configurable per language.
  * <p>
- * Reads {@code messages.config_validation.<key>} (active when
- * {@code messages.lang = "ru"}) or {@code messages_en.config_validation.<key>}
- * (active when {@code messages.lang = "en"}), falling back to the other
- * language and then to the built-in default. The group is owned by UI-Core, so
- * both sections live in {@code configs/UI-Core.toml}.
+ * Reads {@code messages.config_validation.<key>} (English/default) or
+ * {@code messages_<lang>.config_validation.<key>} for the active
+ * {@code messages.lang}, falling back to {@code messages.fallback} and then to
+ * the built-in default. The group is owned by UI-Core, so all language sections
+ * live in {@code configs/UI-Core.toml}.
  * <p>
  * Placeholders are written as {@code %name%} and substituted by
  * {@link #get(Text, Object...)}.
  */
 final class ConfigValidationMessages {
 
-    /** Message group under {@code messages} / {@code messages_en}. */
+    /** Message group under {@code messages} / {@code messages_<lang>}. */
     static final String GROUP = "config_validation";
-
-    private static final String RU_SECTION = "messages";
-    private static final String EN_SECTION = "messages_en";
 
     /**
      * Every configurable text of the validation pass, together with its
@@ -160,13 +157,13 @@ final class ConfigValidationMessages {
     /** Resolves a text for the active language and substitutes {@code %name%} placeholders. */
     String get(Text text, Object... placeholders) {
         boolean ru = isRu();
-        String primary = ru ? RU_SECTION : EN_SECTION;
-        String fallback = ru ? EN_SECTION : RU_SECTION;
-        String path = primary + "." + GROUP + "." + text.key();
-        String template = config == null ? null : config.getString(path, null);
-        if (template == null || template.isEmpty()) {
-            template = config == null ? null
-                    : config.getString(fallback + "." + GROUP + "." + text.key(), null);
+        String path = GROUP + "." + text.key();
+        String template = null;
+        if (config != null) {
+            for (String section : MessageLanguages.sections(config)) {
+                template = config.getString(section + "." + path, null);
+                if (template != null && !template.isEmpty()) break;
+            }
         }
         if (template == null || template.isEmpty()) {
             template = ru ? text.ru() : text.en();
@@ -179,6 +176,6 @@ final class ConfigValidationMessages {
 
     /** Whether the active language is Russian ({@code messages.lang}). */
     private boolean isRu() {
-        return config != null && "ru".equalsIgnoreCase(config.getString("messages.lang", "en"));
+        return config != null && "ru".equalsIgnoreCase(MessageLanguages.current(config));
     }
 }

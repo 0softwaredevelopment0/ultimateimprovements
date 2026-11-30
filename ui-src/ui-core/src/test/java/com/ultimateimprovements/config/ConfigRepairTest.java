@@ -109,7 +109,7 @@ class ConfigRepairTest {
                 "clan", "turret", "home", "spawn", "report", "rtp", "near", "endersee", "troll",
                 "anticheat", "datapack", "space", "radiation", "hazmat", "reactor",
                 "energy", "energy_crafting", "access_control",
-                "prefix", "messages", "messages_en"));
+                "prefix", "messages_ru", "messages"));
 
         for (String root : knownRoots) {
             String addon = AddonCatalog.addonOfPath(root);

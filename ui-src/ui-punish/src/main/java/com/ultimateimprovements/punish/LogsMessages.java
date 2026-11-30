@@ -6,8 +6,8 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 /**
  * LogsMessages — every text of {@code /ui punish logs}.
  * <p>
- * Strings live in the composite config under {@code messages.punish.logs.*}
- * (Russian) and {@code messages_en.punish.logs.*} (English, the default), routed
+ * Strings live in the composite config under {@code messages_ru.punish.logs.*}
+ * (Russian) and {@code messages.punish.logs.*} (English, the default), routed
  * to {@code configs/UI-Punish.toml}. The defaults below are a safety net only.
  * <p>
  * Reasons are stored as MiniMessage (the {@code -r} flag accepts markup), so they

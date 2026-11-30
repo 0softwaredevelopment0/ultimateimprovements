@@ -4,8 +4,8 @@ package com.ultimateimprovements.util;
  * Localized messages for the multi-block structures system (structure assembly,
  * NBT matching diagnostics, reactor/lightning rod flow).
  * <p>
- * All strings live in the composite config under {@code messages.structures.*} (RU tab) and
- * {@code messages_en.structures.*} (EN tab). The active section is chosen by
+ * All strings live in the composite config under {@code messages_ru.structures.*} (RU tab) and
+ * {@code messages.structures.*} (EN/default tab). The active section is chosen by
  * {@code messages.lang} ("en" or "ru") via {@link MessageUtil#raw(String, String)}.
  * <p>
  * Every method takes a hardcoded fallback so the code keeps working even when
