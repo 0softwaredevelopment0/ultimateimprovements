@@ -33,4 +33,16 @@ class ListStatusCommandTest {
         assertNull(ListStatusCommand.parseLists("opwhitelist"));
         assertNull(ListStatusCommand.parseLists(""));
     }
+
+    @Test
+    @DisplayName("OP scopes select the operator lists, not the plain ones")
+    void opScopes() {
+        assertEquals(List.of(AccessList.OPWHITELIST, AccessList.OPBLACKLIST),
+                ListStatusCommand.parseOpLists("all"));
+        assertEquals(List.of(AccessList.OPWHITELIST), ListStatusCommand.parseOpLists("opwhitelist"));
+        assertEquals(List.of(AccessList.OPBLACKLIST), ListStatusCommand.parseOpLists("opblacklist"));
+        assertEquals(List.of(AccessList.OPBLACKLIST), ListStatusCommand.parseOpLists("blacklist"));
+        assertNull(ListStatusCommand.parseOpLists("whitelist.other"));
+        assertNull(ListStatusCommand.parseOpLists(""));
+    }
 }

@@ -16,14 +16,16 @@
 check_interval_ticks = 20
 
 # Countdown warnings before a scheduled whitelist removal
-# (/ui whitelist remove <player> -t <time> or a temp entry expiring) and before
-# a scheduled blacklist addition (/ui blacklist add <player> -t <time> or
-# add-temp). The affected player receives repeated chat messages: one at every
-# configured threshold, then every second once second_report_from is reached,
-# mirroring the scheduled-restart announcements. Both countdowns share these
-# thresholds. The messages live in UI-Core.toml under
+# (/ui whitelist remove <player> -t <time> or a temp entry expiring), before a
+# scheduled blacklist addition (/ui blacklist add <player> -t <time> or
+# add-temp), before an OP-whitelist removal and before an OP-blacklist addition.
+# The affected player receives repeated chat messages: one at every configured
+# threshold, then every second once second_report_from is reached, mirroring
+# the scheduled-restart announcements. All countdowns share these thresholds.
+# OP-list warnings are skipped when the player has no OP or the corresponding
+# [op_lists.*] feature switch is off. The messages live in UI-Core.toml under
 # messages[_en].punishment.timed.removal_warning / addition_warning /
-# removal_kick.
+# op_whitelist_removal_warning / op_blacklist_addition_warning / removal_kick.
 [access_control.warnings]
 # Master switch. false = no countdown warnings (removals still happen).
 # Default: true

@@ -14,16 +14,19 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * ListStatusCommand — handler for {@code /ui liststatus <all|whitelist|blacklist> [player]}.
+ * ListStatusCommand — handler for {@code /ui liststatus <all|whitelist|blacklist> [player]}
+ * and {@code /ui opliststatus <all|opwhitelist|opblacklist> [player]}.
  * <p>
- * Shows a player's membership in the whitelist and/or blacklist together with
- * the remaining time of every pending operation (a scheduled add/remove of the
- * player or an enable/disable of the list itself).
+ * Shows a player's membership in the selected lists together with the remaining
+ * time of every pending operation (a scheduled add/remove of the player or an
+ * enable/disable of the list itself).
  * <p>
  * Permissions:
  * <ul>
- *   <li>{@code ui.command.liststatus} — view your own status (everyone by default);</li>
- *   <li>{@code ui.command.liststatus.other} — view another player's status
+ *   <li>{@code ui.command.liststatus} / {@code ui.command.opliststatus} — view
+ *       your own status (everyone by default);</li>
+ *   <li>{@code ui.command.liststatus.other} /
+ *       {@code ui.command.opliststatus.other} — view another player's status
  *       (OP by default). Denied requests use the standard error code 002.</li>
  * </ul>
  */
@@ -31,26 +34,43 @@ public final class ListStatusCommand {
 
     static final String PERMISSION = "ui.command.liststatus";
     static final String PERMISSION_OTHER = "ui.command.liststatus.other";
+    static final String OP_PERMISSION = "ui.command.opliststatus";
+    static final String OP_PERMISSION_OTHER = "ui.command.opliststatus.other";
 
-    /** Only these two lists are exposed by this command. */
+    /** Scopes exposed by /ui liststatus. */
     private static final List<String> SCOPES = List.of("all", "whitelist", "blacklist");
+    /** Scopes exposed by /ui opliststatus. */
+    private static final List<String> OP_SCOPES = List.of("all", "opwhitelist", "opblacklist");
 
     private ListStatusCommand() {}
 
+    /** {@code /ui liststatus ...} — the plain whitelist/blacklist view. */
     public static boolean execute(CommandSender sender, String[] args) {
-        if (!sender.hasPermission(PERMISSION)) {
-            CommandErrors.noPermission(sender, PERMISSION);
+        return execute(sender, args, false);
+    }
+
+    /** {@code /ui opliststatus ...} — the operator whitelist/blacklist view. */
+    public static boolean executeOp(CommandSender sender, String[] args) {
+        return execute(sender, args, true);
+    }
+
+    private static boolean execute(CommandSender sender, String[] args, boolean opLists) {
+        String permission = opLists ? OP_PERMISSION : PERMISSION;
+        String permissionOther = opLists ? OP_PERMISSION_OTHER : PERMISSION_OTHER;
+
+        if (!sender.hasPermission(permission)) {
+            CommandErrors.noPermission(sender, permission);
             return true;
         }
 
         if (args.length < 2) {
-            sendUsage(sender);
+            sendUsage(sender, opLists);
             return true;
         }
 
-        List<AccessList> lists = parseLists(args[1]);
+        List<AccessList> lists = parseLists(args[1], opLists);
         if (lists == null) {
-            sendUsage(sender);
+            sendUsage(sender, opLists);
             return true;
         }
 
@@ -58,19 +78,20 @@ public final class ListStatusCommand {
         String target = args.length >= 3 ? args[2] : (self != null ? self.getName() : null);
         if (target == null || target.isBlank()) {
             // The console has no "self" — a player must be named explicitly.
-            sendUsage(sender);
+            sendUsage(sender, opLists);
             return true;
         }
 
         boolean selfTarget = self != null && self.getName().equalsIgnoreCase(target);
-        if (!selfTarget && !sender.hasPermission(PERMISSION_OTHER)) {
-            CommandErrors.noPermission(sender, PERMISSION_OTHER);
+        if (!selfTarget && !sender.hasPermission(permissionOther)) {
+            CommandErrors.noPermission(sender, permissionOther);
             return true;
         }
 
         String displayName = displayName(target);
         sender.sendMessage(MessageUtil.parse(
-                "<gray>═══ <white>List status</white> <dark_gray>»</dark_gray> <yellow>"
+                "<gray>═══ <white>" + (opLists ? "OP list status" : "List status")
+                        + "</white> <dark_gray>»</dark_gray> <yellow>"
                         + displayName + "</yellow> <gray>═══</gray>"));
 
         for (AccessList list : lists) {
@@ -79,13 +100,32 @@ public final class ListStatusCommand {
         return true;
     }
 
+    /** Resolves a plain /ui liststatus scope; null for an unknown value. */
+    static List<AccessList> parseLists(String raw) {
+        return parseLists(raw, false);
+    }
+
+    /** Resolves an /ui opliststatus scope; null for an unknown value. */
+    static List<AccessList> parseOpLists(String raw) {
+        return parseLists(raw, true);
+    }
+
     /**
      * Resolves the requested scope. Returns {@code null} for an unknown value
      * so the caller can print the usage line.
      */
-    static List<AccessList> parseLists(String raw) {
+    private static List<AccessList> parseLists(String raw, boolean opLists) {
         if (raw == null) return null;
-        return switch (raw.toLowerCase(Locale.ROOT)) {
+        String scope = raw.toLowerCase(Locale.ROOT);
+        if (opLists) {
+            return switch (scope) {
+                case "all", "both" -> List.of(AccessList.OPWHITELIST, AccessList.OPBLACKLIST);
+                case "opwhitelist", "whitelist", "white", "wl" -> List.of(AccessList.OPWHITELIST);
+                case "opblacklist", "blacklist", "black", "bl" -> List.of(AccessList.OPBLACKLIST);
+                default -> null;
+            };
+        }
+        return switch (scope) {
             case "all", "both" -> List.of(AccessList.WHITELIST, AccessList.BLACKLIST);
             case "whitelist", "white", "wl" -> List.of(AccessList.WHITELIST);
             case "blacklist", "black", "bl" -> List.of(AccessList.BLACKLIST);
@@ -142,9 +182,13 @@ public final class ListStatusCommand {
         return target;
     }
 
-    private static void sendUsage(CommandSender sender) {
+    private static void sendUsage(CommandSender sender, boolean opLists) {
         sender.sendMessage(MessageUtil.parse(
-                "<red>❌ Usage:</red> <white>/ui liststatus <all|whitelist|blacklist> [player]</white>"));
+                "<red>❌ Usage:</red> <white>"
+                        + (opLists
+                                ? "/ui opliststatus <all|opwhitelist|opblacklist> [player]"
+                                : "/ui liststatus <all|whitelist|blacklist> [player]")
+                        + "</white>"));
     }
 
     // =========================
@@ -152,11 +196,19 @@ public final class ListStatusCommand {
     // =========================
 
     public static List<String> tabComplete(String[] args) {
+        return tabComplete(args, SCOPES);
+    }
+
+    public static List<String> tabCompleteOp(String[] args) {
+        return tabComplete(args, OP_SCOPES);
+    }
+
+    private static List<String> tabComplete(String[] args, List<String> scopes) {
         List<String> completions = new ArrayList<>();
         String last = args[args.length - 1].toLowerCase(Locale.ROOT);
 
         if (args.length == 2) {
-            for (String scope : SCOPES) {
+            for (String scope : scopes) {
                 if (scope.startsWith(last)) completions.add(scope);
             }
         } else if (args.length == 3) {
