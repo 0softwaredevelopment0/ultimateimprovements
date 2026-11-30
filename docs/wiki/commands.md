@@ -73,6 +73,8 @@ The login dialog also has a **Request force login** button (registered players, 
 | \`/ui liststatus <all\|whitelist\|blacklist> [player]\` | Show a player's membership and pending timers (`ui.command.liststatus`; other players need `ui.command.liststatus.other`) |
 | \`/ui opwhitelist ...\` | Manage the OP whitelist |
 | \`/ui opblacklist ...\` | Manage the OP blacklist |
+| \`/ui opwhitelist status\` / \`/ui opblacklist status\` | OP-list entries with pending timers (red = will be removed, gray = will be added) |
+| \`/ui opliststatus <all\|opwhitelist\|opblacklist> [player]\` | Show a player's OP-list membership and pending timers (\`ui.command.opliststatus\`; other players need \`ui.command.opliststatus.other\`) |
 | \`/ui check <player>\` | Start a player check/freeze |
 | \`/ui uncheck <player>\` | End a player check |
 | \`/ui anticheat [player]\` | Anti-cheat status |

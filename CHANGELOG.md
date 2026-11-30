@@ -3,6 +3,26 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.19.0-alpha.1] - 2026-11-30
+
+### Added
+- **`/ui opliststatus <all|opwhitelist|opblacklist> [player]`** — the operator
+  counterpart of `/ui liststatus`: the target's OP-whitelist/OP-blacklist
+  membership plus every pending add/remove and list enable/disable timer.
+  `ui.command.opliststatus` (self) is `TRUE` by default,
+  `ui.command.opliststatus.other` (other players) is `OP`; denials use error
+  code `002`.
+- **`/ui opwhitelist status` and `/ui opblacklist status`** — the OP-list views
+  mark pending removals red and pending additions gray, each with the remaining
+  time, and show a pending list enable/disable in the header.
+- **OP-list countdown warnings** — a scheduled OP-whitelist removal and a
+  scheduled OP-blacklist addition now warn the affected operator in chat that
+  their OP will be revoked, using the same thresholds/per-second window as the
+  other list warnings. Messages are
+  `messages[_en].punishment.timed.op_whitelist_removal_warning` and
+  `op_blacklist_addition_warning`. Warnings are suppressed when the player has
+  no OP or the OP-list feature switch is off.
+
 ## [1.18.0-alpha.1] - 2026-11-30
 
 ### Added

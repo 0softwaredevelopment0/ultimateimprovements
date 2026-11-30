@@ -171,6 +171,10 @@ public final class Permissions {
     public static final String CMD_LISTSTATUS = "ui.command.liststatus";
     /** /ui liststatus <list> <player> — view another player's status. */
     public static final String CMD_LISTSTATUS_OTHER = "ui.command.liststatus.other";
+    /** /ui opliststatus — view your own OP whitelist/blacklist status and pending timers. */
+    public static final String CMD_OPLISTSTATUS = "ui.command.opliststatus";
+    /** /ui opliststatus <list> <player> — view another player's OP list status. */
+    public static final String CMD_OPLISTSTATUS_OTHER = "ui.command.opliststatus.other";
     public static final String CMD_MAINTENANCE = "ui.command.maintenance";
     /** /ui console lockdown — console lockout control. NEVER granted by default (not a child of ui.* / ui.command.*). */
     public static final String CMD_CONSOLE = "ui.command.console";
@@ -496,6 +500,8 @@ public final class Permissions {
                 new Permission(CMD_WHITELIST, "Manage the whitelist", PermissionDefault.FALSE),
                 new Permission(CMD_LISTSTATUS, "View your own whitelist/blacklist status and pending timers (/ui liststatus)", PermissionDefault.TRUE),
                 new Permission(CMD_LISTSTATUS_OTHER, "View another player's whitelist/blacklist status (/ui liststatus <list> <player>)", PermissionDefault.OP),
+                new Permission(CMD_OPLISTSTATUS, "View your own OP whitelist/blacklist status and pending timers (/ui opliststatus)", PermissionDefault.TRUE),
+                new Permission(CMD_OPLISTSTATUS_OTHER, "View another player's OP whitelist/blacklist status (/ui opliststatus <list> <player>)", PermissionDefault.OP),
                 new Permission(CMD_MAINTENANCE, "Toggle maintenance mode", PermissionDefault.FALSE),
                 new Permission(CMD_CONSOLE, "Control the console lockdown (/ui console lockdown) — emergency console lockout; deliberately NOT granted by default (no OP, no wildcard implication)", PermissionDefault.FALSE),
                 new Permission(CMD_LOCKDOWN, "Control the server lockdown (/ui lockdown) — emergency new-connections lockout; deliberately NOT granted by default (no OP, no wildcard implication)", PermissionDefault.FALSE),

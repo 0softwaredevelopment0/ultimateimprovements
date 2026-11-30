@@ -29,10 +29,12 @@ import java.util.Set;
  * {@link TimedAccessLists} and announces the remaining time with the same
  * cadence as the scheduled restart: configured thresholds
  * ({@code 1h}, {@code 30m}, ...) and a per-second report near the end.
- * Two operations are watched: a scheduled <b>whitelist removal</b> ("you will
- * be removed from the whitelist") and a scheduled <b>blacklist addition</b>
- * ("you will be added to the blacklist"). Both use the same thresholds and
- * per-second window. Only the affected player receives the messages.
+ * Four operations are watched, all with the same thresholds and per-second
+ * window: a scheduled <b>whitelist removal</b>, a scheduled <b>blacklist
+ * addition</b>, a scheduled <b>OP whitelist removal</b> (losing OP) and a
+ * scheduled <b>OP blacklist addition</b> (losing OP). Only the affected player
+ * receives the messages, and OP-list warnings are sent only while the player
+ * actually has OP.
  * <p>
  * Warning progress is keyed by player + execution time, so a replaced
  * schedule starts a fresh countdown and a finished/cancelled one is dropped
@@ -127,13 +129,15 @@ public final class TimedListWarnings extends BukkitRunnable implements Listener 
 
         watch(TimedAccessLists.AccessList.WHITELIST, "remove", now, seen);
         watch(TimedAccessLists.AccessList.BLACKLIST, "add", now, seen);
+        watch(TimedAccessLists.AccessList.OPWHITELIST, "remove", now, seen);
+        watch(TimedAccessLists.AccessList.OPBLACKLIST, "add", now, seen);
 
         STATES.keySet().retainAll(seen);
     }
 
     /**
-     * Announces the pending operations of one list/effect pair. Whitelist
-     * removals and blacklist additions share the same cadence and config.
+     * Announces the pending operations of one list/effect pair. All watched
+     * operations (plain and OP lists) share the same cadence and config.
      */
     private void watch(TimedAccessLists.AccessList list, String effect,
                        long now, Set<String> seen) {
@@ -148,7 +152,7 @@ public final class TimedListWarnings extends BukkitRunnable implements Listener 
                     + ":" + list.key() + ":" + effect;
 
             Player player = onlinePlayer(playerName);
-            if (player == null || !list.isEnabled() || !isAffected(list, playerName, effect)) {
+            if (player == null || !isActive(list) || !isAffected(list, player, effect)) {
                 // Offline or no longer affected: a later join starts fresh.
                 STATES.remove(key);
                 continue;
@@ -171,11 +175,34 @@ public final class TimedListWarnings extends BukkitRunnable implements Listener 
         }
     }
 
-    /** True while the scheduled operation would still change the player's membership. */
+    /**
+     * Whether the list system is active. OP lists additionally respect their
+     * feature switch in {@code UI-Punish.toml}; a disabled feature never
+     * changes anybody's OP, so it must not warn either.
+     */
+    private static boolean isActive(TimedAccessLists.AccessList list) {
+        return switch (list) {
+            case OPWHITELIST -> OpWhitelistManager.isFeatureEnabled() && list.isEnabled();
+            case OPBLACKLIST -> OpBlacklistManager.isFeatureEnabled() && list.isEnabled();
+            default -> list.isEnabled();
+        };
+    }
+
+    /**
+     * True while the scheduled operation would still change the player's
+     * membership. OP-list warnings are meaningful only for an operator:
+     * somebody without OP has nothing to lose.
+     */
     private static boolean isAffected(TimedAccessLists.AccessList list,
-                                      String playerName, String effect) {
-        boolean contains = list.contains(playerName);
-        return effect.equals("remove") ? contains : !contains;
+                                      Player player, String effect) {
+        boolean contains = list.contains(player.getName());
+        boolean membershipChanges = effect.equals("remove") ? contains : !contains;
+        if (!membershipChanges) return false;
+        if (list == TimedAccessLists.AccessList.OPWHITELIST
+                || list == TimedAccessLists.AccessList.OPBLACKLIST) {
+            return player.isOp();
+        }
+        return true;
     }
 
     /** Delivers offline notices and makes the next tick re-announce the exact time. */
@@ -248,9 +275,15 @@ public final class TimedListWarnings extends BukkitRunnable implements Listener 
                                  String effect, long seconds) {
         TimeValue time = splitUnits(seconds);
         String listName = list.displayName();
-        player.sendMessage(effect.equals("add")
-                ? PunishmentMessages.buildAccessAdditionWarning(listName, time.value(), time.unitKey())
-                : PunishmentMessages.buildAccessRemovalWarning(listName, time.value(), time.unitKey()));
+        switch (list) {
+            case OPWHITELIST -> player.sendMessage(PunishmentMessages.buildOpWhitelistRemovalWarning(
+                    listName, time.value(), time.unitKey()));
+            case OPBLACKLIST -> player.sendMessage(PunishmentMessages.buildOpBlacklistAdditionWarning(
+                    listName, time.value(), time.unitKey()));
+            default -> player.sendMessage(effect.equals("add")
+                    ? PunishmentMessages.buildAccessAdditionWarning(listName, time.value(), time.unitKey())
+                    : PunishmentMessages.buildAccessRemovalWarning(listName, time.value(), time.unitKey()));
+        }
     }
 
     /** Resolves an online player by name, ignoring the stored name's case. */

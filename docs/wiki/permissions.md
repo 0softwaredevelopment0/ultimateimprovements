@@ -176,6 +176,8 @@ The current core source contains 204 permission-string declarations representing
 - `ui.command.opdelhome`
 - `ui.command.ophomels`
 - `ui.command.oplist`
+- `ui.command.opliststatus`
+- `ui.command.opliststatus.other`
 - `ui.command.opself`
 - `ui.command.opself.bypasscooldown`
 - `ui.command.opwhitelist`
