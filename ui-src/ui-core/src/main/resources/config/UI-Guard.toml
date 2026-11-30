@@ -476,7 +476,7 @@ flag_blacklist_parens = "<gray>blacklist:(<имя1,имя2...>)  — то же, 
 flag_command = "<gray>command:(<команда с пробелами>),(<команда 2>)  — команды через запятую</gray>"
 # Command.
 # Default: <gray>  %entity% — заменяется на ник игрока</gray>
-flag_command_entity = "<gray>  %entity% — заменяется на ник игрока</gray>"
+flag_command_entity = "<gray>  %entity% / %player% — заменяется на ник игрока (начальный / игнорируется)</gray>"
 # Default: <gray>Примеры:</gray>
 examples_header = "<gray>Примеры:</gray>"
 # Default: <gray> /ui codepane key add mydoor 1234 attempts:3 time:1h</gray>
@@ -741,7 +741,7 @@ flag_blacklist_parens = "<gray>blacklist:(<name1,name2...>)  — same, but in pa
 flag_command = "<gray>command:(<cmd with spaces>),(<cmd 2>)  — commands separated by commas</gray>"
 # Command.
 # Default: <gray>  %entity% — replaced with player's nickname</gray>
-flag_command_entity = "<gray>  %entity% — replaced with player's nickname</gray>"
+flag_command_entity = "<gray>  %entity% / %player% — replaced with player's nickname (leading / is ignored)</gray>"
 # Default: <gray>Examples:</gray>
 examples_header = "<gray>Examples:</gray>"
 # Default: <gray> /ui codepane key add mydoor 1234 attempts:3 time:1h</gray>

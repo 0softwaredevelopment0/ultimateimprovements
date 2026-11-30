@@ -153,7 +153,7 @@ public class CodePanelDialogHandler implements Listener {
         }
 
         for (CodePanelDatabase.CodePanelKey key : keys) {
-            if (!key.code.equals(input)) continue;
+            if (!key.code.trim().equals(input.trim())) continue;
 
             // Whitelist / blacklist check
             if (!key.isPlayerAllowed(player.getName())) {
@@ -182,20 +182,7 @@ public class CodePanelDialogHandler implements Listener {
             playSound(player, "success");
             CodePanelSession.reset(player.getUniqueId());
 
-            // Execute the bound commands (comma-separated, $entity/%entity% → player)
-            if (key.command != null && !key.command.isEmpty()) {
-                String[] commands = key.command.split(",");
-                for (String rawCmd : commands) {
-                    String trimmedCmd = rawCmd.trim();
-                    if (trimmedCmd.isEmpty()) continue;
-                    String cmd = trimmedCmd
-                            .replace("$entity", player.getName())
-                            .replace("%entity%", player.getName());
-                    Main.getInstance().getServer().dispatchCommand(
-                            Main.getInstance().getServer().getConsoleSender(), cmd
-                    );
-                }
-            }
+            executeCommands(player, key);
             return;
         }
 
@@ -203,6 +190,87 @@ public class CodePanelDialogHandler implements Listener {
         playSound(player, "fail");
         reopenWithError(player, msg("codepanel.messages.error",
                 "<dark_red>❌</dark_red> <red>Error:</red> <gray>Incorrect code!</gray>"));
+    }
+
+    // =========================
+    // COMMAND EXECUTION
+    // =========================
+
+    /**
+     * Runs the commands bound to a matched key as the console.
+     * <p>
+     * Stored commands are comma-separated (the {@code /ui codepane key add} parser
+     * joins {@code command:(a),(b)} with commas). A leading {@code /} is stripped:
+     * {@link org.bukkit.Server#dispatchCommand(org.bukkit.command.CommandSender, String)}
+     * parses the line with Brigadier and silently returns {@code false} for
+     * {@code "/give ..."} — the exact reason key commands used to "not run" at all
+     * even though the code was accepted.
+     * <p>
+     * Placeholders: {@code $entity}, {@code %entity%}, {@code $player},
+     * {@code %player%}, {@code {entity}}, {@code {player}} → the player's name.
+     */
+    private void executeCommands(Player player, CodePanelDatabase.CodePanelKey key) {
+        if (key.command == null || key.command.isBlank()) {
+            ConsoleLogger.warn("[CodePanel] Key '" + key.keyName
+                    + "' has no commands bound — nothing to execute.");
+            return;
+        }
+
+        String[] commands = key.command.split("[,\\n]");
+        int executed = 0;
+        for (String rawCmd : commands) {
+            String cmd = normalizeCommand(rawCmd, player.getName());
+            if (cmd.isEmpty()) continue;
+
+            executed++;
+            try {
+                boolean dispatched = Main.getInstance().getServer().dispatchCommand(
+                        Main.getInstance().getServer().getConsoleSender(), cmd
+                );
+                if (!dispatched) {
+                    ConsoleLogger.warn("[CodePanel] Command not executed (unknown command?): '" + cmd
+                            + "' (key '" + key.keyName + "', player " + player.getName() + ")");
+                } else {
+                    ConsoleLogger.info("[CodePanel] Key '" + key.keyName + "' by "
+                            + player.getName() + " → executed: " + cmd);
+                }
+            } catch (Exception e) {
+                ConsoleLogger.error("[CodePanel] Command failed: '" + cmd
+                        + "' (key '" + key.keyName + "'): " + e.getMessage());
+            }
+        }
+
+        if (executed == 0) {
+            ConsoleLogger.warn("[CodePanel] Key '" + key.keyName
+                    + "' has no non-empty commands — nothing to execute.");
+        }
+    }
+
+    /**
+     * Trims a stored command, drops a leading slash and substitutes the player
+     * placeholders. Returns an empty string for blank/comment-only entries.
+     */
+    static String normalizeCommand(String rawCommand, String playerName) {
+        if (rawCommand == null) return "";
+        String cmd = rawCommand.trim();
+        // Keys created by older versions could keep the grouping parentheses.
+        while (cmd.length() >= 2 && cmd.startsWith("(") && cmd.endsWith(")")) {
+            String inner = cmd.substring(1, cmd.length() - 1).trim();
+            if (!inner.isEmpty()) cmd = inner; else break;
+        }
+        while (cmd.startsWith("/")) {
+            cmd = cmd.substring(1).trim();
+        }
+        if (cmd.isEmpty()) return "";
+
+        String name = playerName == null ? "" : playerName;
+        return cmd
+                .replace("$entity", name)
+                .replace("%entity%", name)
+                .replace("$player", name)
+                .replace("%player%", name)
+                .replace("{entity}", name)
+                .replace("{player}", name);
     }
 
     // =========================
