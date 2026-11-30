@@ -1,5 +1,6 @@
 package com.ultimateimprovements.command.subcommands;
 
+import com.ultimateimprovements.punish.PunishmentManager;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.whitelist.TimedAccessLists;
 import com.ultimateimprovements.whitelist.TimedListWarnings;
@@ -8,6 +9,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -28,6 +30,7 @@ import java.util.stream.Collectors;
  * /ui &lt;list&gt; on-temp -t &lt;time&gt;                 — enable for a time
  * /ui &lt;list&gt; off-temp -t &lt;time&gt;                — disable for a time
  * /ui &lt;list&gt; list                              — show the list
+ * /ui &lt;list&gt; status                            — show the list with pending timers
  * </pre>
  * Time format: 30s, 5m, 2h, 1d. Temp commands REQUIRE -t.
  * <p>
@@ -64,7 +67,8 @@ public final class AccessListCommands {
             case "on", "on-temp" -> stateCommand(sender, list, args, true, action.endsWith("-temp"));
             case "off", "off-temp" -> stateCommand(sender, list, args, false, action.endsWith("-temp"));
             case "add", "add-temp", "remove", "remove-temp", "rm", "del" -> playerCommand(sender, list, args, action);
-            case "list" -> listView(sender, list, opTag);
+            case "list" -> listView(sender, list, opTag, false);
+            case "status" -> listView(sender, list, opTag, true);
             default -> {
                 sendUsage(sender, list);
                 yield true;
@@ -235,11 +239,26 @@ public final class AccessListCommands {
     // LIST VIEW
     // =========================
 
-    private static boolean listView(CommandSender sender, TimedAccessLists.AccessList list, boolean opTag) {
+    /**
+     * Renders the list. With {@code withTimers} (the {@code status} action) it
+     * also shows pending operations: a red nick is a member that will be
+     * removed, a gray nick is a player that will be added, each with the
+     * remaining time, and the header carries a pending enable/disable.
+     */
+    private static boolean listView(CommandSender sender, TimedAccessLists.AccessList list,
+                                    boolean opTag, boolean withTimers) {
         List<String> names = list.getNames();
         boolean isOn = list.isEnabled();
 
         String status = isOn ? "<green>ENABLED</green>" : "<red>DISABLED</red>";
+        if (withTimers) {
+            TimedAccessLists.PendingOperation pendingState = TimedAccessLists.pendingStateOperation(list);
+            if (pendingState != null) {
+                status += " <dark_gray>— "
+                        + (pendingState.effect().equals("enable") ? "enables" : "disables")
+                        + " in " + remaining(pendingState.executeAt()) + "</dark_gray>";
+            }
+        }
         String dotOnline = list.dangerList() ? "<red>●</red>" : "<green>●</green>";
         String dotOffline = "<dark_gray>●</dark_gray>";
 
@@ -250,25 +269,62 @@ public final class AccessListCommands {
         sender.sendMessage(MessageUtil.parse(
                 "<gray>Players (<white>" + names.size() + "</white>):</gray>"));
 
+        Map<String, Player> onlineByLower = new java.util.HashMap<>();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            onlineByLower.put(p.getName().toLowerCase(Locale.ROOT), p);
+        }
+
+        Map<String, TimedAccessLists.PendingOperation> pendingByLower = new java.util.HashMap<>();
+        if (withTimers) {
+            for (TimedAccessLists.PendingOperation op : TimedAccessLists.pendingPlayerOperations(list)) {
+                pendingByLower.put(op.player().toLowerCase(Locale.ROOT), op);
+            }
+        }
+
         if (names.isEmpty()) {
             sender.sendMessage(MessageUtil.parse("  <dark_gray>(empty)</dark_gray>"));
         } else {
-            Map<String, Player> onlineByLower = new java.util.HashMap<>();
-            for (Player p : Bukkit.getOnlinePlayers()) {
-                onlineByLower.put(p.getName().toLowerCase(Locale.ROOT), p);
-            }
-
             for (String name : names) {
-                Player online = onlineByLower.get(name.toLowerCase(Locale.ROOT));
+                String lower = name.toLowerCase(Locale.ROOT);
+                Player online = onlineByLower.get(lower);
                 String dot = online != null ? dotOnline : dotOffline;
                 String opStatus = opTag && online != null && online.isOp() ? " <gold>[OP]</gold>" : "";
                 String displayName = online != null ? online.getName() : name;
+
+                TimedAccessLists.PendingOperation pending = withTimers ? pendingByLower.remove(lower) : null;
+                if (pending != null && pending.effect().equals("remove")) {
+                    sender.sendMessage(MessageUtil.parse(
+                            "  " + dot + " <red>" + displayName + "</red>"
+                                    + " <dark_gray>— removed in " + remaining(pending.executeAt()) + "</dark_gray>"
+                                    + opStatus));
+                } else {
+                    sender.sendMessage(MessageUtil.parse(
+                            "  " + dot + " <white>" + displayName + "</white>" + opStatus));
+                }
+            }
+        }
+
+        // Remaining pending operations are additions: players not in the list
+        // yet, shown gray with the time until they are added.
+        if (withTimers && !pendingByLower.isEmpty()) {
+            List<TimedAccessLists.PendingOperation> additions = new ArrayList<>(pendingByLower.values());
+            additions.removeIf(op -> !op.effect().equals("add"));
+            additions.sort(Comparator.comparing(op -> op.player().toLowerCase(Locale.ROOT)));
+            for (TimedAccessLists.PendingOperation op : additions) {
+                Player online = onlineByLower.get(op.player().toLowerCase(Locale.ROOT));
+                String displayName = online != null ? online.getName() : op.player();
                 sender.sendMessage(MessageUtil.parse(
-                        "  " + dot + " <white>" + displayName + "</white>" + opStatus));
+                        "  " + dotOffline + " <gray>" + displayName + "</gray>"
+                                + " <dark_gray>— added in " + remaining(op.executeAt()) + "</dark_gray>"));
             }
         }
 
         return true;
+    }
+
+    /** Compact remaining time for the status views. */
+    private static String remaining(long executeAt) {
+        return PunishmentManager.formatRemaining(Math.max(0L, executeAt - System.currentTimeMillis()));
     }
 
     // =========================
@@ -287,7 +343,8 @@ public final class AccessListCommands {
                 "<white>" + cmd + " remove-temp <player> -t <time></white> <gray>— remove player for a time</gray>\n" +
                 "<white>" + cmd + " on-temp -t <time></white> <gray>— enable for a time</gray>\n" +
                 "<white>" + cmd + " off-temp -t <time></white> <gray>— disable for a time</gray>\n" +
-                "<white>" + cmd + " list</white> <gray>— list players</gray>"
+                "<white>" + cmd + " list</white> <gray>— list players</gray>\n" +
+                "<white>" + cmd + " status</white> <gray>— list players with pending timers</gray>"
         ));
     }
 
@@ -314,7 +371,7 @@ public final class AccessListCommands {
 
         if (args.length == 2) {
             String prefix = args[1].toLowerCase(Locale.ROOT);
-            for (String a : List.of("list", "add", "add-temp", "remove", "remove-temp",
+            for (String a : List.of("list", "status", "add", "add-temp", "remove", "remove-temp",
                     "on", "on-temp", "off", "off-temp")) {
                 if (a.startsWith(prefix)) {
                     completions.add(a);

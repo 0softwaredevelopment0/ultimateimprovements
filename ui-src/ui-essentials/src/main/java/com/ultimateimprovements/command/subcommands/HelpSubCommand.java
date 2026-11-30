@@ -258,6 +258,7 @@ public class HelpSubCommand implements SubCommand {
                 .u("on-temp -t <time>", "enable the whitelist for a time")
                 .u("off-temp -t <time>", "disable the whitelist for a time")
                 .u("list", "show whitelisted players")
+                .u("status", "show whitelisted players with pending timers")
                 .sub("on", "[-t <time>]", "enable the whitelist (after a delay)")
                 .sub("off", "[-t <time>]", "disable the whitelist (after a delay)")
                 .sub("add", "<player> [-t <time>]", "add a player (after a delay)")
@@ -266,7 +267,8 @@ public class HelpSubCommand implements SubCommand {
                 .sub("remove-temp", "<player> -t <time>", "remove a player for a time")
                 .sub("on-temp", "-t <time>", "enable the whitelist for a time")
                 .sub("off-temp", "-t <time>", "disable the whitelist for a time")
-                .sub("list", "", "show the list");
+                .sub("list", "", "show the list")
+                .sub("status", "", "show the list with pending timers");
         cmd("blacklist", "Blacklist management")
                 .u("on [-t <time>]", "enable the blacklist (after a delay)")
                 .u("off [-t <time>]", "disable the blacklist (after a delay)")
@@ -277,6 +279,7 @@ public class HelpSubCommand implements SubCommand {
                 .u("on-temp -t <time>", "enable the blacklist for a time")
                 .u("off-temp -t <time>", "disable the blacklist for a time")
                 .u("list", "show blacklisted players")
+                .u("status", "show blacklisted players with pending timers")
                 .sub("on", "[-t <time>]", "enable the blacklist (after a delay)")
                 .sub("off", "[-t <time>]", "disable the blacklist (after a delay)")
                 .sub("add", "<player> [-t <time>]", "blacklist a player (after a delay)")
@@ -285,7 +288,13 @@ public class HelpSubCommand implements SubCommand {
                 .sub("remove-temp", "<player> -t <time>", "remove from the blacklist for a time")
                 .sub("on-temp", "-t <time>", "enable the blacklist for a time")
                 .sub("off-temp", "-t <time>", "disable the blacklist for a time")
-                .sub("list", "", "show the list");
+                .sub("list", "", "show the list")
+                .sub("status", "", "show the list with pending timers");
+        cmd("liststatus", "Access-list status for a player")
+                .u("<all|whitelist|blacklist> [player]", "membership and pending timers")
+                .sub("all", "[player]", "whitelist and blacklist status")
+                .sub("whitelist", "[player]", "whitelist status")
+                .sub("blacklist", "[player]", "blacklist status");
         cmd("opwhitelist", "OP whitelist management")
                 .u("on [-t <time>]", "only OP-whitelisted players can be OP (after a delay)")
                 .u("off [-t <time>]", "disable the OP whitelist (after a delay)")

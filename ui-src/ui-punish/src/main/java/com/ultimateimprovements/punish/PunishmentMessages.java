@@ -170,6 +170,30 @@ public final class PunishmentMessages {
     }
 
     /**
+     * Builds one chat countdown message for a scheduled blacklist addition.
+     * Text: {@code messages[_en].punishment.timed.addition_warning}, unit word:
+     * {@code ...timed.unit_seconds|minutes|hours|days} (shared with the
+     * whitelist removal countdown).
+     *
+     * @param listName localized list name ({@code %list%})
+     * @param amount   number to show ({@code %time%})
+     * @param unitKey  unit message key, e.g. {@code unit_minutes}
+     */
+    public static Component buildAccessAdditionWarning(String listName, long amount, String unitKey) {
+        String unit = unitWord(unitKey);
+        String msg = raw("timed.addition_warning");
+        if (msg.isEmpty()) {
+            msg = "<yellow>⚠</yellow> <white>You will be added to the</white> "
+                    + "<yellow>%list%</yellow> <white>in</white> "
+                    + "<yellow>%time%</yellow> <white>%unit%</white>.";
+        }
+        msg = msg.replace("%list%", listName == null ? "" : listName)
+                .replace("%time%", String.valueOf(amount))
+                .replace("%unit%", unit);
+        return MessageUtil.parse(msg);
+    }
+
+    /**
      * Chat notice sent when the player is added back while a whitelist removal
      * was pending, so they know they will not be removed.
      * Text: {@code messages[_en].punishment.timed.readded_notice}.

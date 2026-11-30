@@ -791,6 +791,11 @@ temp_requires_time = ["<red>❌ Этой команде требуется фл�
 # Placeholders: %list%, %time%, %unit% (the unit words below).
 # Default: ["<yellow>⚠</yellow> <white>Вы будете удалены из</white> <yellow>%list%</yellow> <white>через</white> <yellow>%time%</yellow> <white>%unit%</white>."]
 removal_warning = ["<yellow>⚠</yellow> <white>Вы будете удалены из</white> <yellow>%list%</yellow> <white>через</white> <yellow>%time%</yellow> <white>%unit%</white>."]
+# Countdown before a scheduled blacklist addition: repeated chat message.
+# Same thresholds and per-second window as removal_warning.
+# Placeholders: %list%, %time%, %unit% (the unit words below).
+# Default: ["<yellow>⚠</yellow> <white>Вы будете добавлены в</white> <yellow>%list%</yellow> <white>через</white> <yellow>%time%</yellow> <white>%unit%</white>."]
+addition_warning = ["<yellow>⚠</yellow> <white>Вы будете добавлены в</white> <yellow>%list%</yellow> <white>через</white> <yellow>%time%</yellow> <white>%unit%</white>."]
 # The player was added back while a removal was pending.
 # Placeholders: %list%.
 # Default: ["<green>✔</green> <white>Вы снова добавлены в</white> <yellow>%list%</yellow> <white>и не будете удалены.</white>"]
@@ -1581,6 +1586,11 @@ temp_requires_time = ["<red>❌ This command requires the time flag </red><white
 # Placeholders: %list%, %time%, %unit% (the unit words below).
 # Default: ["<yellow>⚠</yellow> <white>You will be removed from the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%time%</yellow> <white>%unit%</white>."]
 removal_warning = ["<yellow>⚠</yellow> <white>You will be removed from the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%time%</yellow> <white>%unit%</white>."]
+# Countdown before a scheduled blacklist addition: repeated chat message.
+# Same thresholds and per-second window as removal_warning.
+# Placeholders: %list%, %time%, %unit% (the unit words below).
+# Default: ["<yellow>⚠</yellow> <white>You will be added to the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%time%</yellow> <white>%unit%</white>."]
+addition_warning = ["<yellow>⚠</yellow> <white>You will be added to the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%time%</yellow> <white>%unit%</white>."]
 # The player was added back while a removal was pending.
 # Placeholders: %list%.
 # Default: ["<green>✔</green> <white>You were added back to the</white> <yellow>%list%</yellow> <white>and will not be removed.</white>"]

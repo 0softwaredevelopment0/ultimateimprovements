@@ -23,13 +23,16 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Countdown warnings for scheduled whitelist removals.
+ * Countdown warnings for scheduled access-list changes.
  * <p>
- * A single ticker (every second) scans the pending removals kept by
+ * A single ticker (every second) scans the pending operations kept by
  * {@link TimedAccessLists} and announces the remaining time with the same
  * cadence as the scheduled restart: configured thresholds
  * ({@code 1h}, {@code 30m}, ...) and a per-second report near the end.
- * Only the affected player receives the messages.
+ * Two operations are watched: a scheduled <b>whitelist removal</b> ("you will
+ * be removed from the whitelist") and a scheduled <b>blacklist addition</b>
+ * ("you will be added to the blacklist"). Both use the same thresholds and
+ * per-second window. Only the affected player receives the messages.
  * <p>
  * Warning progress is keyed by player + execution time, so a replaced
  * schedule starts a fresh countdown and a finished/cancelled one is dropped
@@ -122,22 +125,36 @@ public final class TimedListWarnings extends BukkitRunnable implements Listener 
         long now = System.currentTimeMillis();
         Set<String> seen = new HashSet<>();
 
-        for (TimedAccessLists.PendingRemoval removal
-                : TimedAccessLists.pendingRemovals(TimedAccessLists.AccessList.WHITELIST)) {
-            String playerName = removal.player();
+        watch(TimedAccessLists.AccessList.WHITELIST, "remove", now, seen);
+        watch(TimedAccessLists.AccessList.BLACKLIST, "add", now, seen);
+
+        STATES.keySet().retainAll(seen);
+    }
+
+    /**
+     * Announces the pending operations of one list/effect pair. Whitelist
+     * removals and blacklist additions share the same cadence and config.
+     */
+    private void watch(TimedAccessLists.AccessList list, String effect,
+                       long now, Set<String> seen) {
+        for (TimedAccessLists.PendingOperation op
+                : TimedAccessLists.pendingPlayerOperations(list)) {
+            if (!effect.equals(op.effect())) continue;
+
+            String playerName = op.player();
             // The stored target keeps its display casing; cadence keys are
             // case-insensitive so resetCadence() (join) can clear them.
-            String key = playerName.toLowerCase(Locale.ROOT) + ":" + removal.executeAt();
+            String key = playerName.toLowerCase(Locale.ROOT) + ":" + op.executeAt()
+                    + ":" + list.key() + ":" + effect;
 
             Player player = onlinePlayer(playerName);
-            if (player == null || !WhitelistManager.isEnabled()
-                    || !WhitelistManager.isWhitelisted(playerName)) {
+            if (player == null || !list.isEnabled() || !isAffected(list, playerName, effect)) {
                 // Offline or no longer affected: a later join starts fresh.
                 STATES.remove(key);
                 continue;
             }
 
-            long remainingMs = removal.executeAt() - now;
+            long remainingMs = op.executeAt() - now;
             if (remainingMs <= 0) {
                 STATES.remove(key);
                 continue;
@@ -149,11 +166,16 @@ public final class TimedListWarnings extends BukkitRunnable implements Listener 
             Long announce = WarningCadence.nextAnnouncement(
                     state, remainingSeconds, thresholds, secondReportFrom);
             if (announce != null) {
-                announce(player, announce);
+                announce(player, list, effect, announce);
             }
         }
+    }
 
-        STATES.keySet().retainAll(seen);
+    /** True while the scheduled operation would still change the player's membership. */
+    private static boolean isAffected(TimedAccessLists.AccessList list,
+                                      String playerName, String effect) {
+        boolean contains = list.contains(playerName);
+        return effect.equals("remove") ? contains : !contains;
     }
 
     /** Delivers offline notices and makes the next tick re-announce the exact time. */
@@ -222,11 +244,13 @@ public final class TimedListWarnings extends BukkitRunnable implements Listener 
         STATES.keySet().removeIf(key -> key.startsWith(prefix));
     }
 
-    private static void announce(Player player, long seconds) {
+    private static void announce(Player player, TimedAccessLists.AccessList list,
+                                 String effect, long seconds) {
         TimeValue time = splitUnits(seconds);
-        player.sendMessage(PunishmentMessages.buildAccessRemovalWarning(
-                TimedAccessLists.AccessList.WHITELIST.displayName(),
-                time.value(), time.unitKey()));
+        String listName = list.displayName();
+        player.sendMessage(effect.equals("add")
+                ? PunishmentMessages.buildAccessAdditionWarning(listName, time.value(), time.unitKey())
+                : PunishmentMessages.buildAccessRemovalWarning(listName, time.value(), time.unitKey()));
     }
 
     /** Resolves an online player by name, ignoring the stored name's case. */

@@ -38,7 +38,8 @@ class PermissionDefaultsTest {
             Permissions.CMD_METEOR_STATUS,
             Permissions.CMD_NETHERPORTAL_STATUS,
             Permissions.CMD_LANGUAGE,
-            Permissions.CMD_ITEM_VIEW);
+            Permissions.CMD_ITEM_VIEW,
+            Permissions.CMD_LISTSTATUS);
 
     private static Map<String, PermissionDefault> defaultsByName() {
         return Permissions.buildPermissions().stream()
@@ -56,6 +57,12 @@ class PermissionDefaultsTest {
 
         assertTrue(unexpected.isEmpty(),
                 "Permissions open to every player must be allow-listed in PLAYER_FACING; unexpected: " + unexpected);
+    }
+
+    @Test
+    void listStatusOtherPlayerIsOpOnly() {
+        assertEquals(PermissionDefault.OP, defaultsByName().get(Permissions.CMD_LISTSTATUS_OTHER),
+                "viewing another player's list status must be OP-only by default");
     }
 
     @Test
