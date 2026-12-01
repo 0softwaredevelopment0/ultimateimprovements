@@ -204,9 +204,14 @@ public class WhitelistManager implements Listener {
 
         String playerName = e.getPlayer().getName();
         if (!isWhitelisted(playerName)) {
+            // A pending scheduled addition still blocks the login, and the
+            // player cannot see the chat countdown while offline — show it on
+            // the kick screen instead.
+            String pending = TimedListWarnings.pendingJoinWarningLine(
+                    TimedAccessLists.AccessList.WHITELIST, playerName, true);
             e.disallow(PlayerLoginEvent.Result.KICK_WHITELIST,
                     MessageUtil.parse(PunishmentMessages.buildWhitelistKickMessage(
-                                playerName, PunishmentMessages.getDiscordUrl())));
+                                playerName, PunishmentMessages.getDiscordUrl(), pending)));
         }
     }
 }
