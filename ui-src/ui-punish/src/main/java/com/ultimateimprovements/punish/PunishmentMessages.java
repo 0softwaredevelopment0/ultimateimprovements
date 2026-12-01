@@ -132,10 +132,23 @@ public final class PunishmentMessages {
     // =========================
 
     public static String buildWhitelistKickMessage(String player, String discordUrl) {
+        return buildWhitelistKickMessage(player, discordUrl, "");
+    }
+
+    /**
+     * Whitelist kick screen with an extra line appended below the base text —
+     * used for the pending "you will be added to the whitelist in X" notice,
+     * which a joining player cannot receive in chat because the login is
+     * already denied.
+     *
+     * @param extraLine MiniMessage line (unparsed) to append, may be empty
+     */
+    public static String buildWhitelistKickMessage(String player, String discordUrl, String extraLine) {
         String msg = raw("whitelist")
                 .replace(PLAYER,  player)
                 .replace(DISCORD, discordUrl);
-        return msg; // MiniMessage - callers render via MessageUtil.parse (Paper kick/disallow Component)
+        // MiniMessage - callers render via MessageUtil.parse (Paper kick/disallow Component)
+        return appendLine(msg, extraLine);
     }
 
     // =========================
@@ -143,10 +156,29 @@ public final class PunishmentMessages {
     // =========================
 
     public static String buildBlacklistKickMessage(String player, String discordUrl) {
+        return buildBlacklistKickMessage(player, discordUrl, "");
+    }
+
+    /**
+     * Blacklist kick screen with an extra line appended below the base text —
+     * used for the pending "you will be removed from the blacklist in X"
+     * notice, which a joining player cannot receive in chat because the login
+     * is already denied.
+     *
+     * @param extraLine MiniMessage line (unparsed) to append, may be empty
+     */
+    public static String buildBlacklistKickMessage(String player, String discordUrl, String extraLine) {
         // MiniMessage — callers render it via MessageUtil.parse (Paper kick(Component)).
-        return raw("blacklist")
+        String msg = raw("blacklist")
                 .replace(PLAYER,  player)
                 .replace(DISCORD, discordUrl);
+        return appendLine(msg, extraLine);
+    }
+
+    /** Appends a non-empty extra MiniMessage line to a kick-screen text. */
+    private static String appendLine(String msg, String extraLine) {
+        if (extraLine == null || extraLine.isBlank()) return msg;
+        return msg.isEmpty() ? extraLine : msg + "\n" + extraLine;
     }
 
     // =========================
@@ -163,17 +195,7 @@ public final class PunishmentMessages {
      * @param unitKey  unit message key, e.g. {@code unit_minutes}
      */
     public static Component buildAccessRemovalWarning(String listName, long amount, String unitKey) {
-        String unit = unitWord(unitKey);
-        String msg = raw("timed.removal_warning");
-        if (msg.isEmpty()) {
-            msg = "<yellow>⚠</yellow> <white>You will be removed from the</white> "
-                    + "<yellow>%list%</yellow> <white>in</white> "
-                    + "<yellow>%time%</yellow> <white>%unit%</white>.";
-        }
-        msg = msg.replace("%list%", listName == null ? "" : listName)
-                .replace("%time%", String.valueOf(amount))
-                .replace("%unit%", unit);
-        return MessageUtil.parse(msg);
+        return MessageUtil.parse(accessChangeWarningLine(listName, false, amount, unitKey));
     }
 
     /**
@@ -187,17 +209,39 @@ public final class PunishmentMessages {
      * @param unitKey  unit message key, e.g. {@code unit_minutes}
      */
     public static Component buildAccessAdditionWarning(String listName, long amount, String unitKey) {
+        return MessageUtil.parse(accessChangeWarningLine(listName, true, amount, unitKey));
+    }
+
+    /**
+     * Raw (unparsed) MiniMessage text of a scheduled access-list change
+     * countdown: {@code messages[_en].punishment.timed.addition_warning} when
+     * {@code addition} is true, {@code ...timed.removal_warning} otherwise.
+     * <p>
+     * The plain text form exists for kick screens (login denials), where the
+     * countdown has to be appended to another MiniMessage message before the
+     * whole text is parsed.
+     *
+     * @param listName localized list name ({@code %list%})
+     * @param addition true for "added to", false for "removed from"
+     * @param amount   number to show ({@code %time%})
+     * @param unitKey  unit message key, e.g. {@code unit_minutes}
+     */
+    public static String accessChangeWarningLine(String listName, boolean addition,
+                                                 long amount, String unitKey) {
         String unit = unitWord(unitKey);
-        String msg = raw("timed.addition_warning");
+        String msg = raw(addition ? "timed.addition_warning" : "timed.removal_warning");
         if (msg.isEmpty()) {
-            msg = "<yellow>⚠</yellow> <white>You will be added to the</white> "
-                    + "<yellow>%list%</yellow> <white>in</white> "
-                    + "<yellow>%time%</yellow> <white>%unit%</white>.";
+            msg = addition
+                    ? "<yellow>⚠</yellow> <white>You will be added to the</white> "
+                            + "<yellow>%list%</yellow> <white>in</white> "
+                            + "<yellow>%time%</yellow> <white>%unit%</white>."
+                    : "<yellow>⚠</yellow> <white>You will be removed from the</white> "
+                            + "<yellow>%list%</yellow> <white>in</white> "
+                            + "<yellow>%time%</yellow> <white>%unit%</white>.";
         }
-        msg = msg.replace("%list%", listName == null ? "" : listName)
+        return msg.replace("%list%", listName == null ? "" : listName)
                 .replace("%time%", String.valueOf(amount))
                 .replace("%unit%", unit);
-        return MessageUtil.parse(msg);
     }
 
     /**

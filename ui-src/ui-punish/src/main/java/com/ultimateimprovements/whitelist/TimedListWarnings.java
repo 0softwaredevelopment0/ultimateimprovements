@@ -269,6 +269,37 @@ public final class TimedListWarnings extends BukkitRunnable implements Listener 
                 : PunishmentMessages.buildAccessRemovalWarning(listName, time.value(), time.unitKey()));
     }
 
+    // =========================
+    // LOGIN-DENIAL NOTICES
+    // =========================
+
+    /**
+     * Builds the raw (unparsed) MiniMessage line for a scheduled change that
+     * still blocks the player from joining — a pending whitelist addition or a
+     * pending blacklist removal. The chat countdown below cannot reach a
+     * player whose login is denied, so the same text is appended to the kick
+     * reason instead (see {@code WhitelistManager}/{@code BlacklistManager}).
+     *
+     * @param list      the access list to inspect
+     * @param playerName the joining nickname (matched case-insensitively)
+     * @param addition  true for a pending add, false for a pending remove
+     * @return the configured warning line, or {@code ""} when the operation is
+     *         absent, already due or applies in the other direction
+     */
+    public static String pendingJoinWarningLine(TimedAccessLists.AccessList list,
+                                                String playerName, boolean addition) {
+        TimedAccessLists.PendingOperation op =
+                TimedAccessLists.pendingPlayerOperation(list, playerName);
+        if (op == null || !(addition ? "add" : "remove").equals(op.effect())) return "";
+
+        long remainingMs = op.executeAt() - System.currentTimeMillis();
+        if (remainingMs <= 0) return "";
+
+        TimeValue time = splitUnits((remainingMs + 999L) / 1000L);
+        return PunishmentMessages.accessChangeWarningLine(
+                list.displayName(), addition, time.value(), time.unitKey());
+    }
+
     /** Resolves an online player by name, ignoring the stored name's case. */
     private static Player onlinePlayer(String name) {
         Player exact = Bukkit.getPlayerExact(name);

@@ -192,9 +192,14 @@ public class BlacklistManager implements Listener {
 
         String playerName = e.getPlayer().getName();
         if (isBlacklisted(playerName)) {
+            // A pending scheduled removal has not executed yet, so the login is
+            // still denied and the player cannot see the chat countdown — show
+            // it on the kick screen instead.
+            String pending = TimedListWarnings.pendingJoinWarningLine(
+                    TimedAccessLists.AccessList.BLACKLIST, playerName, false);
             e.disallow(PlayerLoginEvent.Result.KICK_BANNED,
                     MessageUtil.parse(PunishmentMessages.buildBlacklistKickMessage(
-                                playerName, PunishmentMessages.getDiscordUrl())));
+                                playerName, PunishmentMessages.getDiscordUrl(), pending)));
         }
     }
 }

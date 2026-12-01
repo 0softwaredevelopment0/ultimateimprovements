@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.2-alpha.2] - 2026-12-01
+
+### Fixed
+- **Pending access-list changes now appear on the kick screen when they are
+  the reason the login is denied.** A player scheduled for a whitelist
+  addition cannot see the “you will be added to the whitelist in …” chat
+  countdown while offline, and a player scheduled for a blacklist removal
+  still gets the blacklist kick; the kick reason now appends the same
+  localized countdown line below the usual whitelist/blacklist text
+  (`messages[_en].punishment.timed.addition_warning` /
+  `removal_warning`). Pending countdowns on the OP lists and non-blocking
+  schedules (pending whitelist removal, pending blacklist addition) are
+  unchanged.
+
 ## [1.21.2-alpha.1] - 2026-11-30
 
 ### Added
