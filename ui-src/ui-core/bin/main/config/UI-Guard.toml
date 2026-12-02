@@ -104,11 +104,11 @@ priority_max_joins_per_window = 5
 
 # /ui changedimmension world switching: cooldowns and permissions.
 
-[messages.packet_guard]
+[messages_ru.packet_guard]
 # Kick message shown when the outgoing packet exceeds the limit.
 kick_message = "<dark_red>❌</dark_red> <red>Слишком большой пакет данных!</red>\n<gray>Пожалуйста, перезайдите на сервер.</gray>"
 
-[messages.proxy_server]
+[messages_ru.proxy_server]
 # Shown when a player has no ui.proxy.server permission and tries a proxy
 # server switch (BungeeCord/Velocity packet is dropped).
 no_permission = "<red>❌ У вас нет прав на переключение серверов!</red>"
@@ -116,7 +116,7 @@ no_permission = "<red>❌ У вас нет прав на переключени�
 # bot protection section.
 # Placeholders: %count%, %seconds%
 
-[messages.bot_protection]
+[messages_ru.bot_protection]
 # Default: <red>❌ Сервер перегружен! Вы в очереди: позиция
 queue_full = "<red>❌ Сервер перегружен! Вы в очереди: позиция"
 # Default: <yellow>⚠</yellow> <red>Защита от ботов:</red> <yellow>%count%</yellow> <red>игроков пытались зайти за</red> <yellow>%seconds%s</yellow><red>. Включена очередь.</red>
@@ -128,11 +128,11 @@ rejoin_cooldown = "<red>❌ Вы вышли слишком недавно! По�
 # meteor section.
 # Placeholders: %sub%, %count%
 
-[messages_en.packet_guard]
+[messages.packet_guard]
 # Kick message shown when the outgoing packet exceeds the limit.
 kick_message = "<dark_red>❌</dark_red> <red>Packet too large!</red>\\n<gray>Please reconnect to the server.</gray>"
 
-[messages_en.proxy_server]
+[messages.proxy_server]
 # Shown when a player has no ui.proxy.server permission and tries a proxy
 # server switch (BungeeCord/Velocity packet is dropped).
 no_permission = "<red>❌ You don't have permission to switch servers!</red>"
@@ -140,7 +140,7 @@ no_permission = "<red>❌ You don't have permission to switch servers!</red>"
 # bot protection section.
 # Placeholders: %count%, %seconds%
 
-[messages_en.bot_protection]
+[messages.bot_protection]
 # Default: <red>❌ Server is overloaded! You are in queue: position
 queue_full = "<red>❌ Server is overloaded! You are in queue: position"
 # Default: <yellow>⚠</yellow> <red>Bot protection:</red> <yellow>%count%</yellow> <red>players attempted to join within<…
@@ -304,13 +304,13 @@ max_entities = 2000
 # ---- MESSAGES ----
 
 # codepanel section.
-[messages.codepanel]
+[messages_ru.codepanel]
 # Text shown when the console runs /ui codepane (the panel is player-only).
 players_only = "<dark_red>❌</dark_red> <red>Только игрок может открыть кодовую панель.</red>"
 
 # messages section.
 # Placeholders: %seconds%
-[messages.codepanel.messages]
+[messages_ru.codepanel.messages]
 # Default: <dark_green>✔</dark_green> <green>Успех:</green> <gray>Верный код!</gray>
 success = "<dark_green>✔</dark_green> <green>Успех:</green> <gray>Верный код!</gray>"
 # Default: <dark_red>❌</dark_red> <red>Ошибка:</red> <gray>Неверный код!</gray>
@@ -331,7 +331,7 @@ cancelled = "<gray>❌ Ввод кода отменён.</gray>"
 
 # key section.
 # Placeholders: %subcommand%, %flag%, %value%, %name%, %code%, %commands%, %players%, %color%, %remaining%, %max%, %duration%, %date%
-[messages.codepanel.key]
+[messages_ru.codepanel.key]
 # Permission node.
 # Default: <red>❌ У вас нет прав для управления ключами панели!</red>
 no_permission = "<red>❌ У вас нет прав для управления ключами панели!</red>"
@@ -413,7 +413,7 @@ list_entry = "<gray>┌─ </gray><yellow>%name%</yellow>"
 
 # Duration units used for the key expiry line.
 # Placeholders: %days%, %hours%, %minutes%, %seconds%.
-[messages.codepanel.units]
+[messages_ru.codepanel.units]
 days = "%days%д %hours%ч"
 hours = "%hours%ч %minutes%м"
 minutes = "%minutes%м %seconds%с"
@@ -421,7 +421,7 @@ seconds = "%seconds%с"
 
 # help section.
 # Placeholders: %entity%
-[messages.codepanel.help]
+[messages_ru.codepanel.help]
 # Default: <gold>=== <white>Управление ключами панели</white> ===</gold>
 header = "<gold>=== <white>Управление ключами панели</white> ===</gold>"
 # Default: <yellow>/ui codepane key add <gray><название> <код> [флаги]</gray></yellow>
@@ -476,7 +476,7 @@ flag_blacklist_parens = "<gray>blacklist:(<имя1,имя2...>)  — то же, 
 flag_command = "<gray>command:(<команда с пробелами>),(<команда 2>)  — команды через запятую</gray>"
 # Command.
 # Default: <gray>  %entity% — заменяется на ник игрока</gray>
-flag_command_entity = "<gray>  %entity% — заменяется на ник игрока</gray>"
+flag_command_entity = "<gray>  %entity% / %player% — заменяется на ник игрока (начальный / игнорируется)</gray>"
 # Default: <gray>Примеры:</gray>
 examples_header = "<gray>Примеры:</gray>"
 # Default: <gray> /ui codepane key add mydoor 1234 attempts:3 time:1h</gray>
@@ -490,13 +490,13 @@ example4 = "<gray> /ui codepane key add warp 4321 command:(say %entity%),(mvwarp
 
 # check section.
 # Placeholders: %inspector%, %suspect%
-[messages.check]
+[messages_ru.check]
 # Command.
 # Default: <red>❌ <white>Вы проходите проверку! Команды отключены.</white>
 commands_blocked = "<red>❌ <white>Вы проходите проверку! Команды отключены.</white>"
 
 # start section.
-[messages.check.start]
+[messages_ru.check.start]
 # Default: <red>❌ Вы не можете проверить самого себя!</red>
 cannot_check_self = "<red>❌ Вы не можете проверить самого себя!</red>"
 # Default: <red>❌ У вас уже есть активная проверка!</red>
@@ -505,14 +505,14 @@ already_checking = "<red>❌ У вас уже есть активная пров
 already_checked = "<red>❌ Этот игрок уже проверяется!</red>"
 
 # end section.
-[messages.check.end]
+[messages_ru.check.end]
 # Default: <red>❌ Вы не проверяете этого игрока!</red>
 not_checking = "<red>❌ Вы не проверяете этого игрока!</red>"
 # Default: <red>❌ У вас нет активной проверки!</red>
 no_active = "<red>❌ У вас нет активной проверки!</red>"
 
 # title section.
-[messages.check.title]
+[messages_ru.check.title]
 # Title text (MiniMessage).
 # Default: <red>Проверка
 title = "<red>Проверка"
@@ -522,7 +522,7 @@ subtitle = "<white>Все инструкции в чате"
 
 # suspect section.
 # Placeholders: %inspector%
-[messages.check.suspect]
+[messages_ru.check.suspect]
 # Default: <gray>━━━━━━━━━━━━━━━━━━━━━
 separator = "<gray>━━━━━━━━━━━━━━━━━━━━━"
 # Default: <white>Проверяющий: <yellow>%inspector%
@@ -552,7 +552,7 @@ frozen_note = "<gray>Теперь она продолжена. Вы всё ещ�
 
 # inspector section.
 # Placeholders: %suspect%
-[messages.check.inspector]
+[messages_ru.check.inspector]
 # Default: <green>✔</green> <white>Проверка начата для</white> <yellow>%suspect%</yellow><white>.</white>
 started = "<green>✔</green> <white>Проверка начата для</white> <yellow>%suspect%</yellow><white>.</white>"
 # Default: <gray>Используйте </gray><white>/ui uncheck %suspect%</white><gray> по завершении.</gray>
@@ -569,13 +569,13 @@ rejoined = "<green>✔</green> <white>Игрок</white> <yellow>%suspect%</yell
 teleported = "<gray>Телепортировано к новому местоположению подозреваемого.</gray>"
 
 # codepanel section.
-[messages_en.codepanel]
+[messages.codepanel]
 # Text shown when the console runs /ui codepane (the panel is player-only).
 players_only = "<dark_red>❌</dark_red> <red>Only a player can open the code panel.</red>"
 
 # messages section.
 # Placeholders: %seconds%
-[messages_en.codepanel.messages]
+[messages.codepanel.messages]
 # Default: <dark_green>✔</dark_green> <green>Success:</green> <gray>Correct code!</gray>
 success = "<dark_green>✔</dark_green> <green>Success:</green> <gray>Correct code!</gray>"
 # Default: <dark_red>❌</dark_red> <red>Error:</red> <gray>Incorrect code!</gray>
@@ -596,7 +596,7 @@ cancelled = "<gray>❌ Code entry cancelled.</gray>"
 
 # key section.
 # Placeholders: %subcommand%, %flag%, %value%, %name%, %code%, %commands%, %players%, %color%, %remaining%, %max%, %duration%, %date%
-[messages_en.codepanel.key]
+[messages.codepanel.key]
 # Permission node.
 # Default: <red>❌ You don't have permission to manage code panel keys!</red>
 no_permission = "<red>❌ You don't have permission to manage code panel keys!</red>"
@@ -678,7 +678,7 @@ list_entry = "<gray>┌─ </gray><yellow>%name%</yellow>"
 
 # Duration units used for the key expiry line.
 # Placeholders: %days%, %hours%, %minutes%, %seconds%.
-[messages_en.codepanel.units]
+[messages.codepanel.units]
 days = "%days%d %hours%h"
 hours = "%hours%h %minutes%m"
 minutes = "%minutes%m %seconds%s"
@@ -686,7 +686,7 @@ seconds = "%seconds%s"
 
 # help section.
 # Placeholders: %entity%
-[messages_en.codepanel.help]
+[messages.codepanel.help]
 # Default: <gold>=== <white>Code Panel Key Management</white> ===</gold>
 header = "<gold>=== <white>Code Panel Key Management</white> ===</gold>"
 # Default: <yellow>/ui codepane key add <gray><name> <code> [flags]</gray></yellow>
@@ -741,7 +741,7 @@ flag_blacklist_parens = "<gray>blacklist:(<name1,name2...>)  — same, but in pa
 flag_command = "<gray>command:(<cmd with spaces>),(<cmd 2>)  — commands separated by commas</gray>"
 # Command.
 # Default: <gray>  %entity% — replaced with player's nickname</gray>
-flag_command_entity = "<gray>  %entity% — replaced with player's nickname</gray>"
+flag_command_entity = "<gray>  %entity% / %player% — replaced with player's nickname (leading / is ignored)</gray>"
 # Default: <gray>Examples:</gray>
 examples_header = "<gray>Examples:</gray>"
 # Default: <gray> /ui codepane key add mydoor 1234 attempts:3 time:1h</gray>
@@ -753,14 +753,14 @@ example3 = "<gray> /ui codepane key add warp 4321 command:(say %entity% got acce
 # Default: <gray> /ui codepane key add warp 4321 command:(say %entity%),(mvwarp spawn)</gray>
 example4 = "<gray> /ui codepane key add warp 4321 command:(say %entity%),(mvwarp spawn)</gray>"
 
-[messages.maintenance]
+[messages_ru.maintenance]
 # Message text (MiniMessage).
 # Default: <red>⛏ Сервер находится на обслуживании!</red>\n<gray>Пожалуйста, зайдите позже.</gray>
 kick_message = "<red>⛏ Сервер находится на обслуживании!</red>\n<gray>Пожалуйста, зайдите позже.</gray>"
 
 # messages section.
 # Placeholders: %time%
-[messages.maintenance.messages]
+[messages_ru.maintenance.messages]
 # Master switch (true = feature on).
 # Default: <red>⛏</red> <white>Режим обслуживания </white><green>ВКЛЮЧЁН</green>
 enabled = "<red>⛏</red> <white>Режим обслуживания </white><green>ВКЛЮЧЁН</green>"
@@ -773,13 +773,13 @@ scheduled_disable = "<yellow>⏰</yellow> <white>Обслуживание буд
 
 # check section.
 # Placeholders: %inspector%, %suspect%
-[messages_en.check]
+[messages.check]
 # Command.
 # Default: <red>❌ <white>You are under check! Commands are disabled.</white>
 commands_blocked = "<red>❌ <white>You are under check! Commands are disabled.</white>"
 
 # start section.
-[messages_en.check.start]
+[messages.check.start]
 # Default: <red>❌ You cannot check yourself!</red>
 cannot_check_self = "<red>❌ You cannot check yourself!</red>"
 # Default: <red>❌ You already have an active check!</red>
@@ -788,14 +788,14 @@ already_checking = "<red>❌ You already have an active check!</red>"
 already_checked = "<red>❌ This player is already being checked!</red>"
 
 # end section.
-[messages_en.check.end]
+[messages.check.end]
 # Default: <red>❌ You are not checking this player!</red>
 not_checking = "<red>❌ You are not checking this player!</red>"
 # Default: <red>❌ You don't have an active check!</red>
 no_active = "<red>❌ You don't have an active check!</red>"
 
 # title section.
-[messages_en.check.title]
+[messages.check.title]
 # Title text (MiniMessage).
 # Default: <red>Verification
 title = "<red>Verification"
@@ -805,7 +805,7 @@ subtitle = "<white>All instructions are in the chat"
 
 # suspect section.
 # Placeholders: %inspector%
-[messages_en.check.suspect]
+[messages.check.suspect]
 # Default: <gray>━━━━━━━━━━━━━━━━━━━━━
 separator = "<gray>━━━━━━━━━━━━━━━━━━━━━"
 # Default: <white>Inspector: <yellow>%inspector%
@@ -835,7 +835,7 @@ frozen_note = "<gray>It has now resumed. You are still frozen."
 
 # inspector section.
 # Placeholders: %suspect%
-[messages_en.check.inspector]
+[messages.check.inspector]
 # Default: <green>✔</green> <white>Check started for</white> <yellow>%suspect%</yellow><white>.</white>
 started = "<green>✔</green> <white>Check started for</white> <yellow>%suspect%</yellow><white>.</white>"
 # Default: <gray>Use </gray><white>/ui uncheck %suspect%</white><gray> when finished.</gray>
@@ -851,14 +851,14 @@ rejoined = "<green>✔</green> <white>Player</white> <yellow>%suspect%</yellow> 
 # Default: <gray>Teleported to suspect's new location.</gray>
 teleported = "<gray>Teleported to suspect's new location.</gray>"
 
-[messages_en.maintenance]
+[messages.maintenance]
 # Message text (MiniMessage).
 # Default: <red>⛏ Server is currently under maintenance!</red>\\n<gray>Please come back later.</gray>
 kick_message = "<red>⛏ Server is currently under maintenance!</red>\\n<gray>Please come back later.</gray>"
 
 # messages section.
 # Placeholders: %time%
-[messages_en.maintenance.messages]
+[messages.maintenance.messages]
 # Master switch (true = feature on).
 # Default: <red>⛏</red> <white>Maintenance mode </white><green>ENABLED</green>
 enabled = "<red>⛏</red> <white>Maintenance mode </white><green>ENABLED</green>"
@@ -871,7 +871,7 @@ scheduled_disable = "<yellow>⏰</yellow> <white>Maintenance will be disabled in
 
 # console lockdown section.
 
-[messages.console_lockdown]
+[messages_ru.console_lockdown]
 # Default: <red>🔒</red> <white>Блокировка консоли </white><green>ВКЛЮЧЕНА</green><gray> — все команды консоли отменяются.</gray>
 enabled = "<red>🔒</red> <white>Блокировка консоли </white><green>ВКЛЮЧЕНА</green><gray> — все команды консоли отменяются.</gray>"
 # Default: <green>✔</green> <white>Блокировка консоли </white><red>ВЫКЛЮЧЕНА</red><gray> — команды консоли снова работают.</gray>
@@ -881,7 +881,7 @@ scheduled_on = "<yellow>⏰</yellow> <white>Блокировка консоли 
 # Default: <yellow>⏰</yellow> <white>Блокировка консоли выключится через </white><yellow>%time%</yellow>
 scheduled_off = "<yellow>⏰</yellow> <white>Блокировка консоли выключится через </white><yellow>%time%</yellow>"
 
-[messages_en.console_lockdown]
+[messages.console_lockdown]
 # Default: <red>🔒</red> <white>Console lockdown </white><green>ENABLED</green><gray> — all console commands are cancelled.</gray>
 enabled = "<red>🔒</red> <white>Console lockdown </white><green>ENABLED</green><gray> — all console commands are cancelled.</gray>"
 # Default: <green>✔</green> <white>Console lockdown </white><red>DISABLED</red><gray> — console commands work again.</gray>
@@ -893,7 +893,7 @@ scheduled_off = "<yellow>⏰</yellow> <white>Console lockdown will be disabled i
 
 # server lockdown section.
 
-[messages.server_lockdown]
+[messages_ru.server_lockdown]
 # Kick message shown to players whose join is refused by the lockdown.
 # Multi-line list (punish-style): each line = one row of the kick screen,
 # lines are joined with newlines. MiniMessage, placeholder: %player%.
@@ -918,7 +918,7 @@ scheduled_off = "<yellow>⏰</yellow> <white>Блокировка сервера
 # MiniMessage texts. Placeholder: %count% (equals the threshold when fired).
 # Add your own lines (e.g. 5000 = "...") or remove the defaults freely;
 # deleting the whole section restores the built-in 10/100/1000 defaults.
-[messages.server_lockdown.alerts]
+[messages_ru.server_lockdown.alerts]
 10 = "<red>🔒</red> <white>Блокировка сервера:</white> <yellow>%count%</yellow> <gray>подключений заблокировано за сессию.</gray>"
 100 = "<red>🔒</red> <white>Блокировка сервера:</white> <yellow>%count%</yellow> <red>подключений заблокировано — похоже на бот-атаку!</red>"
 1000 = "<dark_red>🔒 КРИТИЧНО:</dark_red> <white>Блокировка сервера заблокировала </white><yellow>%count%</yellow> <white>подключений за сессию!</white>"
@@ -926,7 +926,7 @@ scheduled_off = "<yellow>⏰</yellow> <white>Блокировка сервера
 # redstone guard section (alerts of the redstone_guard feature).
 # The plugin prefix is added automatically — don't repeat it here.
 
-[messages.redstone_guard]
+[messages_ru.redstone_guard]
 # Alert to staff when a chunk is blocked forever.
 # Placeholders: %mspt%, %number%, %chunk%, %iterations%, %limit%.
 chunk_blocked = "<white>MSPT </white><red>%mspt% </red><gray>→ </gray><red>Заблокирован чанк </red><yellow>#%number% </yellow><gray>(%chunk%) </gray><red>навсегда</red> <dark_gray>| /ui redstone unlock %number%</dark_gray>"
@@ -962,20 +962,20 @@ unlock_success = "<green>✔</green> <white>Чанк</white> <yellow>#%number%</
 # Nothing is blocked under that number. Placeholder: %number%.
 not_blocked = "<red>❌ Чанк</red> <yellow>#%number%</yellow> <red>не заблокирован!</red>"
 
-[messages.server_overload_warning]
+[messages_ru.server_overload_warning]
 # Alert when MSPT crosses the critical threshold. Placeholder: %mspt%.
 critical = "<white>Показатель MSPT сервера превышает максимальные рабочие параметры! <dark_gray>(<yellow>%mspt%<dark_gray>)"
 # Alert when MSPT crosses the high (safe-operation) threshold. Placeholder: %mspt%.
 high = "<white>Показатель MSPT сервера вышел за безопасные рабочие параметры! <dark_gray>(<yellow>%mspt%<dark_gray>)"
 
-[messages.emergency_entity_kill]
+[messages_ru.emergency_entity_kill]
 # Alert about an emergency entity cleanup.
 # Placeholders: %count%, %type%, %mspt%.
 entity_removed = "<white>Удалено </white><yellow>%count% </yellow><white>%type%</white> <gray>(MSPT </gray><red>%mspt%</red><gray>)</gray>"
 
 # stresstest section (/ui stresstest — server benchmarks).
 
-[messages.stresstest]
+[messages_ru.stresstest]
 # Help block printed when the command is called without usable arguments.
 usage = "<red>❌ Использование:</red>\n<white>/ui stresstest start <тип> <мощность></white> <gray>— запустить замер нагрузки</gray>\n<white>/ui stresstest stop</white> <gray>— остановить замер и вывести отчёт</gray>\n<gray>Типы: </gray><white>entity</white><gray>, </gray><white>block</white><gray>, </gray><white>chunk</white><gray>, </gray><white>selector</white>\n<gray>Мощность: </gray><white>minimal</white><gray>, </gray><white>low</white><gray>, </gray><white>moderate</white><gray>, </gray><white>high</white><gray>, </gray><white>max</white>"
 # Feature switched off in [stresstest].
@@ -1006,7 +1006,7 @@ report_memory = "<gray>RAM:</gray> <white>%ram_base%</white> <dark_gray>→</dar
 report_work = "<gray>Работа:</gray> <yellow>%work%</yellow> <white>%unit%</white>"
 
 # Why a run ended (stresstest.reason.<id>).
-[messages.stresstest.reason]
+[messages_ru.stresstest.reason]
 # /ui stresstest stop
 manual = "<gray>остановлен вручную</gray>"
 # stresstest.max_duration_seconds elapsed
@@ -1017,7 +1017,7 @@ disable = "<gray>перезагрузка / выключение</gray>"
 error = "<gray>ошибка генератора</gray>"
 
 # Unit labels for the report's work counter (stresstest.units.<type>).
-[messages.stresstest.units]
+[messages_ru.stresstest.units]
 # "entity" generator: spawned entities.
 entity = "<white>сущностей создано</white>"
 # "block" generator: block updates applied.
@@ -1027,7 +1027,7 @@ chunk = "<white>чанков загружено/выгружено</white>"
 # "selector" generator: walks over the global entity list.
 selector = "<white>обходов списка сущностей</white>"
 
-[messages_en.server_lockdown]
+[messages.server_lockdown]
 # Kick message shown to players whose join is refused by the lockdown.
 # Multi-line list (punish-style): each line = one row of the kick screen,
 # lines are joined with newlines. MiniMessage, placeholder: %player%.
@@ -1052,7 +1052,7 @@ scheduled_off = "<yellow>⏰</yellow> <white>Server lockdown will be disabled in
 # MiniMessage texts. Placeholder: %count% (equals the threshold when fired).
 # Add your own lines (e.g. 5000 = "...") or remove the defaults freely;
 # deleting the whole section restores the built-in 10/100/1000 defaults.
-[messages_en.server_lockdown.alerts]
+[messages.server_lockdown.alerts]
 10 = "<red>🔒</red> <white>Server lockdown:</white> <yellow>%count%</yellow> <gray>joins blocked this session.</gray>"
 100 = "<red>🔒</red> <white>Server lockdown:</white> <yellow>%count%</yellow> <red>joins blocked — this looks like a bot attack!</red>"
 1000 = "<dark_red>🔒 CRITICAL:</dark_red> <white>Server lockdown has blocked </white><yellow>%count%</yellow> <white>joins this session!</white>"
@@ -1060,7 +1060,7 @@ scheduled_off = "<yellow>⏰</yellow> <white>Server lockdown will be disabled in
 # redstone guard section (alerts of the redstone_guard feature).
 # The plugin prefix is added automatically — don't repeat it here.
 
-[messages_en.redstone_guard]
+[messages.redstone_guard]
 # Alert to staff when a chunk is blocked forever.
 # Placeholders: %mspt%, %number%, %chunk%, %iterations%, %limit%.
 chunk_blocked = "<white>MSPT </white><red>%mspt% </red><gray>→ </gray><red>Chunk blocked </red><yellow>#%number% </yellow><gray>(%chunk%) </gray><red>forever</red> <dark_gray>| /ui redstone unlock %number%</dark_gray>"
@@ -1096,20 +1096,20 @@ unlock_success = "<green>✔</green> <white>Chunk</white> <yellow>#%number%</yel
 # Nothing is blocked under that number. Placeholder: %number%.
 not_blocked = "<red>❌ Chunk</red> <yellow>#%number%</yellow> <red>is not blocked!</red>"
 
-[messages_en.server_overload_warning]
+[messages.server_overload_warning]
 # Alert when MSPT crosses the critical threshold. Placeholder: %mspt%.
 critical = "<white>Server MSPT is exceeding maximum operation parameters! <dark_gray>(<yellow>%mspt%<dark_gray>)"
 # Alert when MSPT crosses the high (safe-operation) threshold. Placeholder: %mspt%.
 high = "<white>Server MSPT is exceeding safe operation parameters! <dark_gray>(<yellow>%mspt%<dark_gray>)"
 
-[messages_en.emergency_entity_kill]
+[messages.emergency_entity_kill]
 # Alert about an emergency entity cleanup.
 # Placeholders: %count%, %type%, %mspt%.
 entity_removed = "<white>Removed </white><yellow>%count% </yellow><white>%type%</white> <gray>(MSPT </gray><red>%mspt%</red><gray>)</gray>"
 
 # stresstest section (/ui stresstest — server benchmarks).
 
-[messages_en.stresstest]
+[messages.stresstest]
 # Help block printed when the command is called without usable arguments.
 usage = "<red>❌ Usage:</red>\n<white>/ui stresstest start <type> <power></white> <gray>— start a benchmark run</gray>\n<white>/ui stresstest stop</white> <gray>— stop the run and print the report</gray>\n<gray>Types: </gray><white>entity</white><gray>, </gray><white>block</white><gray>, </gray><white>chunk</white><gray>, </gray><white>selector</white>\n<gray>Powers: </gray><white>minimal</white><gray>, </gray><white>low</white><gray>, </gray><white>moderate</white><gray>, </gray><white>high</white><gray>, </gray><white>max</white>"
 # Feature switched off in [stresstest].
@@ -1140,7 +1140,7 @@ report_memory = "<gray>RAM:</gray> <white>%ram_base%</white> <dark_gray>→</dar
 report_work = "<gray>Work:</gray> <yellow>%work%</yellow> <white>%unit%</white>"
 
 # Why a run ended (stresstest.reason.<id>).
-[messages_en.stresstest.reason]
+[messages.stresstest.reason]
 # /ui stresstest stop
 manual = "<gray>stopped manually</gray>"
 # stresstest.max_duration_seconds elapsed
@@ -1151,7 +1151,7 @@ disable = "<gray>reload / shutdown</gray>"
 error = "<gray>generator error</gray>"
 
 # Unit labels for the report's work counter (stresstest.units.<type>).
-[messages_en.stresstest.units]
+[messages.stresstest.units]
 # "entity" generator: spawned entities.
 entity = "<white>entities spawned</white>"
 # "block" generator: block updates applied.

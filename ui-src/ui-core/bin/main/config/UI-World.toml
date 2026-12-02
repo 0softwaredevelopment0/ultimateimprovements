@@ -84,7 +84,7 @@ MAGMA_BLOCK = 1.0
 [meteor.types]
 # wet = water, hot = lava, basic = blackstone, ore = random ore,
 # ancient = ancient debris. Weights are relative; by default every type except
-# ancient has the same chance, and ancient is 5x rarer (0.2).
+# ancient has the same chance, and ancient is 2x rarer (0.5).
 # Default: 1.0
 wet = 1.0
 # Default: 1.0
@@ -93,8 +93,8 @@ hot = 1.0
 basic = 1.0
 # Default: 1.0
 ore = 1.0
-# Default: 0.2 (5x rarer than the other types)
-ancient = 0.2
+# Default: 0.5 (2x rarer than the other types)
+ancient = 0.5
 
 # cooldown section.
 [meteor.cooldown]
@@ -169,14 +169,29 @@ BLUE_ICE = 0.989
 # Default: true
 enabled = true
 # Pulse cooldown in ticks (20 = one second).
+# Keep it at least 2 x charge_per_pulse, otherwise charge cursors pile up faster
+# than they decay (see charge_per_pulse below).
 # Default: 20
 interval_ticks = 20
-# Charge added to the catalyst's vanilla spreader per pulse. This is the spread
-# strength: higher = more blocks converted per pulse.
-# Default: 10
+# Charge added to the catalyst's vanilla spreader per pulse = how many spread
+# attempts one bloom gets.
+#
+# WARNING: do not raise this to large values (50, 100, ...). Each pulse adds a
+# NEW charge cursor to the catalyst's block entity; cursors do not merge, and a
+# cursor probes all six neighbouring faces every server tick until its charge
+# decays. A big value therefore turns into permanent per-tick load in
+# Level.tickBlockEntities (SculkSpreader.updateCursors), which shows up as tick
+# time / lag long after the pulse itself finished - one catalyst with
+# charge_per_pulse = 100 can cost several milliseconds per tick.
+# To make sculk grow faster, lower interval_ticks instead of raising the charge.
+# After lowering this value, run /ui sculk purge to drop the charges that are
+# already queued in the catalysts; otherwise the old load keeps ticking until
+# they decay.
+# Default: 10 (do not exceed 10; 3-5 is plenty)
 charge_per_pulse = 10
 # Upper bound of catalysts bloomed per pulse (round-robin). A TPS guard for
-# worlds with hundreds of catalysts.
+# worlds with hundreds of catalysts: every catalyst waits ceil(count / max)
+# pulses for its turn, so lowering this also slows the growth down.
 # Default: 32
 max_catalysts_per_pulse = 32
 # Skip a pulse while the average tick time is above this value (milliseconds).
@@ -728,7 +743,7 @@ explosion_damage_radius = 12
 
 # ---- MESSAGES ----
 
-[messages.meteor]
+[messages_ru.meteor]
 # Default: <red>❌ Использование: </red><white>/ui meteor spawn [количество]|status|skip|unskip|reset</white>
 usage = "<red>❌ Использование: </red><white>/ui meteor spawn [количество]|status|skip|unskip|reset</white>"
 # Default: <red>❌ Неизвестная подкоманда meteor: </red><white>%sub%</white>
@@ -768,7 +783,7 @@ unskip_done = "<green>✔ <white>Пропуск следующего метео�
 # Default: <green>✔ <white>Таймер метеора сброшен. Следующий метеор через </white><yellow>%time%</yellow><gray>.</gray>
 reset_done = "<green>✔ <white>Таймер метеора сброшен. Следующий метеор через </white><yellow>%time%</yellow><gray>.</gray>"
 
-[messages.nether_portal]
+[messages_ru.nether_portal]
 usage = "<gray>Использование:</gray> <white>/ui netherportal on|off|mode player|entity|status</white>"
 enabled = "<green>✔ <white>Ломание незер-порталов теперь <green>включено</green>.</white>"
 disabled = "<green>✔ <white>Ломание незер-порталов теперь <red>выключено</red>.</white>"
@@ -783,7 +798,7 @@ status_broken = "<gray>Порталов сломано с перезагрузк
 
 # ---- MESSAGES (ENGLISH) ----
 
-[messages_en.meteor]
+[messages.meteor]
 usage = "<red>❌ Usage: </red><white>/ui meteor spawn [count]|status|skip|unskip|reset</white>"
 unknown_sub = "<red>❌ Unknown meteor subcommand: </red><white>%sub%</white>"
 no_permission = "<red>❌ You don't have permission to spawn meteors!</red>"
@@ -801,7 +816,7 @@ unskip_none = "<gray>There is no pending meteor skip.</gray>"
 unskip_done = "<green>✔ <white>The pending meteor skip was cancelled.</white>"
 reset_done = "<green>✔ <white>Meteor timer reset. Next meteor in </white><yellow>%time%</yellow><gray>.</gray>"
 
-[messages_en.nether_portal]
+[messages.nether_portal]
 usage = "<gray>Usage:</gray> <white>/ui netherportal on|off|mode player|entity|status</white>"
 enabled = "<green>✔ <white>Nether portal breaking is now <green>enabled</green>.</white>"
 disabled = "<green>✔ <white>Nether portal breaking is now <red>disabled</red>.</white>"

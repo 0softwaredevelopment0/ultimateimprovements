@@ -100,7 +100,7 @@ public class ProtectionListener implements Listener {
                 || player.getUniqueId().equals(pb.getOwner());
         if (!trusted) {
             player.sendMessage(MessageUtil.parse(ProtectionConfig.getMessage(
-                    "not_whitelisted", "<red>Этот Блок защиты вам не принадлежит!</red>")));
+                    "not_whitelisted", "<red>You are not whitelisted in this block!</red>")));
             triggerIntruderEffects(pb);
             return;
         }
@@ -122,14 +122,14 @@ public class ProtectionListener implements Listener {
         if (hand == null || hand.getType() == Material.AIR) {
             player.sendMessage(MessageUtil.parse(
                     ProtectionConfig.getMessage("fuel_hint",
-                            "<gray>Возьмите в руку топливо, чтобы получить очки.</gray>")));
+                            "<gray>You're need to put fuel in hand.</gray>")));
             return;
         }
         double points = manager.computePointsFromFuel(hand.getType(), hand.getAmount());
         if (points <= 0) {
             player.sendMessage(MessageUtil.parse(ProtectionConfig.getMessage(
                     "fuel_not_burnable",
-                    "<red>Этот предмет не переплавляется и не даёт очков!</red>")));
+                    "<red>This item is not burnable and don't gives points!</red>")));
             // Play the error sound
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.3f, 0.8f);
             return;
@@ -142,7 +142,7 @@ public class ProtectionListener implements Listener {
         player.playSound(player.getLocation(), Sound.BLOCK_SMOKER_SMOKE, 0.6f, 1.2f);
         player.sendMessage(MessageUtil.parse(ProtectionConfig.getMessage(
                 "fuel_acquired",
-                "<green>✔</green> <white>Получено <gold>%points%</gold> очков.</white>")
+                "<green>✔</green> <white>Recieved <gold>%points%</gold> points.</white>")
                 .replace("%points%", ProtectionFormat.points(points))));
     }
 
@@ -162,7 +162,7 @@ public class ProtectionListener implements Listener {
                     && !p.getUniqueId().equals(pb.getOwner())) {
                 p.sendMessage(MessageUtil.parse(ProtectionConfig.getMessage(
                         "not_whitelisted",
-                        "<red>Этот Блок защиты вам не принадлежит!</red>")));
+                        "<red>You are not whitelisted in this block!</red>")));
                 triggerIntruderEffects(pb);
                 e.setCancelled(true);
                 return;
@@ -180,7 +180,7 @@ public class ProtectionListener implements Listener {
             }
             if (p != null) {
                 p.sendMessage(MessageUtil.parse(ProtectionConfig.getMessage(
-                        "broken", "<yellow>Блок защиты снят и удалён из БД.</yellow>")));
+                        "broken", "<yellow>Protection block has been removed.</yellow>")));
             }
             return;
         }
@@ -196,7 +196,7 @@ public class ProtectionListener implements Listener {
         if (e.getPlayer() != null) {
             e.getPlayer().sendMessage(MessageUtil.parse(ProtectionConfig.getMessage(
                     "cant_break",
-                    "<red>Территория под защитой!</red> <gray>Этот блок принадлежит другому игроку.</gray>")));
+                    "<red>Region under protection!</red> <gray>You are not whitelisted in this region.</gray>")));
         }
         triggerIntruderEffects(protecting);
     }
@@ -212,7 +212,7 @@ public class ProtectionListener implements Listener {
         e.setCancelled(true);
         e.getPlayer().sendMessage(MessageUtil.parse(ProtectionConfig.getMessage(
                 "cant_place",
-                "<red>Территория под защитой! Установка блоков запрещена.</red>")));
+                "<red>Region under protection! You can't place blocks here.</red>")));
         triggerIntruderEffects(protecting);
     }
 
@@ -237,7 +237,7 @@ public class ProtectionListener implements Listener {
         e.setCancelled(true);
         e.getPlayer().sendMessage(MessageUtil.parse(ProtectionConfig.getMessage(
                 "cant_interact",
-                "<red>Территория под защитой! Взаимодействие запрещено.</red>")));
+                "<red>Region under protection! You can't interact here.</red>")));
         triggerIntruderEffects(protecting);
     }
 

@@ -15,12 +15,18 @@
 # Default: 20
 check_interval_ticks = 20
 
-# Countdown warnings before a scheduled whitelist removal
-# (/ui whitelist remove <player> -t <time> or a temp entry expiring).
-# The affected player receives repeated chat messages: one at every configured
-# threshold, then every second once second_report_from is reached, mirroring
-# the scheduled-restart announcements. The messages live in UI-Core.toml under
-# messages[_en].punishment.timed.removal_warning / removal_kick.
+# Countdown warnings before every scheduled access-list add or remove
+# (whitelist, blacklist, OP whitelist and OP blacklist; the -t flag on
+# add/remove or an expiring *-temp entry). The affected player receives
+# repeated chat messages with the action and list name: "you will be added to
+# the <list> in X minutes" / "you will be removed from the <list> in X
+# minutes". One message is sent at every configured threshold, then every
+# second once second_report_from is reached, mirroring the scheduled-restart
+# announcements. All countdowns share these thresholds. OP-list warnings are
+# skipped when the corresponding [op_lists.*] feature switch is off. The
+# texts live in UI-Core.toml under messages[_en].punishment.timed.
+# addition_warning / removal_warning / removal_kick. The "re-added" notice and
+# the whitelist-removal kick remain specific to the plain whitelist.
 [access_control.warnings]
 # Master switch. false = no countdown warnings (removals still happen).
 # Default: true
@@ -92,7 +98,7 @@ enabled = true
 # Unified pardon (/ui punish pardon): feedback, preview, audit broadcast and the
 # notices sent to the pardoned player.
 # Placeholders: %player%, %actor%, %type%, %types%, %reason%, %count%, %id%, %flag%, %command%
-[messages.punish.pardon]
+[messages_ru.punish.pardon]
 usage = "<red>❌ Использование:</red> <white>/ui punish pardon <ban|mute|block|warn|all> <игрок|all> -r \"<причина>\" [-id:<n>] [-s] [-dry] [-confirm]</white>"
 unknown_type = "<red>❌ Неизвестный тип наказания: </red><yellow>%type%</yellow><red>.</red> <gray>Доступно: </gray><white>ban, mute, block, warn, all</white>"
 unknown_flag = "<red>❌ Неизвестный флаг: </red><yellow>%flag%</yellow>"
@@ -124,7 +130,7 @@ all_players = "все игроки онлайн"
 # pardoned by a moderator and expired on their own.
 # Placeholders: %id%, %type%, %player%, %actor%, %time%, %reason%, %count%,
 # %page%, %total%, %command%, %value%
-[messages.punish.logs]
+[messages_ru.punish.logs]
 usage = "<red>❌ Использование:</red> <white>/ui punish logs view [-p <страница>] [-t <тип>]</white>\n<white>/ui punish logs purge -a|-t <1h|30m|7d|2w> [-confirm]</white>"
 unknown_type = "<red>❌ Неизвестный тип: </red><yellow>%type%</yellow><red>.</red> <gray>Доступно: </gray><white>all, ban, mute, block, warn, kick</white>"
 header = "<gray>═══ <white>📜 Логи наказаний</white> <dark_gray>(%count% записей, %type%)</dark_gray> ═══</gray>"
@@ -142,7 +148,7 @@ purge_invalid_time = "<red>❌ Неверное время: </red><yellow>%value
 # MESSAGES — ENGLISH (active when lang = "en")
 # ==================================================================
 
-[messages_en.punish.pardon]
+[messages.punish.pardon]
 usage = "<red>❌ Usage:</red> <white>/ui punish pardon <ban|mute|block|warn|all> <player|all> -r \"<reason>\" [-id:<n>] [-s] [-dry] [-confirm]</white>"
 unknown_type = "<red>❌ Unknown punishment type: </red><yellow>%type%</yellow><red>.</red> <gray>Available: </gray><white>ban, mute, block, warn, all</white>"
 unknown_flag = "<red>❌ Unknown flag: </red><yellow>%flag%</yellow>"
@@ -170,7 +176,7 @@ type_kick = "<gray>kick</gray>"
 type_all = "<white>all</white>"
 all_players = "all online players"
 
-[messages_en.punish.logs]
+[messages.punish.logs]
 usage = "<red>❌ Usage:</red> <white>/ui punish logs view [-p <page>] [-t <type>]</white>\n<white>/ui punish logs purge -a|-t <1h|30m|7d|2w> [-confirm]</white>"
 unknown_type = "<red>❌ Unknown type: </red><yellow>%type%</yellow><red>.</red> <gray>Available: </gray><white>all, ban, mute, block, warn, kick</white>"
 header = "<gray>═══ <white>📜 Punishment logs</white> <dark_gray>(%count% entries, %type%)</dark_gray> ═══</gray>"

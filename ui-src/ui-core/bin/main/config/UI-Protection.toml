@@ -1,7 +1,7 @@
 # UI-Protection — block protection + void protection.
 #
 # Settings under [protection.*] / [void_protection.*]; messages under
-# [messages.protection.*] (RU) and [messages_en.protection.*] (EN).
+# [messages_ru.protection.*] (RU) and [messages.protection.*] (default/EN).
 # Active language follows messages.lang.
 
 [void_protection]
@@ -84,7 +84,7 @@ enabled = true
 #               %name%, %count%, %max%, %player%, %amount%, %subcommand%
 # ==================================================================
 
-[messages.protection]
+[messages_ru.protection]
 # Multi-line message shown right after placing a block.
 placed_message = [
     "<green>✔</green> <white>Блок защиты установлен! Радиус: <aqua>%radius%</aqua></white>",
@@ -113,7 +113,7 @@ whitelist_cancelled = "<yellow>Добавление игрока отменен�
 whitelist_player_not_found = "<red>Игрок не найден: </red><white>%name%</white><gray> (должен быть онлайн или заходить на сервер раньше)</gray>"
 whitelist_already = "<yellow>Игрок уже в whitelist.</yellow>"
 
-[messages.protection.gui]
+[messages_ru.protection.gui]
 main_title = "<white>Блок защиты — GUI</white>"
 whitelist_title = "<white>Блок защиты — Whitelist</white>"
 addplayer_title = "<white>Блок защиты — Добавить игрока</white>"
@@ -157,21 +157,21 @@ addplayer_header = "<dark_gray>╔ <gold>✦ <bold>Добавить игрока
 addplayer_hint = "<gray>Введите ник игрока в чат."
 addplayer_cancel_hint = "<gray>Или напишите <red>cancel<gray> для отмены."
 
-[messages.protection.hologram]
+[messages_ru.protection.hologram]
 title_enabled = "<white>Блок защиты <green>✔</green></white>"
 title_disabled = "<white>Блок защиты <red>❌</red></white>"
 radius = "<gray>Радиус: <white>%radius%</white></gray>"
 integrity = "<gray>Целостность: <white>%value%%</white></gray>"
 points = "<gray>Очки: <gold>%value%</gold></gray>"
 
-[messages.protection.item]
+[messages_ru.protection.item]
 name = "<white>Блок защиты</white>"
 lore_line_1 = "<gray>Защищает территорию вокруг установки.</gray>"
 lore_line_2 = "<gray>Shift+RMB — открыть GUI.</gray>"
 lore_line_3 = "<gray>RMB с топливом — получить очки.</gray>"
 lore_line_4 = "<dark_gray>Крафт: только в крафтере (см. меню крафта)</dark_gray>"
 
-[messages.protection.command]
+[messages_ru.protection.command]
 usage = "<red>❌ Использование: </red><white>/ui protection <give|list|info|delete|reload> [аргументы]</white>"
 unknown = "<red>❌ Неизвестная подкоманда: </red><white>%subcommand%</white>"
 give_usage = "<red>❌ Использование: </red><white>/ui protection give <игрок> [количество]</white>"
@@ -199,14 +199,14 @@ info_next_repair = " <gray>След. ремонт: <white>%cost% очков"
 deleted = "<yellow>Блок защиты удалён.</yellow>"
 reload_done = "<green>✔</green> <white>Система блоков защиты перезагружена.</white>"
 
-[messages.void_protection]
+[messages_ru.void_protection]
 message = "<green>✔</green> <white>Вы были спасены из пустоты!</white>"
 
 # ==================================================================
 # MESSAGES — ENGLISH (active when lang = "en")
 # ==================================================================
 
-[messages_en.protection]
+[messages.protection]
 placed_message = [
     "<green>✔</green> <white>Protection block placed! Radius: <aqua>%radius%</aqua></white>",
     "<gray>▸ <gold>It is DISABLED right now.</gold> Open the GUI (Shift+RMB) and enable it.</gray>",
@@ -234,7 +234,7 @@ whitelist_cancelled = "<yellow>Adding a player cancelled.</yellow>"
 whitelist_player_not_found = "<red>Player not found: </red><white>%name%</white><gray> (must be online or have joined before)</gray>"
 whitelist_already = "<yellow>Player is already whitelisted.</yellow>"
 
-[messages_en.protection.gui]
+[messages.protection.gui]
 main_title = "<white>Protection block — GUI</white>"
 whitelist_title = "<white>Protection block — Whitelist</white>"
 addplayer_title = "<white>Protection block — Add player</white>"
@@ -278,21 +278,21 @@ addplayer_header = "<dark_gray>╔ <gold>✦ <bold>Add player<reset> <dark_gray>
 addplayer_hint = "<gray>Type the player nickname in chat."
 addplayer_cancel_hint = "<gray>Or type <red>cancel<gray> to abort."
 
-[messages_en.protection.hologram]
+[messages.protection.hologram]
 title_enabled = "<white>Protection block <green>✔</green></white>"
 title_disabled = "<white>Protection block <red>❌</red></white>"
 radius = "<gray>Radius: <white>%radius%</white></gray>"
 integrity = "<gray>Integrity: <white>%value%%</white></gray>"
 points = "<gray>Points: <gold>%value%</gold></gray>"
 
-[messages_en.protection.item]
+[messages.protection.item]
 name = "<white>Protection block</white>"
 lore_line_1 = "<gray>Protects the territory around the placed block.</gray>"
 lore_line_2 = "<gray>Shift+RMB — open the GUI.</gray>"
 lore_line_3 = "<gray>RMB with fuel — gain points.</gray>"
 lore_line_4 = "<dark_gray>Recipe: crafter only (see the crafting menu)</dark_gray>"
 
-[messages_en.protection.command]
+[messages.protection.command]
 usage = "<red>❌ Usage: </red><white>/ui protection <give|list|info|delete|reload> [args]</white>"
 unknown = "<red>❌ Unknown subcommand: </red><white>%subcommand%</white>"
 give_usage = "<red>❌ Usage: </red><white>/ui protection give <player> [amount]</white>"
@@ -320,5 +320,5 @@ info_next_repair = " <gray>Next repair: <white>%cost% points"
 deleted = "<yellow>Protection block deleted.</yellow>"
 reload_done = "<green>✔</green> <white>Protection block system reloaded.</white>"
 
-[messages_en.void_protection]
+[messages.void_protection]
 message = "<green>✔</green> <white>You were saved from the void!</white>"

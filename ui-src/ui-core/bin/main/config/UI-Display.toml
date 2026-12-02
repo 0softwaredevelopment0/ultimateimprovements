@@ -230,7 +230,7 @@ update_interval_ticks = 100
 # Scoreboard nickname command (/ui scoreboardnick).
 # Placeholders: %player%, %nick%, %state%, %length%, %min%, %max%, %rule%, %section%, %error%
 
-[messages.scoreboard.nick]
+[messages_ru.scoreboard.nick]
 # Default: <red>❌ Использование: </red><white>/ui scoreboardnick \"<текст>\" | <on|off></white>
 usage = "<red>❌ Использование: </red><white>/ui scoreboardnick \"<текст>\" | <on|off></white>"
 # Default: <green>✔</green> <white>Ник в скорборде для</white> <yellow>%player%</yellow><white>:</white> %nick%
@@ -264,7 +264,7 @@ error_legacy = "<red>Устаревшие цветокоды '§' запреще
 # Default: <red>Некорректный MiniMessage: </red><white>%error%</white>
 error_minimessage = "<red>Некорректный MiniMessage: </red><white>%error%</white>"
 
-[messages_en.scoreboard.nick]
+[messages.scoreboard.nick]
 # Default: <red>❌ Usage: </red><white>/ui scoreboardnick \"<text>\" | <on|off></white>
 usage = "<red>❌ Usage: </red><white>/ui scoreboardnick \"<text>\" | <on|off></white>"
 # Default: <green>✔</green> <white>Scoreboard nickname for</white> <yellow>%player%</yellow><white>:</white> %nick%

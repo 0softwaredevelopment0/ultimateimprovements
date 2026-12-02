@@ -59,7 +59,7 @@ request_cooldown_seconds = 60
 
 # ── ECONOMY messages (Russian) ──
 
-[messages.economy]
+[messages_ru.economy]
 # Message text (MiniMessage).
 # Default: <gray>Игрок </gray><white>%sender%</white><gray> принудительно отправляет вас в суицид.</gray>
 forced_message_body = "<gray>Игрок </gray><white>%sender%</white><gray> принудительно отправляет вас в суицид.</gray>"
@@ -70,7 +70,7 @@ forced_message_nocancel = "<red>Отменить нельзя!</red>"
 # messages section.
 # Placeholders: %amount%, %player%, %currency%, %balance%
 
-[messages.economy.messages]
+[messages_ru.economy.messages]
 # Default: <green>+</green> <yellow>%amount%</yellow> <white>получено!</white>
 received = "<green>+</green> <yellow>%amount%</yellow> <white>получено!</white>"
 # Default: <green>✔</green> <white>Выдано </white><yellow>%amount%</yellow> <white>игроку </white><yellow>%player%</yellow>
@@ -95,11 +95,11 @@ balance_entry = "  <gray>•</gray> <white>%currency%</white><gray>: </gray><gol
 
 # ── ECONOMY messages (English) ──
 
-[messages_en.economy]
+[messages.economy]
 forced_message_body = "<gray>Player </gray><white>%sender%</white><gray> is force-suiciding you.</gray>"
 forced_message_nocancel = "<red>Cannot be cancelled!</red>"
 
-[messages_en.economy.messages]
+[messages.economy.messages]
 received = "<green>+</green> <yellow>%amount%</yellow> <white>received!</white>"
 gave = "<green>✔</green> <white>Gave </white><yellow>%amount%</yellow> <white>to </white><yellow>%player%</yellow>"
 removed = "<green>✔</green> <white>Removed </white><yellow>%amount%</yellow> <white>from </white><yellow>%player%</yellow>"
@@ -113,7 +113,7 @@ balance_entry = "  <gray>•</gray> <white>%currency%</white><gray>: </gray><gol
 
 # ── OP SELF messages (Russian) ──
 
-[messages.op_self]
+[messages_ru.op_self]
 # Sent to the player when the feature is disabled in the config.
 disabled = "<red>❌ Функция «ОП себя» отключена на сервере.</red>"
 # Sent when a non-player (console) runs /ui opself.
@@ -163,7 +163,7 @@ admin_denied = "<gold>⚡ OP self:</gold> <white>запрос</white> <yellow>%p
 
 # ── OP SELF messages (English) ──
 
-[messages_en.op_self]
+[messages.op_self]
 disabled = "<red>❌ The \"OP self\" feature is disabled on this server.</red>"
 player_only = "<red>❌ This command can only be used by players.</red>"
 console_only = "<red>❌ Only the console can confirm or deny a request.</red>"
@@ -196,7 +196,7 @@ admin_denied = "<gold>⚡ OP self:</gold> <white>request of</white> <yellow>%pla
 # Escape literal MiniMessage brackets as \\< ... \\>.
 # ─────────────────────────────────────────────────────────────────
 
-[messages.op]
+[messages_ru.op]
 # ── Vanilla /op and /deop (deprecated but allowed) ──
 # %command% is "/op" or "/deop"; the /ui names are clickable (suggest_command).
 vanilla_deprecated = "<yellow>⚠</yellow> <gray>Команда <white>%command%</white> устарела.</gray>\n<gray>Используйте <hover:show_text:'<gray>Нажмите, чтобы вставить /ui op в чат</gray>'><click:suggest_command:'/ui op'><white>/ui op</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Нажмите, чтобы вставить /ui deop в чат</gray>'><click:suggest_command:'/ui deop'><white>/ui deop</white></click></hover>.</gray>\n<gray>Список операторов плагина будет синхронизирован после выполнения команды.</gray>"
@@ -233,7 +233,7 @@ dialog_click_hint = "<gray>Нажмите кнопку или введите </g
 dialog_console_hint = "<gray>Введите </gray><white>%command%</white><gray> для подтверждения.</gray>"
 dialog_expiry = "<gray>Действие истекает через </gray><white>30 секунд</white><gray>.</gray>"
 
-[messages.op.grant]
+[messages_ru.op.grant]
 already_op_listed = "<yellow>%player%</yellow><red> уже имеет OP и находится в списке OP.</red>"
 added_to_list = "<green>✔</green> <yellow>%player%</yellow> <white>уже имеет OP — добавлен в список OP.</white>"
 add_failed = "<yellow>%player%</yellow> <white>уже имеет OP, но запись в списке OP сохранить не удалось.</white> <gray>Проверьте базу данных (консоль сервера).</gray>"
@@ -256,7 +256,7 @@ all_restored = "<gray>Восстановлен OP для </gray><yellow>%count%<
 all_recorded = "<gray>Записано в список </gray><yellow>%count%</yellow><gray> игрок(ов), у которых был OP без записи.</gray>"
 all_failed = "<red>⚠</red> <gray>Не удалось сохранить список OP для </gray><yellow>%count%</yellow><gray> игрок(ов) — проверьте базу данных (консоль сервера).</gray>"
 
-[messages.op.revoke]
+[messages_ru.op.revoke]
 nothing = "<yellow>%player%</yellow><red> не имеет OP и отсутствует в списке OP.</red>"
 has_op_not_listed = "<gray>%player% имеет OP, но отсутствует в списке OP — подтверждение снимет реальный OP.</gray>"
 title = "Снять OP"
@@ -278,7 +278,7 @@ tag_list_only = " <red>[только список]</red>"
 tag_op_only = " <yellow>[только OP]</yellow>"
 tag_offline = " <dark_gray>(офлайн)</dark_gray>"
 
-[messages.op.list]
+[messages_ru.op.list]
 usage = "<red>Использование: </red><white>/ui oplist \\<page\\></white>"
 title = "<gold>✦</gold> <white>Список операторов</white> <gray>— страница %page%/%pages%</gray>"
 totals = "<gray>Всего: </gray><white>%total%</white><gray> | онлайн-OP: </gray><gold>%online%</gold>"
@@ -301,7 +301,7 @@ next_disabled = "<dark_gray>[>]</dark_gray>"
 # OP — /ui op, /ui deop, /ui oplist (English)
 # ─────────────────────────────────────────────────────────────────
 
-[messages_en.op]
+[messages.op]
 # ── Vanilla /op and /deop (deprecated but allowed) ──
 # %command% is "/op" or "/deop"; the /ui names are clickable (suggest_command).
 vanilla_deprecated = "<yellow>⚠</yellow> <gray>The <white>%command%</white> command is deprecated.</gray>\n<gray>Use <hover:show_text:'<gray>Click to insert /ui op into chat</gray>'><click:suggest_command:'/ui op'><white>/ui op</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Click to insert /ui deop into chat</gray>'><click:suggest_command:'/ui deop'><white>/ui deop</white></click></hover> instead.</gray>\n<gray>The plugin's operator list will be synchronized after the command runs.</gray>"
@@ -338,7 +338,7 @@ dialog_click_hint = "<gray>Click a button or type </gray><white>%command%</white
 dialog_console_hint = "<gray>Type </gray><white>%command%</white><gray> to confirm.</gray>"
 dialog_expiry = "<gray>This action expires in </gray><white>30 seconds</white><gray>.</gray>"
 
-[messages_en.op.grant]
+[messages.op.grant]
 already_op_listed = "<yellow>%player%</yellow><red> already has OP status and is in the OP list.</red>"
 added_to_list = "<green>✔</green> <yellow>%player%</yellow> <white>already has OP — added to the OP list.</white>"
 add_failed = "<yellow>%player%</yellow> <white>already has OP, but the list entry could not be saved.</white> <gray>Check the database (server console).</gray>"
@@ -361,7 +361,7 @@ all_restored = "<gray>Restored </gray><yellow>%count%</yellow><gray> player(s) t
 all_recorded = "<gray>Recorded </gray><yellow>%count%</yellow><gray> player(s) that already had OP but were missing from the list.</gray>"
 all_failed = "<red>⚠</red> <gray>OP list entries failed for </gray><yellow>%count%</yellow><gray> player(s) — check the database (server console).</gray>"
 
-[messages_en.op.revoke]
+[messages.op.revoke]
 nothing = "<yellow>%player%</yellow><red> does not have OP status and is not in the OP list.</red>"
 has_op_not_listed = "<gray>%player% has OP but is not in the OP list — confirming will revoke the real OP.</gray>"
 title = "Revoke"
@@ -383,7 +383,7 @@ tag_list_only = " <red>[list-only]</red>"
 tag_op_only = " <yellow>[op-only]</yellow>"
 tag_offline = " <dark_gray>(offline)</dark_gray>"
 
-[messages_en.op.list]
+[messages.op.list]
 usage = "<red>Usage: </red><white>/ui oplist \\<page\\></white>"
 title = "<gold>✦</gold> <white>Operator List</white> <gray>— Page %page%/%pages%</gray>"
 totals = "<gray>Total: </gray><white>%total%</white><gray> | Online OPs: </gray><gold>%online%</gold>"

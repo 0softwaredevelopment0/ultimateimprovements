@@ -1,6 +1,9 @@
 # UltimateImprovements — UI-Core configuration.
-# This single file holds the addon's settings AND its messages (RU + EN).
-# Language: the global switch is messages.lang in UI-Core.toml ("en" or "ru").
+# This single file holds the addon's settings AND its messages.
+# Languages: English is the default and lives in [messages]; Russian lives in
+# [messages_ru]; any other manually added language uses [messages_<code>]
+# (for example [messages_cn]). The global switch is messages.lang below and
+# messages.fallback picks the section used when a key is missing (default "en").
 # Every value can be edited; the file is re-read by /ui reload.
 # Missing keys are auto-repaired from the bundled defaults on startup.
 
@@ -104,25 +107,30 @@ punish_ban = -10
 # GLOBAL LANGUAGE
 # ==================================================================
 
-# Active UI language: "en" or "ru".
+# Active UI language code. "en" is the default and uses the plain [messages]
+# section; "ru" uses [messages_ru]; a manually added "cn" uses [messages_cn], etc.
 # Default: "en"
 [messages]
 lang = "en"
+# Language consulted when a key is missing from the active language.
+# "en" is the default section; any other code uses [messages_<code>].
+# Default: "en"
+fallback = "en"
 
 # ==================================================================
-# MESSAGES — RUSSIAN (active when lang = "ru")
+# MESSAGES — RUSSIAN (messages_ru; active when lang = "ru")
 # ==================================================================
 
 # Startup chat alerts for alerts holders (ui.alerts / OP).
 # Placeholders: none
-[messages.loaded_alert]
+[messages_ru.loaded_alert]
 # One-shot "UltimateImprovements loaded successfully!" chat line.
 # Default: <white>UltimateImprovements успешно загружен!</white>
 message = "<white>UltimateImprovements успешно загружен!</white>"
 
 # Warning shown once per session when LuckPerms is not installed.
 # Placeholders: none
-[messages.luckperms_warning]
+[messages_ru.luckperms_warning]
 # Default: <yellow>LuckPerms не найден на сервере. Он настоятельно рекомендуется для UltimateImprovements: от него зависят права, группы и плейсхолдеры.</yellow>
 message = "<yellow>LuckPerms не найден на сервере. Он настоятельно рекомендуется для UltimateImprovements: от него зависят права, группы и плейсхолдеры.</yellow>"
 # Second line with the download link (clickable in chat).
@@ -131,52 +139,52 @@ download = "<yellow>Скачать: <click:open_url:'https://luckperms.net/downl
 
 # energy crafting section.
 # Placeholders: %amount%
-[messages.energy_crafting]
+[messages_ru.energy_crafting]
 
 # messages section.
 # Placeholders: %amount%
-[messages.energy_crafting.messages]
+[messages_ru.energy_crafting.messages]
 # Energy amount.
 # Default: <dark_red>❌</dark_red> <red>Недостаточно энергии!</red> <gray>Нужно</gray> <yellow>%amount%</yellow> <gray>энергии.</gray>
 no_energy = "<dark_red>❌</dark_red> <red>Недостаточно энергии!</red> <gray>Нужно</gray> <yellow>%amount%</yellow> <gray>энергии.</gray>"
 
 # void protection section.
-[messages.void_protection]
+[messages_ru.void_protection]
 # Message text (MiniMessage).
 # Default: <green>✔</green> <white>Вы спасены из пустоты!</white>
 message = "<green>✔</green> <white>Вы спасены из пустоты!</white>"
 
 # features section.
 # Placeholders: %item%, %pct%
-[messages.features]
+[messages_ru.features]
 
 # integrity section.
 # Placeholders: %item%, %pct%
-[messages.features.integrity]
+[messages_ru.features.integrity]
 
 # low integrity warning section.
 # Placeholders: %item%, %pct%
-[messages.features.integrity.low_integrity_warning]
+[messages_ru.features.integrity.low_integrity_warning]
 # Message text (MiniMessage).
 # Default: <yellow>⚠</yellow> <white>Ваш предмет</white> <yellow>%item%</yellow> <white>имеет</white> <red>%pct%%</red> <white>целостности!</white>
 message = "<yellow>⚠</yellow> <white>Ваш предмет</white> <yellow>%item%</yellow> <white>имеет</white> <red>%pct%%</red> <white>целостности!</white>"
 
 # creative item validator section.
-[messages.features.creative_item_validator]
+[messages_ru.features.creative_item_validator]
 # Message text (MiniMessage).
 # Default: <red>Этот предмет содержит слишком много данных!</red>
 message = "<red>Этот предмет содержит слишком много данных!</red>"
 
 # vanish list section.
 # Placeholders: %visible%, %max%, %count%
-[messages.vanish_list]
+[messages_ru.vanish_list]
 # Default: <gray>Онлайн: </gray><white>%visible%<gray>/</gray>%max%</white><gray> игроков:</gray>
 online_players = "<gray>Онлайн: </gray><white>%visible%<gray>/</gray>%max%</white><gray> игроков:</gray>"
 # Default: <gray>(%count% в ванише)</gray>
 vanished_count = "<gray>(%count% в ванише)</gray>"
 
 # plugin hide section.
-[messages.plugin_hide]
+[messages_ru.plugin_hide]
 # Permission node.
 # Default: <dark_red>❌</dark_red> <red>Ошибка: <gray>У вас нет прав!</gray></red>
 no_permission = "<dark_red>❌</dark_red> <red>Ошибка: <gray>У вас нет прав!</gray></red>"
@@ -187,13 +195,13 @@ no_permission = "<dark_red>❌</dark_red> <red>Ошибка: <gray>У вас н�
 whitelist_deprecated = "<yellow>⚠</yellow> <gray>Команда <white>/whitelist</white> устарела и может конфликтовать с системами плагина.</gray>\n<gray>Используйте <hover:show_text:'<gray>Нажмите, чтобы вставить /ui whitelist в чат</gray>'><click:suggest_command:'/ui whitelist'><white>/ui whitelist</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Нажмите, чтобы вставить /ui blacklist в чат</gray>'><click:suggest_command:'/ui blacklist'><white>/ui blacklist</white></click></hover>.</gray>"
 
 # fishing section.
-[messages.fishing]
+[messages_ru.fishing]
 # Default: <dark_gray>[<red>⛔</red>] <red>Рыбы вообще нет!</red></dark_gray>
 no_fish = "<dark_gray>[<red>⛔</red>] <red>Рыбы вообще нет!</red></dark_gray>"
 
 # update section.
 # Placeholders: %version%, %sha%, %tag%, %release%, %from%, %to%, %status%, %size%, %type%, %message%, %seconds%
-[messages.update]
+[messages_ru.update]
 # Permission node.
 # Default: <red>❌ У вас нет прав для проверки обновлений!</red>
 no_permission_check = "<red>❌ У вас нет прав для проверки обновлений!</red>"
@@ -287,7 +295,7 @@ check_error = "<red>❌ Ошибка проверки обновлений!</red
 
 # General shared messages (errors, player-only, etc.).
 # Placeholders: %version%, %subcommand%
-[messages.general]
+[messages_ru.general]
 # Default: <red>❌ Только игроки могут использовать эту команду!</red>
 player_only = "<red>❌ Только игроки могут использовать эту команду!</red>"
 # Permission node.
@@ -309,7 +317,7 @@ unknown_subcommand = "<red>❌ Неизвестная подкоманда: </re
 
 # Default command error codes of the /ui dispatcher (see CommandErrors).
 # Placeholders: %requires%, %permission%, %allowed%, %got%, %module%
-[messages.general.errors]
+[messages_ru.general.errors]
 # Error 001 — invalid syntax or unknown command.
 # Default: <red>Синтаксис команды неверен или команда не существует! </red><gray>Используйте </gray><white>/ui help</white><gray> для списка команд.</gray>
 001 = "<red>Синтаксис команды неверен или команда не существует! </red><gray>Используйте </gray><white>/ui help</white><gray> для списка команд.</gray>"
@@ -340,7 +348,7 @@ module = "<gray> — модуль: \"<white>%module%</white>\"</gray>"
 
 # vote section.
 # Placeholders: %name%, %arg%, %num%, %time%, %duration%, %answer%, %total%, %display_total%, %title%, %question%, %desc%, %bar%, %count%, %pct%, %remaining%, %answers%, %votes%, %status%
-[messages.vote]
+[messages_ru.vote]
 # Message text (MiniMessage).
 # Default: 
 forced_message = ""
@@ -350,7 +358,7 @@ forced_message_title = "<dark_red>☠</dark_red> <red>ПРИНУДИТЕЛЬНЫ
 
 # errors section.
 # Placeholders: %name%, %arg%, %num%, %time%
-[messages.vote.errors]
+[messages_ru.vote.errors]
 # Default: <red>❌ Только игроки могут использовать эту команду!</red>
 player_only = "<red>❌ Только игроки могут использовать эту команду!</red>"
 # Permission node.
@@ -409,13 +417,13 @@ answer_not_found = "<red>❌ Неверный вариант ответа! До�
 
 # create section.
 # Placeholders: %name%, %duration%
-[messages.vote.create]
+[messages_ru.vote.create]
 # Default: <green>✔</green> <white>Голосование </white><yellow>%name%</yellow><white> создано! Длительность: </white><yellow>%duration%</yellow>
 success = "<green>✔</green> <white>Голосование </white><yellow>%name%</yellow><white> создано! Длительность: </white><yellow>%duration%</yellow>"
 
 # vote section.
 # Placeholders: %answer%, %total%, %display_total%
-[messages.vote.vote]
+[messages_ru.vote.vote]
 # Default: <green>✔</green> <white>Ваш голос учтён: </white><yellow>%answer%</yellow>
 success = "<green>✔</green> <white>Ваш голос учтён: </white><yellow>%answer%</yellow>"
 # Default: <gray>Проголосовало: </gray><yellow>%total%</yellow><gray> из </gray><yellow>%display_total%</yellow><gray> игроков (онлайн).</gray>
@@ -423,7 +431,7 @@ total_info = "<gray>Проголосовало: </gray><yellow>%total%</yellow><
 
 # results section.
 # Placeholders: %title%, %question%, %num%, %desc%, %bar%, %count%, %pct%, %total%, %remaining%
-[messages.vote.results]
+[messages_ru.vote.results]
 # Default: <gold>═══════════════════════════════════</gold>
 header = "<gold>═══════════════════════════════════</gold>"
 # Title text (MiniMessage).
@@ -448,7 +456,7 @@ status_expiring = "<gray>┃ Статус: </gray><red>Истекает...</red>
 
 # list section.
 # Placeholders: %count%, %name%, %title%, %answers%, %votes%, %status%
-[messages.vote.list]
+[messages_ru.vote.list]
 # Default: <yellow>✦</yellow> <white>Нет активных голосований.</white>
 empty = "<yellow>✦</yellow> <white>Нет активных голосований.</white>"
 # Default: <gold>═══════════════════════════════════</gold>
@@ -469,7 +477,7 @@ status_expiring = "<red>Истекает...</red>"
 
 # delete section.
 # Placeholders: %name%, %title%
-[messages.vote.delete]
+[messages_ru.vote.delete]
 # Default: <red>❌ Только создатель голосования может его удалить!</red>
 not_creator = "<red>❌ Только создатель голосования может его удалить!</red>"
 # Title text (MiniMessage).
@@ -497,13 +505,13 @@ broadcast = "<dark_red>✦</dark_red> <red>Голосование </red><yellow>
 
 # change section.
 # Placeholders: %name%
-[messages.vote.change]
+[messages_ru.vote.change]
 # Default: <green>✔</green> <white>Голосование </white><yellow>%name%</yellow><white> обновлено.</white>
 success = "<green>✔</green> <white>Голосование </white><yellow>%name%</yellow><white> обновлено.</white>"
 
 # stats section.
 # Placeholders: %title%, %question%
-[messages.vote.stats]
+[messages_ru.vote.stats]
 # Default: <gold>═══════════════════════════════════</gold>
 header = "<gold>═══════════════════════════════════</gold>"
 # Title text (MiniMessage).
@@ -514,7 +522,7 @@ question = "<gray>┃ </gray><white>%question%</white>"
 
 # close section.
 # Placeholders: %name%, %title%, %count%, %total%, %pct%
-[messages.vote.close]
+[messages_ru.vote.close]
 # Default: <gold>═══════════════════════════════════════</gold>
 header = "<gold>═══════════════════════════════════════</gold>"
 # Title text (MiniMessage).
@@ -533,7 +541,7 @@ total = "<gray>┃ </gray><gray>Всего голосов: </gray><gold>%total%<
 
 # broadcast section.
 # Placeholders: %title%, %question%, %num%, %desc%, %name%, %duration%
-[messages.vote.broadcast]
+[messages_ru.vote.broadcast]
 # Default: <gold>═══════════════════════════════════════</gold>
 header = "<gold>═══════════════════════════════════════</gold>"
 # Title text (MiniMessage).
@@ -558,7 +566,7 @@ time_left = "<gray>┃ </gray><gray>Осталось: </gray><gold>%duration%</g
 
 # Reputation command output (view, give/set/top/history).
 # Placeholders: %player%, %color%, %rep%, %status%, %amount%, %new%, %actor%, %old%, %place%, %id%, %arrow%, %source%, %reason%
-[messages.reputation]
+[messages_ru.reputation]
 # Default: <green>✔</green> <white>Репутация </white><yellow>%player%</yellow><white>: </white><green>+%amount%</green> …
 give = "<green>✔</green> <white>Репутация </white><yellow>%player%</yellow><white>: </white><green>+%amount%</green> <gray>(теперь %new%)</gray>"
 # Default: <green>✔</green> <white>Репутация </white><yellow>%player%</yellow><white>: </white><red>%amount%</red> <gray…
@@ -572,7 +580,7 @@ usage = "<red>❌ Использование: </red><white>/ui rep [игрок] 
 
 # view section.
 # Placeholders: %player%, %color%, %rep%, %status%
-[messages.reputation.view]
+[messages_ru.reputation.view]
 # Default: <gray>═══ <white>Репутация — </white><yellow>%player%</yellow> <gray>═══</gray>
 header = "<gray>═══ <white>Репутация — </white><yellow>%player%</yellow> <gray>═══</gray>"
 # Default: <gray>Репутация:</gray> %color%%rep%</reset>
@@ -582,7 +590,7 @@ status = "<gray>Статус:</gray> %status%"
 
 # Native reputation dialog window (/ui rep): title, body lines and the Close button.
 # Placeholders: %player%, %color%, %rep%, %status%
-[messages.reputation.view.dialog]
+[messages_ru.reputation.view.dialog]
 # Title text (MiniMessage).
 # Default: <gold>✦</gold> <white>Репутация — </white><yellow>%player%</yellow>
 title = "<gold>✦</gold> <white>Репутация — </white><yellow>%player%</yellow>"
@@ -596,10 +604,10 @@ status = "<gray>Статус: </gray>%status%"
 close = "<red>❌ Закрыть</red>"
 
 # Account Standing status names (Discord-style scale).
-[messages.reputation.status]
+[messages_ru.reputation.status]
 
 # none section.
-[messages.reputation.status.none]
+[messages_ru.reputation.status.none]
 # Icon configuration.
 # Default: <dark_gray>—
 icon = "<dark_gray>—"
@@ -608,7 +616,7 @@ icon = "<dark_gray>—"
 name = "Не задан"
 
 # all good section.
-[messages.reputation.status.all_good]
+[messages_ru.reputation.status.all_good]
 # Icon configuration.
 # Default: <green>✔
 icon = "<green>✔"
@@ -617,7 +625,7 @@ icon = "<green>✔"
 name = "Всё в порядке"
 
 # limited section.
-[messages.reputation.status.limited]
+[messages_ru.reputation.status.limited]
 # Icon configuration.
 # Default: <yellow>⚠
 icon = "<yellow>⚠"
@@ -626,7 +634,7 @@ icon = "<yellow>⚠"
 name = "Ограничен"
 
 # very limited section.
-[messages.reputation.status.very_limited]
+[messages_ru.reputation.status.very_limited]
 # Icon configuration.
 # Default: <gold>⚠
 icon = "<gold>⚠"
@@ -635,7 +643,7 @@ icon = "<gold>⚠"
 name = "Сильно ограничен"
 
 # at risk section.
-[messages.reputation.status.at_risk]
+[messages_ru.reputation.status.at_risk]
 # Icon configuration.
 # Default: <red>⛔
 icon = "<red>⛔"
@@ -644,7 +652,7 @@ icon = "<red>⛔"
 name = "Под угрозой"
 
 # suspended section.
-[messages.reputation.status.suspended]
+[messages_ru.reputation.status.suspended]
 # Icon configuration.
 # Default: <dark_red>☠
 icon = "<dark_red>☠"
@@ -654,7 +662,7 @@ name = "Приостановлен"
 
 # notify section.
 # Placeholders: %player%, %amount%, %actor%, %old%, %new%, %status%
-[messages.reputation.notify]
+[messages_ru.reputation.notify]
 # Default: <green>▲</green> <gray>Репутация </gray><yellow>%player%</yellow><gray>: +%amount%</gray> <dark_gray>(%actor%…
 give = "<green>▲</green> <gray>Репутация </gray><yellow>%player%</yellow><gray>: +%amount%</gray> <dark_gray>(%actor%)</dark_gray>"
 # Default: <red>▼</red> <gray>Репутация </gray><yellow>%player%</yellow><gray>: %amount%</gray> <dark_gray>(%actor%)</da…
@@ -666,7 +674,7 @@ status = "<white>◆</white> <gray>Статус </gray><yellow>%player%</yellow>
 
 # top section.
 # Placeholders: %place%, %player%, %rep%
-[messages.reputation.top]
+[messages_ru.reputation.top]
 # Default: <gray>═══ <white>Топ репутации</white> ═══</gray>
 header = "<gray>═══ <white>Топ репутации</white> ═══</gray>"
 # Default: %place% <yellow>%player%</yellow><gray>:</gray> <white>%rep%</white>
@@ -676,7 +684,7 @@ empty = "<gray>Записей репутации ещё нет.</gray>"
 
 # history section.
 # Placeholders: %player%, %id%, %arrow%, %amount%, %actor%, %source%, %reason%
-[messages.reputation.history]
+[messages_ru.reputation.history]
 # Default: <gray>═══ <white>История репутации — </white><yellow>%player%</yellow> <gray>═══</gray>
 header = "<gray>═══ <white>История репутации — </white><yellow>%player%</yellow> <gray>═══</gray>"
 # Default: <dark_gray>#%id%</dark_gray> %arrow%%amount%</reset> <gray>— %actor% (%source%)</gray><dark_gray> — %reason%<…
@@ -686,7 +694,7 @@ empty = "<gray>Изменений не зафиксировано.</gray>"
 
 # errors section.
 # Placeholders: %player%
-[messages.reputation.errors]
+[messages_ru.reputation.errors]
 # Default: <red>❌ Игрок </red><yellow>%player%</yellow> <red>не найден!</red>
 unknown_player = "<red>❌ Игрок </red><yellow>%player%</yellow> <red>не найден!</red>"
 # Amount.
@@ -702,7 +710,7 @@ unknown_status = "<red>❌ Неизвестный статус! Доступны
 
 # Ban/kick/mute/warn screens and messages. %discord_url% is taken from punishment.discord_url.
 # Placeholders: %punisher%, %reason%, %duration%, %discord_url%, %player%
-[messages.punishment]
+[messages_ru.punishment]
 # URL.
 # Default: https://dsc.gg/softwaredev
 discord_url = "https://dsc.gg/softwaredev"
@@ -743,7 +751,7 @@ blacklist = ["<red>Этот аккаунт в чёрном списке серв
 # and the instant *-temp variants with an automatic revert. %list% is the
 # localized list name. Time suffixes: s (seconds), m (minutes), h (hours), d (days).
 # Placeholders: %player%, %duration%, %list%
-[messages.punishment.timed]
+[messages_ru.punishment.timed]
 # Player will be added after the delay.
 # Default: ["<green>✔</green> <white>Игрок</white> <yellow>%player%</yellow> <white>будет добавлен в</white> <yellow>%list%</yellow> <white>через</white> <yellow>%duration%</yellow>"]
 add_scheduled = ["<green>✔</green> <white>Игрок</white> <yellow>%player%</yellow> <white>будет добавлен в</white> <yellow>%list%</yellow> <white>через</white> <yellow>%duration%</yellow>"]
@@ -791,6 +799,11 @@ temp_requires_time = ["<red>❌ Этой команде требуется фл�
 # Placeholders: %list%, %time%, %unit% (the unit words below).
 # Default: ["<yellow>⚠</yellow> <white>Вы будете удалены из</white> <yellow>%list%</yellow> <white>через</white> <yellow>%time%</yellow> <white>%unit%</white>."]
 removal_warning = ["<yellow>⚠</yellow> <white>Вы будете удалены из</white> <yellow>%list%</yellow> <white>через</white> <yellow>%time%</yellow> <white>%unit%</white>."]
+# Countdown before a scheduled blacklist addition: repeated chat message.
+# Same thresholds and per-second window as removal_warning.
+# Placeholders: %list%, %time%, %unit% (the unit words below).
+# Default: ["<yellow>⚠</yellow> <white>Вы будете добавлены в</white> <yellow>%list%</yellow> <white>через</white> <yellow>%time%</yellow> <white>%unit%</white>."]
+addition_warning = ["<yellow>⚠</yellow> <white>Вы будете добавлены в</white> <yellow>%list%</yellow> <white>через</white> <yellow>%time%</yellow> <white>%unit%</white>."]
 # The player was added back while a removal was pending.
 # Placeholders: %list%.
 # Default: ["<green>✔</green> <white>Вы снова добавлены в</white> <yellow>%list%</yellow> <white>и не будете удалены.</white>"]
@@ -813,7 +826,7 @@ unit_days = "дней"
 # Console texts of the startup config validation (ConfigValidator).
 # Placeholders: %key%, %message%, %type%, %value%, %min%, %max%, %description%,
 # %length%, %regex%, %index%, %chars%, %error%, %errors%, %warnings%, %dir%
-[messages.config_validation]
+[messages_ru.config_validation]
 # Value is not a boolean.
 # Default: Ожидался boolean (true/false), получен %type%: %value%
 expected_boolean = "Ожидался boolean (true/false), получен %type%: %value%"
@@ -911,16 +924,20 @@ all_passed = "[ConfigValidator] ✓ Все значения конфига пр�
 # Default: [Config] Найден устаревший монолитный config.toml в %dir% — настройки теперь хранятся в configs/UI-<Addon>.toml
 legacy_monolithic = "[Config] Найден устаревший монолитный config.toml в %dir% — настройки теперь хранятся в configs/UI-<Addon>.toml"
 
+# ==================================================================
+# MESSAGES — ENGLISH (messages; the default language)
+# ==================================================================
+
 # Startup chat alerts for alerts holders (ui.alerts / OP).
 # Placeholders: none
-[messages_en.loaded_alert]
+[messages.loaded_alert]
 # One-shot "UltimateImprovements loaded successfully!" chat line.
 # Default: <white>UltimateImprovements loaded successfully!</white>
 message = "<white>UltimateImprovements loaded successfully!</white>"
 
 # Warning shown once per session when LuckPerms is not installed.
 # Placeholders: none
-[messages_en.luckperms_warning]
+[messages.luckperms_warning]
 # Default: <yellow>LuckPerms was not found on this server. It is highly recommended for UltimateImprovements: permissions, groups and placeholders depend on it.</yellow>
 message = "<yellow>LuckPerms was not found on this server. It is highly recommended for UltimateImprovements: permissions, groups and placeholders depend on it.</yellow>"
 # Second line with the download link (clickable in chat).
@@ -929,52 +946,52 @@ download = "<yellow>Download: <click:open_url:'https://luckperms.net/download'><
 
 # energy crafting section.
 # Placeholders: %amount%
-[messages_en.energy_crafting]
+[messages.energy_crafting]
 
 # messages section.
 # Placeholders: %amount%
-[messages_en.energy_crafting.messages]
+[messages.energy_crafting.messages]
 # Energy amount.
 # Default: <dark_red>❌</dark_red> <red>Not enough energy!</red> <gray>Need</gray> <yellow>%amount%</yellow> <gray>energy…
 no_energy = "<dark_red>❌</dark_red> <red>Not enough energy!</red> <gray>Need</gray> <yellow>%amount%</yellow> <gray>energy.</gray>"
 
 # void protection section.
-[messages_en.void_protection]
+[messages.void_protection]
 # Message text (MiniMessage).
 # Default: <green>✔</green> <white>You were saved from the void!</white>
 message = "<green>✔</green> <white>You were saved from the void!</white>"
 
 # features section.
 # Placeholders: %item%, %pct%
-[messages_en.features]
+[messages.features]
 
 # integrity section.
 # Placeholders: %item%, %pct%
-[messages_en.features.integrity]
+[messages.features.integrity]
 
 # low integrity warning section.
 # Placeholders: %item%, %pct%
-[messages_en.features.integrity.low_integrity_warning]
+[messages.features.integrity.low_integrity_warning]
 # Message text (MiniMessage).
 # Default: <yellow>⚠</yellow> <white>Your item</white> <yellow>%item%</yellow> <white>has</white> <red>%pct%%</red> <white>durability remaining!</white>
 message = "<yellow>⚠</yellow> <white>Your item</white> <yellow>%item%</yellow> <white>has</white> <red>%pct%%</red> <white>durability remaining!</white>"
 
 # creative item validator section.
-[messages_en.features.creative_item_validator]
+[messages.features.creative_item_validator]
 # Message text (MiniMessage).
 # Default: <red>This item contains too much data!</red>
 message = "<red>This item contains too much data!</red>"
 
 # vanish list section.
 # Placeholders: %visible%, %max%, %count%
-[messages_en.vanish_list]
+[messages.vanish_list]
 # Default: <gray>Online: </gray><white>%visible%<gray>/</gray>%max%</white><gray> players:</gray>
 online_players = "<gray>Online: </gray><white>%visible%<gray>/</gray>%max%</white><gray> players:</gray>"
 # Default: <gray>(%count% vanished)</gray>
 vanished_count = "<gray>(%count% vanished)</gray>"
 
 # plugin hide section.
-[messages_en.plugin_hide]
+[messages.plugin_hide]
 # Permission node.
 # Default: <dark_red>❌</dark_red> <red>Error: <gray>You don't have permission!</gray></red>
 no_permission = "<dark_red>❌</dark_red> <red>Error: <gray>You don't have permission!</gray></red>"
@@ -985,13 +1002,13 @@ no_permission = "<dark_red>❌</dark_red> <red>Error: <gray>You don't have permi
 whitelist_deprecated = "<yellow>⚠</yellow> <gray>The <white>/whitelist</white> command is deprecated and may conflict with the plugin's access systems.</gray>\n<gray>Use <hover:show_text:'<gray>Click to insert /ui whitelist into chat</gray>'><click:suggest_command:'/ui whitelist'><white>/ui whitelist</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Click to insert /ui blacklist into chat</gray>'><click:suggest_command:'/ui blacklist'><white>/ui blacklist</white></click></hover> instead.</gray>"
 
 # fishing section.
-[messages_en.fishing]
+[messages.fishing]
 # Default: <dark_gray>[<red>⛔</red>] <red>No fish at all!</red></dark_gray>
 no_fish = "<dark_gray>[<red>⛔</red>] <red>No fish at all!</red></dark_gray>"
 
 # update section.
 # Placeholders: %version%, %sha%, %tag%, %release%, %from%, %to%, %status%, %size%, %type%, %message%, %seconds%
-[messages_en.update]
+[messages.update]
 # Permission node.
 # Default: <red>❌ You don't have permission to check for updates!</red>
 no_permission_check = "<red>❌ You don't have permission to check for updates!</red>"
@@ -1085,7 +1102,7 @@ check_error = "<red>❌ Error checking for updates!</red>"
 
 # General shared messages (errors, player-only, etc.).
 # Placeholders: %version%, %subcommand%
-[messages_en.general]
+[messages.general]
 # Default: <red>❌ Only players can use this command!</red>
 player_only = "<red>❌ Only players can use this command!</red>"
 # Permission node.
@@ -1107,7 +1124,7 @@ unknown_subcommand = "<red>❌ Unknown subcommand: </red><white>%subcommand%</wh
 
 # Default command error codes of the /ui dispatcher (see CommandErrors).
 # Placeholders: %requires%, %permission%, %allowed%, %got%, %module%
-[messages_en.general.errors]
+[messages.general.errors]
 # Error 001 — invalid syntax or unknown command.
 001 = "<red>Invalid command syntax or unknown command! </red><gray>Use </gray><white>/ui help</white><gray> for the command list.</gray>"
 # Clause injected into errors 002/003 via %requires% when the required permission is known.
@@ -1129,13 +1146,13 @@ module = "<gray> — module: \"<white>%module%</white>\"</gray>"
 
 # vote section.
 # Placeholders: %name%, %arg%, %num%, %time%, %duration%, %answer%, %total%, %display_total%, %title%, %question%, %desc%, %bar%, %count%, %pct%, %remaining%, %answers%, %votes%, %status%
-[messages_en.vote]
+[messages.vote]
 forced_message = ""
 forced_message_title = "<dark_red>☠</dark_red> <red>FORCE SUICIDE!</red>"
 
 # errors section.
 # Placeholders: %name%, %arg%, %num%, %time%
-[messages_en.vote.errors]
+[messages.vote.errors]
 # Default: <red>❌ Only players can use this command!</red>
 player_only = "<red>❌ Only players can use this command!</red>"
 # Permission node.
@@ -1194,13 +1211,13 @@ answer_not_found = "<red>❌ Invalid answer option! Available options:</red>"
 
 # create section.
 # Placeholders: %name%, %duration%
-[messages_en.vote.create]
+[messages.vote.create]
 # Default: <green>✔</green> <white>Vote </white><yellow>%name%</yellow><white> created! Duration: </white><yellow>%durat…
 success = "<green>✔</green> <white>Vote </white><yellow>%name%</yellow><white> created! Duration: </white><yellow>%duration%</yellow>"
 
 # vote section.
 # Placeholders: %answer%, %total%, %display_total%
-[messages_en.vote.vote]
+[messages.vote.vote]
 # Default: <green>✔</green> <white>Your vote has been recorded: </white><yellow>%answer%</yellow>
 success = "<green>✔</green> <white>Your vote has been recorded: </white><yellow>%answer%</yellow>"
 # Default: <gray>Votes cast: </gray><yellow>%total%</yellow><gray> out of </gray><yellow>%display_total%</yellow><gray> …
@@ -1208,7 +1225,7 @@ total_info = "<gray>Votes cast: </gray><yellow>%total%</yellow><gray> out of </g
 
 # results section.
 # Placeholders: %title%, %question%, %num%, %desc%, %bar%, %count%, %pct%, %total%, %remaining%
-[messages_en.vote.results]
+[messages.vote.results]
 # Default: <gold>═══════════════════════════════════</gold>
 header = "<gold>═══════════════════════════════════</gold>"
 # Title text (MiniMessage).
@@ -1233,7 +1250,7 @@ status_expiring = "<gray>┃ Status: </gray><red>Expiring...</red>"
 
 # list section.
 # Placeholders: %count%, %name%, %title%, %answers%, %votes%, %status%
-[messages_en.vote.list]
+[messages.vote.list]
 # Default: <yellow>✦</yellow> <white>No active votes.</white>
 empty = "<yellow>✦</yellow> <white>No active votes.</white>"
 # Default: <gold>═══════════════════════════════════</gold>
@@ -1254,7 +1271,7 @@ status_expiring = "<red>Expiring...</red>"
 
 # delete section.
 # Placeholders: %name%, %title%
-[messages_en.vote.delete]
+[messages.vote.delete]
 # Default: <red>❌ Only the vote creator can delete it!</red>
 not_creator = "<red>❌ Only the vote creator can delete it!</red>"
 # Title text (MiniMessage).
@@ -1282,13 +1299,13 @@ broadcast = "<dark_red>✦</dark_red> <red>Vote </red><yellow>%name%</yellow><re
 
 # change section.
 # Placeholders: %name%
-[messages_en.vote.change]
+[messages.vote.change]
 # Default: <green>✔</green> <white>Vote </white><yellow>%name%</yellow><white> updated.</white>
 success = "<green>✔</green> <white>Vote </white><yellow>%name%</yellow><white> updated.</white>"
 
 # stats section.
 # Placeholders: %title%, %question%
-[messages_en.vote.stats]
+[messages.vote.stats]
 # Default: <gold>═══════════════════════════════════</gold>
 header = "<gold>═══════════════════════════════════</gold>"
 # Title text (MiniMessage).
@@ -1299,7 +1316,7 @@ question = "<gray>┃ </gray><white>%question%</white>"
 
 # close section.
 # Placeholders: %name%, %title%, %count%, %total%, %pct%
-[messages_en.vote.close]
+[messages.vote.close]
 # Default: <gold>═══════════════════════════════════════</gold>
 header = "<gold>═══════════════════════════════════════</gold>"
 # Title text (MiniMessage).
@@ -1318,7 +1335,7 @@ total = "<gray>┃ </gray><gray>Total votes cast: </gray><gold>%total%</gold>"
 
 # broadcast section.
 # Placeholders: %title%, %question%, %num%, %desc%, %name%, %duration%
-[messages_en.vote.broadcast]
+[messages.vote.broadcast]
 # Default: <gold>═══════════════════════════════════════</gold>
 header = "<gold>═══════════════════════════════════════</gold>"
 # Title text (MiniMessage).
@@ -1348,7 +1365,7 @@ time_left = "<gray>┃ </gray><gray>Time left: </gray><gold>%duration%</gold>"
 
 # Reputation command output (view, give/set/top/history).
 # Placeholders: %player%, %color%, %rep%, %status%, %amount%, %new%, %actor%, %old%, %place%, %id%, %arrow%, %source%, %reason%
-[messages_en.reputation]
+[messages.reputation]
 # Default: <green>✔</green> <white>Reputation </white><yellow>%player%</yellow><white>: </white><green>+%amount%</green>…
 give = "<green>✔</green> <white>Reputation </white><yellow>%player%</yellow><white>: </white><green>+%amount%</green> <gray>(now %new%)</gray>"
 # Default: <green>✔</green> <white>Reputation </white><yellow>%player%</yellow><white>: </white><red>%amount%</red> <gra…
@@ -1362,7 +1379,7 @@ usage = "<red>❌ Usage: </red><white>/ui rep [player] | give <player> <±N> [re
 
 # view section.
 # Placeholders: %player%, %color%, %rep%, %status%
-[messages_en.reputation.view]
+[messages.reputation.view]
 # Default: <gray>═══ <white>Reputation — </white><yellow>%player%</yellow> <gray>═══</gray>
 header = "<gray>═══ <white>Reputation — </white><yellow>%player%</yellow> <gray>═══</gray>"
 # Default: <gray>Reputation:</gray> %color%%rep%</reset>
@@ -1372,7 +1389,7 @@ status = "<gray>Status:</gray> %status%"
 
 # Native reputation dialog window (/ui rep): title, body lines and the Close button.
 # Placeholders: %player%, %color%, %rep%, %status%
-[messages_en.reputation.view.dialog]
+[messages.reputation.view.dialog]
 # Title text (MiniMessage).
 # Default: <gold>✦</gold> <white>Reputation — </white><yellow>%player%</yellow>
 title = "<gold>✦</gold> <white>Reputation — </white><yellow>%player%</yellow>"
@@ -1386,10 +1403,10 @@ status = "<gray>Status: </gray>%status%"
 close = "<red>❌ Close</red>"
 
 # Account Standing status names (Discord-style scale).
-[messages_en.reputation.status]
+[messages.reputation.status]
 
 # none section.
-[messages_en.reputation.status.none]
+[messages.reputation.status.none]
 # Icon configuration.
 # Default: <dark_gray>—
 icon = "<dark_gray>—"
@@ -1398,7 +1415,7 @@ icon = "<dark_gray>—"
 name = "None"
 
 # all good section.
-[messages_en.reputation.status.all_good]
+[messages.reputation.status.all_good]
 # Icon configuration.
 # Default: <green>✔
 icon = "<green>✔"
@@ -1407,7 +1424,7 @@ icon = "<green>✔"
 name = "All good"
 
 # limited section.
-[messages_en.reputation.status.limited]
+[messages.reputation.status.limited]
 # Icon configuration.
 # Default: <yellow>⚠
 icon = "<yellow>⚠"
@@ -1416,7 +1433,7 @@ icon = "<yellow>⚠"
 name = "Limited"
 
 # very limited section.
-[messages_en.reputation.status.very_limited]
+[messages.reputation.status.very_limited]
 # Icon configuration.
 # Default: <gold>⚠
 icon = "<gold>⚠"
@@ -1425,7 +1442,7 @@ icon = "<gold>⚠"
 name = "Very limited"
 
 # at risk section.
-[messages_en.reputation.status.at_risk]
+[messages.reputation.status.at_risk]
 # Icon configuration.
 # Default: <red>⛔
 icon = "<red>⛔"
@@ -1434,7 +1451,7 @@ icon = "<red>⛔"
 name = "At risk"
 
 # suspended section.
-[messages_en.reputation.status.suspended]
+[messages.reputation.status.suspended]
 # Icon configuration.
 # Default: <dark_red>☠
 icon = "<dark_red>☠"
@@ -1444,7 +1461,7 @@ name = "Suspended"
 
 # notify section.
 # Placeholders: %player%, %amount%, %actor%, %old%, %new%, %status%
-[messages_en.reputation.notify]
+[messages.reputation.notify]
 # Default: <green>▲</green> <gray>Reputation </gray><yellow>%player%</yellow><gray>: +%amount%</gray> <dark_gray>(%actor…
 give = "<green>▲</green> <gray>Reputation </gray><yellow>%player%</yellow><gray>: +%amount%</gray> <dark_gray>(%actor%)</dark_gray>"
 # Default: <red>▼</red> <gray>Reputation </gray><yellow>%player%</yellow><gray>: %amount%</gray> <dark_gray>(%actor%)</d…
@@ -1456,7 +1473,7 @@ status = "<white>◆</white> <gray>Status </gray><yellow>%player%</yellow><gray>
 
 # top section.
 # Placeholders: %place%, %player%, %rep%
-[messages_en.reputation.top]
+[messages.reputation.top]
 # Default: <gray>═══ <white>Reputation Top</white> ═══</gray>
 header = "<gray>═══ <white>Reputation Top</white> ═══</gray>"
 # Default: %place% <yellow>%player%</yellow><gray>:</gray> <white>%rep%</white>
@@ -1466,7 +1483,7 @@ empty = "<gray>No reputation records yet.</gray>"
 
 # history section.
 # Placeholders: %player%, %id%, %arrow%, %amount%, %actor%, %source%, %reason%
-[messages_en.reputation.history]
+[messages.reputation.history]
 # Default: <gray>═══ <white>Reputation History — </white><yellow>%player%</yellow> <gray>═══</gray>
 header = "<gray>═══ <white>Reputation History — </white><yellow>%player%</yellow> <gray>═══</gray>"
 # Default: <dark_gray>#%id%</dark_gray> %arrow%%amount%</reset> <gray>— %actor% (%source%)</gray><dark_gray> — %reason%<…
@@ -1476,7 +1493,7 @@ empty = "<gray>No changes recorded.</gray>"
 
 # errors section.
 # Placeholders: %player%
-[messages_en.reputation.errors]
+[messages.reputation.errors]
 # Default: <red>❌ Player </red><yellow>%player%</yellow> <red>not found!</red>
 unknown_player = "<red>❌ Player </red><yellow>%player%</yellow> <red>not found!</red>"
 # Amount.
@@ -1492,7 +1509,7 @@ unknown_status = "<red>❌ Unknown status! Available: </red><white>allgood, limi
 
 # Ban/kick/mute/warn screens and messages. %discord_url% is taken from punishment.discord_url.
 # Placeholders: %punisher%, %reason%, %duration%, %discord_url%, %player%
-[messages_en.punishment]
+[messages.punishment]
 # URL.
 # Default: https://dsc.gg/softwaredev
 discord_url = "https://dsc.gg/softwaredev"
@@ -1533,7 +1550,7 @@ blacklist = ["<red>This account is blacklisted on this server!", "<gray>Nickname
 # and the instant *-temp variants with an automatic revert. %list% is the
 # localized list name. Time suffixes: s (seconds), m (minutes), h (hours), d (days).
 # Placeholders: %player%, %duration%, %list%
-[messages_en.punishment.timed]
+[messages.punishment.timed]
 # Player will be added after the delay.
 # Default: ["<green>✔</green> <white>Player</white> <yellow>%player%</yellow> <white>will be added to the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%duration%</yellow>"]
 add_scheduled = ["<green>✔</green> <white>Player</white> <yellow>%player%</yellow> <white>will be added to the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%duration%</yellow>"]
@@ -1581,6 +1598,11 @@ temp_requires_time = ["<red>❌ This command requires the time flag </red><white
 # Placeholders: %list%, %time%, %unit% (the unit words below).
 # Default: ["<yellow>⚠</yellow> <white>You will be removed from the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%time%</yellow> <white>%unit%</white>."]
 removal_warning = ["<yellow>⚠</yellow> <white>You will be removed from the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%time%</yellow> <white>%unit%</white>."]
+# Countdown before a scheduled blacklist addition: repeated chat message.
+# Same thresholds and per-second window as removal_warning.
+# Placeholders: %list%, %time%, %unit% (the unit words below).
+# Default: ["<yellow>⚠</yellow> <white>You will be added to the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%time%</yellow> <white>%unit%</white>."]
+addition_warning = ["<yellow>⚠</yellow> <white>You will be added to the</white> <yellow>%list%</yellow> <white>in</white> <yellow>%time%</yellow> <white>%unit%</white>."]
 # The player was added back while a removal was pending.
 # Placeholders: %list%.
 # Default: ["<green>✔</green> <white>You were added back to the</white> <yellow>%list%</yellow> <white>and will not be removed.</white>"]
@@ -1602,7 +1624,7 @@ unit_days = "days"
 # Console texts of the startup config validation (ConfigValidator).
 # Placeholders: %key%, %message%, %type%, %value%, %min%, %max%, %description%,
 # %length%, %regex%, %index%, %chars%, %error%, %errors%, %warnings%, %dir%
-[messages_en.config_validation]
+[messages.config_validation]
 # Value is not a boolean.
 # Default: Expected boolean (true/false), got %type%: %value%
 expected_boolean = "Expected boolean (true/false), got %type%: %value%"
@@ -1700,23 +1722,23 @@ all_passed = "[ConfigValidator] ✓ All config values passed validation."
 # Default: [Config] Legacy monolithic config.toml found in %dir% — settings now live in configs/UI-<Addon>.toml
 legacy_monolithic = "[Config] Legacy monolithic config.toml found in %dir% — settings now live in configs/UI-<Addon>.toml"
 
-# /ui language messages (ru).
+# /ui language messages (messages_ru).
 # Placeholders: %lang%, %previous%, %current%
-[messages.language]
-status = "<gray>Текущий язык интерфейса: <yellow>%lang%</yellow> <dark_gray>(/ui language set <en|ru>)"
-set_usage = "<red>❌ Использование: </red><white>/ui language set <en|ru></white>"
-invalid = "<red>❌ Неизвестный язык: </red><yellow>%lang%</yellow><red>. Доступно: </red><white>en</white><red>, </red><white>ru</white>"
+[messages_ru.language]
+status = "<gray>Текущий язык интерфейса: <yellow>%lang%</yellow> <dark_gray>(/ui language set <lang>)"
+set_usage = "<red>❌ Использование: </red><white>/ui language set <lang></white>"
+invalid = "<red>❌ Неизвестный язык: </red><yellow>%lang%</yellow><red>. Используйте код языка, например </red><white>en</white><red> или </red><white>ru</white>"
 set_same = "<yellow>⚠</yellow> <white>Язык уже</white> <yellow>%lang%</yellow><white>.</white>"
 set_success = "<green>✔</green> <white>Язык изменён: </white><gray>%previous% → </gray><yellow>%current%</yellow>"
 reload_hint = "<yellow>⚠</yellow> <gray>Некоторые компоненты подхватят язык только после перезапуска сервера или <white>/ui reload</white>.</gray>"
-usage = "<red>❌ Использование:</red>\n<white>/ui language status</white> <gray>— показать текущий язык</gray>\n<white>/ui language set <en|ru></white> <gray>— изменить язык</gray>"
+usage = "<red>❌ Использование:</red>\n<white>/ui language status</white> <gray>— показать текущий язык</gray>\n<white>/ui language set <lang></white> <gray>— изменить язык</gray>"
 
-# /ui language messages (en).
-[messages_en.language]
-status = "<gray>Current UI language: <yellow>%lang%</yellow> <dark_gray>(/ui language set <en|ru>)"
-set_usage = "<red>❌ Usage: </red><white>/ui language set <en|ru></white>"
-invalid = "<red>❌ Unknown language: </red><yellow>%lang%</yellow><red>. Available: </red><white>en</white><red>, </red><white>ru</white>"
+# /ui language messages (messages; default).
+[messages.language]
+status = "<gray>Current UI language: <yellow>%lang%</yellow> <dark_gray>(/ui language set <lang>)"
+set_usage = "<red>❌ Usage: </red><white>/ui language set <lang></white>"
+invalid = "<red>❌ Unknown language: </red><yellow>%lang%</yellow><red>. Use a language code such as </red><white>en</white><red> or </red><white>ru</white>"
 set_same = "<yellow>⚠</yellow> <white>The language is already</white> <yellow>%lang%</yellow><white>.</white>"
 set_success = "<green>✔</green> <white>Language changed: </white><gray>%previous% → </gray><yellow>%current%</yellow>"
 reload_hint = "<yellow>⚠</yellow> <gray>Some components pick the language up only after a server restart or <white>/ui reload</white>.</gray>"
-usage = "<red>❌ Usage:</red>\n<white>/ui language status</white> <gray>— show the current language</gray>\n<white>/ui language set <en|ru></white> <gray>— change the language</gray>"
+usage = "<red>❌ Usage:</red>\n<white>/ui language status</white> <gray>— show the current language</gray>\n<white>/ui language set <lang></white> <gray>— change the language</gray>"

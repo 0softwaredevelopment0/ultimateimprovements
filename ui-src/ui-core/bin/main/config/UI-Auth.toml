@@ -1,7 +1,7 @@
 # UI-Auth — player authentication.
 #
-# Settings under [auth]; messages under [messages.auth.*] (ru) and
-# [messages_en.auth.*] (en). Active language follows messages.lang.
+# Settings under [auth]; messages under [messages.auth.*] (default/English) and
+# [messages_ru.auth.*] (Russian). Active language follows messages.lang.
 [auth]
 # Master switch (true = feature on).
 # Default: true
@@ -84,11 +84,11 @@ common_passwords = [
 
 # messages section.
 
-[messages.auth]
+[messages_ru.auth]
 
 # gui section.
 
-[messages.auth.gui]
+[messages_ru.auth.gui]
 # Default: Регистрация
 register = "Регистрация"
 # Default: Ввод пароля
@@ -101,7 +101,7 @@ logout = "Выход из аккаунта"
 # messages section.
 # Placeholders: %remaining%, %min%, %max%, %count%, %limit%, %seconds%
 
-[messages.auth.messages]
+[messages_ru.auth.messages]
 # Default: <green>✔ Регистрация успешна!</green>
 success_register = "<green>✔ Регистрация успешна!</green>"
 # Default: <green>✔ Вы успешно вошли!</green>
@@ -216,7 +216,7 @@ not_initialized = "<red>❌ Система авторизации не иниц�
 # admin section.
 # Placeholders: %subcommand%, %player%, %password%, %seconds%, %attempts%, %details%
 
-[messages.auth.admin]
+[messages_ru.auth.admin]
 # Default: <red>❌ Использование: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>
 usage = "<red>❌ Использование: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>"
 # Default: <yellow>✦</yellow> UltimateImprovements\n\n<red>❌ Сессия сброшена.</red>\n<gray>Вы вышли из аккаунта — при следующем входе введите пароль заново.</gray>
@@ -314,7 +314,7 @@ kick_duplicate_name = "<yellow>✦</yellow> UltimateImprovements\n\n%details%\n\
 
 # Placeholders: %account%
 
-[messages.auth.twofa]
+[messages_ru.auth.twofa]
 # Default: <gold>✦ <white>Двухфакторная аутентификация (2FA)
 banner = [
     "<gold>✦ <white>Двухфакторная аутентификация (2FA)",
@@ -376,7 +376,7 @@ approved_callback = "<green>✅</green> <white>Авторизация GitHub п�
 # Default: <green>✅</green> <white>Авторизация GitHub успешна! Добро пожаловать.</white>
 approved_complete = "<green>✅</green> <white>Авторизация GitHub успешна! Добро пожаловать.</white>"
 
-[messages.auth.dialog]
+[messages_ru.auth.dialog]
 # Title text (MiniMessage).
 # Default: <gold>✦ Авторизация</gold>
 title = "<gold>✦ Авторизация</gold>"
@@ -426,32 +426,32 @@ kick_cancelled = "<red>❌ Вход отменён.</red>\n<gray>Вы отмен
 
 # logout dialog body.
 
-[messages.auth.dialog.logout]
+[messages_ru.auth.dialog.logout]
 # Default: <white>Сбросить сессию и выйти из аккаунта?</white>\n<gray>Следующий вход снова потребует пароль.</gray>
 body = "<white>Сбросить сессию и выйти из аккаунта?</white>\n<gray>Следующий вход снова потребует пароль.</gray>"
 
 # changepassword dialog body.
 
-[messages.auth.dialog.changepassword]
+[messages_ru.auth.dialog.changepassword]
 # Default: <white>Введите текущий пароль и новый пароль:</white>
 body = "<white>Введите текущий пароль и новый пароль:</white>"
 
 # chgpass dialog body.
 
-[messages.auth.dialog.chgpass]
+[messages_ru.auth.dialog.chgpass]
 # Default: <white>Укажите ник игрока и новый пароль:</white>
 body = "<white>Укажите ник игрока и новый пароль:</white>"
 
 # twofa dialog body.
 
-[messages.auth.dialog.twofa]
+[messages_ru.auth.dialog.twofa]
 # Default: <white>Подтвердите вход через GitHub.</white>\n<gray>Аккаунт: <white>%account%</white>. Ссылка действительна 5 минут.</gray>
 body = "<white>Подтвердите вход через GitHub.</white>\n<gray>Аккаунт: <white>%account%</white>. Ссылка действительна 5 минут.</gray>"
 
 # force-login request section.
 # Placeholders: %player%, %command%, %seconds%
 
-[messages.auth.forcelogin_request]
+[messages_ru.auth.forcelogin_request]
 # Default: <green>✔</green> <white>Запрос на принудительный вход отправлен администрации.</white>
 sent = "<green>✔</green> <white>Запрос на принудительный вход отправлен администрации.</white>"
 # Default: <red>❌ Подождите </red><yellow>%seconds%</yellow> <red>секунд до следующего запроса!</red>
@@ -471,11 +471,11 @@ usage = "<red>❌ Использование: </red><white>/ui auth forceloginre
 # protection section.
 # Placeholders: %radius%, %value%, %points%, %r%, %cost%, %name%, %subcommand%, %player%, %password%, %seconds%, %attempts%, %details%
 
-[messages_en.auth]
+[messages.auth]
 
 # gui section.
 
-[messages_en.auth.gui]
+[messages.auth.gui]
 # Default: Register
 register = "Register"
 # Default: Enter password
@@ -488,7 +488,7 @@ logout = "Account logout"
 # messages section.
 # Placeholders: %remaining%, %min%, %max%, %count%, %limit%, %seconds%
 
-[messages_en.auth.messages]
+[messages.auth.messages]
 # Default: <green>✔ Registration successful!</green>
 success_register = "<green>✔ Registration successful!</green>"
 # Default: <green>✔ You have successfully logged in!</green>
@@ -603,7 +603,7 @@ not_initialized = "<red>❌ Authorization system is not initialized!</red>"
 # admin section.
 # Placeholders: %subcommand%, %player%, %password%, %seconds%, %attempts%, %details%
 
-[messages_en.auth.admin]
+[messages.auth.admin]
 # Default: <red>❌ Usage: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>
 usage = "<red>❌ Usage: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>"
 # Default: <green>✔</green> You have successfully logged out!\n<gray>On next login you will need to enter your password …
@@ -708,7 +708,7 @@ kick_duplicate_name = "<yellow>✦</yellow> UltimateImprovements\n\n%details%\n\
 
 # Placeholders: %account%
 
-[messages_en.auth.twofa]
+[messages.auth.twofa]
 # Default: <gold>✦ <white>Two-Factor Authentication (2FA)
 banner = [
     "<gold>✦ <white>Two-Factor Authentication (2FA)",
@@ -770,7 +770,7 @@ approved_callback = "<green>✅</green> <white>GitHub authorization confirmed! W
 # Default: <green>✅</green> <white>GitHub authorization successful! Welcome.</white>
 approved_complete = "<green>✅</green> <white>GitHub authorization successful! Welcome.</white>"
 
-[messages_en.auth.dialog]
+[messages.auth.dialog]
 # Title text (MiniMessage).
 # Default: <gold>✦ Authentication</gold>
 title = "<gold>✦ Authentication</gold>"
@@ -820,32 +820,32 @@ kick_cancelled = "<red>❌ Authentication cancelled.</red>\n<gray>You cancelled 
 
 # logout dialog body.
 
-[messages_en.auth.dialog.logout]
+[messages.auth.dialog.logout]
 # Default: <white>Reset the session and log out of the account?</white>\n<gray>The next login will ask for the password again.</gray>
 body = "<white>Reset the session and log out of the account?</white>\n<gray>The next login will ask for the password again.</gray>"
 
 # changepassword dialog body.
 
-[messages_en.auth.dialog.changepassword]
+[messages.auth.dialog.changepassword]
 # Default: <white>Enter your current password and the new password:</white>
 body = "<white>Enter your current password and the new password:</white>"
 
 # chgpass dialog body.
 
-[messages_en.auth.dialog.chgpass]
+[messages.auth.dialog.chgpass]
 # Default: <white>Enter the player nickname and the new password:</white>
 body = "<white>Enter the player nickname and the new password:</white>"
 
 # twofa dialog body.
 
-[messages_en.auth.dialog.twofa]
+[messages.auth.dialog.twofa]
 # Default: <white>Confirm the login through GitHub.</white>\n<gray>Account: <white>%account%</white>. The link is valid for 5 minutes.</gray>
 body = "<white>Confirm the login through GitHub.</white>\n<gray>Account: <white>%account%</white>. The link is valid for 5 minutes.</gray>"
 
 # force-login request section.
 # Placeholders: %player%, %command%, %seconds%
 
-[messages_en.auth.forcelogin_request]
+[messages.auth.forcelogin_request]
 # Default: <green>✔</green> <white>Your force-login request was sent to the staff.</white>
 sent = "<green>✔</green> <white>Your force-login request was sent to the staff.</white>"
 # Default: <red>❌ Please wait </red><yellow>%seconds%</yellow> <red>seconds before the next request!</red>
