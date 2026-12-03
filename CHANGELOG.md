@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.3-alpha.1] - 2026-12-03
+
+### Changed
+- **Ore generation is now about three times rarer in every dimension, and ore
+  veins are roughly 30% smaller.** The bundled 26.3 datapack now overrides all
+  vanilla `minecraft:worldgen/placed_feature/ore_*` entries with an extra
+  `rarity_filter` of `3` (or triple the existing rarity chance), and overrides
+  the matching `minecraft:worldgen/feature/ore_*` entries with a reduced `size`.
+  This covers the Overworld, Nether and End ore features and their deepslate,
+  buried, delta and debris variants. Only newly generated chunks are affected;
+  existing terrain keeps the ores it already has. The large copper/iron vein
+  density functions are unchanged.
+
 ## [1.21.2-alpha.2] - 2026-12-01
 
 ### Fixed
