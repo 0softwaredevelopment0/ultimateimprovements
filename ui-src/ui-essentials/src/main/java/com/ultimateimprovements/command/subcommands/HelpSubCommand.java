@@ -279,8 +279,7 @@ public class HelpSubCommand implements SubCommand {
                 .u("remove-temp <player> -t <time>", "remove a player for a time")
                 .u("on-temp -t <time>", "enable the whitelist for a time")
                 .u("off-temp -t <time>", "disable the whitelist for a time")
-                .u("list", "show whitelisted players")
-                .u("status", "show whitelisted players with pending timers")
+                .u("list", "show whitelisted players with pending timers")
                 .sub("on", "[-t <time>]", "enable the whitelist (after a delay)")
                 .sub("off", "[-t <time>]", "disable the whitelist (after a delay)")
                 .sub("add", "<player> [-t <time>]", "add a player (after a delay)")
@@ -289,8 +288,7 @@ public class HelpSubCommand implements SubCommand {
                 .sub("remove-temp", "<player> -t <time>", "remove a player for a time")
                 .sub("on-temp", "-t <time>", "enable the whitelist for a time")
                 .sub("off-temp", "-t <time>", "disable the whitelist for a time")
-                .sub("list", "", "show the list")
-                .sub("status", "", "show the list with pending timers");
+                .sub("list", "", "show the list with pending timers");
         cmd("blacklist", "Blacklist management")
                 .u("on [-t <time>]", "enable the blacklist (after a delay)")
                 .u("off [-t <time>]", "disable the blacklist (after a delay)")
@@ -300,8 +298,7 @@ public class HelpSubCommand implements SubCommand {
                 .u("remove-temp <player> -t <time>", "remove from the blacklist for a time")
                 .u("on-temp -t <time>", "enable the blacklist for a time")
                 .u("off-temp -t <time>", "disable the blacklist for a time")
-                .u("list", "show blacklisted players")
-                .u("status", "show blacklisted players with pending timers")
+                .u("list", "show blacklisted players with pending timers")
                 .sub("on", "[-t <time>]", "enable the blacklist (after a delay)")
                 .sub("off", "[-t <time>]", "disable the blacklist (after a delay)")
                 .sub("add", "<player> [-t <time>]", "blacklist a player (after a delay)")
@@ -310,8 +307,7 @@ public class HelpSubCommand implements SubCommand {
                 .sub("remove-temp", "<player> -t <time>", "remove from the blacklist for a time")
                 .sub("on-temp", "-t <time>", "enable the blacklist for a time")
                 .sub("off-temp", "-t <time>", "disable the blacklist for a time")
-                .sub("list", "", "show the list")
-                .sub("status", "", "show the list with pending timers");
+                .sub("list", "", "show the list with pending timers");
         cmd("liststatus", "Access-list status for a player")
                 .u("<all|whitelist|blacklist> [player]", "membership and pending timers")
                 .sub("all", "[player]", "whitelist and blacklist status")
@@ -331,8 +327,7 @@ public class HelpSubCommand implements SubCommand {
                 .u("remove-temp <player> -t <time>", "disallow a player for a time")
                 .u("on-temp -t <time>", "enable the OP whitelist for a time")
                 .u("off-temp -t <time>", "disable the OP whitelist for a time")
-                .u("list", "show the OP whitelist")
-                .u("status", "show the OP whitelist with pending timers")
+                .u("list", "show the OP whitelist with pending timers")
                 .sub("on", "[-t <time>]", "enable (after a delay)")
                 .sub("off", "[-t <time>]", "disable (after a delay)")
                 .sub("add", "<player> [-t <time>]", "add a player (after a delay)")
@@ -341,8 +336,7 @@ public class HelpSubCommand implements SubCommand {
                 .sub("remove-temp", "<player> -t <time>", "remove a player for a time")
                 .sub("on-temp", "-t <time>", "enable for a time")
                 .sub("off-temp", "-t <time>", "disable for a time")
-                .sub("list", "", "show the list")
-                .sub("status", "", "show the list with pending timers");
+                .sub("list", "", "show the list with pending timers");
         cmd("opblacklist", "OP blacklist management (listed operators lose OP automatically)")
                 .u("on [-t <time>]", "enable the OP blacklist (after a delay)")
                 .u("off [-t <time>]", "disable the OP blacklist (after a delay)")
@@ -352,8 +346,7 @@ public class HelpSubCommand implements SubCommand {
                 .u("remove-temp <player> -t <time>", "remove from the OP blacklist for a time")
                 .u("on-temp -t <time>", "enable the OP blacklist for a time")
                 .u("off-temp -t <time>", "disable the OP blacklist for a time")
-                .u("list", "show the OP blacklist")
-                .u("status", "show the OP blacklist with pending timers")
+                .u("list", "show the OP blacklist with pending timers")
                 .sub("on", "[-t <time>]", "enable (after a delay)")
                 .sub("off", "[-t <time>]", "disable (after a delay)")
                 .sub("add", "<player> [-t <time>]", "add a player (after a delay)")
@@ -362,8 +355,7 @@ public class HelpSubCommand implements SubCommand {
                 .sub("remove-temp", "<player> -t <time>", "remove a player for a time")
                 .sub("on-temp", "-t <time>", "enable for a time")
                 .sub("off-temp", "-t <time>", "disable for a time")
-                .sub("list", "", "show the list")
-                .sub("status", "", "show the list with pending timers");
+                .sub("list", "", "show the list with pending timers");
         cmd("check", "Anti-cheat check on a player").u("<player>", "freezes and flags for a moderator");
         cmd("uncheck", "End an anti-cheat check").u("<player>", "");
         cmd("anticheat", "Anti-cheat stats").u("[player]", "")

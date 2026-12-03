@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.1] - 2026-12-03
+
+### Changed
+- **`/ui whitelist list`, `/ui blacklist list`, `/ui opwhitelist list` and
+  `/ui opblacklist list` now show the full status view.** The list includes the
+  pending enable/disable countdown in the header, members that will be removed
+  (red, with the remaining time) and players that will be added (gray, with the
+  remaining time) — everything the separate `status` action used to show.
+- **The `<list> status` actions were removed.** With the list view carrying the
+  pending operations, `/ui whitelist status`, `/ui blacklist status`,
+  `/ui opwhitelist status` and `/ui opblacklist status` are no longer
+  registered; tab completion and `/ui help` no longer offer them.
+  `/ui liststatus` and `/ui opliststatus` are unchanged.
+
 ## [1.21.4-alpha.1] - 2026-12-03
 
 ### Added
