@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.3-alpha.3] - 2026-12-03
+
+### Fixed
+- **UI-Datapack's bootstrapper no longer crashes with
+  `NoClassDefFoundError: com/ultimateimprovements/config/MessageLanguages`.**
+  `PackLanguage` (and the message parser in `DatapackMessages`) called
+  `MessageLanguages` from UI-Core while Paper was still running the
+  bootstrapper, before plugin classes are loadable; UI-Core is deliberately not
+  bundled into the UI-Datapack JAR, so the class lookup failed and the whole
+  addon was skipped. The language-code validation and section mapping now live
+  directly in `PackLanguage` (same `[a-z0-9_-]+` rule and `messages` /
+  `messages_<code>` sections), so the bootstrap path is self-contained again.
+
 ## [1.21.3-alpha.2] - 2026-12-03
 
 ### Fixed

@@ -168,15 +168,15 @@ final class DatapackMessages {
     /** Parses one TOML document and picks the section for {@code lang}. */
     private static Map<String, String> parse(String tomlText, String lang) {
         Toml toml = new Toml().read(tomlText);
-        Toml settings = toml.getTable(com.ultimateimprovements.config.MessageLanguages.DEFAULT_SECTION);
-        String fallback = settings == null ? com.ultimateimprovements.config.MessageLanguages.DEFAULT
-                : com.ultimateimprovements.config.MessageLanguages.normalize(
-                        settings.getString("fallback", com.ultimateimprovements.config.MessageLanguages.DEFAULT));
+        Toml settings = toml.getTable(PackLanguage.DEFAULT_SECTION);
+        String fallback = settings == null ? PackLanguage.DEFAULT_LANG
+                : PackLanguage.normalizeOrDefault(
+                        settings.getString("fallback", PackLanguage.DEFAULT_LANG));
 
         for (String section : new java.util.LinkedHashSet<>(java.util.List.of(
-                com.ultimateimprovements.config.MessageLanguages.section(lang),
-                com.ultimateimprovements.config.MessageLanguages.section(fallback),
-                com.ultimateimprovements.config.MessageLanguages.DEFAULT_SECTION))) {
+                PackLanguage.section(lang),
+                PackLanguage.section(fallback),
+                PackLanguage.DEFAULT_SECTION))) {
             Map<String, String> values = new HashMap<>();
             flatten(tableMap(toml, section), GROUP, values);
             if (!values.isEmpty()) return Map.copyOf(values);

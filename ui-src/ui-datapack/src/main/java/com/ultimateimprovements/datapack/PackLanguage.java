@@ -5,6 +5,7 @@ import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 
 import java.io.File;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * PackLanguage — the single source of truth for the bundled datapack's message
@@ -31,6 +32,20 @@ final class PackLanguage {
 
     /** Language used when nothing is configured and UI-Core has no preference yet. */
     static final String DEFAULT_LANG = EN;
+
+    /** Section holding the default (English) texts. */
+    static final String DEFAULT_SECTION = "messages";
+
+    /** Prefix of every non-default language section ({@code messages_<code>}). */
+    static final String SECTION_PREFIX = "messages_";
+
+    /**
+     * Language codes may be added by hand, so allow letters, digits, '_' and '-'.
+     * Kept here instead of using {@code MessageLanguages} from UI-Core: the
+     * bootstrapper runs before plugin classes are loadable, so UI-Core is not on
+     * this JAR's classpath at that point.
+     */
+    private static final Pattern CODE = Pattern.compile("[a-z0-9_-]+");
 
     private PackLanguage() {}
 
@@ -69,6 +84,18 @@ final class PackLanguage {
     static String normalize(String lang) {
         if (lang == null) return null;
         String value = lang.trim().toLowerCase(Locale.ROOT);
-        return com.ultimateimprovements.config.MessageLanguages.isValid(value) ? value : null;
+        return CODE.matcher(value).matches() ? value : null;
+    }
+
+    /** @return the normalized code, or {@link #DEFAULT_LANG} for a blank/malformed value */
+    static String normalizeOrDefault(String lang) {
+        String value = normalize(lang);
+        return value == null ? DEFAULT_LANG : value;
+    }
+
+    /** @return the config section for a language: {@code messages} for English, {@code messages_<code>} otherwise */
+    static String section(String lang) {
+        String value = normalizeOrDefault(lang);
+        return EN.equals(value) ? DEFAULT_SECTION : SECTION_PREFIX + value;
     }
 }
