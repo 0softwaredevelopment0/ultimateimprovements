@@ -104,33 +104,26 @@ public final class AccessListCommands {
         }
 
         // The latest intent wins: kill the opposing pending schedule first.
-        boolean canceledPending = TimedAccessLists.cancelOpposingPlayer(list, player, addEffect);
+        TimedAccessLists.PendingOperation canceled =
+                TimedAccessLists.cancelOpposingPlayer(list, player, addEffect);
 
         // Instant (legacy behavior)
         if (!temp && delay == 0) {
             boolean ok = addEffect ? list.add(player) : list.remove(player);
-            if (addEffect) {
-                notifyReAdded(list, player, canceledPending);
+            if (addEffect) notifyReAdded(list, player, canceled != null);
+
+            // The negative/opposite action may only exist to undo a pending
+            // schedule. When it changed nothing as well, report the cancelled
+            // operation instead of "already in the list"/"not found".
+            if (canceled != null) {
                 if (ok) {
-                    sender.sendMessage(MessageUtil.parse(
-                            "<green>✔</green> <white>Player</white> <yellow>" + player + "</yellow> <white>added to "
-                                    + list.title() + ".</white>"));
-                } else {
-                    sender.sendMessage(MessageUtil.parse(
-                            "<yellow>⚠</yellow> <white>Player</white> <yellow>" + player
-                                    + "</yellow> <white>is already in the " + list.title() + ".</white>"));
+                    sender.sendMessage(instantMessage(list, player, addEffect, true));
                 }
-            } else {
-                if (ok) {
-                    sender.sendMessage(MessageUtil.parse(
-                            "<green>✔</green> <white>Player</white> <yellow>" + player + "</yellow> <white>removed from "
-                                    + list.title() + ".</white>"));
-                } else {
-                    sender.sendMessage(MessageUtil.parse(
-                            "<red>❌</red> <white>Player</white> <yellow>" + player + "</yellow> <white>not found in "
-                                    + list.title() + ".</white>"));
-                }
+                sender.sendMessage(cancelledMessage(list, player, canceled));
+                return true;
             }
+
+            sender.sendMessage(instantMessage(list, player, addEffect, ok));
             return true;
         }
 
@@ -140,9 +133,13 @@ public final class AccessListCommands {
         if (conflict) {
             // An add that conflicts with the current list state still cancelled
             // the pending removal, so the player keeps access.
-            if (addEffect) notifyReAdded(list, player, canceledPending);
-            sender.sendMessage(TimedAccessLists.timedMessage(list,
-                    addEffect ? "already_in_list" : "not_in_list", player, null));
+            if (addEffect) notifyReAdded(list, player, canceled != null);
+            if (canceled != null) {
+                sender.sendMessage(cancelledMessage(list, player, canceled));
+            } else {
+                sender.sendMessage(TimedAccessLists.timedMessage(list,
+                        addEffect ? "already_in_list" : "not_in_list", player, null));
+            }
             return true;
         }
 
@@ -155,15 +152,50 @@ public final class AccessListCommands {
             }
             TimedAccessLists.schedulePlayer(list, player, !addEffect, delay);
             sender.sendMessage(TimedAccessLists.timedMessage(list, addEffect ? "add_temp" : "remove_temp", player, delay));
+            if (canceled != null) sender.sendMessage(cancelledMessage(list, player, canceled));
             return true;
         }
 
         // Delayed: apply after the delay
         TimedAccessLists.schedulePlayer(list, player, addEffect, delay);
-        if (addEffect) notifyReAdded(list, player, canceledPending);
+        if (addEffect) notifyReAdded(list, player, canceled != null);
         sender.sendMessage(TimedAccessLists.timedMessage(list,
                 addEffect ? "add_scheduled" : "remove_scheduled", player, delay));
+        if (canceled != null) sender.sendMessage(cancelledMessage(list, player, canceled));
         return true;
+    }
+
+    /** Instant add/remove feedback, matching the legacy messages. */
+    private static net.kyori.adventure.text.Component instantMessage(
+            TimedAccessLists.AccessList list, String player, boolean addEffect, boolean ok) {
+        if (addEffect) {
+            return ok
+                    ? MessageUtil.parse("<green>✔</green> <white>Player</white> <yellow>" + player
+                            + "</yellow> <white>added to " + list.title() + ".</white>")
+                    : MessageUtil.parse("<yellow>⚠</yellow> <white>Player</white> <yellow>" + player
+                            + "</yellow> <white>is already in the " + list.title() + ".</white>");
+        }
+        return ok
+                ? MessageUtil.parse("<green>✔</green> <white>Player</white> <yellow>" + player
+                        + "</yellow> <white>removed from " + list.title() + ".</white>")
+                : MessageUtil.parse("<red>❌</red> <white>Player</white> <yellow>" + player
+                        + "</yellow> <white>not found in " + list.title() + ".</white>");
+    }
+
+    /**
+     * Reports the opposing pending operation that the command just cancelled,
+     * so the action does not look like a silent failure.
+     */
+    private static net.kyori.adventure.text.Component cancelledMessage(
+            TimedAccessLists.AccessList list, String player,
+            TimedAccessLists.PendingOperation canceled) {
+        String effect = canceled.effect().equals("add") ? "addition" : "removal";
+        String preposition = canceled.effect().equals("add") ? "to" : "from";
+        return MessageUtil.parse(
+                "<green>✔</green> <white>Cancelled pending " + effect + " of</white> <yellow>"
+                        + player + "</yellow> <white>" + preposition + " " + list.title()
+                        + "</white> <dark_gray>(was due in " + remaining(canceled.executeAt())
+                        + ")</dark_gray>");
     }
 
     /**
@@ -193,11 +225,23 @@ public final class AccessListCommands {
         }
 
         // The latest intent wins: kill the opposing pending state first.
-        TimedAccessLists.cancelOpposingState(list, enableIntent);
+        TimedAccessLists.PendingOperation canceled =
+                TimedAccessLists.cancelOpposingState(list, enableIntent);
 
         // Instant (legacy behavior)
         if (!temp && delay == 0) {
-            if (list.setEnabled(enableIntent)) {
+            boolean changed = list.setEnabled(enableIntent);
+            if (canceled != null) {
+                if (changed) {
+                    sender.sendMessage(MessageUtil.parse(
+                            "<green>✔</green> <white>" + list.title() + "</white> "
+                                    + (enableIntent ? "<green>ENABLED</green>" : "<red>DISABLED</red>")
+                                    + "<white>.</white>"));
+                }
+                sender.sendMessage(cancelledStateMessage(list, canceled));
+                return true;
+            }
+            if (changed) {
                 sender.sendMessage(MessageUtil.parse(
                         "<green>✔</green> <white>" + list.title() + "</white> "
                                 + (enableIntent ? "<green>ENABLED</green>" : "<red>DISABLED</red>")
@@ -213,8 +257,12 @@ public final class AccessListCommands {
         // Delayed and temp: report the conflict when the list is already in
         // the requested state and nothing is pending.
         if (list.isEnabled() == enableIntent && !TimedAccessLists.hasStatePending(list)) {
-            sender.sendMessage(TimedAccessLists.timedMessage(list,
-                    enableIntent ? "already_enabled" : "already_disabled", null, null));
+            if (canceled != null) {
+                sender.sendMessage(cancelledStateMessage(list, canceled));
+            } else {
+                sender.sendMessage(TimedAccessLists.timedMessage(list,
+                        enableIntent ? "already_enabled" : "already_disabled", null, null));
+            }
             return true;
         }
 
@@ -223,6 +271,7 @@ public final class AccessListCommands {
             list.setEnabled(enableIntent);
             TimedAccessLists.scheduleState(list, !enableIntent, delay);
             sender.sendMessage(TimedAccessLists.timedMessage(list, enableIntent ? "on_temp" : "off_temp", null, delay));
+            if (canceled != null) sender.sendMessage(cancelledStateMessage(list, canceled));
             return true;
         }
 
@@ -230,7 +279,19 @@ public final class AccessListCommands {
         TimedAccessLists.scheduleState(list, enableIntent, delay);
         sender.sendMessage(TimedAccessLists.timedMessage(list,
                 enableIntent ? "on_scheduled" : "off_scheduled", null, delay));
+        if (canceled != null) sender.sendMessage(cancelledStateMessage(list, canceled));
         return true;
+    }
+
+    /** Reports the opposing pending state operation that the command just cancelled. */
+    private static net.kyori.adventure.text.Component cancelledStateMessage(
+            TimedAccessLists.AccessList list, TimedAccessLists.PendingOperation canceled) {
+        return MessageUtil.parse(
+                "<green>✔</green> <white>Cancelled pending </white>"
+                        + (canceled.effect().equals("enable") ? "<green>ENABLE</green>" : "<red>DISABLE</red>")
+                        + " <white>of</white> <yellow>" + list.title()
+                        + "</yellow> <dark_gray>(was due in " + remaining(canceled.executeAt())
+                        + ")</dark_gray>");
     }
 
     // =========================

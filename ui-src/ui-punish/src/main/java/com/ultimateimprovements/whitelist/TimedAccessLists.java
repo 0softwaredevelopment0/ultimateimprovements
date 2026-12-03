@@ -261,29 +261,34 @@ public final class TimedAccessLists {
      * intent (an ADD intent cancels a pending REMOVE and vice versa).
      * Called on every player-targeted command so the latest intent wins.
      *
-     * @return true when a pending operation was actually cancelled
+     * @return the cancelled operation (with its original effect and time), or
+     *         null when nothing opposed the intent
      */
-    public static boolean cancelOpposingPlayer(AccessList list, String player, boolean addIntent) {
-        if (player == null || player.isBlank()) return false;
+    public static PendingOperation cancelOpposingPlayer(AccessList list, String player, boolean addIntent) {
+        if (player == null || player.isBlank()) return null;
         String opposing = addIntent ? "remove" : "add";
         PendingEntry entry = PENDING.get(playerKey(list, player));
         if (entry != null && entry.effect().equals(opposing)) {
             cancelEntry(list, "player", player);
-            return true;
+            return new PendingOperation(entry.target(), entry.effect(), entry.executeAt());
         }
-        return false;
+        return null;
     }
 
     /**
      * Cancels the pending state operation when its effect opposes the given
      * intent (an ENABLE intent cancels a pending DISABLE and vice versa).
+     *
+     * @return the cancelled operation, or null when nothing opposed the intent
      */
-    public static void cancelOpposingState(AccessList list, boolean enableIntent) {
+    public static PendingOperation cancelOpposingState(AccessList list, boolean enableIntent) {
         String opposing = enableIntent ? "disable" : "enable";
         PendingEntry entry = PENDING.get(stateKey(list));
         if (entry != null && entry.effect().equals(opposing)) {
             cancelEntry(list, "state", "*");
+            return new PendingOperation("*", entry.effect(), entry.executeAt());
         }
+        return null;
     }
 
     /** True when a pending state operation exists for the list. */
