@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.2] - 2026-12-03
+
+### Fixed
+- **Cancelling a pending access-list operation with the opposite command now
+  reports the cancellation instead of a misleading error.** Running
+  `/ui blacklist remove <player>` while an addition was pending removed the
+  scheduled addition and then answered "player not found in Blacklist" (the
+  same for an add over a pending removal, and for `on`/`off` over a pending
+  state change). `cancelOpposingPlayer`/`cancelOpposingState` now return the
+  cancelled operation, and the command output names it with the remaining time
+  ("Cancelled pending addition of X to Blacklist (was due in 4m)"). When no
+  pending operation existed, the previous messages are unchanged.
+
 ## [1.21.5-alpha.1] - 2026-12-03
 
 ### Changed
