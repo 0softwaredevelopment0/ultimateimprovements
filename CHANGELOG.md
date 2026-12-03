@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.3] - 2026-12-03
+
+### Security
+- **Patched vulnerable transitive dependencies flagged by Dependabot.** Paper's
+  dev bundle pinned older library versions, and `toml4j` pulled old Gson into
+  the shipped UI-Core jar. The root build now forces `guava 33.7.2-jre`,
+  `lz4-java 1.11.4`, `jline 3.30.15`, `netty 4.2.17.Final`,
+  `log4j 2.26.1`, `plexus-utils 3.6.1` and `gson 2.14.0` on every
+  configuration; all `io.netty` modules stay on the same patched line.
+  `commons-lang 2.6` (no fixed release exists) is excluded from Paperweight's
+  local server classpath, where it was never compiled against or shipped.
+  Resolved versions were verified with `gradlew :ui-core:dependencies`, and the
+  UI-Core jar now contains Gson `2.14.0` instead of `2.8.1`.
+
 ## [1.21.5-alpha.2] - 2026-12-03
 
 ### Fixed

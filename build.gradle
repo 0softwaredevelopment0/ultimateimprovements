@@ -4,7 +4,7 @@ plugins {
 
 // Root build.gradle — shared config for all subprojects
 group = 'com.ultimateimprovements'
-version = '1.21.5-alpha.2'
+version = '1.21.5-alpha.3'
 
 subprojects {
     apply plugin: 'java-library'
@@ -23,6 +23,39 @@ subprojects {
         maven { url = 'https://repo.papermc.io/repository/maven-public/' }
         maven { url = 'https://jitpack.io' }
         maven { url = 'https://repo.extendedclip.com/content/repositories/placeholderapi/' }
+    }
+
+    // Paper's dev bundle pins older transitive libraries, and Dependabot flags
+    // them on every build. Force the patched releases on every configuration.
+    // Most of these are only on the Paper server/compile classpath; gson is
+    // also shaded into the plugins through toml4j, so it matters at runtime.
+    configurations.configureEach {
+        resolutionStrategy {
+            force(
+                    'com.google.guava:guava:33.7.2-jre',
+                    'at.yawk.lz4:lz4-java:1.11.4',
+                    'org.jline:jline-reader:3.30.15',
+                    'org.jline:jline-terminal:3.30.15',
+                    'org.apache.logging.log4j:log4j-api:2.26.1',
+                    'org.apache.logging.log4j:log4j-core:2.26.1',
+                    'org.codehaus.plexus:plexus-utils:3.6.1',
+                    'com.google.code.gson:gson:2.14.0'
+            )
+            // Keep every Netty module on the same patched line so the
+            // handler/codec upgrade cannot mismatch the remaining modules.
+            eachDependency { details ->
+                if (details.requested.group == 'io.netty') {
+                    details.useVersion '4.2.17.Final'
+                }
+            }
+        }
+    }
+
+    // commons-lang 2.6 has no fixed release (the advisory only points at
+    // commons-lang3). It is only pulled by Paperweight's local server
+    // classpath, never compiled against or shipped, so drop it there.
+    configurations.matching { it.name.startsWith('mojangMappedServer') }.configureEach {
+        exclude group: 'commons-lang', module: 'commons-lang'
     }
 
     processResources {
