@@ -3,6 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.3-alpha.2] - 2026-12-03
+
+### Fixed
+- **Netherite (ancient debris) now uses the same explicit ore-override shape as
+  every other ore.** Both netherite vein variants — `ore_ancient_debris_large`
+  (large debris) and `ore_debris_small` (small debris) — already had the
+  `rarity_filter: 3` and the reduced `size`; they now also declare `count: 1`
+  before the filter so the placement chain matches the count-based ores instead
+  of relying on the implicit single candidate per chunk. Generation is
+  unchanged from `1.21.3-alpha.1`; this makes the override easy to audit and
+  guarantees all netherite vein types are covered.
+
 ## [1.21.3-alpha.1] - 2026-12-03
 
 ### Changed
