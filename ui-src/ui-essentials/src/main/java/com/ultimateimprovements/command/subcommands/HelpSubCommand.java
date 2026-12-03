@@ -209,6 +209,25 @@ public class HelpSubCommand implements SubCommand {
                 .sub("nbt", "<…>", "edit item data components / NBT")
                 .sub("view", "<player> [slot]", "read-only full item data viewer")
                 .perm("ui.command.item", "ui.command.item.durability", "ui.command.item.nbt", "ui.command.item.view");
+        cmd("ctplog", "Creative-tab (CT) packet logger")
+                .u("on|off", "runtime switch (starts off; the config switch is separate)")
+                .u("status", "current target, watch list size and packet statistics")
+                .u("list [page]", "players whose CT packets are currently recorded")
+                .u("target <console|admins|both>", "where recorded packets are delivered")
+                .u("add <all|player>", "add to the watch list")
+                .u("remove <all|player>", "remove from the watch list")
+                .sub("on", "", "enable the runtime logger")
+                .sub("off", "", "disable the runtime logger")
+                .sub("status", "", "show target and statistics")
+                .sub("list", "[page]", "show the current watch list")
+                .sub("target", "<console|admins|both>", "set the log destination")
+                .sub("add", "<all|player>", "add a player (or all online players)")
+                .sub("remove", "<all|player>", "remove a player (or clear the list)")
+                .perm("ui.command.ctplog", "ui.command.ctplog.toggle", "ui.command.ctplog.status",
+                        "ui.command.ctplog.list", "ui.command.ctplog.target",
+                        "ui.command.ctplog.add.self", "ui.command.ctplog.add.other",
+                        "ui.command.ctplog.add.all", "ui.command.ctplog.remove.self",
+                        "ui.command.ctplog.remove.other", "ui.command.ctplog.remove.all");
         cmd("unlock", "Unlockables")
                 .u("book", "unlock the book crafting")
                 .u("sign", "unlock the sign crafting");

@@ -17,6 +17,7 @@ UltimateImprovements registers permission nodes in code. The full inventory belo
 | \`ui.packetguard.bypass\` | PacketGuard bypass |
 | \`ui.gmprotect.bypass\` | Game-mode protection bypass |
 | \`ui.creative.bypass\` | Creative item validation bypass |
+| \`ui.ctplog.receive\` | Receive creative-tab packet logs (target admins/both; OP by default) |
 | \`ui.sculk.hazards.bypass\` | Sculk hazard bypass (explicit grant rule applies; see below) |
 
 A wildcard is not a universal bypass for every subsystem. Some security features intentionally require an explicit exact permission node rather than relying on \`*\`, \`ui.*\` or OP status.
@@ -56,7 +57,7 @@ Some command families have child permissions. Examples from source include punis
 
 ## Complete permission constant inventory
 
-The current core source contains 215 permission-string declarations representing 215 distinct node values. The following list contains those unique nodes. Treat it as a spelling reference; code paths and default permission registration determine actual access.
+The current core source contains 229 permission-string declarations representing 229 distinct node values. The following list contains those unique nodes. Treat it as a spelling reference; code paths and default permission registration determine actual access.
 
 - `ui`
 - `ui.*`
@@ -113,6 +114,19 @@ The current core source contains 215 permission-string declarations representing
 - `ui.command.console`
 - `ui.command.craftrecipe`
 - `ui.command.crash`
+- `ui.command.ctplog`
+- `ui.command.ctplog.add`
+- `ui.command.ctplog.add.all`
+- `ui.command.ctplog.add.other`
+- `ui.command.ctplog.add.self`
+- `ui.command.ctplog.list`
+- `ui.command.ctplog.remove`
+- `ui.command.ctplog.remove.all`
+- `ui.command.ctplog.remove.other`
+- `ui.command.ctplog.remove.self`
+- `ui.command.ctplog.status`
+- `ui.command.ctplog.target`
+- `ui.command.ctplog.toggle`
 - `ui.command.delhome`
 - `ui.command.deop`
 - `ui.command.enchant`
@@ -255,6 +269,7 @@ The current core source contains 215 permission-string declarations representing
 - `ui.command.whitelist`
 - `ui.command.wirelessbind`
 - `ui.creative.bypass`
+- `ui.ctplog.receive`
 - `ui.enchant.aoe.bypass`
 - `ui.fireball.use`
 - `ui.gmprotect.bypass`

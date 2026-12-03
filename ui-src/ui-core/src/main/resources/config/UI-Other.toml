@@ -112,6 +112,20 @@ max_name_chars = 200
 # Default: 40
 max_enchantments = 40
 
+# creative tab (CT) packet logger section.
+[features.creative_tab_log]
+# Master switch (true = feature on). When off, every /ui ctplog action answers
+# with error 014.
+# Default: true
+enabled = true
+# Default destination: console, admins or both. The runtime /ui ctplog target
+# command can change this without editing the file.
+# Default: "console"
+target = "console"
+# Permission that receives CT log lines when the target is admins or both.
+# Default: "ui.ctplog.receive"
+receive_permission = "ui.ctplog.receive"
+
 # shulker protection section.
 [features.shulker_protection]
 # Master switch (true = feature on).

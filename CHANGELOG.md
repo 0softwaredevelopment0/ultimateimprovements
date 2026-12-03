@@ -3,6 +3,21 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.4-alpha.1] - 2026-12-03
+
+### Added
+- **Creative-tab (CT) packet logging with `/ui ctplog`.** Every creative-mode
+  slot packet from a watched player can now be recorded to the console,
+  to holders of `ui.ctplog.receive` (OP by default), or both. Each record
+  carries a compact SNBT diff (`new` / `changed` / `removed` item tags) rather
+  than the full NBT dump shown by `/ui item view`. The feature switch in
+  `UI-Other.toml` (`features.creative_tab_log.enabled`, on by default) is
+  separate from the runtime `/ui ctplog on|off` switch, which starts off; the
+  watch list (`add|remove <all|player>`, `list`, `status`, `target`) also
+  starts empty. When the config feature is disabled, every action answers
+  with error `014`. Command access and each self/other/all add/remove action
+  have their own permission nodes.
+
 ## [1.21.3-alpha.3] - 2026-12-03
 
 ### Fixed

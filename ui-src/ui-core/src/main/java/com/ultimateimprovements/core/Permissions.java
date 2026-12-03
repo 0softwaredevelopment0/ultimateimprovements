@@ -192,6 +192,34 @@ public final class Permissions {
     public static final String CMD_ANTICHEAT = "ui.command.anticheat";
     public static final String CMD_PROTECTION = "ui.command.protection";
     public static final String CMD_CMDLOG = "ui.command.cmdlog";
+    /** /ui ctplog — creative-tab packet logger (main command). */
+    public static final String CMD_CTPLOG = "ui.command.ctplog";
+    /** /ui ctplog on|off — runtime logger switch. */
+    public static final String CMD_CTPLOG_TOGGLE = "ui.command.ctplog.toggle";
+    /** /ui ctplog status — state, target and statistics. */
+    public static final String CMD_CTPLOG_STATUS = "ui.command.ctplog.status";
+    /** /ui ctplog list — show the current watch list. */
+    public static final String CMD_CTPLOG_LIST = "ui.command.ctplog.list";
+    /** /ui ctplog target — console|admins|both. */
+    public static final String CMD_CTPLOG_TARGET = "ui.command.ctplog.target";
+    /** /ui ctplog add — watch-list add (umbrella). */
+    public static final String CMD_CTPLOG_ADD = "ui.command.ctplog.add";
+    /** /ui ctplog add <self>. */
+    public static final String CMD_CTPLOG_ADD_SELF = "ui.command.ctplog.add.self";
+    /** /ui ctplog add <other-player>. */
+    public static final String CMD_CTPLOG_ADD_OTHER = "ui.command.ctplog.add.other";
+    /** /ui ctplog add all. */
+    public static final String CMD_CTPLOG_ADD_ALL = "ui.command.ctplog.add.all";
+    /** /ui ctplog remove — watch-list remove (umbrella). */
+    public static final String CMD_CTPLOG_REMOVE = "ui.command.ctplog.remove";
+    /** /ui ctplog remove <self>. */
+    public static final String CMD_CTPLOG_REMOVE_SELF = "ui.command.ctplog.remove.self";
+    /** /ui ctplog remove <other-player>. */
+    public static final String CMD_CTPLOG_REMOVE_OTHER = "ui.command.ctplog.remove.other";
+    /** /ui ctplog remove all. */
+    public static final String CMD_CTPLOG_REMOVE_ALL = "ui.command.ctplog.remove.all";
+    /** Receive CT packet log lines when the target is admins/both (default: OP). */
+    public static final String CTPLOG_RECEIVE = "ui.ctplog.receive";
     public static final String CMD_MENU = "ui.command.menu";
     public static final String CMD_REPORT = "ui.command.report";
     public static final String CMD_REPORTS = "ui.command.reports";
@@ -521,6 +549,20 @@ public final class Permissions {
                 new Permission(CMD_ANTICHEAT, "View anti-cheat statistics (/ui anticheat)", PermissionDefault.FALSE),
                 new Permission(CMD_PROTECTION, "Manage protection blocks", PermissionDefault.FALSE),
                 new Permission(CMD_CMDLOG, "Toggle the in-chat command logger (/ui cmdlog)", PermissionDefault.FALSE),
+                new Permission(CMD_CTPLOG, "Use the creative-tab packet logger (/ui ctplog …)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_TOGGLE, "Switch the creative-tab packet logger on/off at runtime (/ui ctplog on|off)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_STATUS, "Show creative-tab packet logger state and statistics (/ui ctplog status)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_LIST, "Show the creative-tab packet logger watch list (/ui ctplog list)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_TARGET, "Choose where creative-tab packet logs go (/ui ctplog target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_ADD, "Add players to the creative-tab packet logger watch list (/ui ctplog add)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_ADD_SELF, "Watch your own creative-tab packets (/ui ctplog add <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_ADD_OTHER, "Watch another player's creative-tab packets (/ui ctplog add <player>)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_ADD_ALL, "Watch every online player's creative-tab packets (/ui ctplog add all)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_REMOVE, "Remove players from the creative-tab packet logger watch list (/ui ctplog remove)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_REMOVE_SELF, "Stop watching your own creative-tab packets (/ui ctplog remove <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_REMOVE_OTHER, "Stop watching another player's creative-tab packets (/ui ctplog remove <player>)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_REMOVE_ALL, "Clear the creative-tab packet logger watch list (/ui ctplog remove all)", PermissionDefault.OP),
+                new Permission(CTPLOG_RECEIVE, "Receive creative-tab packet logs when the target is admins or both", PermissionDefault.OP),
                 new Permission(CMD_MENU, "Open the admin menu", PermissionDefault.FALSE),
                 new Permission(CMD_REPORT, "Report a player", PermissionDefault.FALSE),
                 new Permission(CMD_REPORTS, "View reports", PermissionDefault.FALSE),
