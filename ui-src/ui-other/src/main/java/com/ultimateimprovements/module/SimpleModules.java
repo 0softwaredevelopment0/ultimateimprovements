@@ -38,6 +38,7 @@ import com.ultimateimprovements.mechanics.features.blocks.EnderChestManager;
 import com.ultimateimprovements.mechanics.features.blocks.GlassBreakManager;
 import com.ultimateimprovements.mechanics.features.blocks.TerracotaSpeedManager;
 import com.ultimateimprovements.mechanics.features.creativeitem.CreativeItemValidator;
+import com.ultimateimprovements.mechanics.features.creativetablog.CreativeTabLogManager;
 import com.ultimateimprovements.mechanics.features.integrity.ItemDurabilityUtil;
 import com.ultimateimprovements.mechanics.features.integrity.LowDurabilityWarningListener;
 import com.ultimateimprovements.mechanics.features.integrity.PiercingListener;
@@ -327,6 +328,24 @@ public final class SimpleModules {
             @Override
             protected void onReloadConfig(JavaPlugin plugin) {
                 CreativeItemValidator.reloadConfig();
+            }
+        });
+
+        // CreativeTabLog — /ui ctplog (creative-tab packet logging, off at runtime by default)
+        mm.register(new PluginModule("CreativeTabLog", "mechanics/features/creativetablog", false) {
+            @Override
+            protected void onInit(JavaPlugin plugin) throws Exception {
+                CreativeTabLogManager.init((Main) plugin);
+            }
+
+            @Override
+            protected void onDisable(JavaPlugin plugin) {
+                CreativeTabLogManager.shutdown();
+            }
+
+            @Override
+            protected void onReloadConfig(JavaPlugin plugin) {
+                CreativeTabLogManager.reloadConfig();
             }
         });
 

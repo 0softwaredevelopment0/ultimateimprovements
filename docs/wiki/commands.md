@@ -123,6 +123,12 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui item durability [raw] multiply\|divide <value>\` | Scale the held item's vanilla durability |
 | \`/ui item nbt ...\` | Edit item data components (NBT-level) |
 | \`/ui item view <player> [slot]\` | Read-only full item data viewer (name, lore, enchants, components, PDC, NBT) |
+| \`/ui ctplog <on\|off>\` | Runtime on/off switch for creative-tab (CT) packet logging (starts off) |
+| \`/ui ctplog status\` | Target, watch-list size, packet count and last packet |
+| \`/ui ctplog list [page]\` | Players whose creative-tab packets are currently recorded |
+| \`/ui ctplog target <console\|admins\|both>\` | Where recorded packets are delivered |
+| \`/ui ctplog add <all\|player>\` | Add a player (or all online players) to the watch list |
+| \`/ui ctplog remove <all\|player>\` | Remove a player / clear the watch list |
 | \`/ui pdc ...\` | Inspect/edit item PersistentDataContainer |
 | \`/ui advancement start <woodcutter\|teleport>\` | Start a timed challenge |
 | \`/ui advancement stop\` | Stop the active challenge |
@@ -141,6 +147,12 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui meteor status\` | Time until the next meteor (everyone) |
 | \`/ui meteor skip\` \| \`unskip\` | Skip the next meteor / cancel that skip |
 | \`/ui meteor reset\` | Restart the meteor spawn timer from now |
+
+### Creative-tab packet logging
+
+\`/ui ctplog\` records every creative-mode slot packet that belongs to a watched player. The feature has two separate switches: \`features.creative_tab_log.enabled\` in \`UI-Other.toml\` (on by default; when off every \`/ui ctplog\` action answers with error \`014\`) and the in-game \`/ui ctplog on|off\` switch (off by default). The watch list also starts empty.
+
+Every record is written to the configured target (\`console\` by default, \`admins\` for holders of \`ui.ctplog.receive\` — OP by default — or \`both\`) as [SNBT](https://minecraft.wiki/w/NBT_format). The log contains only a compact diff — \`new\`, \`changed\` and \`removed\` item tags — instead of the full NBT dump printed by \`/ui item view\`.
 
 ## Economy, chat and displays
 

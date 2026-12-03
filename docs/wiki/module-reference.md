@@ -120,6 +120,7 @@ The names below are taken from the current addon registrars and module classes. 
 | `Integrity` | Item integrity/durability support. |
 | `DeathLogger`, `EnderChest`, `GlassBreak`, `ContainerTrigger` | Death logging and selected block/container interactions. |
 | `CreativeItemValidator` | Validates creative-mode item data. |
+| `CreativeTabLog` | Records watched players' creative-tab (slot) packets with a compact SNBT diff (`/ui ctplog`). |
 | `Kits` | Kit data and kit dialogs/commands. |
 | `MOTD`, `AutoBroadcast` | Server MOTD and automated broadcast features. |
 | `StructureIntegrity` | Structure integrity behavior. |
