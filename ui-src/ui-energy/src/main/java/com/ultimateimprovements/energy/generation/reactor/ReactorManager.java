@@ -1799,6 +1799,61 @@ public class ReactorManager {
     }
 
     // =========================
+    // CORE CHAMBER — the sealed fusion room visible through the glass. These
+    // are the interior bounds of darkfusionreactor.nbt: the connected air
+    // component inside the glass ring (a 7×7×7 room, 308 free cells after the
+    // core housing), disjoint from the outside air. Radiation must never
+    // reach past this room: the old checks used the whole 10×10×9 template
+    // box and point-radii around the roof anchor, so players standing on the
+    // roof, next to the reactor or in the surrounding shell received
+    // radiation with no visible source ("invisible" leakage).
+    // =========================
+    /** Chamber interior bounds relative to the anchor (template cells). */
+    public static final int CHAMBER_MIN_DX = -3;
+    public static final int CHAMBER_MAX_DX = 3;
+    public static final int CHAMBER_MIN_DY = -8;
+    public static final int CHAMBER_MAX_DY = -2;
+    public static final int CHAMBER_MIN_DZ = -3;
+    public static final int CHAMBER_MAX_DZ = 3;
+
+    /** World-space center of the core chamber (for visuals/sounds). */
+    public static Location coreChamberCenter(Location base) {
+        return base == null ? null : base.clone().add(0.5, -4.5, 0.5);
+    }
+
+    /**
+     * True when {@code point} lies inside the sealed core chamber. Uses the
+     * visible glass-room bounds from the template, so the radiation boundary
+     * is exactly the room players can see.
+     */
+    public static boolean isInsideCoreChamber(Location base, Location point) {
+        if (base == null || point == null
+                || base.getWorld() == null || point.getWorld() == null) return false;
+        if (!base.getWorld().equals(point.getWorld())) return false;
+        int dx = point.getBlockX() - base.getBlockX();
+        int dy = point.getBlockY() - base.getBlockY();
+        int dz = point.getBlockZ() - base.getBlockZ();
+        return dx >= CHAMBER_MIN_DX && dx <= CHAMBER_MAX_DX
+                && dy >= CHAMBER_MIN_DY && dy <= CHAMBER_MAX_DY
+                && dz >= CHAMBER_MIN_DZ && dz <= CHAMBER_MAX_DZ;
+    }
+
+    /**
+     * Applies radiation to the players inside the core chamber only. Used by
+     * every passive DFC radiation source (pressure venting, fusion-product
+     * venting, hot-core exposure); meltdown radiation is intentionally wider.
+     */
+    public static void radiateCoreChamber(Location base, double amount) {
+        if (base == null || base.getWorld() == null || amount <= 0) return;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!player.getWorld().equals(base.getWorld())) continue;
+            if (isInsideCoreChamber(base, player.getLocation())) {
+                RadiationManager.addRadiation(player, amount);
+            }
+        }
+    }
+
+    // =========================
     // MAIN TICK (every server tick)
     // =========================
     public void tick() {
@@ -1941,32 +1996,28 @@ public class ReactorManager {
         spin = Math.max(0, spin + (spinTarget(coreTemp) - spin) * spinFollowRate);
 
         // =========================
-        // RADIATION INSIDE CORE CHAMBER
+        // RADIATION INSIDE CORE CHAMBER — the sealed fusion sphere only. The
+        // old template-box test radiated players in the surrounding interior
+        // rooms and the roof zone; the chamber sphere is the actual source.
         // =========================
         if (coreTemp >= 100000) {
             int radiationAmount = Math.min(coreTemp / 500000, 10);
-            int bx = base.getBlockX(), by = base.getBlockY(), bz = base.getBlockZ();
             for (Player player : Bukkit.getOnlinePlayers()) {
-                if (!player.getWorld().equals(base.getWorld())) continue;
-                Location ploc = player.getLocation();
-                int px = ploc.getBlockX(), py = ploc.getBlockY(), pz = ploc.getBlockZ();
-                if (px >= bx - 5 && px <= bx + 4
-                        && py >= by - 9 && py <= by
-                        && pz >= bz - 4 && pz <= bz + 4) {
-                    RadiationManager.addRadiation(player, radiationAmount);
+                if (!isInsideCoreChamber(base, player.getLocation())) continue;
 
-                    // 🏆 Advancement: inside_dfc — player inside the reactor
-                    if (advInsideDfcGranted.add(player.getUniqueId())) {
+                RadiationManager.addRadiation(player, radiationAmount);
+
+                // 🏆 Advancement: inside_dfc — player inside the reactor
+                if (advInsideDfcGranted.add(player.getUniqueId())) {
+                    Bukkit.getScheduler().runTask(Main.getInstance(), () ->
+                        grantAdvancement(player, "datapack/inside_dfc"));
+                }
+
+                // 🏆 Advancement: burn_inside_dfc — lethal dose inside the reactor
+                if (RadiationManager.getRadiation(player) >= 6400) {
+                    if (advBurnInsideDfcGranted.add(player.getUniqueId())) {
                         Bukkit.getScheduler().runTask(Main.getInstance(), () ->
-                            grantAdvancement(player, "datapack/inside_dfc"));
-                    }
-
-                    // 🏆 Advancement: burn_inside_dfc — lethal dose inside the reactor
-                    if (RadiationManager.getRadiation(player) >= 6400) {
-                        if (advBurnInsideDfcGranted.add(player.getUniqueId())) {
-                            Bukkit.getScheduler().runTask(Main.getInstance(), () ->
-                                grantAdvancement(player, "datapack/burn_inside_dfc"));
-                        }
+                            grantAdvancement(player, "datapack/burn_inside_dfc"));
                     }
                 }
             }
@@ -2144,7 +2195,7 @@ public class ReactorManager {
         Location base = reactorLocation;
         // Pressure vent: 1.5 blocks above the core column top — otherwise the
         // smoke spawns inside the core chamber instead of venting outward.
-        Location coreCenter = base.clone().add(0.5, -4.5, 0.5);
+        Location coreCenter = coreChamberCenter(base);
 
         int particleCount;
         int radAmount;
@@ -2161,7 +2212,10 @@ public class ReactorManager {
             base.getWorld().spawnParticle(Particle.CAMPFIRE_SIGNAL_SMOKE,
                     smokePos, particleCount, 0, 0, 0, 0.1);
             if (radAmount > 0) {
-                RadiationManager.addRadiationNear(base, 4.0, radAmount);
+                // Radiation stays inside the sealed chamber — the old radius
+                // around the roof anchor reached players standing on the roof
+                // and around the reactor.
+                radiateCoreChamber(base, radAmount);
             }
         }
     }

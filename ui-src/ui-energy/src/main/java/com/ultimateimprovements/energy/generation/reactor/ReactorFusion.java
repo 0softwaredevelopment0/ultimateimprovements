@@ -8,7 +8,6 @@ import org.bukkit.block.Block;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
-import com.ultimateimprovements.mechanics.environment.radiation.RadiationManager;
 import com.ultimateimprovements.util.StructuresMessages;
 
 /**
@@ -165,7 +164,10 @@ public class ReactorFusion {
             int rad = (int) radAccumulator;
             if (rad > 0) {
                 radAccumulator -= rad;
-                RadiationManager.addRadiationNear(base, 5.0, rad);
+                // The vented products irradiate the sealed core chamber only;
+                // the old anchor radius (5 blocks) reached players on the roof
+                // and around the reactor.
+                ReactorManager.radiateCoreChamber(base, rad);
             }
         } else {
             coolRemainder = 0;
