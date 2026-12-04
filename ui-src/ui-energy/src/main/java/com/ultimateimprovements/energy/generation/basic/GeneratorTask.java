@@ -107,6 +107,11 @@ public class GeneratorTask extends BukkitRunnable {
                     || loc.getBlock().getType() != Materials.BLAST_FURNACE;
         });
 
+        // Sweep GENERATOR nodes whose furnace disappeared without a break
+        // event (explosion / world edit): their buffer would otherwise stay a
+        // ghost source in the network.
+        GeneratorManager.pruneStaleNodes();
+
         // =========================
         // ONLY PROCESS ASSEMBLED GENERATORS
         // =========================
@@ -195,7 +200,10 @@ public class GeneratorTask extends BukkitRunnable {
 
                 int maxPerPass = (int) Math.ceil(
                         (double) totalEnergyPerFuel * PASS_TICKS / effectiveBurn);
-                if (genNode.getMaxEnergy() - genNode.getEnergy() < maxPerPass) {
+                // A buffer smaller than one production pass must not freeze the
+                // generator forever: only require the room that actually exists.
+                int requiredRoom = Math.max(1, Math.min(maxPerPass, genNode.getMaxEnergy()));
+                if (genNode.getMaxEnergy() - genNode.getEnergy() < requiredRoom) {
                     if (data.isLit()) {
                         data.setLit(false);
                         block.setBlockData(data);
@@ -329,15 +337,18 @@ public class GeneratorTask extends BukkitRunnable {
         CableNode genNode = CableNetwork.getNode(furnaceLoc);
         if (genNode == null || genNode.getType() != NodeType.GENERATOR) return;
 
+        int before = genNode.getEnergy();
         genNode.addEnergy(leftover); // clamped to the buffer capacity
+        int buffered = genNode.getEnergy() - before;
+        if (buffered <= 0) return;
 
         // Activity trail: the energy DID move (into the buffer) — show it
         // on the multimeter and the blink even when no battery took it.
-        genNode.addTransferred(leftover);
+        genNode.addTransferred(buffered);
         CableNode cable = CableNetwork.getNode(cableLoc);
         if (cable != null) {
             CableNetwork.markFlowingKey(cableLoc.getWorld().getUID().toString(), cable.getKey());
-            cable.addTransferred(leftover);
+            cable.addTransferred(buffered);
         }
     }
 

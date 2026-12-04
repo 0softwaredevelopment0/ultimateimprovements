@@ -132,7 +132,12 @@ public class ReactorState {
         if (loc != null) {
             this.reactorLocation = LocationUtil.normalize(loc);
             this.valid = true;
-            this.reactorId = "REACTOR-" + this.reactorLocation.getBlockX()
+            // The world MUST be part of the id: reactor_id is the primary key
+            // of the reactors table, and two DFCs at the same coordinates in
+            // different worlds (overworld / nether / a mirror world) would
+            // otherwise overwrite each other's row.
+            this.reactorId = "REACTOR-" + this.reactorLocation.getWorld().getName() + "-"
+                    + this.reactorLocation.getBlockX()
                     + "-" + this.reactorLocation.getBlockY()
                     + "-" + this.reactorLocation.getBlockZ();
         } else {

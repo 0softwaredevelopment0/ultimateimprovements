@@ -24,8 +24,22 @@ public class ReactorPersistence {
         String id = state.getReactorId();
         if (loc == null || id == null) return;
 
-            try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("""
+            try (Connection con = DatabaseManager.getConnection()) {
+            boolean oldAutoCommit = con.getAutoCommit();
+            try {
+                con.setAutoCommit(false);
+                // One row per reactor LOCATION: reactor_id is the primary key,
+                // and legacy rows (or a pre-world id) could otherwise leave a
+                // duplicate behind when the id scheme changes.
+                try (PreparedStatement del = con.prepareStatement(
+                        "DELETE FROM reactors WHERE world = ? AND x = ? AND y = ? AND z = ?")) {
+                    del.setString(1, loc.getWorld().getName());
+                    del.setInt(2, loc.getBlockX());
+                    del.setInt(3, loc.getBlockY());
+                    del.setInt(4, loc.getBlockZ());
+                    del.executeUpdate();
+                }
+                try (PreparedStatement ps = con.prepareStatement("""
                 INSERT OR REPLACE INTO reactors
                 (reactor_id, world, x, y, z,
                  core_temp, shield_press, spin,
@@ -103,11 +117,19 @@ public class ReactorPersistence {
             ps.setDouble(41, state.getNaturalCoolMult());
 
             ps.executeUpdate();
+            }
 
             // Save log is opt-in (reactor.log_save) — saves are frequent
             ReactorConfig cfg = ReactorConfig.getInstance();
             if (cfg == null || cfg.isLogSaveEnabled()) {
                 ConsoleLogger.info("[Reactor] Saved reactor " + id);
+            }
+                con.commit();
+            } catch (Exception e) {
+                try { con.rollback(); } catch (Exception ignored) {}
+                throw e;
+            } finally {
+                try { con.setAutoCommit(oldAutoCommit); } catch (Exception ignored) {}
             }
         } catch (Exception e) {
             ConsoleLogger.error("[Reactor] Save error: " + e.getMessage());
@@ -116,12 +138,13 @@ public class ReactorPersistence {
 
     /**
      * Loads ALL reactors from the DB (multi-reactor support).
+     * <p>
+     * This used to route through {@link #loadFromDb(ReactorState)}, which only
+     * fills the FIRST row — a server with several DFCs restored only one of
+     * them and the rest lost their energy/state until they were rebuilt.
      */
     public static java.util.List<ReactorState> loadAllFromDb() {
-        java.util.List<ReactorState> out = new java.util.ArrayList<>();
-        ReactorState state = new ReactorState();
-        if (loadFromDb(state)) out.add(state);
-        return out;
+        return loadAllRowsFromDb();
     }
 
     /**
@@ -140,6 +163,7 @@ public class ReactorPersistence {
      */
     public static java.util.List<ReactorState> loadAllRowsFromDb() {
         java.util.List<ReactorState> out = new java.util.ArrayList<>();
+        java.util.Set<String> seenLocations = new java.util.HashSet<>();
         try (Connection con = DatabaseManager.getConnection();
              PreparedStatement ps = con.prepareStatement("SELECT * FROM reactors");
              ResultSet rs = ps.executeQuery()) {
@@ -147,6 +171,13 @@ public class ReactorPersistence {
             while (rs.next()) {
                 World world = Main.getInstance().getServer().getWorld(rs.getString("world"));
                 if (world == null) continue;
+
+                // One instance per location: a legacy row (reactor_id without
+                // the world) may still coexist with the new one until the next
+                // save rewrites the table.
+                String locationKey = rs.getString("world") + "|"
+                        + rs.getInt("x") + "|" + rs.getInt("y") + "|" + rs.getInt("z");
+                if (!seenLocations.add(locationKey)) continue;
 
                 Location loc = LocationUtil.normalize(new Location(
                         world,
@@ -162,9 +193,10 @@ public class ReactorPersistence {
 
                 ReactorState state = new ReactorState();
                 state.setReactorLocation(loc);
-                try { state.setReactorId(rs.getString("reactor_id")); } catch (Exception e) {
-                    ConsoleLogger.warn("[Reactor] Failed to load reactor_id: " + e.getMessage());
-                }
+                // The reactor id is derived from the location (world included)
+                // — never trust the stored column: rows written before the
+                // world was part of the id would otherwise reintroduce the
+                // cross-world primary-key collision on the next save.
                 state.setCoreTemp(rs.getInt("core_temp"));
                 try { state.setShieldPress(rs.getDouble("shield_press")); } catch (Exception e) {
                     ConsoleLogger.warn("[Reactor] Failed to load shield_press: " + e.getMessage());
@@ -270,6 +302,26 @@ public class ReactorPersistence {
             ConsoleLogger.error("[Reactor] Load error: " + e.getMessage());
         }
         return out;
+    }
+
+    /**
+     * Removes every row at one reactor location. Used on disassembly/detonation
+     * so a legacy row whose id predates the world-inclusive scheme cannot
+     * survive the next save and resurrect.
+     */
+    public static void deleteByLocation(Location loc) {
+        if (loc == null || loc.getWorld() == null) return;
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement ps = con.prepareStatement(
+                     "DELETE FROM reactors WHERE world = ? AND x = ? AND y = ? AND z = ?")) {
+            ps.setString(1, loc.getWorld().getName());
+            ps.setInt(2, loc.getBlockX());
+            ps.setInt(3, loc.getBlockY());
+            ps.setInt(4, loc.getBlockZ());
+            ps.executeUpdate();
+        } catch (Exception e) {
+            ConsoleLogger.error("[Reactor] Delete-by-location error: " + e.getMessage());
+        }
     }
 
     /**

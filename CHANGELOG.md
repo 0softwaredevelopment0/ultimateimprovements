@@ -3,6 +3,47 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.10] - 2026-12-04
+
+### Fixed
+- **Coal generators survive a restart again.** The structure registry is now
+  the source of truth for generator restore: the old restore required the
+  legacy `is_generator` block tag, which the item-frame assembly path never
+  wrote, so frame-assembled generators vanished after a restart. The tag is
+  self-healed on every registration/restore path, the frame path writes it,
+  and a stale registry row of another type at the same position is replaced.
+  Generators whose chunk is not loaded at startup are registered anyway and
+  resume when the chunk loads.
+- **Broken generators no longer leave a ghost energy source.** Removing a
+  generator also removes its `GENERATOR` network node, and the generator task
+  sweeps nodes whose furnace disappeared without a block-break event
+  (explosion, world edit, `/setblock`). Stale generator rows are purged for
+  loaded chunks instead of staying in the database forever.
+- **The DFC can now charge its startup buffer completely.** Junction charging
+  used the lossy pull, so every case-wall hop ate one energy: the buffer could
+  drain the network yet stay permanently a few points short of the startup
+  requirement (the reported "~11 energy left" state). It now pulls gross
+  energy straight into its own buffer. The particle accelerator engine
+  (which also stores its charge locally) had the same distance-loss stall and
+  uses a gross pull as well.
+- **The DFC no longer writes phantom cable rows.** The output entry used to
+  create a network node (and a `cable` registry row) at the block under the
+  reactor base; the traversal already seeds the adjacent cable nodes, so the
+  node was unnecessary and made a non-cable block a permanent router. Cable
+  registry rows are now also purged when their block is not a cable, and
+  `CableNetwork.addNode` refuses non-cable blocks.
+- **Multiple DFCs are restored after a restart.** The loader only returned the
+  first `reactors` row. Every row is loaded now (deduplicated by location).
+- **DFC rows can no longer collide across worlds.** `reactor_id` is the table
+  primary key and omitted the world, so two reactors at the same coordinates
+  in different worlds overwrote each other. The id now includes the world, the
+  save deletes any existing row for the exact location first (cleaning legacy
+  ids), and a disassembly removes every row at the location.
+- **The coal generator no longer freezes with a tiny buffer.** The production
+  gate required room for a full pass even when the configured buffer was
+  smaller than one pass; it now requires only the room that can exist. The
+  buffer activity counters also use the amount the buffer actually accepted.
+
 ## [1.21.5-alpha.9] - 2026-12-04
 
 ### Changed
