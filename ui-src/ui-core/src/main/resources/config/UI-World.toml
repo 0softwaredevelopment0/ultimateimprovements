@@ -16,9 +16,11 @@ enabled = true
 # a lowered limit) are auto-disconnected.
 # Default: 64.0
 max_distance = 64.0
-# How far /ui wirelessbind status ray-traces the player's looking direction.
+# Hard cap for /ui wirelessbind status. The player's block_interaction_range
+# attribute is the soft limit: status only works within that range, and the
+# attribute can never push the ray-trace past this hard cap (default 64).
 # Default: 64.0
-status_reach = 64.0
+status_hard_limit = 64.0
 
 # Falling meteors.
 [meteor]
@@ -816,9 +818,9 @@ bind_start_existing = "<gold>⚡ У %type% уже %count% связей. Shift+П
 already_linked = "<yellow>⚠ %first% уже связан с %second%. Shift+ПКМ по другому устройству, или по тому же устройству снова, чтобы отменить.</yellow>"
 linked = "<green>✓ %first% ↔ %second% связаны! (%count% связей)</green>"
 block_broken = "<red>☠ %block% разрушен — удалено связей: %count%.</red>"
-different_world = "<red>✕ Устройства должны быть в одном измерении!</red>"
-too_long = "<red>✕ Слишком далеко: <white>%distance%</white> блоков (максимум <white>%max%</white>).</red>"
-too_far = "<red>❌ Это устройство слишком далеко.</red>"
+different_world = "<red>✕ Не удалось подключиться: цель в другом измерении.</red>"
+too_far = "<red>✕ Цель слишком далеко.</red>"
+status_out_of_range = "<red>❌ Это устройство вне радиуса взаимодействия (максимум <white>%reach%</white> блоков).</red>"
 not_linked = "<red>❌ Это устройство больше не подключено.</red>"
 bad_target = "<red>Неверные координаты устройства.</red>"
 status_header = "<dark_gray>────────── <white>Беспроводная связь</white> <dark_gray>──────────"
@@ -874,9 +876,9 @@ bind_start_existing = "<gold>⚡ %type% already has %count% connection%plural%. 
 already_linked = "<yellow>⚠ %first% is already linked to %second%. Shift+RMB a different device, or the same block again to cancel.</yellow>"
 linked = "<green>✓ %first% ↔ %second% linked! (%count% connection%plural%)</green>"
 block_broken = "<red>☠ %block% broken — %count% wireless connection%plural% removed!</red>"
-different_world = "<red>✕ Devices must be in the same dimension!</red>"
-too_long = "<red>✕ Destination too long: <white>%distance%</white> blocks (max <white>%max%</white>).</red>"
-too_far = "<red>❌ That device is too far away.</red>"
+different_world = "<red>✕ Couldn't connect to destination in another dimension.</red>"
+too_far = "<red>✕ Destination is too far away.</red>"
+status_out_of_range = "<red>❌ That device is out of your interaction range (max <white>%reach%</white> blocks).</red>"
 not_linked = "<red>❌ That device is no longer connected.</red>"
 bad_target = "<red>Invalid device coordinates.</red>"
 status_header = "<dark_gray>────────── <white>Wireless redstone</white> <dark_gray>──────────"

@@ -160,7 +160,7 @@ The shell of the meteorite is built from the weighted `[meteor.blocks]` table (d
 Other documented features include:
 
 - void protection;
-- wireless redstone — same-dimension links only, limited by `wireless_redstone.max_distance` (default 64 blocks); `/ui wirelessbind status` lists the devices linked to the block you look at and offers per-device and disconnect-all buttons;
+- wireless redstone — same-dimension links only, limited by `wireless_redstone.max_distance` (default 64 blocks); `/ui wirelessbind status` lists the devices linked to the block you look at and offers per-device and disconnect-all buttons. Status reach follows the player's `block_interaction_range` attribute (soft limit) and is capped by `wireless_redstone.status_hard_limit` (hard limit, default 64);
 - block friction and collapse mechanics;
 - dragon-egg mechanics;
 - magnet attraction;
