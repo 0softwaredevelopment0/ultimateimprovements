@@ -14,6 +14,8 @@
 custom_recipes = true
 # Replacements of vanilla recipes (minecraft: namespace): book, bookshelf,
 # enchanting table, ender chest/eye, mace, netherite smelting and others.
+# Ancient debris → netherite scrap stays blast-furnace-only: the vanilla
+# furnace recipe is removed so only blasting can produce the scrap.
 # Default: true
 vanilla_overrides = true
 

@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.14] - 2026-12-05
+
+### Changed
+- **Ancient debris → netherite scrap is blast-furnace-only.** The
+  `crafting.vanilla_overrides` group now removes the vanilla
+  `minecraft:netherite_scrap` furnace recipe before registering the blasting
+  replacement, so a regular furnace can no longer produce scrap. The existing
+  320-tick / 1 XP blasting tuning is unchanged.
+
 ## [1.21.5-alpha.13] - 2026-12-05
 
 ### Added

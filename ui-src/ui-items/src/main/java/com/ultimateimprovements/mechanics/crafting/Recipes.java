@@ -323,6 +323,13 @@ public final class Recipes {
 
         // ── Smelting ──
 
+        // Ancient debris → netherite scrap is blast-furnace-only. Vanilla also
+        // defines a furnace smelting recipe under this key; drop it so the
+        // item cannot be produced in a regular furnace. The BlastingRecipe
+        // below is registered after the removal and keeps the old
+        // 320-tick / 1 XP tuning from the former datapack definition.
+        Bukkit.removeRecipe(NamespacedKey.minecraft("netherite_scrap"));
+
         register(new BlastingRecipe(NamespacedKey.minecraft("netherite_scrap_from_blasting"),
                 new ItemStack(Material.NETHERITE_SCRAP),
                 Material.ANCIENT_DEBRIS, 1.0f, 320));
