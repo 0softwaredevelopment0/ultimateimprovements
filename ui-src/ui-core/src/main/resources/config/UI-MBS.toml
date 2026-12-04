@@ -90,6 +90,17 @@ shield_particle_dust_count = 16
 # pure waste.
 # Default: 32.0
 particle_view_distance = 32.0
+# Roof vent: shield pressure (MPa) where the steam plume starts. The plume
+# fades in from this value and is purely visual — it does not vent pressure,
+# heat or radiation.
+# Default: 0.5
+vent_pressure_min = 0.5
+# Shield pressure (MPa) where the plume reaches full intensity.
+# Default: 20.0
+vent_pressure_max = 20.0
+# Maximum vent particles per second at full intensity.
+# Default: 60
+vent_particles_per_sec = 60
 # Minimum value.
 # Default: 1000
 fuel_spin_min = 1000

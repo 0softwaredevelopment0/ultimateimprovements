@@ -22,6 +22,7 @@ import org.bukkit.block.data.type.CopperBulb;
 public class ReactorDisplay {
 
     private final ReactorManager reactor;
+    private final ReactorVent vent = new ReactorVent();
 
     // =========================
     // SIGN OFFSETS (relative to the anchor — frame cell above the central bulb)
@@ -235,6 +236,12 @@ public class ReactorDisplay {
                     Particle.ELECTRIC_SPARK,
                     coreCenter, sparkCount, 1.0, 1.0, 1.0, 0
             );
+        }
+
+        // PRESSURE-DRIVEN ROOF VENT — purely visual, scales with shield pressure.
+        // Invalid structures stop here: their shield pressure is frozen.
+        if (reactor.isValid()) {
+            vent.tick(base, reactor.getShieldPress());
         }
     }
 

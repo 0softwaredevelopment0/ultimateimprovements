@@ -60,6 +60,13 @@ public class ReactorConfig {
     private int shieldParticleDustCount;     // DUST particles in the core per tick
     private double particleViewDistance;      // skip visuals when nobody is this close (0 = always)
 
+    // Pressure-driven roof vent (visual only). The plume fades in over this
+    // shield-pressure range (MPa) and reaches its maximum particle rate at
+    // vent_pressure_max. It has no effect on pressure, heat or radiation.
+    private double ventPressureMin;           // MPa where the plume starts (0.5)
+    private double ventPressureMax;           // MPa where the plume is full (20.0)
+    private int ventParticlesPerSec;          // particles/sec at full intensity (60)
+
     // Self-destruct protocol — 1% chance on startup, 5s of dead sensors (No
     // signal), a timed countdown with locked control bulbs, then the overpower
     // finale: the Power Lasers run at 1000% and burn the shield at %/sec.
@@ -191,6 +198,12 @@ public class ReactorConfig {
         shieldIntegrityShutdownPercent = cfg.getInt("reactor.shield_integrity_shutdown_percent", 25);
         shieldParticleDustCount = cfg.getInt("reactor.shield_particle_dust_count", 16);
         particleViewDistance = Math.max(0.0, cfg.getDouble("reactor.particle_view_distance", 32.0));
+        ventPressureMin = Math.max(0.0, Math.min(999.0,
+                cfg.getDouble("reactor.vent_pressure_min", 0.5)));
+        ventPressureMax = Math.max(ventPressureMin + 1.0, Math.min(1000.0,
+                cfg.getDouble("reactor.vent_pressure_max", 20.0)));
+        ventParticlesPerSec = Math.max(0, Math.min(500,
+                cfg.getInt("reactor.vent_particles_per_sec", 60)));
         selfdestructChance = cfg.getDouble("reactor.selfdestruct_chance", 1.0);
         selfdestructNoSignalSec = cfg.getInt("reactor.selfdestruct_no_signal_sec", 5);
         selfdestructTimedSec = cfg.getInt("reactor.selfdestruct_timed_sec", 60);
@@ -277,6 +290,12 @@ public class ReactorConfig {
     public int getShieldParticleDustCount() { return shieldParticleDustCount; }
     /** Radius in blocks for the reactor visual gate (0 = always spawn). */
     public double getParticleViewDistance() { return particleViewDistance; }
+    /** Shield pressure (MPa) where the roof vent plume starts. */
+    public double getVentPressureMin() { return ventPressureMin; }
+    /** Shield pressure (MPa) where the roof vent plume reaches full intensity. */
+    public double getVentPressureMax() { return ventPressureMax; }
+    /** Maximum roof vent particles per second at full intensity. */
+    public int getVentParticlesPerSec() { return ventParticlesPerSec; }
     public double getFuelSpinMin() { return fuelSpinMin; }
     public double getFuelWorkSpin() { return fuelWorkSpin; }
     public double getFuelOverSpin() { return fuelOverSpin; }
