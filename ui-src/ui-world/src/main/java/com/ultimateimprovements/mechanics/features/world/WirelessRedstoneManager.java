@@ -77,8 +77,13 @@ public class WirelessRedstoneManager implements Listener {
      */
     private static double maxDistance = 64.0D;
 
-    /** How far {@code /ui wirelessbind status} ray-traces the player's look. */
-    private static double statusReach = 64.0D;
+    /**
+     * Hard cap for the status ray-trace. The player's
+     * {@code block_interaction_range} attribute is the soft limit; it can only
+     * shorten this reach, never extend it. Keeping the hard cap bounded stops a
+     * client with an inflated attribute from making the server ray-trace far.
+     */
+    private static double statusHardLimit = 64.0D;
 
     /** Watcher task — stored so it can be cancelled properly on shutdown/reload. */
     private org.bukkit.scheduler.BukkitTask observerTask;
@@ -284,9 +289,9 @@ public class WirelessRedstoneManager implements Listener {
         return maxDistance;
     }
 
-    /** Reach of the status ray-trace, configured in {@code wireless_redstone.status_reach}. */
-    public static double getStatusReach() {
-        return statusReach;
+    /** Hard cap of the status ray-trace, configured in {@code wireless_redstone.status_hard_limit}. */
+    public static double getStatusHardLimit() {
+        return statusHardLimit;
     }
 
     /** True when the two positions are in the same dimension and within the link limit. */
@@ -384,7 +389,11 @@ public class WirelessRedstoneManager implements Listener {
         var cfg = Main.getInstance().getConfig().getConfigurationSection("wireless_redstone");
         enabled = cfg == null || cfg.getBoolean("enabled", true);
         maxDistance = Math.max(1.0D, cfg == null ? 64.0D : cfg.getDouble("max_distance", 64.0D));
-        statusReach = Math.max(1.0D, cfg == null ? 64.0D : cfg.getDouble("status_reach", 64.0D));
+        // status_reach was the pre-hard-limit key; keep reading it as a fallback
+        // so an existing config keeps its value until the owner renames it.
+        double legacyReach = cfg == null ? 64.0D : cfg.getDouble("status_reach", 64.0D);
+        statusHardLimit = Math.max(1.0D, cfg == null ? legacyReach
+                : cfg.getDouble("status_hard_limit", legacyReach));
     }
 
     // ════════════════════════════════════════
@@ -1089,18 +1098,15 @@ public class WirelessRedstoneManager implements Listener {
                 bindingPlayers.remove(uuid);
                 player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
                         "wireless_redstone.different_world",
-                        "<red>✕ Devices must be in the same dimension!</red>")));
+                        "<red>✕ Couldn't connect to destination in another dimension.</red>")));
                 e.setCancelled(true);
                 return;
             }
 
             if (!isWithinRange(first, clickedPos)) {
-                double distance = distance(first, clickedPos);
-                String body = MessagesManager.getString("wireless_redstone.too_long",
-                                "<red>✕ Destination too long: <white>%distance%</white> blocks (max <white>%max%</white>).</red>")
-                        .replace("%distance%", formatDistance(distance))
-                        .replace("%max%", formatDistance(maxDistance));
-                player.sendActionBar(MessageUtil.parse(body));
+                player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
+                        "wireless_redstone.too_far",
+                        "<red>✕ Destination is too far away.</red>")));
                 e.setCancelled(true);
                 return;
             }

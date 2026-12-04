@@ -9,6 +9,8 @@ import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -102,10 +104,20 @@ public final class WirelessBindSubcommand implements SubCommand {
             return true;
         }
 
-        Block target = lookingAt(player);
+        RayTraceResult hit = lookingAt(player);
+        Block target = hit == null ? null : hit.getHitBlock();
         if (target == null || !WirelessRedstoneManager.isLinkable(target)) {
             send(player, MessagesManager.getString("wireless_redstone.no_target",
                     "<red>❌ Look at a supported redstone device (lamp, observer, piston, dispenser, dropper or redstone wire).</red>"));
+            return true;
+        }
+
+        double softReach = interactionReach(player);
+        double hitDistance = hit.getHitPosition().distance(player.getEyeLocation().toVector());
+        if (hitDistance > softReach + 1.0E-6D) {
+            send(player, MessagesManager.getString("wireless_redstone.status_out_of_range",
+                            "<red>❌ That device is out of your interaction range (max <white>%reach%</white> blocks).</red>")
+                    .replace("%reach%", WirelessRedstoneManager.formatDistance(softReach)));
             return true;
         }
 
@@ -139,8 +151,8 @@ public final class WirelessBindSubcommand implements SubCommand {
             return true;
         }
         if (!world.equals(player.getWorld())) {
-            send(player, MessagesManager.getString("wireless_redstone.too_far",
-                    "<red>❌ That device is too far away.</red>"));
+            send(player, MessagesManager.getString("wireless_redstone.different_world",
+                    "<red>✕ Couldn't connect to destination in another dimension.</red>"));
             return true;
         }
 
@@ -148,7 +160,7 @@ public final class WirelessBindSubcommand implements SubCommand {
         BlockPos target = new BlockPos(world.getUID().toString(), tx, ty, tz);
         if (!withinActionReach(player, source)) {
             send(player, MessagesManager.getString("wireless_redstone.too_far",
-                    "<red>❌ That device is too far away.</red>"));
+                    "<red>✕ Destination is too far away.</red>"));
             return true;
         }
 
@@ -193,15 +205,15 @@ public final class WirelessBindSubcommand implements SubCommand {
             return true;
         }
         if (!world.equals(player.getWorld())) {
-            send(player, MessagesManager.getString("wireless_redstone.too_far",
-                    "<red>❌ That device is too far away.</red>"));
+            send(player, MessagesManager.getString("wireless_redstone.different_world",
+                    "<red>✕ Couldn't connect to destination in another dimension.</red>"));
             return true;
         }
 
         BlockPos source = new BlockPos(world.getUID().toString(), x, y, z);
         if (!withinActionReach(player, source)) {
             send(player, MessagesManager.getString("wireless_redstone.too_far",
-                    "<red>❌ That device is too far away.</red>"));
+                    "<red>✕ Destination is too far away.</red>"));
             return true;
         }
 
@@ -274,13 +286,26 @@ public final class WirelessBindSubcommand implements SubCommand {
     // HELPERS
     // =========================
 
-    /** Ray-traces the player's look for a linkable block, using the configured reach. */
-    private Block lookingAt(Player player) {
-        double reach = WirelessRedstoneManager.getStatusReach();
-        RayTraceResult hit = player.getWorld().rayTraceBlocks(
+    /**
+     * Ray-traces up to the config hard limit. The result is then compared with
+     * the player's soft interaction reach, so a block beyond it can be reported
+     * as out of range instead of silently missing.
+     */
+    private RayTraceResult lookingAt(Player player) {
+        return player.getWorld().rayTraceBlocks(
                 player.getEyeLocation(), player.getEyeLocation().getDirection(),
-                reach, FluidCollisionMode.NEVER, true);
-        return hit == null ? null : hit.getHitBlock();
+                WirelessRedstoneManager.getStatusHardLimit(), FluidCollisionMode.NEVER, true);
+    }
+
+    /**
+     * The player's vanilla block interaction range is the soft reach. It is
+     * clamped to the configured hard limit: an inflated attribute can never
+     * make the server ray-trace farther than that.
+     */
+    private double interactionReach(Player player) {
+        AttributeInstance instance = player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE);
+        double value = instance != null ? instance.getValue() : 4.5D;
+        return Math.min(value, WirelessRedstoneManager.getStatusHardLimit());
     }
 
     /** Action commands are accepted only near the device they target. */
@@ -290,7 +315,7 @@ public final class WirelessBindSubcommand implements SubCommand {
         double dx = (source.x() + 0.5D) - player.getLocation().getX();
         double dy = (source.y() + 0.5D) - player.getLocation().getY();
         double dz = (source.z() + 0.5D) - player.getLocation().getZ();
-        double max = WirelessRedstoneManager.getStatusReach() + 8.0D;
+        double max = interactionReach(player) + 8.0D;
         return dx * dx + dy * dy + dz * dz <= max * max;
     }
 

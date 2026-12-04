@@ -3,6 +3,23 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.9] - 2026-12-04
+
+### Changed
+- **`/ui wirelessbind status` now follows the player's block interaction range.**
+  The status ray-trace uses the `block_interaction_range` attribute as a soft
+  limit, so by default it only reaches about 4.5 blocks. The new
+  `wireless_redstone.status_hard_limit` setting (default 64, previously
+  `status_reach`) caps the ray-trace regardless of how high the attribute is,
+  preventing inflated client attributes from making the server trace far.
+  Looking at a device beyond the soft reach now reports that it is out of the
+  interaction range instead of silently saying nothing was found.
+- **Distinct wireless connection errors.** A cross-dimension bind attempt says
+  "Couldn't connect to destination in another dimension", while a link beyond
+  `max_distance` says "Destination is too far away". Both texts, plus the new
+  out-of-range status message, live in the `wireless_redstone` message sections
+  of `configs/UI-World.toml`.
+
 ## [1.21.5-alpha.8] - 2026-12-04
 
 ### Added
