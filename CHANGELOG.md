@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.5] - 2026-12-04
+
+### Fixed
+- **Flood of `Player moved wrongly!` warnings while a player is frozen on the
+  auth screen.** The auth freeze cancels block-crossing moves, so Paper keeps
+  rolling the client back; every rejected step was logged as a cheat warning and
+  filled the console. `AuthListener` now handles Paper's `PlayerFailMoveEvent`
+  for unauthenticated players and clears only the log flag: the rollback and the
+  freeze stay in place, the expected warning is no longer printed.
+
 ## [1.21.5-alpha.4] - 2026-12-04
 
 ### Changed

@@ -4,6 +4,7 @@ import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.util.MessageUtil;
 import io.papermc.paper.event.player.AsyncChatEvent;
+import io.papermc.paper.event.player.PlayerFailMoveEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -180,6 +181,25 @@ public class AuthListener implements Listener {
             // showing a fall while the auth screen is up.
             player.setVelocity(new org.bukkit.util.Vector());
         }
+    }
+
+    // =========================
+    // SILENCE THE EXPECTED FREEZE ROLLBACK
+    //
+    // Paper's movement check rolls the client back when the claimed position
+    // cannot be reproduced in one step (the player tried to step into a block or
+    // the freeze put them slightly out of sync) and logs "moved wrongly!" for it.
+    // A frozen, unauthenticated player is *supposed* to be stuck: the client keeps
+    // pushing against the freeze, and every rejected step used to print a console
+    // warning, flooding the log. This is not a cheat attempt, so the rollback is
+    // kept (allowed stays false — the player really is pinned) and only the
+    // warning is suppressed.
+    // =========================
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPlayerFailMove(PlayerFailMoveEvent event) {
+        if (!needsAuth(event.getPlayer())) return;
+        event.setAllowed(false);
+        event.setLogWarning(false);
     }
 
     // =========================
