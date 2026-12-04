@@ -1077,7 +1077,9 @@ public class WirelessRedstoneManager implements Listener {
         if (first != null) {
             if (first.equals(clickedPos)) {
                 bindingPlayers.remove(uuid);
-                player.sendActionBar(MessageUtil.parse("<red>✕ Binding cancelled</red>"));
+                player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
+                        "wireless_redstone.bind_cancelled",
+                        "<red>✕ Binding cancelled</red>")));
                 e.setCancelled(true);
                 return;
             }
@@ -1105,8 +1107,11 @@ public class WirelessRedstoneManager implements Listener {
 
             // Already linked: keep the session open so another device can be picked.
             if (getPartners(first).contains(clickedPos)) {
-                player.sendActionBar(MessageUtil.parse("<yellow>⚠ " + blockName(firstLoc.getBlock()) + " is already linked to " + name
-                        + ". Shift+RMB a different device, or the same block again to cancel.</yellow>"));
+                player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
+                                "wireless_redstone.already_linked",
+                                "<yellow>⚠ %first% is already linked to %second%. Shift+RMB a different device, or the same block again to cancel.</yellow>")
+                        .replace("%first%", blockName(firstLoc.getBlock()))
+                        .replace("%second%", name)));
                 e.setCancelled(true);
                 return;
             }
@@ -1123,7 +1128,13 @@ public class WirelessRedstoneManager implements Listener {
             bindingPlayers.remove(uuid);
 
             int count = getPartners(first).size();
-            player.sendActionBar(MessageUtil.parse("<green>✓ " + blockName(firstLoc.getBlock()) + " ↔ " + name + " linked! (" + count + " connection" + (count > 1 ? "s" : "") + ")</green>"));
+            player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
+                            "wireless_redstone.linked",
+                            "<green>✓ %first% ↔ %second% linked! (%count% connection%plural%)</green>")
+                    .replace("%first%", blockName(firstLoc.getBlock()))
+                    .replace("%second%", name)
+                    .replace("%count%", String.valueOf(count))
+                    .replace("%plural%", count > 1 ? "s" : "")));
             e.setCancelled(true);
             return;
         }
@@ -1134,11 +1145,19 @@ public class WirelessRedstoneManager implements Listener {
         bindingPlayers.put(uuid, new BindingSession(clickedPos, System.currentTimeMillis()));
         long timeoutSeconds = BIND_SESSION_TIMEOUT_MS / 1000L;
         if (existing.isEmpty()) {
-            player.sendActionBar(MessageUtil.parse("<aqua>🔗 Binding: Shift+RMB the second device to link it (same block to cancel, auto-cancel in " + timeoutSeconds + "s).</aqua>"));
+            player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
+                            "wireless_redstone.bind_start",
+                            "<aqua>🔗 Binding: Shift+RMB the second device to link it (same block to cancel, auto-cancel in %timeout%s).</aqua>")
+                    .replace("%timeout%", String.valueOf(timeoutSeconds))));
         } else {
             int count = existing.size();
-            player.sendActionBar(MessageUtil.parse("<gold>⚡ " + name + " already has " + count + " connection" + (count > 1 ? "s" : "")
-                    + ". Shift+RMB another device to add one more (same block to cancel, auto-cancel in " + timeoutSeconds + "s).</gold>"));
+            player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
+                            "wireless_redstone.bind_start_existing",
+                            "<gold>⚡ %type% already has %count% connection%plural%. Shift+RMB another device to add one more (same block to cancel, auto-cancel in %timeout%s).</gold>")
+                    .replace("%type%", name)
+                    .replace("%count%", String.valueOf(count))
+                    .replace("%plural%", count > 1 ? "s" : "")
+                    .replace("%timeout%", String.valueOf(timeoutSeconds))));
         }
         e.setCancelled(true);
     }
@@ -1208,7 +1227,12 @@ public class WirelessRedstoneManager implements Listener {
 
         Player player = e.getPlayer();
         int count = partners.size();
-        player.sendActionBar(MessageUtil.parse("<red>☠ " + blockName(block) + " broken — " + count + " wireless connection" + (count > 1 ? "s" : "") + " removed!</red>"));
+        player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
+                        "wireless_redstone.block_broken",
+                        "<red>☠ %block% broken — %count% wireless connection%plural% removed!</red>")
+                .replace("%block%", blockName(block))
+                .replace("%count%", String.valueOf(count))
+                .replace("%plural%", count > 1 ? "s" : "")));
         breakAllLinks(brokenPos);
     }
 
