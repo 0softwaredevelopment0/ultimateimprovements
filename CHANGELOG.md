@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.7] - 2026-12-04
+
+### Changed
+- **Fireball recipe balance: glowstone dust swapped for cobbled deepslate.**
+  The shaped 3×3 vanilla fire-charge override now uses cobbled deepslate in the
+  bottom-left slot: `coal charcoal flint` / `gunpowder redstone leather` /
+  `cobbled deepslate string feather`, result 1 fire charge. Glowstone dust was
+  the most awkward ingredient in the set and is also consumed by other
+  recipes, so the craft now costs a common Overworld mining block instead.
+  The recipe still uses nine distinct ingredients in every slot and remains
+  craftable in a normal crafting table.
+  Complexity: medium (3/5) — no sub-crafts are needed any more, but the craft
+  still costs gunpowder, leather, redstone and flint.
+
 ## [1.21.5-alpha.6] - 2026-12-04
 
 ### Changed
