@@ -110,6 +110,7 @@ The Dark Fusion Reactor is a larger multiblock with a temperature/pressure/integ
 - recipe progress that can produce ancient debris;
 - time-dependent wear and degradation;
 - self-destruct/meltdown states;
+- a pressure-driven roof vent plume (visual only);
 - radiation emission at high temperatures.
 
 Use:
@@ -118,6 +119,8 @@ Use:
 - **/ui str dfc stats**
 
 The DFC's shield-failure countdown is configurable. The current guide documents a 20-second default with warning announcements at T-20, T-15, T-10 and T-5. The temperature/pressure model and alerts are configured in **UI-MBS.toml**.
+
+The roof plume scales with shield pressure (`vent_pressure_min` to `vent_pressure_max`) and is purely cosmetic: it does not vent pressure, heat or radiation. Its particle count is capped by `vent_particles_per_sec`.
 
 Radiation from a hot or running core is confined to the sealed glass chamber (the 7×7×7 interior room of the template). Players on the roof, next to the reactor or inside the surrounding shell do not receive radiation; only a meltdown detonation emits radiation outside the structure.
 

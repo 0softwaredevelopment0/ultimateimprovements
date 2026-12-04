@@ -3,6 +3,27 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.12] - 2026-12-05
+
+### Changed
+- **DFC roof vent is now driven by shield pressure.** The old 5-second
+  hardcoded smoke/radiation brackets are gone. A smooth plume now scales with
+  the `P` value (MPa) from `reactor.vent_pressure_min` (default `0.5`) to
+  `reactor.vent_pressure_max` (default `20.0`): white smoke and cloud puffs
+  form the base, the campfire signal column ramps in at mid pressure, and
+  large smoke appears near the top of the range. The emission rate is capped by
+  `reactor.vent_particles_per_sec` (default `60`) and the plume respects the
+  existing `reactor.particle_view_distance` viewer gate.
+- **The vent is purely visual.** It no longer vents pressure, heat or
+  radiation; hot-core and fusion-product venting remain the only passive
+  radiation sources inside the sealed chamber.
+
+### Removed
+- **Legacy `ReactorManager.tickPressure()`.** The 5-second pressure task, its
+  `PRESSURE_INTERVAL` scheduler entry and the pressure-scaled chamber radiation
+  are removed. Shield pressure still drives shield stress and the Core Stats
+  sign exactly as before.
+
 ## [1.21.5-alpha.11] - 2026-12-04
 
 ### Fixed

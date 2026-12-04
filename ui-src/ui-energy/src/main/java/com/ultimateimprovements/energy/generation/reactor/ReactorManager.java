@@ -1840,8 +1840,8 @@ public class ReactorManager {
 
     /**
      * Applies radiation to the players inside the core chamber only. Used by
-     * every passive DFC radiation source (pressure venting, fusion-product
-     * venting, hot-core exposure); meltdown radiation is intentionally wider.
+     * the passive DFC radiation sources (fusion-product venting and hot-core
+     * exposure); meltdown radiation is intentionally wider.
      */
     public static void radiateCoreChamber(Location base, double amount) {
         if (base == null || base.getWorld() == null || amount <= 0) return;
@@ -2185,40 +2185,6 @@ public class ReactorManager {
     }
 
     public int getEnergyBuffer() { return energyBuffer; }
-
-    // =========================
-    // PRESSURE TICK (every 5s)
-    // =========================
-    public void tickPressure() {
-        if (!enabled || !valid || reactorLocation == null) return;
-
-        Location base = reactorLocation;
-        // Pressure vent: 1.5 blocks above the core column top — otherwise the
-        // smoke spawns inside the core chamber instead of venting outward.
-        Location coreCenter = coreChamberCenter(base);
-
-        int particleCount;
-        int radAmount;
-
-        if (shieldPress >= 8)       { particleCount = 512; radAmount = 600; }
-        else if (shieldPress >= 6)  { particleCount = 256; radAmount = 500; }
-        else if (shieldPress >= 4)  { particleCount = 128; radAmount = 400; }
-        else if (shieldPress >= 2)  { particleCount = 64;  radAmount = 300; }
-        else if (shieldPress >= 1)  { particleCount = 32;  radAmount = 200; }
-        else                        { particleCount = 0;   radAmount = 0;   }
-
-        if (particleCount > 0) {
-            Location smokePos = coreCenter.clone().add(0, 4.0, 0);
-            base.getWorld().spawnParticle(Particle.CAMPFIRE_SIGNAL_SMOKE,
-                    smokePos, particleCount, 0, 0, 0, 0.1);
-            if (radAmount > 0) {
-                // Radiation stays inside the sealed chamber — the old radius
-                // around the roof anchor reached players standing on the roof
-                // and around the reactor.
-                radiateCoreChamber(base, radAmount);
-            }
-        }
-    }
 
     // =========================
     // FUSION TICK (every tick) — fusion particles, absorber collection

@@ -7,15 +7,14 @@ import org.bukkit.scheduler.BukkitRunnable;
  * <p>
  * The heavy per-tick work (lasers, shield, temp decay, displays, fusion)
  * happens inside {@link ReactorManager#tick()} — this task only spreads the
- * slower jobs (pressure effects, fuel consumption, structure checks, sounds)
- * across their intervals.
+ * slower jobs (fuel consumption, structure checks, sounds) across their
+ * intervals.
  */
 public class ReactorTask extends BukkitRunnable {
 
     // =========================
     // TICK INTERVALS (in server ticks)
     // =========================
-    private static final int PRESSURE_INTERVAL = 100;       // 5s
     private static final int SOUND_INTERVAL = 10;           // 0.5s
     private static final int STRUCTURE_CHECK_INTERVAL = 40; // 2s
     private static final int FUEL_INTERVAL = 20;            // 1s
@@ -73,13 +72,6 @@ public class ReactorTask extends BukkitRunnable {
             // =========================
             if (tick % STRUCTURE_CHECK_INTERVAL == 0) {
                 reactor.validateStructure();
-            }
-
-            // =========================
-            // PRESSURE TICK (every 5s)
-            // =========================
-            if (tick % PRESSURE_INTERVAL == 0) {
-                reactor.tickPressure();
             }
 
             // =========================
