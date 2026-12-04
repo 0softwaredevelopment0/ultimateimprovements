@@ -3,6 +3,24 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.8] - 2026-12-04
+
+### Added
+- **`/ui wirelessbind status` — inspect and disconnect wireless links in game.**
+  The command ray-traces the block the player is looking at and lists every
+  connected device with its type, coordinates and distance. Each entry has a
+  clickable `[Disconnect]` button, and `[Disconnect all]` clears the whole
+  group. The list also shows the connected-device count and the current limit.
+- **Dimension and distance limits for wireless redstone.** Links never cross
+  dimensions, and two devices farther apart than
+  `wireless_redstone.max_distance` (new setting, default 64 blocks) cannot be
+  bound — the attempt reports "destination too long". Existing links that end
+  up too far away (pistons move a device, the limit is lowered on reload) are
+  auto-disconnected. `wireless_redstone.status_reach` controls the status
+  ray-trace range (default 64). Every new message, including the status screen
+  and the disconnect buttons, lives in the `messages.wireless_redstone` /
+  `messages_ru.wireless_redstone` sections of `configs/UI-World.toml`.
+
 ## [1.21.5-alpha.7] - 2026-12-04
 
 ### Changed

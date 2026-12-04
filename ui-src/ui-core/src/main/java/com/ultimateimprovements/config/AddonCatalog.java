@@ -144,10 +144,10 @@ public final class AddonCatalog {
         routeMsg("UI-Guard", "packet_guard", "bot_protection",
                 "check", "codepanel", "sudo", "maintenance", "console_lockdown",
                 "server_lockdown", "stresstest");
-        routeMsg("UI-World", "meteor", "nether_portal", "structure_integrity");
+        routeMsg("UI-World", "meteor", "nether_portal", "structure_integrity", "wireless_redstone");
         routeMsg("UI-Other", "changedimmension",
                 "notes", "death_logger",
-                "structures", "space", "wireless_redstone",
+                "structures", "space",
                 "kits", "expsplit",
                 "durability", "showcraft", "craftrecipe");
         routeMsg("UI-Display", "motd");
