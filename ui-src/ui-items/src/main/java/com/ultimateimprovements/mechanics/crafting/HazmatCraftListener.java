@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.mechanics.environment.radiation.HazmatManager;
 import com.ultimateimprovements.util.ConsoleLogger;
@@ -54,10 +55,10 @@ public class HazmatCraftListener implements Listener {
     public static void init() {
         Main plugin = Main.getInstance();
 
-        HELMET_KEY = new NamespacedKey(plugin, "hazmat_helmet");
-        CHESTPLATE_KEY = new NamespacedKey(plugin, "hazmat_chestplate");
-        LEGGINGS_KEY = new NamespacedKey(plugin, "hazmat_leggings");
-        BOOTS_KEY = new NamespacedKey(plugin, "hazmat_boots");
+        HELMET_KEY = Keys.recipe("hazmat_helmet");
+        CHESTPLATE_KEY = Keys.recipe("hazmat_chestplate");
+        LEGGINGS_KEY = Keys.recipe("hazmat_leggings");
+        BOOTS_KEY = Keys.recipe("hazmat_boots");
 
         // Helmet — vanilla gold-helmet shape, lead replaces the TOP-CENTER gold
         registerRecipe(HELMET_KEY, HazmatManager.createPiece(Material.LEATHER_HELMET),

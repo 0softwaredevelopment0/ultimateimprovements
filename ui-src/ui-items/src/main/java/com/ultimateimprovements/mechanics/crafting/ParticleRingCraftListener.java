@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Bukkit;
@@ -22,7 +23,7 @@ public class ParticleRingCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "particle_ring");
+        RECIPE_KEY = Keys.recipe("particle_ring");
         registerRecipe();
     }
 

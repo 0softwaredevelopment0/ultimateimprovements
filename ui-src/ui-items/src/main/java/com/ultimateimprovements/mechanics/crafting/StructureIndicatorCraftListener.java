@@ -37,7 +37,7 @@ public class StructureIndicatorCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "structure_indicator");
+        RECIPE_KEY = Keys.recipe("structure_indicator");
         registerRecipe();
     }
 

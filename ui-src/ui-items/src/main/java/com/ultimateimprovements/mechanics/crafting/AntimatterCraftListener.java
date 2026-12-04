@@ -31,10 +31,7 @@ public class AntimatterCraftListener implements Listener {
     // =========================
     public static void init() {
 
-        RECIPE_KEY = new NamespacedKey(
-                Main.getInstance(),
-                "antimatter"
-        );
+        RECIPE_KEY = Keys.recipe("antimatter");
 
         registerRecipe();
     }

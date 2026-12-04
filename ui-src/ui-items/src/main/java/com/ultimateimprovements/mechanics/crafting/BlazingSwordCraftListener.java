@@ -40,7 +40,7 @@ public class BlazingSwordCraftListener implements Listener {
     // INIT
     // =========================
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "blazing_sword");
+        RECIPE_KEY = Keys.recipe("blazing_sword");
         registerRecipe();
     }
 

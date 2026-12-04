@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.mechanics.features.world.ChunkLoaderItemListener;
@@ -34,7 +35,7 @@ public class ChunkLoaderCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "chunk_loader");
+        RECIPE_KEY = Keys.recipe("chunk_loader");
         registerRecipe();
     }
 

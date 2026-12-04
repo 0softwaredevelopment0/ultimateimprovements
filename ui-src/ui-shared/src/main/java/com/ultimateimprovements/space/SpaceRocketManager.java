@@ -1,5 +1,6 @@
 package com.ultimateimprovements.space;
 
+import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.util.MessageUtil;
@@ -228,7 +229,7 @@ public class SpaceRocketManager implements Listener {
     // ===== RECIPE =====
 
     public static void registerRecipe(Main plugin) {
-        NamespacedKey key = new NamespacedKey(plugin, "space_rocket_recipe");
+        NamespacedKey key = Keys.recipe("space_rocket_recipe");
         // Remove if already registered
         if (plugin.getServer().getRecipe(key) != null) {
             plugin.getServer().removeRecipe(key);

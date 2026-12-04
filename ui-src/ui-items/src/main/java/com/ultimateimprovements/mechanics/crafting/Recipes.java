@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.ConsoleLogger;
 import org.bukkit.Bukkit;
@@ -302,6 +303,24 @@ public final class Recipes {
         mace.setIngredient('R', Material.BREEZE_ROD);
         register(mace);
 
+        // ── Projectiles ──
+
+        // Replaces the vanilla fire-charge recipe (blaze powder + coal + gunpowder).
+        // Not a custom-item recipe, so it is not gated to the Crafter: like the
+        // vanilla definition it stays craftable in an ordinary crafting table.
+        ShapedRecipe fireCharge = vanillaShaped("fire_charge", Material.FIRE_CHARGE, 1,
+                "CHF", "GRL", "DSE");
+        fireCharge.setIngredient('C', Material.COAL);
+        fireCharge.setIngredient('H', Material.CHARCOAL);
+        fireCharge.setIngredient('F', Material.FLINT);
+        fireCharge.setIngredient('G', Material.GUNPOWDER);
+        fireCharge.setIngredient('R', Material.REDSTONE);
+        fireCharge.setIngredient('L', Material.LEATHER);
+        fireCharge.setIngredient('D', Material.GLOWSTONE_DUST);
+        fireCharge.setIngredient('S', Material.STRING);
+        fireCharge.setIngredient('E', Material.FEATHER);
+        register(fireCharge);
+
         // ── Smelting ──
 
         register(new BlastingRecipe(NamespacedKey.minecraft("netherite_scrap_from_blasting"),
@@ -352,6 +371,6 @@ public final class Recipes {
     }
 
     private static NamespacedKey ui(String key) {
-        return new NamespacedKey("ui", key);
+        return Keys.recipe(key);
     }
 }

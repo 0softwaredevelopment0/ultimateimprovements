@@ -28,10 +28,7 @@ public class PlasmaCannonCraftListener implements Listener {
     // =========================
     public static void init() {
 
-        RECIPE_KEY = new NamespacedKey(
-                Main.getInstance(),
-                "plasma_cannon"
-        );
+        RECIPE_KEY = Keys.recipe("plasma_cannon");
 
         registerRecipe();
     }

@@ -90,6 +90,19 @@ public class Keys {
     // PDC tag stored on the protection block GUI items for protection against theft.
     public static NamespacedKey PROTECTION_GUI;
 
+    /**
+     * Builds a recipe key in the suite-wide {@code ui:} namespace.
+     * <p>
+     * Recipes used to be keyed by the registering plugin instance, which put the
+     * custom-item recipes under {@code ui-core:} even though every bundled
+     * definition and the documented namespace use {@code ui:}. The namespace is
+     * part of the recipe identity (recipe book, {@code /ui showcraft}, server
+     * logs), so recipes get one prefix regardless of which JAR registers them.
+     */
+    public static NamespacedKey recipe(String key) {
+        return new NamespacedKey("ui", key);
+    }
+
     public static void init(Main plugin) {
         PLASMA = new NamespacedKey(plugin, "is_plasma_cannon");
         SHOCKER = new NamespacedKey(plugin, "is_shocker");

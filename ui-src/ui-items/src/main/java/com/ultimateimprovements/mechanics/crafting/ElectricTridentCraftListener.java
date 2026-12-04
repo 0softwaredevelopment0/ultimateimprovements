@@ -40,7 +40,7 @@ public class ElectricTridentCraftListener implements Listener {
     // INIT
     // =========================
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "electric_trident");
+        RECIPE_KEY = Keys.recipe("electric_trident");
         registerRecipe();
     }
 

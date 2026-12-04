@@ -25,7 +25,7 @@ public class ConcreteBucketCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "concrete_bucket");
+        RECIPE_KEY = Keys.recipe("concrete_bucket");
         registerRecipe();
     }
 
