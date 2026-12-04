@@ -728,8 +728,6 @@ final class ConfigRules {
             bool("datapack.enabled"),
             stringEnum("datapack.lang", "en", "ru", "auto"),
             stringEnum("datapack.position", "top", "bottom"),
-            bool("datapack.modules.custom_recipes"),
-            bool("datapack.modules.vanilla_recipes"),
             bool("datapack.modules.loot_tables"),
             bool("datapack.modules.structures"),
             bool("datapack.modules.worldgen"),
@@ -870,6 +868,12 @@ final class ConfigRules {
             bool("nether_portal.set_default_delay_gamerule"),
             bool("nether_portal.set_creative_delay_gamerule"),
             integer("nether_portal.gamerule_interval_ticks", 1, 72000),
+
+            // ── UI-Items · recipe registration ──
+            // Recipes live in Recipes.java (plugin-side Paper recipe API) and are
+            // registered once at startup; changing these switches needs a restart.
+            bool("crafting.custom_recipes"),
+            bool("crafting.vanilla_overrides"),
 
             // ── UI-Items · concrete bucket ──
             bool("concrete_bucket.enabled"),

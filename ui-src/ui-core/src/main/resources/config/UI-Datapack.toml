@@ -21,7 +21,7 @@
 # (discovery happens at startup only).
 [datapack]
 # Master switch (true = feature on).
-# false = the pack is not registered at all (no recipes, structures, worldgen,
+# false = the pack is not registered at all (no structures, worldgen,
 # advancements or item tags). Custom enchantments live in the registry and are
 # controlled by configs/UI-Enchantments.toml, not by this key.
 # Default: true
@@ -54,13 +54,8 @@ position = "top"
 #
 # Requires a server restart.
 [datapack.modules]
-# Custom recipes that add new items (ui/recipe/*).
-# Default: true
-custom_recipes = true
-# Overrides of vanilla recipes (minecraft/recipe/*): chains, trident, netherite,
-# uncrafting recipes, etc.
-# Default: true
-vanilla_recipes = true
+# Recipes are no longer datapack JSON; they are registered by UI-Items through
+# the Paper recipe API. See [crafting] in UI-Items.toml instead.
 # Overrides of vanilla loot tables (minecraft/loot_table/*).
 # Default: true
 loot_tables = true

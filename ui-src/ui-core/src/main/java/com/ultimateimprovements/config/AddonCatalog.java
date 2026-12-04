@@ -77,7 +77,7 @@ public final class AddonCatalog {
         // ── UI-World ──
         route("UI-World", "wireless_redstone", "meteor", "block_friction", "sculk", "nether_portal");
         // ── UI-Items ──
-        route("UI-Items", "concrete_bucket", "netherite_upgrade", "particle_accelerator",
+        route("UI-Items", "crafting", "concrete_bucket", "netherite_upgrade", "particle_accelerator",
                 "remote_detonator", "fireball", "portable_workbench");
         // ── UI-Other (features umbrella + mechanics) ──
         route("UI-Other", "features", "death_logger", "changedimmension", "uninstall", "kits", "expsplit");

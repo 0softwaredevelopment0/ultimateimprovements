@@ -3,6 +3,27 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.4] - 2026-12-04
+
+### Changed
+- **Recipes are now registered by the plugin through the Paper recipe API
+  instead of datapack JSON.** The 36 bundled recipes that lived in
+  `data/ui/recipe/` and `data/minecraft/recipe/` moved into a single, readable
+  `Recipes.java` class in UI-Items (`mechanics/crafting`), where new or changed
+  recipes can be added as ordinary Java definitions. Vanilla overrides reuse
+  their `minecraft:` keys and replace the original recipes at startup.
+- **Recipe toggles moved from the datapack config to `UI-Items.toml`.** The
+  former `datapack.modules.custom_recipes` and `datapack.modules.vanilla_recipes`
+  switches are replaced by `crafting.custom_recipes` and
+  `crafting.vanilla_overrides` in the new `[crafting]` section. Recipe
+  registration still happens at startup, so changing either switch needs a
+  restart. The datapack JSON recipe folders and their part switches are gone.
+
+### Fixed
+- **`DatapackPackBootstrapTest` now uses live datapack parts** instead of the
+  removed recipe parts, so the disabled-part coverage still verifies the pack
+  builder.
+
 ## [1.21.5-alpha.3] - 2026-12-03
 
 ### Security
