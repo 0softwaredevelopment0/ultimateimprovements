@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.11] - 2026-12-04
+
+### Fixed
+- **DFC radiation no longer leaks outside the core chamber.** Every passive DFC
+  radiation source now checks the sealed glass room from `darkfusionreactor.nbt`
+  (the 7×7×7 interior air component: X −3..3, Y −8..−2, Z −3..3 relative to the
+  anchor). The old code used the whole 10×10×9 template bounding box for the
+  hot-core radiation, and point-radii (4–5 blocks) around the roof anchor for
+  pressure venting and fusion-product venting — so players standing on the roof,
+  next to the reactor or inside the surrounding shell received radiation with no
+  visible source. The meltdown detonation intentionally keeps its wider blast
+  radiation.
+
 ## [1.21.5-alpha.10] - 2026-12-04
 
 ### Fixed

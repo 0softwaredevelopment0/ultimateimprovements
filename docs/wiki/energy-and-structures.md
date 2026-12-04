@@ -119,6 +119,8 @@ Use:
 
 The DFC's shield-failure countdown is configurable. The current guide documents a 20-second default with warning announcements at T-20, T-15, T-10 and T-5. The temperature/pressure model and alerts are configured in **UI-MBS.toml**.
 
+Radiation from a hot or running core is confined to the sealed glass chamber (the 7×7×7 interior room of the template). Players on the roof, next to the reactor or inside the surrounding shell do not receive radiation; only a meltdown detonation emits radiation outside the structure.
+
 ## Magnet and lightning structures
 
 The structure command family also exposes magnet and lightning assemblies:
