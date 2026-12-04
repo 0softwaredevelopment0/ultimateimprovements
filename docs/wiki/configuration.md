@@ -136,8 +136,6 @@ A reset/regeneration backs up the affected live config before replacing it. Use 
 | \`datapack.enabled\` | \`true\` | Master switch; when false, the pack and its parts are not registered. |
 | \`datapack.lang\` | \`auto\` | \`en\`, \`ru\` or \`auto\` (follows \`messages.lang\`); picks the pack's message section. |
 | \`datapack.position\` | \`top\` | \`top\` makes this pack win conflicts; \`bottom\` lets world/other packs win. |
-| \`datapack.modules.custom_recipes\` | \`true\` | Custom item recipes. |
-| \`datapack.modules.vanilla_recipes\` | \`true\` | Vanilla recipe overrides. |
 | \`datapack.modules.loot_tables\` | \`true\` | Loot-table overrides. |
 | \`datapack.modules.structures\` | \`true\` | Custom structures and their loot tables. |
 | \`datapack.modules.worldgen\` | \`true\` | Biomes, dimensions, features and structure generation; affects new chunks only. |
@@ -145,6 +143,17 @@ A reset/regeneration backs up the affected live config before replacing it. Use 
 | \`datapack.modules.vanilla_tags\` | \`true\` | Overrides vanilla item/mineable tags. |
 
 These options are consumed during startup bootstrap. Restart after changing the master switch, language, pack position or any part switch. Custom enchantments and achievements are intentionally configured separately in \`UI-Enchantments.toml\` and \`UI-Advancements.toml\`; they are not toggled by the datapack part switches.
+
+### Crafting recipes
+
+Recipes are registered by UI-Items through the Paper recipe API, not shipped as datapack JSON. The definitions live in one class, \`Recipes.java\`, under \`ui-items/mechanics/crafting\`. \`UI-Items.toml\` has a \`[crafting]\` section:
+
+| Key | Default | Effect |
+|---|---:|---|
+| \`crafting.custom_recipes\` | \`true\` | Extra recipes in the \`ui:\` namespace (blaze rod, bone, cobweb, quartz, chainmail, netherite, totem, trident, uncrafting recipes, ...). |
+| \`crafting.vanilla_overrides\` | \`true\` | Replacements for vanilla recipes in the \`minecraft:\` namespace (book, bookshelf, enchanting table, ender chest, mace, netherite smelting, ...). |
+
+Both switches are read at startup; restart after changing them. They replace the former \`datapack.modules.custom_recipes\` and \`datapack.modules.vanilla_recipes\` keys.
 
 ### Advancements
 

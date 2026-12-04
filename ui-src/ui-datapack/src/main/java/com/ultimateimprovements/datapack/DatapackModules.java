@@ -36,8 +36,6 @@ public final class DatapackModules {
     // PARTS (re-exported for callers)
     // =========================
 
-    public static final String CUSTOM_RECIPES = DatapackParts.CUSTOM_RECIPES;
-    public static final String VANILLA_RECIPES = DatapackParts.VANILLA_RECIPES;
     public static final String LOOT_TABLES = DatapackParts.LOOT_TABLES;
     public static final String STRUCTURES = DatapackParts.STRUCTURES;
     public static final String WORLDGEN = DatapackParts.WORLDGEN;
@@ -179,7 +177,7 @@ public final class DatapackModules {
         return masterEnabled;
     }
 
-    /** Human-readable state, e.g. "custom_recipes ✔, worldgen ✘, ...". */
+    /** Human-readable state, e.g. "loot_tables ✔, worldgen ✘, ...". */
     public static String describe() {
         StringBuilder sb = new StringBuilder();
         for (String part : DatapackParts.all()) {

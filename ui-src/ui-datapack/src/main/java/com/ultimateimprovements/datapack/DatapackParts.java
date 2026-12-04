@@ -44,8 +44,6 @@ public final class DatapackParts {
     // PARTS
     // =========================
 
-    public static final String CUSTOM_RECIPES = "custom_recipes";
-    public static final String VANILLA_RECIPES = "vanilla_recipes";
     public static final String LOOT_TABLES = "loot_tables";
     public static final String STRUCTURES = "structures";
     public static final String WORLDGEN = "worldgen";
@@ -61,7 +59,6 @@ public final class DatapackParts {
 
     /** Order used for logging and for the generated config template. */
     private static final List<String> ORDER = List.of(
-            CUSTOM_RECIPES, VANILLA_RECIPES,
             LOOT_TABLES, STRUCTURES, WORLDGEN, DIMENSION_LIMITS, VANILLA_TAGS);
 
     /**
@@ -79,8 +76,6 @@ public final class DatapackParts {
 
     static {
         Map<String, List<String>> prefixes = new LinkedHashMap<>();
-        prefixes.put(CUSTOM_RECIPES, List.of("ui/recipe/"));
-        prefixes.put(VANILLA_RECIPES, List.of("minecraft/recipe/"));
         prefixes.put(LOOT_TABLES, List.of("minecraft/loot_table/"));
         prefixes.put(STRUCTURES, List.of("ui/structure/", "ui/loot_table/", "minecraft/structure/"));
         prefixes.put(WORLDGEN, List.of("minecraft/worldgen/"));

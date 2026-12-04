@@ -46,8 +46,8 @@ class DatapackPackBootstrapTest {
         Path pack = temp.resolve("datapacks/ui-datapack");
         write(pack.resolve("pack.mcmeta"),
                 "{\"pack\":{\"description\":{\"text\":\"datapack.description\"}}}");
-        write(pack.resolve("data/ui/recipe/foo.json"), "{\"type\":\"minecraft:crafting_shaped\"}");
-        write(pack.resolve("data/minecraft/recipe/bar.json"), "{\"type\":\"minecraft:smelting\"}");
+        write(pack.resolve("data/minecraft/loot_table/foo.json"), "{\"type\":\"minecraft:chest\"}");
+        write(pack.resolve("data/minecraft/worldgen/bar.json"), "{\"type\":\"minecraft:noise\"}");
         write(pack.resolve("data/ui/advancement/datapack/kaboom.json"),
                 "{\"parent\":\"ui:datapack/start\",\"display\":{\"title\":{\"text\":\"datapack.advancement.test_kaboom.title\"}}}");
         write(pack.resolve("data/ui/advancement/datapack/start.json"),
@@ -96,13 +96,13 @@ class DatapackPackBootstrapTest {
     @Test
     void leavesOutFilesOfDisabledPartsButKeepsUntrackedOnes() throws Exception {
         Map<String, Boolean> parts = allParts();
-        parts.put(DatapackParts.CUSTOM_RECIPES, false);
+        parts.put(DatapackParts.LOOT_TABLES, false);
 
         List<String> names = entryNames(DatapackPackBootstrap.buildZip(
                 source, "datapacks/ui-datapack/", parts, filter, DatapackMessages.empty()));
 
-        assertFalse(names.contains("data/ui/recipe/foo.json"), "custom_recipes is off");
-        assertTrue(names.contains("data/minecraft/recipe/bar.json"), "other parts stay enabled");
+        assertFalse(names.contains("data/minecraft/loot_table/foo.json"), "loot_tables is off");
+        assertTrue(names.contains("data/minecraft/worldgen/bar.json"), "other parts stay enabled");
         assertTrue(names.contains("data/ui/other/untracked.json"), "a file in no part is always kept");
         assertTrue(names.contains("pack.mcmeta"), "the pack metadata is always kept");
     }

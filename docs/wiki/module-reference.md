@@ -83,8 +83,6 @@ The part switches live in `UI-Datapack.toml`:
 
 | Part | Content family |
 |---|---|
-| `custom_recipes` | Custom item recipes |
-| `vanilla_recipes` | Overrides of vanilla recipes |
 | `loot_tables` | Loot-table overrides |
 | `structures` | Custom structures and associated loot tables |
 | `worldgen` | Biomes, dimensions, features and structure generation |
