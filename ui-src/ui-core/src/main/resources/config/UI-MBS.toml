@@ -101,6 +101,35 @@ vent_pressure_max = 20.0
 # Maximum vent particles per second at full intensity.
 # Default: 60
 vent_particles_per_sec = 60
+# Relative particle weights for the four plume layers. They are normalized
+# automatically; set one to 0 to remove that layer. Defaults: white 0.55,
+# cloud 0.25, signal 0.30, large 0.30.
+# Default: 0.55
+vent_white_weight = 0.55
+# Default: 0.25
+vent_cloud_weight = 0.25
+# Default: 0.30
+vent_signal_weight = 0.30
+# Default: 0.30
+vent_large_weight = 0.30
+# Normalized pressure thresholds (0.0-1.0) for the signal and large layers.
+# The signal layer fades in from start to full; large smoke only near the top.
+# Default: 0.15
+vent_signal_start = 0.15
+# Default: 0.85
+vent_signal_full = 0.85
+# Default: 0.50
+vent_large_start = 0.50
+# Default: 1.0
+vent_large_full = 1.0
+# Multipliers for the plume motion (1.0 = tuned default, 0 = static particles).
+# Default: 1.0
+vent_rise_multiplier = 1.0
+# Default: 1.0
+vent_spread_multiplier = 1.0
+# Hard safety cap for particles emitted in one tick.
+# Default: 40
+vent_max_particles_per_tick = 40
 # Minimum value.
 # Default: 1000
 fuel_spin_min = 1000

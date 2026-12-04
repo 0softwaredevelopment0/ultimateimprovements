@@ -20,13 +20,9 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class ReactorVent {
 
-    /** Maximum particles emitted in one server tick, so a bad config cannot spike. */
-    private static final int MAX_PARTICLES_PER_TICK = 40;
-
-    private static final double WHITE_WEIGHT = 0.55;
-    private static final double CLOUD_WEIGHT = 0.25;
-    private static final double SIGNAL_WEIGHT = 0.30;
-    private static final double LARGE_WEIGHT = 0.30;
+    /** Base horizontal spread at zero intensity before the config multiplier. */
+    private static final double BASE_SPREAD = 0.05;
+    private static final double SPREAD_PER_INTENSITY = 0.18;
 
     /** Fractional particles carried between ticks. */
     private double emissionAccumulator;
@@ -49,16 +45,22 @@ public final class ReactorVent {
     /**
      * Particle mix at intensity {@code t}. Weights are normalized to sum to 1.
      * White smoke and cloud puffs are always present; the campfire signal
-     * column ramps in from mid pressure and large smoke only near the top.
+     * column ramps in from {@code signalStart} to {@code signalFull}, and large
+     * smoke from {@code largeStart} to {@code largeFull}.
      */
-    static Weights weights(double t) {
+    static Weights weights(double t, Tuning tuning) {
         double clamped = Math.max(0.0, Math.min(1.0, t));
-        double signal = SIGNAL_WEIGHT * smoothstep(0.15, 0.85, clamped);
-        double large = LARGE_WEIGHT * smoothstep(0.50, 1.0, clamped);
-        double total = WHITE_WEIGHT + CLOUD_WEIGHT + signal + large;
+        double signal = tuning.signalWeight()
+                * smoothstep(tuning.signalStart(), tuning.signalFull(), clamped);
+        double large = tuning.largeWeight()
+                * smoothstep(tuning.largeStart(), tuning.largeFull(), clamped);
+        double total = tuning.whiteWeight() + tuning.cloudWeight() + signal + large;
+        if (total <= 0) {
+            return new Weights(1.0, 0.0, 0.0, 0.0);
+        }
         return new Weights(
-                WHITE_WEIGHT / total,
-                CLOUD_WEIGHT / total,
+                tuning.whiteWeight() / total,
+                tuning.cloudWeight() / total,
                 signal / total,
                 large / total
         );
@@ -84,11 +86,22 @@ public final class ReactorVent {
         if (count <= 0) return;
 
         emissionAccumulator -= count;
-        count = Math.min(count, MAX_PARTICLES_PER_TICK);
+        count = Math.min(count, cfg.getVentMaxParticlesPerTick());
 
-        Weights weights = weights(t);
+        Tuning tuning = new Tuning(
+                cfg.getVentWhiteWeight(),
+                cfg.getVentCloudWeight(),
+                cfg.getVentSignalWeight(),
+                cfg.getVentLargeWeight(),
+                cfg.getVentSignalStart(),
+                cfg.getVentSignalFull(),
+                cfg.getVentLargeStart(),
+                cfg.getVentLargeFull()
+        );
+        Weights weights = weights(t, tuning);
         Location vent = base.clone().add(0.5, 0.05, 0.5);
-        double spread = 0.05 + 0.18 * t;
+        double spread = (BASE_SPREAD + SPREAD_PER_INTENSITY * t) * cfg.getVentSpreadMultiplier();
+        double riseMultiplier = cfg.getVentRiseMultiplier();
 
         for (int i = 0; i < count; i++) {
             Particle particle = pick(weights);
@@ -97,7 +110,7 @@ public final class ReactorVent {
                     vent,
                     1,
                     spread, 0.02, spread,
-                    riseSpeed(particle, t)
+                    riseSpeed(particle, t) * riseMultiplier
             );
         }
     }
@@ -130,5 +143,18 @@ public final class ReactorVent {
         double total() {
             return white + cloud + signal + large;
         }
+    }
+
+    /** Configurable layer weights and smoothstep thresholds. */
+    record Tuning(
+            double whiteWeight,
+            double cloudWeight,
+            double signalWeight,
+            double largeWeight,
+            double signalStart,
+            double signalFull,
+            double largeStart,
+            double largeFull
+    ) {
     }
 }

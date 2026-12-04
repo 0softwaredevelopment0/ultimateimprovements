@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.13] - 2026-12-05
+
+### Added
+- **Advanced DFC vent tuning.** The pressure-driven roof plume now exposes its
+  layer weights (`vent_white_weight`, `vent_cloud_weight`,
+  `vent_signal_weight`, `vent_large_weight`), normalized layer thresholds
+  (`vent_signal_start` / `vent_signal_full`, `vent_large_start` /
+  `vent_large_full`), motion multipliers (`vent_rise_multiplier`,
+  `vent_spread_multiplier`) and a hard per-tick cap
+  (`vent_max_particles_per_tick`, default `40`). Defaults reproduce the
+  `1.21.5-alpha.12` look; setting all weights to `0` falls back to white smoke.
+  Config rules, the UI-MBS template, the wiki and `ReactorVentTest` cover the
+  new knobs.
+
 ## [1.21.5-alpha.12] - 2026-12-05
 
 ### Changed

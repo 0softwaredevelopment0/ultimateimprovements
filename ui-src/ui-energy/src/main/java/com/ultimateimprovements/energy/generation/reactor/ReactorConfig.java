@@ -67,6 +67,21 @@ public class ReactorConfig {
     private double ventPressureMax;           // MPa where the plume is full (20.0)
     private int ventParticlesPerSec;          // particles/sec at full intensity (60)
 
+    // Advanced vent tuning. The four particle weights are relative (the code
+    // normalizes them); the start/full values are normalized pressure
+    // thresholds for the signal-smoke and large-smoke layers.
+    private double ventWhiteWeight;           // 0.55
+    private double ventCloudWeight;           // 0.25
+    private double ventSignalWeight;          // 0.30
+    private double ventLargeWeight;           // 0.30
+    private double ventSignalStart;           // 0.15
+    private double ventSignalFull;            // 0.85
+    private double ventLargeStart;            // 0.50
+    private double ventLargeFull;             // 1.00
+    private double ventRiseMultiplier;        // 1.0
+    private double ventSpreadMultiplier;      // 1.0
+    private int ventMaxParticlesPerTick;      // 40
+
     // Self-destruct protocol — 1% chance on startup, 5s of dead sensors (No
     // signal), a timed countdown with locked control bulbs, then the overpower
     // finale: the Power Lasers run at 1000% and burn the shield at %/sec.
@@ -169,6 +184,14 @@ public class ReactorConfig {
     public double getNaturalCoolMultiplierMin() { return naturalCoolMultiplierMin; }
     public double getNaturalCoolMultiplierMax() { return naturalCoolMultiplierMax; }
 
+    private static double clampRange(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static double clamp01(double value) {
+        return clampRange(value, 0.0, 1.0);
+    }
+
     private void load() {
         FileConfiguration cfg = Main.getInstance().getConfig();
 
@@ -204,6 +227,18 @@ public class ReactorConfig {
                 cfg.getDouble("reactor.vent_pressure_max", 20.0)));
         ventParticlesPerSec = Math.max(0, Math.min(500,
                 cfg.getInt("reactor.vent_particles_per_sec", 60)));
+        ventWhiteWeight = clampRange(cfg.getDouble("reactor.vent_white_weight", 0.55), 0.0, 100.0);
+        ventCloudWeight = clampRange(cfg.getDouble("reactor.vent_cloud_weight", 0.25), 0.0, 100.0);
+        ventSignalWeight = clampRange(cfg.getDouble("reactor.vent_signal_weight", 0.30), 0.0, 100.0);
+        ventLargeWeight = clampRange(cfg.getDouble("reactor.vent_large_weight", 0.30), 0.0, 100.0);
+        ventSignalStart = clamp01(cfg.getDouble("reactor.vent_signal_start", 0.15));
+        ventSignalFull = clamp01(cfg.getDouble("reactor.vent_signal_full", 0.85));
+        ventLargeStart = clamp01(cfg.getDouble("reactor.vent_large_start", 0.50));
+        ventLargeFull = clamp01(cfg.getDouble("reactor.vent_large_full", 1.00));
+        ventRiseMultiplier = clampRange(cfg.getDouble("reactor.vent_rise_multiplier", 1.0), 0.0, 10.0);
+        ventSpreadMultiplier = clampRange(cfg.getDouble("reactor.vent_spread_multiplier", 1.0), 0.0, 10.0);
+        ventMaxParticlesPerTick = Math.max(1, Math.min(200,
+                cfg.getInt("reactor.vent_max_particles_per_tick", 40)));
         selfdestructChance = cfg.getDouble("reactor.selfdestruct_chance", 1.0);
         selfdestructNoSignalSec = cfg.getInt("reactor.selfdestruct_no_signal_sec", 5);
         selfdestructTimedSec = cfg.getInt("reactor.selfdestruct_timed_sec", 60);
@@ -296,6 +331,17 @@ public class ReactorConfig {
     public double getVentPressureMax() { return ventPressureMax; }
     /** Maximum roof vent particles per second at full intensity. */
     public int getVentParticlesPerSec() { return ventParticlesPerSec; }
+    public double getVentWhiteWeight() { return ventWhiteWeight; }
+    public double getVentCloudWeight() { return ventCloudWeight; }
+    public double getVentSignalWeight() { return ventSignalWeight; }
+    public double getVentLargeWeight() { return ventLargeWeight; }
+    public double getVentSignalStart() { return ventSignalStart; }
+    public double getVentSignalFull() { return ventSignalFull; }
+    public double getVentLargeStart() { return ventLargeStart; }
+    public double getVentLargeFull() { return ventLargeFull; }
+    public double getVentRiseMultiplier() { return ventRiseMultiplier; }
+    public double getVentSpreadMultiplier() { return ventSpreadMultiplier; }
+    public int getVentMaxParticlesPerTick() { return ventMaxParticlesPerTick; }
     public double getFuelSpinMin() { return fuelSpinMin; }
     public double getFuelWorkSpin() { return fuelWorkSpin; }
     public double getFuelOverSpin() { return fuelOverSpin; }

@@ -120,7 +120,12 @@ Use:
 
 The DFC's shield-failure countdown is configurable. The current guide documents a 20-second default with warning announcements at T-20, T-15, T-10 and T-5. The temperature/pressure model and alerts are configured in **UI-MBS.toml**.
 
-The roof plume scales with shield pressure (`vent_pressure_min` to `vent_pressure_max`) and is purely cosmetic: it does not vent pressure, heat or radiation. Its particle count is capped by `vent_particles_per_sec`.
+The roof plume scales with shield pressure (`vent_pressure_min` to `vent_pressure_max`) and is purely cosmetic: it does not vent pressure, heat or radiation. Its particle count is capped by `vent_particles_per_sec`. Advanced tuning in the same section:
+
+- relative layer weights: `vent_white_weight`, `vent_cloud_weight`, `vent_signal_weight`, `vent_large_weight`;
+- normalized thresholds for the signal and large layers: `vent_signal_start` / `vent_signal_full`, `vent_large_start` / `vent_large_full`;
+- motion multipliers: `vent_rise_multiplier`, `vent_spread_multiplier`;
+- hard per-tick cap: `vent_max_particles_per_tick`.
 
 Radiation from a hot or running core is confined to the sealed glass chamber (the 7×7×7 interior room of the template). Players on the roof, next to the reactor or inside the surrounding shell do not receive radiation; only a meltdown detonation emits radiation outside the structure.
 
