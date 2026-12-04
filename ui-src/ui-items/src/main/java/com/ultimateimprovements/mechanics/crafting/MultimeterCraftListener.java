@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
 
@@ -31,7 +32,7 @@ public class MultimeterCraftListener implements Listener {
     public static void init() {
 
         KEY = new NamespacedKey(Main.getInstance(), "is_multimeter");
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "multimeter");
+        RECIPE_KEY = Keys.recipe("multimeter");
 
         registerRecipe();
     }

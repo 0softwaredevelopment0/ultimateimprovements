@@ -24,7 +24,7 @@ public class OreFinderCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "ore_finder");
+        RECIPE_KEY = Keys.recipe("ore_finder");
         registerRecipe();
     }
 

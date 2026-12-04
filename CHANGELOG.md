@@ -3,6 +3,30 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.6] - 2026-12-04
+
+### Changed
+- **Every custom-item recipe key now lives in the `ui:` namespace.** The craft
+  listeners registered their recipes with `new NamespacedKey(Main.getInstance(), ...)`,
+  so the keys came out as `ui-core:<name>` while the bundled definitions in
+  `Recipes.java` and the docs used `ui:`. All recipe keys go through the new
+  `Keys.recipe(String)` helper, which always uses `ui:`. This covers the 21
+  UI-Items craft listeners (including the four Hazmat pieces), the space rocket
+  (UI-Shared) and the protection block (UI-Protection). PDC tag keys are
+  unchanged, so already crafted items keep working.
+
+### Added
+- **Vanilla fireball (fire charge) recipe replaced.** The vanilla blaze
+  powder + coal + gunpowder recipe is now a shaped 3×3 recipe in a normal
+  crafting table:
+  `coal charcoal flint` / `gunpowder redstone leather` /
+  `glowstone dust string feather`, result 1 fire charge. Because it is a vanilla
+  override (not a custom-item recipe) it is not gated to the Crafter.
+  Complexity: high (4/5) — nine distinct ingredients in every slot; most are
+  renewable (creeper, cow, spider, chicken, gravel, logs) and two have
+  sub-crafts in this pack (glowstone dust, blaze powder via the custom blaze
+  rod), but no diamonds or netherite are involved, so it is a mid-game craft.
+
 ## [1.21.5-alpha.5] - 2026-12-04
 
 ### Fixed

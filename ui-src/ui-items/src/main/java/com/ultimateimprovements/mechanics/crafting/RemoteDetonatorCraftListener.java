@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.mechanics.features.items.RemoteDetonatorItem;
 import org.bukkit.Bukkit;
@@ -30,7 +31,7 @@ public class RemoteDetonatorCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "remote_detonator");
+        RECIPE_KEY = Keys.recipe("remote_detonator");
         registerRecipe();
     }
 

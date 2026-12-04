@@ -26,10 +26,7 @@ public class ShokerCraftListener implements Listener {
     // =========================
     public static void init() {
 
-        RECIPE_KEY = new NamespacedKey(
-                Main.getInstance(),
-                "shoker"
-        );
+        RECIPE_KEY = Keys.recipe("shoker");
 
         registerRecipe();
     }

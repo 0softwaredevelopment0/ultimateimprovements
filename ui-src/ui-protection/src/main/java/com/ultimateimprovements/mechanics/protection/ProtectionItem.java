@@ -49,7 +49,7 @@ public class ProtectionItem implements Listener {
     // INIT
     // =========================
     public static void init(Main main, JavaPlugin holder) {
-        RECIPE_KEY = new NamespacedKey(main, "protection_block_recipe");
+        RECIPE_KEY = Keys.recipe("protection_block_recipe");
         registerRecipe(main);
         // Registered on the ADDON plugin (UI-Protection) so /ui reload can
         // unregister it — registering on the shared UI-Core instance leaked a copy

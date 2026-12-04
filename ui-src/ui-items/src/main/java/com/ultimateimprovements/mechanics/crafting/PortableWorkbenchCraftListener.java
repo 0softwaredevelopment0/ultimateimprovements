@@ -57,7 +57,7 @@ public class PortableWorkbenchCraftListener implements Listener {
 
     public static void init() {
         reloadConfig();
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "portable_workbench");
+        RECIPE_KEY = Keys.recipe("portable_workbench");
         registerRecipe();
     }
 

@@ -24,7 +24,7 @@ public class PortableRadarCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "portable_radar");
+        RECIPE_KEY = Keys.recipe("portable_radar");
         registerRecipe();
     }
 

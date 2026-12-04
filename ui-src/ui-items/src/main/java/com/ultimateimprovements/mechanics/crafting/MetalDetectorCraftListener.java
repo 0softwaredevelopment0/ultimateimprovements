@@ -24,7 +24,7 @@ public class MetalDetectorCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "metal_detector");
+        RECIPE_KEY = Keys.recipe("metal_detector");
         registerRecipe();
     }
 

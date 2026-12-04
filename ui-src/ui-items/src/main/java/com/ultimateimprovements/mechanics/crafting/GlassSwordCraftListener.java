@@ -54,7 +54,7 @@ public class GlassSwordCraftListener implements Listener {
     // INIT
     // =========================
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "glass_sword");
+        RECIPE_KEY = Keys.recipe("glass_sword");
         registerRecipe();
     }
 

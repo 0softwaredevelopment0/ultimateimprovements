@@ -24,7 +24,7 @@ public class MobFinderCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "mob_finder");
+        RECIPE_KEY = Keys.recipe("mob_finder");
         registerRecipe();
     }
 

@@ -35,7 +35,7 @@ public class DosimeterCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "dosimeter");
+        RECIPE_KEY = Keys.recipe("dosimeter");
         registerRecipe();
     }
 

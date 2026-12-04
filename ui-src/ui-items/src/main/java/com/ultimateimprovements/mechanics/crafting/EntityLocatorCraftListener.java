@@ -30,10 +30,7 @@ public class EntityLocatorCraftListener implements Listener {
     // =========================
     public static void init() {
 
-        RECIPE_KEY = new NamespacedKey(
-                Main.getInstance(),
-                "entity_locator"
-        );
+        RECIPE_KEY = Keys.recipe("entity_locator");
 
         registerRecipe();
     }

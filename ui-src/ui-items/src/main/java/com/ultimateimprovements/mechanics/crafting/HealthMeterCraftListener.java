@@ -23,7 +23,7 @@ public class HealthMeterCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "health_meter");
+        RECIPE_KEY = Keys.recipe("health_meter");
         registerRecipe();
     }
 

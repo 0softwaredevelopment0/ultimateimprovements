@@ -28,7 +28,7 @@ public class LeadIngotCraftListener implements Listener {
     private static NamespacedKey RECIPE_KEY;
 
     public static void init() {
-        RECIPE_KEY = new NamespacedKey(Main.getInstance(), "lead_ingot");
+        RECIPE_KEY = Keys.recipe("lead_ingot");
         registerRecipe();
     }
 
