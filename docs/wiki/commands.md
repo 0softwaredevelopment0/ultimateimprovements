@@ -171,6 +171,7 @@ Every record is written to the configured target (\`console\` by default, \`admi
 | \`/ui scoreboardnick ...\` | Change scoreboard nickname |
 | \`/ui pingsound on\|off\` | Toggle ping sound |
 | \`/ui wirelessbind on\|off\` | Wireless redstone bind mode |
+| \`/ui wirelessbind status\` | List devices linked to the block you look at, with per-device and disconnect-all buttons |
 
 ## Server power and restart schedule
 

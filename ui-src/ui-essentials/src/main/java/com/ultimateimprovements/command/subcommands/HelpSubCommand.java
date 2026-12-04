@@ -446,7 +446,9 @@ public class HelpSubCommand implements SubCommand {
                 .u("on|off", "switch the stored nickname on or off")
                 .u("<player> <text|on|off>", "the same for another player (ui.scoreboardnick.others)");
         cmd("pingsound", "Toggle the chat ping sound").u("<on|off>", "");
-        cmd("wirelessbind", "Wireless redstone bind mode").u("<on|off>", "default: off");
+        cmd("wirelessbind", "Wireless redstone bind mode and link status")
+                .u("<on|off>", "default: off")
+                .u("status", "list the devices connected to the block you look at, with disconnect buttons");
         cmd("craftrecipe", "Free-craft any recipe (admin)")
                 .u("<namespace:key|item>", "result goes to your inventory, no resources; asks which recipe when the item has several");
         cmd("radview", "Admin radiation view").u("on|off", "overrides the dosimeter readout, marks it with *");

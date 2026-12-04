@@ -10,6 +10,15 @@
 # Enable wireless redstone transmitters/receivers.
 # Default: true
 enabled = true
+# Maximum distance in blocks between two devices that may stay linked.
+# Links never cross dimensions. Trying to bind a farther device says
+# "destination too long"; links that end up farther apart (pistons,
+# a lowered limit) are auto-disconnected.
+# Default: 64.0
+max_distance = 64.0
+# How far /ui wirelessbind status ray-traces the player's looking direction.
+# Default: 64.0
+status_reach = 64.0
 
 # Falling meteors.
 [meteor]
@@ -796,6 +805,25 @@ status_worlds = "<gray>Миры: </gray>%worlds%"
 status_gamerules = "<gray>Геймрулы: </gray>%gamerules%<gray> · каждые </gray><white>%interval%t</white>"
 status_broken = "<gray>Порталов сломано с перезагрузки: </gray><yellow>%count%</yellow>"
 
+[messages_ru.wireless_redstone]
+usage = "<gray>Использование: </gray><white>/ui wirelessbind on|off|status</white>"
+bind_on = "<green>✔</green> <white>Беспроводная привязка: </white><green>ВКЛ</green>"
+bind_off = "<red>❌</red> <white>Беспроводная привязка: </white><red>ВЫКЛ</red>"
+no_target = "<red>❌ Посмотрите на поддерживаемое устройство (лампа, наблюдатель, поршень, раздатчик, выбрасыватель или редстоун-провод).</red>"
+different_world = "<red>✕ Устройства должны быть в одном измерении!</red>"
+too_long = "<red>✕ Слишком далеко: <white>%distance%</white> блоков (максимум <white>%max%</white>).</red>"
+too_far = "<red>❌ Это устройство слишком далеко.</red>"
+not_linked = "<red>❌ Это устройство больше не подключено.</red>"
+bad_target = "<red>Неверные координаты устройства.</red>"
+status_header = "<dark_gray>────────── <white>Беспроводная связь</white> <dark_gray>──────────"
+status_source = "<gray>Устройство: <white>%type%</white> <dark_gray>на <white>%x% %y% %z%</white> <dark_gray>[<white>%world%</white>]"
+status_count = "<gray>Подключено устройств: <yellow>%count%</yellow> <dark_gray>· лимит <white>%max%</white> блоков"
+status_entry = "<gray>• <white>%type%</white> <dark_gray>на <white>%x% %y% %z%</white> <dark_gray>(<white>%distance%</white>м)</dark_gray> <click:run_command:'%command%'><hover:show_text:'<gray>Отключить это устройство</gray>'><red>[Отключить]</red></hover></click>"
+status_empty = "<gray>• <white>Нет подключённых устройств.</white>"
+status_disconnect_all = "<click:run_command:'%command%'><hover:show_text:'<gray>Отключить все устройства</gray>'><red>[Отключить все]</red></hover></click>"
+disconnected = "<green>✔ <white>Отключено: <yellow>%type%</yellow> на <white>%x% %y% %z%</white>.</green>"
+disconnected_all = "<green>✔ <white>Отключено устройств: <yellow>%count%</yellow>.</white>"
+
 # ---- MESSAGES (ENGLISH) ----
 
 [messages.meteor]
@@ -828,3 +856,22 @@ status_target = "<gray>Target: </gray><white>%target%</white><gray> · check eve
 status_worlds = "<gray>Worlds: </gray>%worlds%"
 status_gamerules = "<gray>Gamerules: </gray>%gamerules%<gray> · every </gray><white>%interval%t</white>"
 status_broken = "<gray>Portals broken since reload: </gray><yellow>%count%</yellow>"
+
+[messages.wireless_redstone]
+usage = "<gray>Usage: </gray><white>/ui wirelessbind on|off|status</white>"
+bind_on = "<green>✔</green> <white>Wireless redstone binding: </white><green>ON</green>"
+bind_off = "<red>❌</red> <white>Wireless redstone binding: </white><red>OFF</red>"
+no_target = "<red>❌ Look at a supported redstone device (lamp, observer, piston, dispenser, dropper or redstone wire).</red>"
+different_world = "<red>✕ Devices must be in the same dimension!</red>"
+too_long = "<red>✕ Destination too long: <white>%distance%</white> blocks (max <white>%max%</white>).</red>"
+too_far = "<red>❌ That device is too far away.</red>"
+not_linked = "<red>❌ That device is no longer connected.</red>"
+bad_target = "<red>Invalid device coordinates.</red>"
+status_header = "<dark_gray>────────── <white>Wireless redstone</white> <dark_gray>──────────"
+status_source = "<gray>Device: <white>%type%</white> <dark_gray>at <white>%x% %y% %z%</white> <dark_gray>[<white>%world%</white>]"
+status_count = "<gray>Connected devices: <yellow>%count%</yellow> <dark_gray>· limit <white>%max%</white> blocks"
+status_entry = "<gray>• <white>%type%</white> <dark_gray>at <white>%x% %y% %z%</white> <dark_gray>(<white>%distance%</white>m)</dark_gray> <click:run_command:'%command%'><hover:show_text:'<gray>Disconnect this device</gray>'><red>[Disconnect]</red></hover></click>"
+status_empty = "<gray>• <white>No connected devices.</white>"
+status_disconnect_all = "<click:run_command:'%command%'><hover:show_text:'<gray>Disconnect every device</gray>'><red>[Disconnect all]</red></hover></click>"
+disconnected = "<green>✔ <white>Disconnected <yellow>%type%</yellow> at <white>%x% %y% %z%</white>.</green>"
+disconnected_all = "<green>✔ <white>Disconnected <yellow>%count%</yellow> device(s).</white>"

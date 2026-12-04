@@ -7,6 +7,7 @@ import com.ultimateimprovements.mechanics.features.netherportal.NetherPortalSubc
 import com.ultimateimprovements.mechanics.features.sculk.SculkSubcommand;
 import com.ultimateimprovements.mechanics.features.world.CmdBlockTracker;
 import com.ultimateimprovements.mechanics.features.world.EnderPearlChallenge;
+import com.ultimateimprovements.mechanics.features.world.WirelessBindSubcommand;
 import com.ultimateimprovements.mechanics.features.world.WoodcutterChallenge;
 import com.ultimateimprovements.module.ModuleManager;
 import com.ultimateimprovements.util.ConsoleLogger;
@@ -97,6 +98,7 @@ public class UIWorld extends JavaPlugin {
             registry.register(LegacySubCommandAdapter.of("sculk",
                     SculkSubcommand::execute, SculkSubcommand::tabComplete));
             registry.register(new NetherPortalSubcommand());
+            registry.register(new WirelessBindSubcommand());
             registry.register(LegacySubCommandAdapter.of("advancement", (s, a) -> {
                 if (!(s instanceof Player p)) {
                     CommandErrors.playerOnly(s);

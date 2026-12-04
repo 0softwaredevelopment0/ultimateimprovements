@@ -181,31 +181,6 @@ public final class MiscSubcommand {
         return true;
     }
 
-    // =========================
-    // WIRELESSBIND — /ui wirelessbind <on|off> (default OFF)
-    // =========================
-    private static final String PERM_WIRELESSBIND = "ui.command.wirelessbind";
-
-    public static boolean wirelessbind(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            CommandErrors.playerOnly(sender);
-            return true;
-        }
-        if (!player.hasPermission(PERM_WIRELESSBIND)) {
-            CommandErrors.noPermission(player, PERM_WIRELESSBIND);
-            return true;
-        }
-        Boolean want = parseOnOff(args);
-        if (want == null) { player.sendMessage(MessageUtil.parse(MessagesManager.getString("general.on_off_usage", "<red>❌ Usage: </red><white>/%cmd% <on|off></white>").replace("%cmd%", "ui wirelessbind"))); return true; }
-        PlayerSettingsDB.setWirelessBindEnabled(player.getUniqueId(), want);
-        if (want) {
-            player.sendMessage(MessageUtil.parse("<green>✔</green> <white>Wireless redstone binding: </white><green>ON</green>"));
-        } else {
-            player.sendMessage(MessageUtil.parse("<red>❌</red> <white>Wireless redstone binding: </white><red>OFF</red>"));
-        }
-        return true;
-    }
-
     /** Parses args[1] as on/off. Returns null when missing/invalid. */
     private static Boolean parseOnOff(String[] args) {
         if (args.length < 2) return null;

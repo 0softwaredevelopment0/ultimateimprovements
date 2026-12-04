@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.features.world;
 
+import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.DatabaseManager;
 import com.ultimateimprovements.database.PlayerSettingsDB;
@@ -68,6 +69,16 @@ public class WirelessRedstoneManager implements Listener {
 
     private static WirelessRedstoneManager instance;
     private static boolean enabled = true;
+
+    /**
+     * Maximum distance (in blocks) between two devices that may form a link.
+     * Loaded from {@code wireless_redstone.max_distance}; links that end up
+     * farther apart (pistons moved them, the limit was lowered) are dropped.
+     */
+    private static double maxDistance = 64.0D;
+
+    /** How far {@code /ui wirelessbind status} ray-traces the player's look. */
+    private static double statusReach = 64.0D;
 
     /** Watcher task — stored so it can be cancelled properly on shutdown/reload. */
     private org.bukkit.scheduler.BukkitTask observerTask;
@@ -156,10 +167,12 @@ public class WirelessRedstoneManager implements Listener {
             shutdown();
         }
         instance = new WirelessRedstoneManager();
+        readSettings();
         plugin.getServer().getPluginManager().registerEvents(instance, plugin);
         instance.loadFromDatabase();
+        instance.pruneOutOfRangeLinks("startup");
         instance.startObserverTask();
-        ConsoleLogger.info("[WirelessRedstone] Initialized with " + countLinks() + " active links");
+        ConsoleLogger.info("[WirelessRedstone] Initialized with " + countLinks() + " active links (max distance " + formatDistance(maxDistance) + " blocks)");
     }
 
     /**
@@ -263,6 +276,118 @@ public class WirelessRedstoneManager implements Listener {
     }
 
     // ════════════════════════════════════════
+    // PUBLIC STATUS API (/ui wirelessbind status)
+    // ════════════════════════════════════════
+
+    /** Maximum link distance configured in {@code wireless_redstone.max_distance}. */
+    public static double getMaxDistance() {
+        return maxDistance;
+    }
+
+    /** Reach of the status ray-trace, configured in {@code wireless_redstone.status_reach}. */
+    public static double getStatusReach() {
+        return statusReach;
+    }
+
+    /** True when the two positions are in the same dimension and within the link limit. */
+    public static boolean isWithinRange(BlockPos a, BlockPos b) {
+        if (!a.worldUid().equals(b.worldUid())) return false;
+        return distance(a, b) <= maxDistance;
+    }
+
+    /** Euclidean distance between two block positions (coordinate based). */
+    public static double distance(BlockPos a, BlockPos b) {
+        double dx = a.x() - b.x();
+        double dy = a.y() - b.y();
+        double dz = a.z() - b.z();
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /** Shows one decimal at most: "64", "64.5". */
+    public static String formatDistance(double value) {
+        if (value == Math.rint(value)) return String.valueOf((long) value);
+        return String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    /**
+     * Live partners of a position, sorted by coordinates so the status screen is
+     * stable between calls. Dead links are cleaned while resolving them.
+     */
+    public List<BlockPos> getConnections(BlockPos pos) {
+        List<BlockPos> result = new ArrayList<>(livePartners(pos));
+        result.sort((a, b) -> {
+            int cmp = Integer.compare(a.x(), b.x());
+            if (cmp != 0) return cmp;
+            cmp = Integer.compare(a.y(), b.y());
+            return cmp != 0 ? cmp : Integer.compare(a.z(), b.z());
+        });
+        return result;
+    }
+
+    /**
+     * Removes one link A↔B (memory, chunk ticket, runtime state and database).
+     *
+     * @return true when the link existed
+     */
+    public boolean disconnect(BlockPos a, BlockPos b) {
+        if (!getPartners(a).contains(b)) return false;
+        removeLink(a, b);
+        removeLinkDb(a, b);
+        releasePositionIfUnlinked(b);
+        releasePositionIfUnlinked(a);
+        return true;
+    }
+
+    /**
+     * Removes every link of a device and returns how many partners it had.
+     */
+    public int disconnectAll(BlockPos pos) {
+        return breakAllLinks(pos);
+    }
+
+    /** Drops chunk ticket/runtime state of a position that no longer has partners. */
+    private void releasePositionIfUnlinked(BlockPos pos) {
+        if (!getPartners(pos).isEmpty()) return;
+        removeChunkTicket(pos);
+        observerPrevPowered.remove(pos);
+        skipUntilTick.remove(pos);
+        pulsingObservers.remove(pos);
+    }
+
+    /**
+     * Enforces the distance/dimension limit on already stored links. Runs on
+     * startup, on /ui reload (limit lowered) and after piston moves so a link
+     * that became too long is auto-disconnected instead of staying active.
+     */
+    public void pruneOutOfRangeLinks(String reason) {
+        List<BlockPos[]> doomed = new ArrayList<>();
+        for (Map.Entry<BlockPos, Set<BlockPos>> entry : links.entrySet()) {
+            BlockPos a = entry.getKey();
+            for (BlockPos b : entry.getValue()) {
+                // Canonical direction only: each link is stored twice.
+                if (comparePositions(a, b) >= 0) continue;
+                if (!isWithinRange(a, b)) doomed.add(new BlockPos[]{a, b});
+            }
+        }
+        if (doomed.isEmpty()) return;
+
+        for (BlockPos[] pair : doomed) {
+            disconnect(pair[0], pair[1]);
+        }
+        ConsoleLogger.info("[WirelessRedstone] Auto-disconnected " + doomed.size()
+                + " link(s) beyond the " + formatDistance(maxDistance)
+                + "-block limit or in another dimension (" + reason + ")");
+    }
+
+    /** Reads the module settings from the composite config. */
+    private static void readSettings() {
+        var cfg = Main.getInstance().getConfig().getConfigurationSection("wireless_redstone");
+        enabled = cfg == null || cfg.getBoolean("enabled", true);
+        maxDistance = Math.max(1.0D, cfg == null ? 64.0D : cfg.getDouble("max_distance", 64.0D));
+        statusReach = Math.max(1.0D, cfg == null ? 64.0D : cfg.getDouble("status_reach", 64.0D));
+    }
+
+    // ════════════════════════════════════════
     // LINK HELPERS
     // ════════════════════════════════════════
     private Set<BlockPos> getPartners(BlockPos pos) {
@@ -328,10 +453,10 @@ public class WirelessRedstoneManager implements Listener {
         }
     }
 
-    /** Break ALL links of a block */
-    private void breakAllLinks(BlockPos pos) {
+    /** Break ALL links of a block; returns the number of removed partners. */
+    private int breakAllLinks(BlockPos pos) {
         Set<BlockPos> partners = links.remove(pos);
-        if (partners == null || partners.isEmpty()) return;
+        if (partners == null || partners.isEmpty()) return 0;
 
         for (BlockPos partner : partners) {
             Set<BlockPos> partnerSet = links.get(partner);
@@ -339,12 +464,14 @@ public class WirelessRedstoneManager implements Listener {
                 partnerSet.remove(pos);
                 if (partnerSet.isEmpty()) links.remove(partner);
             }
-            removeChunkTicket(partner);
+            releasePositionIfUnlinked(partner);
             removeLinkDb(pos, partner);
         }
         removeChunkTicket(pos);
         observerPrevPowered.remove(pos);
         skipUntilTick.remove(pos);
+        pulsingObservers.remove(pos);
+        return partners.size();
     }
 
     // ════════════════════════════════════════
@@ -484,11 +611,13 @@ public class WirelessRedstoneManager implements Listener {
     // ════════════════════════════════════════
     // HELPERS
     // ════════════════════════════════════════
-    private static boolean isLinkable(Block block) {
+    /** True when a block is a supported wireless-redstone device. */
+    public static boolean isLinkable(Block block) {
         return LINKABLE_MATERIALS.contains(block.getType());
     }
 
-    private static String blockName(Block block) {
+    /** Human-readable device type used by status and messages. */
+    public static String blockName(Block block) {
         return switch (block.getType()) {
             case REDSTONE_LAMP -> "Redstone Lamp";
             case OBSERVER -> "Observer";
@@ -861,9 +990,15 @@ public class WirelessRedstoneManager implements Listener {
             }
             moveRuntimeState(oldPos, newPos);
 
-            // Create new ones at the new positions
+            // Create new ones at the new positions. A moved device can cross the
+            // distance limit: such a link is dropped instead of being resurrected.
             for (BlockPos p : allPartners) {
                 BlockPos actualPartner = movedPositions.getOrDefault(p, p);
+                if (!isWithinRange(newPos, actualPartner)) {
+                    ConsoleLogger.info("[WirelessRedstone] Auto-disconnected moved link beyond the "
+                            + formatDistance(maxDistance) + "-block limit");
+                    continue;
+                }
                 addLink(newPos, actualPartner);
                 saveLinkDb(newPos, actualPartner);
             }
@@ -950,7 +1085,20 @@ public class WirelessRedstoneManager implements Listener {
             Location firstLoc = first.toLocation();
             if (firstLoc == null || !firstLoc.getWorld().equals(clicked.getWorld())) {
                 bindingPlayers.remove(uuid);
-                player.sendActionBar(MessageUtil.parse("<red>✕ Devices must be in the same world!</red>"));
+                player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
+                        "wireless_redstone.different_world",
+                        "<red>✕ Devices must be in the same dimension!</red>")));
+                e.setCancelled(true);
+                return;
+            }
+
+            if (!isWithinRange(first, clickedPos)) {
+                double distance = distance(first, clickedPos);
+                String body = MessagesManager.getString("wireless_redstone.too_long",
+                                "<red>✕ Destination too long: <white>%distance%</white> blocks (max <white>%max%</white>).</red>")
+                        .replace("%distance%", formatDistance(distance))
+                        .replace("%max%", formatDistance(maxDistance));
+                player.sendActionBar(MessageUtil.parse(body));
                 e.setCancelled(true);
                 return;
             }
@@ -1076,8 +1224,8 @@ public class WirelessRedstoneManager implements Listener {
     // RELOAD
     // ════════════════════════════════════════
     public static void reloadConfig() {
-        var cfg = Main.getInstance().getConfig().getConfigurationSection("wireless_redstone");
-        enabled = cfg == null || cfg.getBoolean("enabled", true);
+        readSettings();
+        if (instance != null) instance.pruneOutOfRangeLinks("config reload");
     }
 
     public static boolean isEnabled() { return enabled; }

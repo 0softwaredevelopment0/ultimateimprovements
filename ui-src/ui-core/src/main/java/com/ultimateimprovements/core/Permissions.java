@@ -479,7 +479,7 @@ public final class Permissions {
                 new Permission(BREAKER_USE_BLOCK + "<material>", "Damage and break ONLY this configured unbreakable block (e.g. ui.breaker.use.bedrock)", PermissionDefault.FALSE),
                 new Permission(BREAKER_BYPASS_TIER, "Ignore the unbreakable breaker min_tool_tier gate (any tool incl. hand deals full damage)", PermissionDefault.FALSE),
                 new Permission(FIREBALL_USE, "Shoot a fireball with a vanilla Fire Charge (right-click in the air)", PermissionDefault.FALSE),
-                new Permission(CMD_WIRELESSBIND, "Toggle wireless redstone bind mode (/ui wirelessbind <on|off>)", PermissionDefault.FALSE),
+                new Permission(CMD_WIRELESSBIND, "Wireless redstone bind mode and link status (/ui wirelessbind on|off|status)", PermissionDefault.FALSE),
                 new Permission(CMD_CRAFTRECIPE, "Free-craft any recipe without resources (/ui craftrecipe)", PermissionDefault.OP),
                 new Permission(CMD_RADVIEW, "Admin radiation view overlay (/ui radview on|off)", PermissionDefault.FALSE),
                 new Permission(CMD_VANISH, "Vanish players", PermissionDefault.FALSE),
