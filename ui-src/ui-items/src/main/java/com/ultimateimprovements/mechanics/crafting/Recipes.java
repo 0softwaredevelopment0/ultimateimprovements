@@ -316,7 +316,7 @@ public final class Recipes {
         fireCharge.setIngredient('G', Material.GUNPOWDER);
         fireCharge.setIngredient('R', Material.REDSTONE);
         fireCharge.setIngredient('L', Material.LEATHER);
-        fireCharge.setIngredient('D', Material.GLOWSTONE_DUST);
+        fireCharge.setIngredient('D', Material.COBBLED_DEEPSLATE);
         fireCharge.setIngredient('S', Material.STRING);
         fireCharge.setIngredient('E', Material.FEATHER);
         register(fireCharge);
