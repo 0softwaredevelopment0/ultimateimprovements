@@ -1710,15 +1710,12 @@ public class ReactorManager {
         } else {
             if (reactorLocation != null) {
                 StructureMarker.removeAt(reactorLocation);
-
-                // Remove the cable node created by the reactor for energy output
-                Location coreLoc = reactorLocation.clone().add(0, -1, 0);
-                if (CableNetwork.exists(coreLoc)) {
-                    CableNetwork.removeNode(coreLoc);
-                }
             }
             String oldId = this.reactorId;
             Location oldLoc = this.reactorLocation;
+            if (oldLoc != null) {
+                ReactorPersistence.deleteByLocation(oldLoc);
+            }
             if (oldId != null) {
                 deleteFromDb(oldId);
                 // The panel signs stop demanding the multimeter
@@ -2039,14 +2036,12 @@ public class ReactorManager {
                 energyGenerated += toGenerate;
 
                 // Normalized output: push into the cable/battery network via
-                // the unified traversal. The node under the reactor base is
-                // the entry point (created on demand; it auto-connects to
-                // adjacent cables). Energy the network can't accept is lost —
-                // the old code silently dropped it into CABLE nodes (a no-op:
-                // cables don't store energy) or a GENERATOR buffer nobody
-                // consumed.
+                // the unified traversal. The base location is the entry point:
+                // EnergyFlow seeds it with the adjacent cable nodes, so no
+                // node of its own is needed (the old addNode() wrote a bogus
+                // "cable" registry row under every reactor base and made the
+                // non-cable block a permanent phantom network router).
                 Location coreLoc = base.clone().add(0, -1, 0);
-                CableNetwork.addNode(coreLoc);
                 EnergyFlow.push(coreLoc, toGenerate);
             }
         }
@@ -2078,8 +2073,18 @@ public class ReactorManager {
         int pulled = 0;
         for (Location junction : findJunctions(world, bx, by, bz)) {
             if (pulled >= JUNCTION_CHARGE_PER_PASS) break;
-            pulled += EnergyFlow.pull(junction,
-                    Math.min(JUNCTION_CHARGE_PER_PASS - pulled, max - energyBuffer - pulled));
+            int remaining = Math.min(
+                    JUNCTION_CHARGE_PER_PASS - pulled,
+                    max - energyBuffer - pulled);
+            if (remaining <= 0) break;
+
+            // Gross pull: the energy goes straight into the reactor's own
+            // startup buffer, so it must not be reduced by the distance-based
+            // wire loss. With the lossy pull a junction chain through the
+            // whole case wall delivered 0 while the sources were drained —
+            // the buffer could stay permanently a few points short of the
+            // startup requirement.
+            pulled += EnergyFlow.pullGross(junction, remaining);
         }
 
         if (pulled <= 0) return;

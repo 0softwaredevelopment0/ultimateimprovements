@@ -69,11 +69,44 @@ public class GeneratorManager implements Listener {
     public static void savePdcToBlock(Location loc) {
         loc = LocationUtil.normalize(loc);
         if (loc == null) return;
+        writePdcIfMissing(loc);
+    }
+
+    /**
+     * Writes the generator PDC tag when the block state does not carry it yet.
+     * A generator assembled through the item-frame trigger never had the tag
+     * written (only the direct item placement did), which made the old
+     * PDC-based restore skip it after a restart. The structure registry is the
+     * source of truth now and this tag is only a self-heal/legacy marker.
+     */
+    private static void writePdcIfMissing(Location loc) {
         org.bukkit.block.BlockState state = loc.getBlock().getState();
-        if (state instanceof org.bukkit.block.TileState tileState) {
-            tileState.getPersistentDataContainer().set(Keys.GENERATOR, PersistentDataType.BYTE, (byte) 1);
-            state.update();
+        if (!(state instanceof org.bukkit.block.TileState tileState)) return;
+        if (tileState.getPersistentDataContainer().has(Keys.GENERATOR, PersistentDataType.BYTE)) return;
+        tileState.getPersistentDataContainer().set(Keys.GENERATOR, PersistentDataType.BYTE, (byte) 1);
+        state.update();
+    }
+
+    /** The loaded world with this UID, or null when it is not loaded. */
+    private static World findWorld(String worldUid) {
+        if (worldUid == null) return null;
+        for (World world : Bukkit.getWorlds()) {
+            if (world.getUID().toString().equals(worldUid)) return world;
         }
+        return null;
+    }
+
+    /**
+     * Ensures the structure registry row of this furnace describes a
+     * generator. A stale row of another type at the same position would make
+     * {@link StructureMarker#place} a no-op and the generator would be lost on
+     * the next restart, so the wrong row is replaced.
+     */
+    private static void registerMarker(Location loc) {
+        StructureMarker.StructureData existing = StructureMarker.getAt(loc);
+        if (existing != null && "generator".equals(existing.type())) return;
+        if (existing != null) StructureMarker.removeAt(loc);
+        StructureMarker.place(loc, "generator", UUID.randomUUID());
     }
 
     /** Creates a generator item (BLAST_FURNACE with PDC). */
@@ -98,31 +131,85 @@ public class GeneratorManager implements Listener {
     // =========================
     // SCAN EXISTING — rebuild from the structure registry (SQLite)
     // =========================
+    /**
+     * Rebuilds the live generator registry from the database.
+     * <p>
+     * The {@code structure_markers} row is the source of truth: a generator
+     * assembled through the item frame only ever got the registry row (the
+     * legacy PDC tag was written by the direct item placement path alone), so
+     * requiring the tag here made frame-assembled generators disappear after a
+     * restart. The tag is now self-healed when the chunk is available.
+     * <p>
+     * Rows whose chunk is not loaded are kept and registered — the generator
+     * task skips unloaded chunks anyway and resumes when the chunk loads.
+     * Rows whose block is gone are stale and are purged (only for loaded
+     * chunks; unloaded worlds/chunks are protected).
+     */
     public static void scanExistingGenerators() {
-        activeGenerators.clear();
+        Map<Location, Boolean> rebuilt = new ConcurrentHashMap<>();
+        Set<UUID> verified = new HashSet<>();
+        Set<UUID> unverified = new HashSet<>();
+        List<Location> stale = new ArrayList<>();
         int count = 0;
+
         for (Map.Entry<String, StructureMarker.StructureData> entry : StructureMarker.getAllEntries()) {
-            if (!"generator".equals(entry.getValue().type())) continue;
+            StructureMarker.StructureData data = entry.getValue();
+            if (!"generator".equals(data.type())) continue;
 
+            UUID uuid = data.uuid();
             String fk = entry.getKey();
-            String worldUid = StructureMarker.parseWorldUid(fk);
-            int x = StructureMarker.parseX(fk), y = StructureMarker.parseY(fk), z = StructureMarker.parseZ(fk);
-
-            for (World world : Bukkit.getWorlds()) {
-                if (!world.getUID().toString().equals(worldUid)) continue;
-                Location furnaceLoc = LocationUtil.normalize(new Location(world, x, y, z));
-                if (furnaceLoc == null) continue;
-                if (furnaceLoc.getBlock().getType() != Materials.BLAST_FURNACE) continue;
-                // Check PDC — make sure it is really a generator, not a regular furnace
-                org.bukkit.block.BlockState state = furnaceLoc.getBlock().getState();
-                if (!(state instanceof TileState tileState)) continue;
-                if (!tileState.getPersistentDataContainer().has(Keys.GENERATOR, PersistentDataType.BYTE)) continue;
-                activeGenerators.put(furnaceLoc, true);
-                ensureGeneratorNode(furnaceLoc);
-                count++;
-                break;
+            World world = findWorld(StructureMarker.parseWorldUid(fk));
+            if (world == null) {
+                // World not loaded: keep the row for its own load pass.
+                if (uuid != null) unverified.add(uuid);
+                continue;
             }
+
+            int x = StructureMarker.parseX(fk);
+            int y = StructureMarker.parseY(fk);
+            int z = StructureMarker.parseZ(fk);
+            Location furnaceLoc = LocationUtil.normalize(new Location(world, x, y, z));
+            if (furnaceLoc == null) continue;
+
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) {
+                // Do not force-load just to validate: the registry row is the
+                // truth, so the generator stays active and the task resumes it
+                // once the chunk is there.
+                if (uuid != null) unverified.add(uuid);
+                rebuilt.put(furnaceLoc, true);
+                count++;
+                continue;
+            }
+
+            if (furnaceLoc.getBlock().getType() != Materials.BLAST_FURNACE) {
+                // Stale row — the furnace is gone. Remove the leftover network
+                // node as well, otherwise its buffer stayed a ghost source.
+                // Collected and removed after the registry iteration: touching
+                // the marker cache mid-iteration would throw a CME.
+                stale.add(furnaceLoc);
+                // Not added to either set, so the type-scoped purge below
+                // removes the row (loaded chunk only).
+                continue;
+            }
+
+            if (uuid != null) verified.add(uuid);
+            writePdcIfMissing(furnaceLoc);
+            rebuilt.put(furnaceLoc, true);
+            ensureGeneratorNode(furnaceLoc);
+            count++;
         }
+
+        activeGenerators.clear();
+        activeGenerators.putAll(rebuilt);
+
+        // Cleanup outside the registry iteration (the node removal also edits
+        // the marker cache).
+        for (Location staleLoc : stale) {
+            CableNetwork.removeNode(staleLoc);
+        }
+
+        StructureMarker.purgeOrphaned("generator", verified, unverified);
+
         // Diagnostic only — repeats on every delayed rebuild pass, so it is
         // gated behind debug.startup_scans (off by default).
         ConsoleLogger.debug(
@@ -284,13 +371,20 @@ public class GeneratorManager implements Listener {
         loc = LocationUtil.normalize(loc);
         if (loc == null) return;
 
-        if (activeGenerators.containsKey(loc)) return;
+        // The block tag is self-healed on every registration path, including
+        // the item-frame assembly and a restore from the registry.
+        savePdcToBlock(loc);
+        registerMarker(loc);
+
+        if (activeGenerators.containsKey(loc)) {
+            ensureGeneratorNode(loc);
+            return;
+        }
 
         // No cable requirement here: registration is harmless, generation
         // itself skips generators without a connected node (the task checks
         // it every run). A cable placed later connects the node automatically.
         activeGenerators.put(loc, true);
-        StructureMarker.place(loc, "generator", UUID.randomUUID());
         ensureGeneratorNode(loc);
 
         World world = loc.getWorld();
@@ -309,9 +403,16 @@ public class GeneratorManager implements Listener {
     public static boolean removeGenerator(Location loc) {
         loc = LocationUtil.normalize(loc);
         if (loc == null) return false;
-        Boolean was = activeGenerators.remove(loc);
-        if (was != null) {
-            StructureMarker.removeAt(loc);
+        boolean was = activeGenerators.remove(loc) != null;
+        boolean hadMarker = "generator".equals(StructureMarker.getType(loc));
+
+        // Drop the runtime GENERATOR node too: without this its leftover
+        // buffer and its connections stayed in the network after the furnace
+        // was broken (a ghost source until the next restart).
+        CableNetwork.removeNode(loc);
+        StructureMarker.removeAt(loc);
+
+        if (was || hadMarker) {
             World world = loc.getWorld();
             if (world != null) {
                 world.spawnParticle(Particle.ELECTRIC_SPARK,
@@ -320,7 +421,7 @@ public class GeneratorManager implements Listener {
             }
             ConsoleLogger.info("[Generator] Removed at " + loc);
         }
-        return was != null;
+        return was || hadMarker;
     }
 
     // =========================
@@ -380,8 +481,13 @@ public class GeneratorManager implements Listener {
         furnaceLoc = LocationUtil.normalize(furnaceLoc);
         if (furnaceLoc == null) return;
 
+        // The frame path never wrote the legacy block tag (only the direct
+        // item placement did), which is why frame-assembled generators were
+        // missing after a restart. Write it here as well; the registry row
+        // remains the real source of truth.
+        savePdcToBlock(furnaceLoc);
         activeGenerators.put(furnaceLoc, true);
-        StructureMarker.place(furnaceLoc, "generator", UUID.randomUUID());
+        registerMarker(furnaceLoc);
         ensureGeneratorNode(furnaceLoc);
 
         World world = furnaceLoc.getWorld();
@@ -481,6 +587,28 @@ public class GeneratorManager implements Listener {
             }
         }
         return null;
+    }
+
+    /**
+     * Removes GENERATOR-typed network nodes whose generator block is gone
+     * without a block-break event (explosion, world edit, /setblock). A broken
+     * generator used to keep its buffered energy and its connections in the
+     * network until the next restart — a ghost source.
+     * <p>
+     * The compact reactor's output port is the only other GENERATOR-typed
+     * node (waxed chiseled copper) and must survive this sweep.
+     */
+    public static void pruneStaleNodes() {
+        CableNetwork.forEachNode(node -> {
+            if (node == null || node.getType() != NodeType.GENERATOR) return;
+            Location loc = node.getLocation();
+            if (loc == null || loc.getWorld() == null) return;
+            if (!loc.getWorld().isChunkLoaded(loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) return;
+            Material type = loc.getBlock().getType();
+            if (type == Materials.BLAST_FURNACE) return;
+            if (type == Materials.WAXED_CHISELED_COPPER) return; // CER output port
+            CableNetwork.removeNode(loc);
+        });
     }
 
     // =========================

@@ -43,7 +43,12 @@ public class BlockBreakListener implements Listener {
         // =========================
         // 🔥 GENERATOR (BLAST_FURNACE) — dismantle when the furnace is broken
         // =========================
-        if (e.getBlock().getType() == Materials.BLAST_FURNACE && GeneratorManager.isAssembled(loc)) {
+        // The registry row is checked as well: a generator restored from the
+        // DB may not be in the RAM list yet (chunk was unloaded during a scan),
+        // and its row must still be dropped with the block.
+        if (e.getBlock().getType() == Materials.BLAST_FURNACE
+                && (GeneratorManager.isAssembled(loc)
+                    || "generator".equals(StructureMarker.getType(loc)))) {
             GeneratorManager.removeGenerator(loc);
             if (breaker != null) {
                 breaker.sendMessage(com.ultimateimprovements.util.MessageUtil.parse(

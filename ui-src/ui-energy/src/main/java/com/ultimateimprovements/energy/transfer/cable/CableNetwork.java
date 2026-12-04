@@ -39,9 +39,13 @@ public class CableNetwork {
     // REBUILD FROM MARKERS
     // =========================
     public static void rebuildFromMarkers() {
+        Set<UUID> verified = new HashSet<>();
+        Set<UUID> unverified = new HashSet<>();
+
         for (Map.Entry<String, StructureMarker.StructureData> entry : StructureMarker.getAllEntries()) {
             if (!"cable".equals(entry.getValue().type())) continue;
 
+            UUID uuid = entry.getValue().uuid();
             String fk = entry.getKey();
             String worldUid = StructureMarker.parseWorldUid(fk);
             int x = StructureMarker.parseX(fk), y = StructureMarker.parseY(fk), z = StructureMarker.parseZ(fk);
@@ -53,10 +57,21 @@ public class CableNetwork {
                     break;
                 }
             }
-            if (world == null) continue;
-            if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
+            if (world == null) {
+                if (uuid != null) unverified.add(uuid);
+                continue;
+            }
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) {
+                if (uuid != null) unverified.add(uuid);
+                continue;
+            }
             Block block = world.getBlockAt(x, y, z);
-            if (!CableBlock.isCable(block)) continue;
+            if (!CableBlock.isCable(block)) {
+                // Stale row (the block is gone or was replaced). Do not keep
+                // it: the type-scoped purge below removes it from the registry.
+                continue;
+            }
+            if (uuid != null) verified.add(uuid);
 
             long key = LocationUtil.toKey(x, y, z);
             Map<Long, CableNode> worldNodes = nodesByWorld.computeIfAbsent(worldUid, k -> new ConcurrentHashMap<>());
@@ -65,6 +80,12 @@ public class CableNetwork {
             CableNode node = new CableNode(new Location(world, x, y, z));
             worldNodes.put(key, node);
         }
+
+        // Stale cable rows (a phantom node written by an old reactor path, a
+        // block removed by a world edit, ...) are dropped so the registry does
+        // not keep positions that are not cables. Unloaded chunks/worlds stay
+        // protected until their own rebuild pass.
+        StructureMarker.purgeOrphaned("cable", verified, unverified);
 
         // Auto-connect neighbors
         for (Map.Entry<String, Map<Long, CableNode>> worldEntry : nodesByWorld.entrySet()) {
@@ -88,6 +109,11 @@ public class CableNetwork {
     public static void addNode(Location loc) {
         loc = LocationUtil.normalize(loc);
         if (loc == null) return;
+        // Never create a phantom cable node on a non-cable block: node energy
+        // routes and a persisted "cable" row both depend on the block really
+        // being part of the grid (an old reactor path used to do this and left
+        // fake cable rows under every DFC base).
+        if (!CableBlock.isCable(loc.getBlock())) return;
 
         long key = LocationUtil.toKey(loc);
         String worldUid = loc.getWorld().getUID().toString();

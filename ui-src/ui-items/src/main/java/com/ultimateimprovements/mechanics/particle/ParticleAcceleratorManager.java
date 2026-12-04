@@ -361,10 +361,16 @@ public class ParticleAcceleratorManager implements Listener {
 
         // Unified network traversal (EnergyFlow): routes through CABLE
         // routers, drains BATTERY (respecting the cluster mode) and legacy
-        // GENERATOR buffers, marks the cables along the way. The engine
-        // block itself is not a network node — EnergyFlow seeds the BFS
-        // with the adjacent nodes.
-        return EnergyFlow.pull(engineLoc, maxAmount);
+        // GENERATOR buffers, marks the cables along the way. The engine block
+        // itself is not a network node — EnergyFlow seeds the BFS with the
+        // adjacent nodes.
+        //
+        // Gross pull: the engine stores what the network gives up in its own
+        // buffer, so the charge must not be eaten by the distance-based wire
+        // loss. With the lossy pull a long cable run could drain the sources
+        // and add 0 ⚡ to the engine (and a request smaller than the hop count
+        // always vanished entirely).
+        return EnergyFlow.pullGross(engineLoc, maxAmount);
     }
 
     // =========================
