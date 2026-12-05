@@ -207,7 +207,9 @@ public final class BasicRecipes {
         // ── Uncrating / uncrafting ──
 
         register(shapeless("amethyst_uncraft", Material.AMETHYST_SHARD, 4, Material.AMETHYST_BLOCK));
-        register(shapeless("bookshelf_uncrafting", Material.BOOK, 9, Material.BOOKSHELF));
+        // Bookshelves cost 6 books + 3 logs (BBB/BBB/LLL), so the uncraft must
+        // return exactly 6 books — 9 would turn 6 books into 9 every cycle.
+        register(shapeless("bookshelf_uncrafting", Material.BOOK, 6, Material.BOOKSHELF));
         register(shapeless("melon_uncraft", Material.MELON_SLICE, 4, Material.MELON));
 
         // ── Chainmail armor from iron chains ──
