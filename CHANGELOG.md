@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.16] - 2026-12-05
+
+### Fixed
+- **The status screen's `[Disconnect all]` button now works.** The hidden
+  `/ui wirelessbind disconnectall <world> <x> <y> <z>` action carries exactly
+  six arguments, but the handler required seven (`args.length < 7`), so every
+  click from a real status screen failed the arity check and only printed the
+  usage line. The requirement is now `< 6`; `[Disconnect]` on a single device
+  was already using the correct count and is unchanged.
+
 ## [1.21.5-alpha.15] - 2026-12-05
 
 ### Fixed
