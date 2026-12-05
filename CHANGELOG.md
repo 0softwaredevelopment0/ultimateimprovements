@@ -3,7 +3,7 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
-## [1.21.5-alpha.21] - 2026-12-05
+## [1.21.5-alpha.22] - 2026-12-05
 
 ### Fixed
 - **Bookshelf uncraft no longer duplicates books.** `ui:bookshelf_uncrafting`
