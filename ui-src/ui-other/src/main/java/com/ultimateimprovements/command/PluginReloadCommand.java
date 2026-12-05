@@ -249,7 +249,7 @@ public class PluginReloadCommand implements CommandExecutor, TabCompleter {
             return true;
         }, tc((s, a) -> a.length == 2 ? List.of("cancel", "confirm") : List.of())));
 
-        // ── /ui cmdblocklist and /ui advancement are registered by the UI-World addon ──
+        // ── /ui cmdblock and /ui advancement are registered by the UI-World addon ──
         registry.register(LegacySubCommandAdapter.of("unlock", (s, a) -> {
             if (!(s instanceof Player p)) {
                 CommandErrors.playerOnly(s);

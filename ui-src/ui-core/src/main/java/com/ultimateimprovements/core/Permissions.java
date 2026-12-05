@@ -213,6 +213,18 @@ public final class Permissions {
     public static final String CMD_ANTICHEAT = "ui.command.anticheat";
     public static final String CMD_PROTECTION = "ui.command.protection";
     public static final String CMD_CMDLOG = "ui.command.cmdlog";
+    /** /ui cmdblock — command-block control tool (umbrella node, OP by default). */
+    public static final String CMD_CMDBLOCK = "ui.command.cmdblock";
+    /** /ui cmdblock list — show active command blocks with clickable coordinates. */
+    public static final String CMD_CMDBLOCK_LIST = "ui.command.cmdblock.list";
+    /** /ui cmdblock status — breaker state, pending action and pending deletions. */
+    public static final String CMD_CMDBLOCK_STATUS = "ui.command.cmdblock.status";
+    /** /ui cmdblock breaker — turn the command-block breaker on/off, now or on a timer. */
+    public static final String CMD_CMDBLOCK_BREAKER = "ui.command.cmdblock.breaker";
+    /** /ui cmdblock delete #N — delete one command block from the active list. */
+    public static final String CMD_CMDBLOCK_DELETE_ONE = "ui.command.cmdblock.delete.one";
+    /** /ui cmdblock delete all — delete every active command block (with confirmation). */
+    public static final String CMD_CMDBLOCK_DELETE_ALL = "ui.command.cmdblock.delete.all";
     /** /ui ctplog — creative-tab packet logger (main command). */
     public static final String CMD_CTPLOG = "ui.command.ctplog";
     /** /ui ctplog on|off — runtime logger switch. */
@@ -584,6 +596,12 @@ public final class Permissions {
                 new Permission(CMD_ANTICHEAT, "View anti-cheat statistics (/ui anticheat)", PermissionDefault.FALSE),
                 new Permission(CMD_PROTECTION, "Manage protection blocks", PermissionDefault.FALSE),
                 new Permission(CMD_CMDLOG, "Toggle the in-chat command logger (/ui cmdlog)", PermissionDefault.FALSE),
+                new Permission(CMD_CMDBLOCK, "Use the command-block control tool (/ui cmdblock)", PermissionDefault.OP),
+                new Permission(CMD_CMDBLOCK_LIST, "List active command blocks (/ui cmdblock list)", PermissionDefault.OP),
+                new Permission(CMD_CMDBLOCK_STATUS, "Show command-block breaker and pending-deletion status (/ui cmdblock status)", PermissionDefault.OP),
+                new Permission(CMD_CMDBLOCK_BREAKER, "Turn the command-block breaker on/off, now or on a timer (/ui cmdblock breaker)", PermissionDefault.OP),
+                new Permission(CMD_CMDBLOCK_DELETE_ONE, "Delete one command block from the active list (/ui cmdblock delete #N)", PermissionDefault.OP),
+                new Permission(CMD_CMDBLOCK_DELETE_ALL, "Delete every active command block, with confirmation (/ui cmdblock delete all)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG, "Use the creative-tab packet logger (/ui ctplog …)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG_TOGGLE, "Switch the creative-tab packet logger on/off at runtime (/ui ctplog on|off)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG_STATUS, "Show creative-tab packet logger state and statistics (/ui ctplog status)", PermissionDefault.OP),

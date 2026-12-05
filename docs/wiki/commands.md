@@ -140,6 +140,10 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui redstone list\|clear\` | Manage guarded redstone chunks |
 | \`/ui sculk status\|start\|stop\` | Inspect/control sculk growth |
 | \`/ui sculk purge [-l N]\` | Drop all pending sculk charge cursors (OP by default) |
+| \`/ui cmdblock list [page]\` | Active command blocks; click the coordinates to `/tp` there |
+| \`/ui cmdblock breaker on\|off\|on-temp\|off-temp [-t T]\` | Block command blocks now, after a delay, or for a duration (OP by default) |
+| \`/ui cmdblock delete <#N\|all> [-t T] [-w world,...]\` | Delete active command block(s), now or later (OP by default; `all` asks for confirmation) |
+| \`/ui cmdblock status\` | Active count, breaker state/pending action and pending deletions (OP by default) |
 | \`/ui netherportal status\|on\|off\|mode player\|entity\` | Nether portal breaking |
 | \`/ui radview on\|off\` | Admin radiation overlay |
 | \`/ui setrad <player> <mSv>\` | Set radiation level (administrative/debug) |

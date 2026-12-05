@@ -112,8 +112,15 @@ public class HelpSubCommand implements SubCommand {
         cmd("advancement", "Timed advancement challenges")
                 .u("start <woodcutter|teleport>", "start a challenge")
                 .u("stop", "stop the active challenge");
-        cmd("cmdblocklist", "List active command blocks")
-                .u("[page]", "paginated list (#, world, coordinates)");
+        cmd("cmdblock", "Command-block control tool")
+                .u("list [page]", "active blocks (#, world, coordinates — click the coordinates to run /tp)")
+                .u("breaker <on|off|on-temp|off-temp> [-t <time>]", "block command blocks now/after a delay, or for a duration")
+                .u("breaker status", "current state and pending breaker action")
+                .u("delete <#number|all> [-t <time>] [-w <world,...>] [-confirm]", "break the selected command block(s), now or later")
+                .u("status", "active count, breaker state and pending deletions")
+                .perm("ui.command.cmdblock.list", "ui.command.cmdblock.status",
+                        "ui.command.cmdblock.breaker", "ui.command.cmdblock.delete.one",
+                        "ui.command.cmdblock.delete.all");
 
         // ── Essentials: homes / teleport ──
         cmd("home", "Home management")
@@ -422,8 +429,6 @@ public class HelpSubCommand implements SubCommand {
         cmd("update", "Download release JARs into update/").u("[tag]", "does NOT apply them — use /ui swapjar");
         cmd("swapjar", "Apply downloaded JARs").u("", "moves update/ → plugins/, live after a restart");
         cmd("menu", "Open the admin menu").u("", "");
-        cmd("cmdblocklist", null);
-        COMMANDS.remove("cmdblocklist"); // already in Core section
 
         // ── Chat / social ──
         cmd("broadcast", "Broadcast a message").u("<text> [-clean]", "-clean = without the plugin prefix");
