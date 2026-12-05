@@ -39,8 +39,8 @@ public final class ItemsModules {
                 // recipe registrations so their lore shows the configured delay.
                 ConcreteBucketManager.init(main);
 
-                // Central recipe definitions (formerly datapack JSON under data/*/recipe/).
-                Recipes.registerAll();
+                // Central plain-item recipe definitions (formerly datapack JSON under data/*/recipe/).
+                BasicRecipes.registerAll();
 
                 MultimeterCraftListener.init();
                 StructureIndicatorCraftListener.init();
