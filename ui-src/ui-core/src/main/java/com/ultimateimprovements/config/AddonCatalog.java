@@ -40,7 +40,7 @@ public final class AddonCatalog {
         route("UI-Punish", "punish", "blacklist", "opwhitelist", "op_lists", "access_control");
         // ── UI-Essentials ──
         route("UI-Essentials", "home", "spawn", "heal_feed", "report", "rtp", "near",
-                "endersee", "invsee", "troll");
+                "endersee", "invsee", "troll", "warp");
         // ── UI-Anticheat ──
         route("UI-Anticheat", "anticheat");
         // ── UI-Datapack ──
@@ -131,7 +131,7 @@ public final class AddonCatalog {
         routeMsg("UI-Clans", "clan");
         routeMsg("UI-Combat", "turret", "combat");
         routeMsg("UI-Essentials", "home", "report", "spawn", "rtp", "near", "endersee",
-                "troll", "misc", "invsee");
+                "troll", "misc", "invsee", "warp");
         routeMsg("UI-Anticheat", "anticheat", "ac");
         routeMsg("UI-Punish", "punish", "blacklist", "opwhitelist", "op_lists", "access_control");
         routeMsg("UI-Enchant", "enchant");

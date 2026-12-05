@@ -27,6 +27,34 @@ description_max_length = 160
 # Default: "legit"
 mode = "legit"
 
+# /ui warp — named shared warp points with MiniMessage names.
+[warp]
+# Master switch (true = the /ui warp command tree works).
+# Default: true
+enabled = true
+# "legit" = /ui warp teleport only prints the warp info and asks the player
+# to travel manually; "standard" = real teleportation.
+# Default: "legit"
+mode = "legit"
+# Minimum visible length of a warp name (MiniMessage tags are not counted).
+# Default: 1
+name_min_length = 1
+# Maximum visible length of a warp name (MiniMessage tags are not counted).
+# Default: 32
+name_max_length = 32
+# How long a dangerous action (override/delete/rename another warp, delete all,
+# teleport to an unsafe warp) waits for the appended `confirm` token, in seconds.
+# Default: 30
+confirm_timeout_seconds = 30
+# How long a safety check (block scan) of one warp is cached in memory, in seconds.
+# 0 = check on every call.
+# Default: 10
+safety_cache_seconds = 10
+# Blocks that make a warp unsafe when found at the feet, head or floor position.
+# Any vanilla material name works (case-insensitive).
+# Default: ["LAVA", "WATER", "COBWEB", "TNT"]
+dangerous_blocks = ["LAVA", "WATER", "COBWEB", "TNT"]
+
 # Player report command toggles.
 [report]
 # Default: "3d"
@@ -469,6 +497,71 @@ list_entry_sep = "<gray>│</gray>"
 # Default: <gold>  ✦ </gold><white>Дома игрока </white><yellow>%player%</yellow> <gray>(%count%)</gray>
 op_list_title = "<gold>  ✦ </gold><white>Дома игрока </white><yellow>%player%</yellow> <gray>(%count%)</gray>"
 
+# warp section.
+# Placeholders: %name%, %new%, %old%, %owner%, %world%, %x%, %y%, %z%, %coords%, %count%, %total%, %own%, %command%, %seconds%, %min%, %max%, %length%, %reasons%, %reason%, %blocks%
+[messages_ru.warp]
+disabled = "<red>❌ Система варпов отключена на этом сервере.</red>"
+usage = "<red>❌ Использование: </red><white>/ui warp <create|delete|rename|teleport|info|list></white>"
+usage_create = "<red>❌ Использование: </red><white>/ui warp create \"<название>\"</white>"
+usage_delete = "<red>❌ Использование: </red><white>/ui warp delete <название|all> [confirm]</white>"
+usage_delete_all = "<red>❌ Использование: </red><white>/ui warp delete all [own] [confirm]</white>"
+usage_rename = "<red>❌ Использование: </red><white>/ui warp rename <название> \"<новое название>\"</white>"
+usage_teleport = "<red>❌ Использование: </red><white>/ui warp teleport <название></white>"
+usage_info = "<red>❌ Использование: </red><white>/ui warp info <название></white>"
+name_empty = "<red>❌ Название варпа не может быть пустым!</red>"
+name_length_error = "<red>❌ Название варпа должно быть от %min% до %max% символов!</red>"
+name_current_length = "<gray> Текущая длина: </gray><white>%length%</white><gray> символов.</gray>"
+not_found = "<yellow>ℹ</yellow> <white>Варп</white> <white>%name%</white> <white>не найден.</white>"
+world_not_found = "<red>❌ Мир</red> <yellow>%world%</yellow> <red>варпа</red> <white>%name%</white> <red>не загружен!</red>"
+database_error = "<red>❌ Ошибка базы данных при работе с варпом!</red>"
+confirm_expired = "<red>⌛ Подтверждение истекло или нет ожидающего действия. Выполните команду снова.</red>"
+create_success = "<green>✔</green> <white>Варп</white> %name% <white>создан на вашей позиции.</white>"
+create_updated = "<green>✔</green> <white>Варп</white> %name% <white>обновлён на вашей позиции.</white>"
+create_override_title = "<gold>⚠</gold> <white>Варп</white> %name% <white>уже принадлежит</white> <yellow>%owner%</yellow><white>.</white>"
+create_override_info = "<gray>Текущая позиция:</gray> <white>%world% (%coords%)</white>"
+create_override_hint = "<gray>Выполните </gray><white>%command%</white><gray> в течение %seconds% сек, чтобы перезаписать его.</gray>"
+create_override_success = "<green>✔</green> <white>Варп</white> %name% <white>перезаписан (прежний владелец:</white> <yellow>%owner%</yellow><white>).</white>"
+delete_success = "<green>✔</green> <white>Варп</white> %name% <white>удалён.</white>"
+delete_other_success = "<green>✔</green> <white>Варп</white> %name% <white>игрока</white> <yellow>%owner%</yellow> <white>удалён.</white>"
+delete_confirm_title = "<gold>⚠</gold> <white>Варп</white> %name% <white>принадлежит</white> <yellow>%owner%</yellow><white>.</white>"
+delete_confirm_hint = "<gray>Выполните </gray><white>%command%</white><gray> в течение %seconds% сек, чтобы удалить его.</gray>"
+delete_all_title = "<gold>⚠</gold> <white>Удаление варпов</white>"
+delete_all_counts = "<gray>Всего на сервере:</gray> <white>%total%</white> <gray>| ваших:</gray> <white>%own%</white>"
+delete_all_warn_limited = "<red>У вас нет прав на удаление чужих варпов — будут удалены только ваши.</red>"
+delete_all_option_server = "<gray>• </gray><white>%command%</white> <gray>— удалить все варпы на сервере.</gray>"
+delete_all_option_own = "<gray>• </gray><white>%command%</white> <gray>— удалить только ваши варпы.</gray>"
+delete_all_hint = "<gray>Подтвердите в течение %seconds% сек.</gray>"
+delete_all_empty = "<yellow>ℹ</yellow> <white>Нет варпов для удаления.</white>"
+delete_all_success = "<green>✔</green> <white>Удалено</white> <yellow>%count%</yellow> <white>варпов с сервера.</white>"
+delete_all_own_success = "<green>✔</green> <white>Удалено</white> <yellow>%count%</yellow> <white>ваших варпов.</white>"
+rename_taken = "<red>❌ Варп с названием</red> <white>%name%</white> <red>уже существует.</red>"
+rename_confirm_title = "<gold>⚠</gold> <white>Варп</white> %name% <white>принадлежит</white> <yellow>%owner%</yellow><white>.</white>"
+rename_confirm_hint = "<gray>Выполните </gray><white>%command%</white><gray> в течение %seconds% сек, чтобы переименовать его в</gray> %new%<gray>.</gray>"
+rename_success = "<green>✔</green> <white>Варп</white> %old% <white>переименован в</white> %new%<white>.</white>"
+rename_other_success = "<green>✔</green> <white>Варп</white> %old% <white>игрока</white> <yellow>%owner%</yellow> <white>переименован в</white> %new%<white>.</white>"
+teleport_success = "<green>✔</green> <white>Телепортация к варпу</white> %name%<white>.</white>"
+teleport_legit_hint = "<yellow>⚠</yellow> <gray>Система варпов в режиме </gray><yellow>legit</yellow><gray> — телепортация недоступна. Доберитесь вручную.</gray>"
+teleport_unsafe_title = "<gold>⚠</gold> <white>Варп</white> %name% <white>отмечен как небезопасный:</white>"
+teleport_unsafe_reason = "  <gray>•</gray> %reason%"
+teleport_unsafe_hint = "<gray>Выполните </gray><white>%command%</white><gray> в течение %seconds% сек, чтобы всё равно телепортироваться.</gray>"
+info_header = "<gold>═══════════════════════════════════</gold>"
+info_name = "<gold>  ✦ </gold><white>Варп: </white>%name%"
+info_owner = "<gray>Владелец:</gray> <white>%owner%</white>"
+info_world = "<gray>Мир:</gray> <white>%world%</white>"
+info_coords = "<gray>Координаты:</gray> <white>%x% / %y% / %z%</white>"
+info_safe = "<green>✔ Безопасно</green>"
+info_unsafe = "<red>✖ Небезопасно</red> <gray>(%reasons%)</gray>"
+list_title = "<gold>  ✦ </gold><white>Варпы </white><gray>(%count%)</gray>"
+list_entry = "%marker% <white>%name%</white> <gray>—</gray> <white>%world%</white> <gray>(</gray><white>%x%</white><gray>, </gray><white>%y%</white><gray>, </gray><white>%z%</white><gray>)</gray>"
+list_empty = "<yellow>ℹ</yellow> <white>Нет варпов для отображения.</white>"
+list_owned = "<green>O</green>"
+list_not_owned = "<red>X</red>"
+safety_world_missing = "<red>Мир варпа не загружен: %world%</red>"
+safety_no_floor = "<red>Под точкой телепортации нет опоры</red>"
+safety_obstructed = "<red>Точка телепортации занята блоками</red>"
+safety_dangerous = "<red>Опасные блоки рядом с телепортом: %blocks%</red>"
+safety_separator = "<gray>, </gray>"
+
 # power section.
 # Placeholders: %action%, %seconds%, %unit%, %by_player%, %reason%, %by%, %from%
 [messages_ru.power]
@@ -851,6 +944,71 @@ list_entry_sep = "<gray>│</gray>"
 # Title text (MiniMessage).
 # Default: <gold>  ✦ </gold><white>Player's Homes </white><yellow>%player%</yellow> <gray>(%count%)</gray>
 op_list_title = "<gold>  ✦ </gold><white>Player's Homes </white><yellow>%player%</yellow> <gray>(%count%)</gray>"
+
+# warp section.
+# Placeholders: %name%, %new%, %old%, %owner%, %world%, %x%, %y%, %z%, %coords%, %count%, %total%, %own%, %command%, %seconds%, %min%, %max%, %length%, %reasons%, %reason%, %blocks%
+[messages.warp]
+disabled = "<red>❌ The warp system is disabled on this server.</red>"
+usage = "<red>❌ Usage: </red><white>/ui warp <create|delete|rename|teleport|info|list></white>"
+usage_create = "<red>❌ Usage: </red><white>/ui warp create \"<name>\"</white>"
+usage_delete = "<red>❌ Usage: </red><white>/ui warp delete <name|all> [confirm]</white>"
+usage_delete_all = "<red>❌ Usage: </red><white>/ui warp delete all [own] [confirm]</white>"
+usage_rename = "<red>❌ Usage: </red><white>/ui warp rename <name> \"<new name>\"</white>"
+usage_teleport = "<red>❌ Usage: </red><white>/ui warp teleport <name></white>"
+usage_info = "<red>❌ Usage: </red><white>/ui warp info <name></white>"
+name_empty = "<red>❌ Warp name cannot be empty!</red>"
+name_length_error = "<red>❌ Warp name must be between %min% and %max% characters!</red>"
+name_current_length = "<gray> Current length: </gray><white>%length%</white><gray> characters.</gray>"
+not_found = "<yellow>ℹ</yellow> <white>Warp</white> <white>%name%</white> <white>not found.</white>"
+world_not_found = "<red>❌ World</red> <yellow>%world%</yellow> <red>of warp</red> <white>%name%</white> <red>is not loaded!</red>"
+database_error = "<red>❌ Database error while working with the warp!</red>"
+confirm_expired = "<red>⌛ Confirmation expired or no pending action. Run the command again.</red>"
+create_success = "<green>✔</green> <white>Warp</white> %name% <white>created at your location.</white>"
+create_updated = "<green>✔</green> <white>Warp</white> %name% <white>updated at your location.</white>"
+create_override_title = "<gold>⚠</gold> <white>Warp</white> %name% <white>already belongs to</white> <yellow>%owner%</yellow><white>.</white>"
+create_override_info = "<gray>Current location:</gray> <white>%world% (%coords%)</white>"
+create_override_hint = "<gray>Run </gray><white>%command%</white><gray> within %seconds%s to override it.</gray>"
+create_override_success = "<green>✔</green> <white>Warp</white> %name% <white>was overridden (previous owner:</white> <yellow>%owner%</yellow><white>).</white>"
+delete_success = "<green>✔</green> <white>Warp</white> %name% <white>deleted.</white>"
+delete_other_success = "<green>✔</green> <white>Warp</white> %name% <white>of</white> <yellow>%owner%</yellow> <white>deleted.</white>"
+delete_confirm_title = "<gold>⚠</gold> <white>Warp</white> %name% <white>belongs to</white> <yellow>%owner%</yellow><white>.</white>"
+delete_confirm_hint = "<gray>Run </gray><white>%command%</white><gray> within %seconds%s to delete it.</gray>"
+delete_all_title = "<gold>⚠</gold> <white>Delete warps</white>"
+delete_all_counts = "<gray>Server total:</gray> <white>%total%</white> <gray>| yours:</gray> <white>%own%</white>"
+delete_all_warn_limited = "<red>You don't have permission to delete other players' warps — only your own warps can be deleted.</red>"
+delete_all_option_server = "<gray>• </gray><white>%command%</white> <gray>— delete every warp on the server.</gray>"
+delete_all_option_own = "<gray>• </gray><white>%command%</white> <gray>— delete only your warps.</gray>"
+delete_all_hint = "<gray>Confirm within %seconds%s.</gray>"
+delete_all_empty = "<yellow>ℹ</yellow> <white>There are no warps to delete.</white>"
+delete_all_success = "<green>✔</green> <white>Deleted</white> <yellow>%count%</yellow> <white>warps from the server.</white>"
+delete_all_own_success = "<green>✔</green> <white>Deleted</white> <yellow>%count%</yellow> <white>of your warps.</white>"
+rename_taken = "<red>❌ A warp named</red> <white>%name%</white> <red>already exists.</red>"
+rename_confirm_title = "<gold>⚠</gold> <white>Warp</white> %name% <white>belongs to</white> <yellow>%owner%</yellow><white>.</white>"
+rename_confirm_hint = "<gray>Run </gray><white>%command%</white><gray> within %seconds%s to rename it to</gray> %new%<gray>.</gray>"
+rename_success = "<green>✔</green> <white>Warp</white> %old% <white>renamed to</white> %new%<white>.</white>"
+rename_other_success = "<green>✔</green> <white>Warp</white> %old% <white>of</white> <yellow>%owner%</yellow> <white>renamed to</white> %new%<white>.</white>"
+teleport_success = "<green>✔</green> <white>Teleported to warp</white> %name%<white>.</white>"
+teleport_legit_hint = "<yellow>⚠</yellow> <gray>The warp system is in </gray><yellow>legit</yellow> <gray>mode — no teleport. Travel manually.</gray>"
+teleport_unsafe_title = "<gold>⚠</gold> <white>Warp</white> %name% <white>is marked unsafe:</white>"
+teleport_unsafe_reason = "  <gray>•</gray> %reason%"
+teleport_unsafe_hint = "<gray>Run </gray><white>%command%</white><gray> within %seconds%s to teleport anyway.</gray>"
+info_header = "<gold>═══════════════════════════════════</gold>"
+info_name = "<gold>  ✦ </gold><white>Warp: </white>%name%"
+info_owner = "<gray>Owner:</gray> <white>%owner%</white>"
+info_world = "<gray>World:</gray> <white>%world%</white>"
+info_coords = "<gray>Coordinates:</gray> <white>%x% / %y% / %z%</white>"
+info_safe = "<green>✔ Safe</green>"
+info_unsafe = "<red>✖ Not safe</red> <gray>(%reasons%)</gray>"
+list_title = "<gold>  ✦ </gold><white>Warps </white><gray>(%count%)</gray>"
+list_entry = "%marker% <white>%name%</white> <gray>—</gray> <white>%world%</white> <gray>(</gray><white>%x%</white><gray>, </gray><white>%y%</white><gray>, </gray><white>%z%</white><gray>)</gray>"
+list_empty = "<yellow>ℹ</yellow> <white>No warps to show.</white>"
+list_owned = "<green>O</green>"
+list_not_owned = "<red>X</red>"
+safety_world_missing = "<red>Warp world is not loaded: %world%</red>"
+safety_no_floor = "<red>No supporting block under the teleport spot</red>"
+safety_obstructed = "<red>The teleport spot is obstructed</red>"
+safety_dangerous = "<red>Dangerous blocks near the teleport: %blocks%</red>"
+safety_separator = "<gray>, </gray>"
 
 # power section.
 # Placeholders: %action%, %seconds%, %unit%, %by_player%, %reason%, %by%, %from%

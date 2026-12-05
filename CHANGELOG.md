@@ -3,6 +3,29 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.6-alpha.1] - 2026-12-05
+
+### Added
+- **`/ui warp` — named shared warp points.** `create`, `delete`, `rename`,
+  `teleport`, `info` and `list` are backed by a new `warps` table. Names are
+  raw MiniMessage and are rendered on output; command targets match the plain
+  visible name, so `"<white>home"` and `home` address the same warp. Ownership
+  is tracked per warp (`O`/`X` in the list), and separate permissions cover own,
+  other-player and server-wide actions (`ui.command.warp.*`, with `create.other`,
+  `delete.other`, `delete.all`, `rename.other`, `teleport.other`, `info.other`
+  and `list.other` for staff actions). Dangerous actions require an appended
+  `confirm` token. `delete all` offers server-wide deletion when
+  `ui.command.warp.delete.all` is granted and otherwise warns that only the
+  player's own warps can be deleted.
+- **Warp safety checks.** A warp is marked unsafe when the floor below it is not
+  solid, the feet/head space is obstructed, or a configured dangerous block
+  (default lava, water, cobweb, TNT) is at the floor/feet/head position. The
+  result is cached for 10 seconds; `teleport` asks for confirmation when the
+  destination is unsafe, and `info` shows the reasons.
+- **Warp legit mode.** `warp.mode = "legit"` (default) makes `/ui warp teleport`
+  print the warp info and ask the player to travel manually instead of moving
+  them.
+
 ## [1.21.5-alpha.22] - 2026-12-05
 
 ### Fixed

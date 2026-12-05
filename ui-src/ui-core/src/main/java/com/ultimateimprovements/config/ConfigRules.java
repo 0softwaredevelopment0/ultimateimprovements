@@ -550,6 +550,14 @@ final class ConfigRules {
             integer("home.name_max_length", 1, 100),
             notBlank("home.mode", 16),
 
+            bool("warp.enabled"),
+            notBlank("warp.mode", 16),
+            integer("warp.name_min_length", 1, 100),
+            integer("warp.name_max_length", 1, 100),
+            integer("warp.confirm_timeout_seconds", 1, 3600),
+            integer("warp.safety_cache_seconds", 0, 3600),
+            stringList("warp.dangerous_blocks"),
+
             integer("clan.name_min_length", 1, 100),
             integer("clan.name_max_length", 1, 100),
             integer("clan.confirm_timeout", 1, 3600),
