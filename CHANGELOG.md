@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.19] - 2026-12-05
+
+### Changed
+- **Bookshelf recipe now uses logs.** The `minecraft:bookshelf` override is
+  `LLL / BBB / LLL` instead of nine books: the top and bottom rows accept any
+  log through the `minecraft:logs` tag (all wood types, including crimson and
+  warped stems), and the middle row keeps three books. The new layout is close
+  to vanilla (6 planks + 3 books) but counts logs as the wood ingredient.
+
 ## [1.21.5-alpha.18] - 2026-12-05
 
 ### Changed
