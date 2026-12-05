@@ -53,7 +53,7 @@ public final class SpawnCommand {
         }
 
         if (rest.length == 0) {
-            executeSpawn(player);
+            player.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui spawn teleport</white><red>, </red><white>/ui spawn set</white><red> or </red><white>/ui spawn delete</white>"));
             return true;
         }
 

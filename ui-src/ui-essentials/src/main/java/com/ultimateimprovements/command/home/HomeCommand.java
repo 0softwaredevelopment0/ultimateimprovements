@@ -55,7 +55,9 @@ public final class HomeCommand {
         };
 
         if (subArgs.length == 0) {
-            return executeDefaultHome(sender);
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.usage_home",
+                    "<red>❌ Usage: </red><white>/ui home teleport <name></white>")));
+            return true;
         }
 
         String sub = subArgs[0].toLowerCase(Locale.ROOT);
