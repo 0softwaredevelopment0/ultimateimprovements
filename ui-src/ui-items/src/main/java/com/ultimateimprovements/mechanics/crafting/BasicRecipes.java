@@ -255,12 +255,12 @@ public final class BasicRecipes {
         book.setIngredient('P', Material.PAPER);
         register(book);
 
-        // Bookshelf: 3×3 with the outer rows made of any log (minecraft:logs
-        // tag, so every wood type is accepted) and books in the middle row.
+        // Bookshelf: the first two rows are books and the third row is any log
+        // (minecraft:logs tag, so every wood type is accepted).
         ShapedRecipe bookshelf = vanillaShaped("bookshelf", Material.BOOKSHELF, 1,
-                "LLL", "BBB", "LLL");
-        bookshelf.setIngredient('L', new RecipeChoice.MaterialChoice(Tag.LOGS));
+                "BBB", "BBB", "LLL");
         bookshelf.setIngredient('B', Material.BOOK);
+        bookshelf.setIngredient('L', new RecipeChoice.MaterialChoice(Tag.LOGS));
         register(bookshelf);
 
         ShapedRecipe ironChain = vanillaShaped("iron_chain", Material.IRON_CHAIN, 1,

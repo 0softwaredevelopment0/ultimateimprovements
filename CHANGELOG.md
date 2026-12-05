@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.20] - 2026-12-05
+
+### Changed
+- **Bookshelf recipe: logs only in the third row.** The `minecraft:bookshelf`
+  override is now `BBB / BBB / LLL`: the first two rows are books and only the
+  bottom row is any log (the `minecraft:logs` tag, all wood types). This
+  replaces the alpha.19 `LLL / BBB / LLL` layout, which also put logs in the
+  first row.
+
 ## [1.21.5-alpha.19] - 2026-12-05
 
 ### Changed
