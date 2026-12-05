@@ -3,6 +3,14 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.22] - 2026-12-05
+
+### Fixed
+- **Bookshelf uncraft no longer duplicates books.** `ui:bookshelf_uncrafting`
+  still returned 9 books after the bookshelf recipe dropped to 6 books + 3 logs,
+  so 6 books + 3 logs → bookshelf → 9 books was a net gain of 3 books per
+  cycle. The uncraft now returns 6 books, matching the recipe.
+
 ## [1.21.5-alpha.20] - 2026-12-05
 
 ### Changed
