@@ -3,6 +3,7 @@ package com.ultimateimprovements.command.home;
 import com.ultimateimprovements.command.CommandErrors;
 
 import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Bukkit;
@@ -13,6 +14,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -42,46 +44,183 @@ public final class HomeCommand {
     // DISPATCH
     // ============================================================
     public static boolean dispatch(CommandSender sender, String[] args) {
-        if (args.length == 0) return false;
+        String root = args.length == 0 ? "home" : args[0].toLowerCase(Locale.ROOT);
+        String[] subArgs = switch (root) {
+            case "sethome" -> prepend("set", args);
+            case "delhome" -> prepend("delete", args);
+            case "listhomes" -> prepend("list", args);
+            case "ophomels" -> prepend("ophomels", args);
+            case "opdelhome" -> prepend("opdelhome", args);
+            default -> tail(args);
+        };
 
-        String sub = args[0].toLowerCase(Locale.ROOT);
-        String[] subArgs = new String[args.length - 1];
-        if (subArgs.length > 0) {
-            System.arraycopy(args, 1, subArgs, 0, subArgs.length);
+        if (subArgs.length == 0) {
+            return executeDefaultHome(sender);
         }
 
+        String sub = subArgs[0].toLowerCase(Locale.ROOT);
         return switch (sub) {
-            case "sethome" -> executeSetHome(sender, subArgs);
-            case "home" -> executeGetHome(sender, subArgs);
-            case "delhome" -> executeDelHome(sender, subArgs);
-            case "listhomes" -> executeListHomes(sender, subArgs);
-            case "ophomels" -> executeOpHomeLs(sender, subArgs);
-            case "opdelhome" -> executeOpDelHome(sender, subArgs);
-            default -> false;
+            case "teleport", "tp" -> executeTeleportHome(sender, subArgs);
+            case "set" -> executeSetHomeGroup(sender, subArgs);
+            case "delete", "del", "remove" -> executeDelHomeGroup(sender, subArgs);
+            case "list" -> executeListHomes(sender, tail(subArgs));
+            case "ophomels" -> executeOpHomeLs(sender, tail(subArgs));
+            case "opdelhome" -> executeOpDelHome(sender, tail(subArgs));
+            // Legacy shape: /ui home <name>
+            default -> executeGetHome(sender, subArgs);
         };
+    }
+
+    // ============================================================
+    // NEW COMMAND TREE HELPERS
+    // ============================================================
+
+    /** /ui home — use the "home" entry, the only saved home, or list them all. */
+    private static boolean executeDefaultHome(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.player_only", "<red>❌ Only players can use this command!</red>")));
+            return true;
+        }
+        String name = resolveDefaultHome(player.getUniqueId());
+        if (name != null) {
+            return executeGetHome(sender, new String[]{name});
+        }
+        if (HomeDatabase.listHomes(player.getUniqueId()).isEmpty()) {
+            return sendNoHomes(player);
+        }
+        return executeListHomes(sender, new String[0]);
+    }
+
+    /** /ui home teleport [name] */
+    private static boolean executeTeleportHome(CommandSender sender, String[] subArgs) {
+        if (subArgs.length >= 2) {
+            return executeGetHome(sender, new String[]{subArgs[1]});
+        }
+        return executeDefaultHome(sender);
+    }
+
+    /** /ui home set [name] — the name defaults to "home". */
+    private static boolean executeSetHomeGroup(CommandSender sender, String[] subArgs) {
+        String name = subArgs.length >= 2 ? subArgs[1] : "home";
+        return executeSetHome(sender, new String[]{name});
+    }
+
+    /** /ui home delete [name] — falls back to the only/default home. */
+    private static boolean executeDelHomeGroup(CommandSender sender, String[] subArgs) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.player_only", "<red>❌ Only players can use this command!</red>")));
+            return true;
+        }
+
+        String name;
+        if (subArgs.length >= 2) {
+            name = subArgs[1];
+        } else {
+            name = resolveDefaultHome(player.getUniqueId());
+            if (name == null) {
+                if (HomeDatabase.listHomes(player.getUniqueId()).isEmpty()) {
+                    return sendNoHomes(player);
+                }
+                player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.usage_delhome",
+                        "<red>❌ Usage: </red><white>/ui home delete <name></white>")));
+                return true;
+            }
+        }
+        return executeDelHome(sender, new String[]{name});
+    }
+
+    /** Preferred home for a bare command: an entry named "home", or the only one. */
+    private static String resolveDefaultHome(UUID uuid) {
+        List<String> names = HomeDatabase.getHomeNames(uuid);
+        if (names.isEmpty()) return null;
+        for (String name : names) {
+            if (name.equalsIgnoreCase("home")) return name;
+        }
+        return names.size() == 1 ? names.get(0) : null;
+    }
+
+    private static boolean sendNoHomes(CommandSender sender) {
+        sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.no_homes",
+                "<yellow>ℹ</yellow> <white>You have no saved home points.</white>")));
+        sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.no_homes_hint",
+                "<gray> Use </gray><white>/ui home set <name></white><gray> to save one.</gray>")));
+        return true;
+    }
+
+    private static String[] tail(String[] args) {
+        if (args.length <= 1) return new String[0];
+        return Arrays.copyOfRange(args, 1, args.length);
+    }
+
+    private static String[] prepend(String first, String[] args) {
+        String[] out = new String[args.length];
+        out[0] = first;
+        System.arraycopy(args, 1, out, 1, args.length - 1);
+        return out;
     }
 
     // ============================================================
     // TAB COMPLETE
     // ============================================================
     public static List<String> tabComplete(CommandSender sender, String[] args) {
-        if (args.length == 0) return List.of();
+        if (!(sender instanceof Player player)) return List.of();
 
-        String sub = args[0].toLowerCase(Locale.ROOT);
-        String[] subArgs = new String[args.length - 1];
-        if (subArgs.length > 0) {
-            System.arraycopy(args, 1, subArgs, 0, subArgs.length);
+        String root = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        List<String> homeNames = HomeDatabase.getHomeNames(player.getUniqueId());
+
+        // Legacy alias shapes: /ui sethome <name>, /ui delhome <name>
+        if (root.equals("sethome")) {
+            return args.length == 2 ? matching(homeNames, args[1]) : List.of();
+        }
+        if (root.equals("delhome")) {
+            return args.length == 2 ? matching(homeNames, args[1]) : List.of();
+        }
+        if (root.equals("listhomes")) return List.of();
+        if (root.equals("ophomels")) return tabCompleteOpHomeLs(sender, tail(args));
+        if (root.equals("opdelhome")) return tabCompleteOpDelHome(sender, tail(args));
+
+        // /ui home <subcommand|name>
+        if (args.length == 2) {
+            List<String> options = new ArrayList<>();
+            if (player.hasPermission(Permissions.CMD_HOME)) {
+                options.add("teleport");
+            }
+            if (player.hasPermission(Permissions.CMD_SETHOME)) {
+                options.add("set");
+            }
+            if (player.hasPermission(Permissions.CMD_DELHOME)) {
+                options.add("delete");
+            }
+            if (player.hasPermission(Permissions.CMD_LISTHOMES)) {
+                options.add("list");
+            }
+            // /ui home <name> is still accepted as a shortcut for teleport.
+            options.addAll(homeNames);
+            return options;
         }
 
-        return switch (sub) {
-            case "sethome" -> tabCompleteSetHome(sender, subArgs);
-            case "home" -> tabCompleteGetHome(sender, subArgs);
-            case "delhome" -> tabCompleteDelHome(sender, subArgs);
-            case "listhomes" -> List.of();
-            case "ophomels" -> tabCompleteOpHomeLs(sender, subArgs);
-            case "opdelhome" -> tabCompleteOpDelHome(sender, subArgs);
-            default -> List.of();
-        };
+        // /ui home teleport|set|delete <name>
+        if (args.length == 3) {
+            String sub = args[1].toLowerCase(Locale.ROOT);
+            if (sub.equals("teleport") || sub.equals("tp")
+                    || sub.equals("set")
+                    || sub.equals("delete") || sub.equals("del") || sub.equals("remove")) {
+                return matching(homeNames, args[2]);
+            }
+        }
+
+        return List.of();
+    }
+
+    private static List<String> matching(List<String> names, String prefix) {
+        List<String> out = new ArrayList<>();
+        String lower = prefix.toLowerCase(Locale.ROOT);
+        for (String name : names) {
+            if (name.toLowerCase(Locale.ROOT).startsWith(lower)) {
+                out.add(name);
+            }
+        }
+        return out;
     }
 
     // ============================================================
@@ -357,51 +496,6 @@ public final class HomeCommand {
     // ============================================================
     // TAB COMPLETE HELPERS
     // ============================================================
-    private static List<String> tabCompleteSetHome(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) return List.of();
-        if (args.length == 1) {
-            List<String> out = new ArrayList<>();
-            String prefix = args[0].toLowerCase(Locale.ROOT);
-            for (String name : HomeDatabase.getHomeNames(player.getUniqueId())) {
-                if (name.toLowerCase(Locale.ROOT).startsWith(prefix)) {
-                    out.add(name);
-                }
-            }
-            return out;
-        }
-        return List.of();
-    }
-
-    private static List<String> tabCompleteGetHome(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) return List.of();
-        if (args.length == 1) {
-            List<String> out = new ArrayList<>();
-            String prefix = args[0].toLowerCase(Locale.ROOT);
-            for (String name : HomeDatabase.getHomeNames(player.getUniqueId())) {
-                if (name.toLowerCase(Locale.ROOT).startsWith(prefix)) {
-                    out.add(name);
-                }
-            }
-            return out;
-        }
-        return List.of();
-    }
-
-    private static List<String> tabCompleteDelHome(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) return List.of();
-        if (args.length == 1) {
-            List<String> out = new ArrayList<>();
-            String prefix = args[0].toLowerCase(Locale.ROOT);
-            for (String name : HomeDatabase.getHomeNames(player.getUniqueId())) {
-                if (name.toLowerCase(Locale.ROOT).startsWith(prefix)) {
-                    out.add(name);
-                }
-            }
-            return out;
-        }
-        return List.of();
-    }
-
     private static List<String> tabCompleteOpHomeLs(CommandSender sender, String[] args) {
         if (args.length == 1) {
             List<String> out = new ArrayList<>();

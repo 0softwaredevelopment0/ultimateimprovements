@@ -92,9 +92,9 @@ Punishment durations accept forms such as \`30s\`, \`5m\`, \`2h\` and \`7d\`; th
 
 | Command | Purpose |
 |---|---|
-| \`/ui home\`, \`/ui sethome\`, \`/ui delhome\`, \`/ui listhomes\` | Personal homes |
+| \`/ui home [teleport] [name]\`, \`/ui home set [name]\`, \`/ui home delete [name]\`, \`/ui listhomes\` | Personal homes (\`/ui sethome\` / \`/ui delhome\` remain as aliases) |
 | \`/ui warp create\|delete\|rename\|teleport\|info\|list\` | Named shared warp points with MiniMessage names, ownership and safety checks |
-| \`/ui spawn\`, \`/ui setspawn\` | Server spawn |
+| \`/ui spawn [teleport]\`, \`/ui spawn set\`, \`/ui spawn delete\` | Server spawn (\`/ui setspawn\` remains as an alias; delete is OP-only) |
 | \`/ui rtp\` | Random safe teleport |
 | \`/ui near [radius]\` | Nearby players |
 | \`/ui getpos <player>\`, \`/ui askpos <player>\` | Player coordinates/request |

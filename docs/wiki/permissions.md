@@ -254,6 +254,7 @@ The current core source contains 243 permission-string declarations representing
 - `ui.command.showspeed`
 - `ui.command.space`
 - `ui.command.spawn`
+- `ui.command.spawn.delete`
 - `ui.command.stresstest`
 - `ui.command.sudo`
 - `ui.command.suicide`
