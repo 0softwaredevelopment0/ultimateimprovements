@@ -1,12 +1,11 @@
 package com.ultimateimprovements.mechanics.features.world;
 
-import com.ultimateimprovements.command.CommandErrors;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.ConsoleLogger;
-import com.ultimateimprovements.util.MessageUtil;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
 import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -22,26 +21,31 @@ import java.util.concurrent.ConcurrentHashMap;
  * Tracks <b>active command blocks</b> — command blocks that have executed
  * their command within the last {@link #ACTIVE_WINDOW_MS} (1 minute).
  * <p>
- * {@code /ui cmdblocklist} shows them as a paged chat list (like {@code /ui help}):
- * each entry is numbered ({@code #1}, {@code #2}, ...) with the world and
- * coordinates, sorted by most recent execution. The page footer has clickable
- * {@code [<]} / {@code [>]} buttons.
+ * {@code /ui cmdblock list} shows them as a paged chat list (like
+ * {@code /ui help}): each entry is numbered ({@code #1}, {@code #2}, ...) with
+ * the world and coordinates, sorted by most recent execution. The coordinates
+ * are clickable and run {@code /tp <x> <y> <z>}.
+ * <p>
+ * The same tracker backs {@code /ui cmdblock delete}: deleting an entry breaks
+ * the command block in the world and forgets it immediately, and an active
+ * {@link CmdBlockBreaker} cancels command-block execution before the tracker
+ * ever sees it (a blocked execution is not "active").
  */
 public final class CmdBlockTracker implements Listener {
 
     /** A command block counts as "active" if it executed within this window. */
     private static final long ACTIVE_WINDOW_MS = 60_000L;
 
-    /** Permission required to use /ui cmdblocklist. */
-    public static final String PERMISSION = "ui.command.cmdblocklist";
-
     /** Command blocks per page. */
-    private static final int PER_PAGE = 8;
+    static final int PER_PAGE = 8;
 
-    /** Block key (world|x|y|z) → last execution time (epoch ms). */
-    private static final Map<String, Long> LAST_EXEC = new ConcurrentHashMap<>();
+    /** Block position key → last execution time (epoch ms). */
+    private static final Map<BlockKey, Long> LAST_EXEC = new ConcurrentHashMap<>();
 
     private CmdBlockTracker() {}
+
+    /** Immutable position key (world name + integer block coordinates). */
+    private record BlockKey(String world, int x, int y, int z) {}
 
     // =========================
     // TRACKING
@@ -49,16 +53,15 @@ public final class CmdBlockTracker implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onServerCommand(ServerCommandEvent e) {
+        // The breaker cancels command-block execution; a cancelled command did
+        // not run, so it must not appear in the active list.
+        if (e.isCancelled()) return;
         if (!(e.getSender() instanceof BlockCommandSender sender)) return;
-        LAST_EXEC.put(key(sender.getBlock().getWorld().getName(),
+        LAST_EXEC.put(new BlockKey(sender.getBlock().getWorld().getName(),
                         sender.getBlock().getX(),
                         sender.getBlock().getY(),
                         sender.getBlock().getZ()),
                 System.currentTimeMillis());
-    }
-
-    private static String key(String world, int x, int y, int z) {
-        return world + "|" + x + "|" + y + "|" + z;
     }
 
     // =========================
@@ -76,111 +79,34 @@ public final class CmdBlockTracker implements Listener {
         LAST_EXEC.entrySet().removeIf(e -> now - e.getValue() > ACTIVE_WINDOW_MS);
 
         List<ActiveCmdBlock> result = new ArrayList<>();
-        for (Map.Entry<String, Long> e : LAST_EXEC.entrySet()) {
-            String[] parts = e.getKey().split("\\|");
-            if (parts.length != 4) continue;
-            result.add(new ActiveCmdBlock(
-                    parts[0],
-                    Integer.parseInt(parts[1]),
-                    Integer.parseInt(parts[2]),
-                    Integer.parseInt(parts[3]),
-                    e.getValue()));
+        for (Map.Entry<BlockKey, Long> e : LAST_EXEC.entrySet()) {
+            BlockKey key = e.getKey();
+            result.add(new ActiveCmdBlock(key.world(), key.x(), key.y(), key.z(), e.getValue()));
         }
         result.sort(Comparator.comparingLong(ActiveCmdBlock::lastExecMs).reversed());
         return result;
     }
 
-    // =========================
-    // COMMAND DISPLAY (like /ui help pages)
-    // =========================
-
-    /**
-     * Executes {@code /ui cmdblocklist [page]}. Checks the permission and shows
-     * the page, or the unified "no permission" message via {@link CommandErrors}.
-     *
-     * @return true if handled
-     */
-    public static boolean execute(CommandSender sender, String[] args) {
-        if (sender instanceof Player p && !p.hasPermission(PERMISSION)) {
-            CommandErrors.noPermission(p, PERMISSION);
-            return true;
-        }
-
-        int page = 1;
-        if (args.length >= 2) {
-            try {
-                page = Integer.parseInt(args[1]);
-            } catch (NumberFormatException ignored) {
-                sender.sendMessage(MessageUtil.parse("<yellow>Usage: /ui cmdblocklist <page>"));
-            }
-        }
-        return showPage(sender, page);
+    /** Number of currently active command blocks (same window as {@link #getActive()}). */
+    public static int activeCount() {
+        return getActive().size();
     }
 
-    private static boolean showPage(CommandSender sender, int requestedPage) {
-        List<ActiveCmdBlock> all = getActive();
+    /** Removes one block from the active list (after it was deleted or left behind). */
+    public static void forget(String world, int x, int y, int z) {
+        LAST_EXEC.remove(new BlockKey(world, x, y, z));
+    }
 
-        int totalPages = Math.max(1, (all.size() + PER_PAGE - 1) / PER_PAGE);
-        int page = Math.max(1, Math.min(requestedPage, totalPages));
+    /** True for every command-block material (impulse, chain and repeating). */
+    public static boolean isCommandBlock(Block block) {
+        return block != null && isCommandBlock(block.getType());
+    }
 
-        int from = (page - 1) * PER_PAGE;
-        int to = Math.min(from + PER_PAGE, all.size());
-        List<ActiveCmdBlock> pageBlocks = all.subList(from, to);
-
-        // ─── Header ───
-        sender.sendMessage(MessageUtil.parse("<dark_gray>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓"));
-        sender.sendMessage(MessageUtil.parse("<dark_gray>┃  <gold>✦ <white>Active Command Blocks <gray>— <dark_gray>(" + page + "/" + totalPages + ")"));
-        sender.sendMessage(MessageUtil.parse("<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫"));
-
-        // ─── Rows: #N  world  X Y Z ───
-        if (pageBlocks.isEmpty()) {
-            sender.sendMessage(MessageUtil.parse("<dark_gray>┃  <gray>No active command blocks right now."));
-        } else {
-            int base = (page - 1) * PER_PAGE;
-            for (int i = 0; i < pageBlocks.size(); i++) {
-                ActiveCmdBlock b = pageBlocks.get(i);
-                long agoSec = Math.max(0, (System.currentTimeMillis() - b.lastExecMs()) / 1000);
-                sender.sendMessage(MessageUtil.parse("<dark_gray>┃  <yellow>#" + (base + i + 1) + " <gray>— <white>" + b.world()
-                        + " <gray>(<white>" + b.x() + "<gray>, <white>" + b.y() + "<gray>, <white>" + b.z()
-                        + "<gray>) <dark_gray>" + agoSec + "s ago"));
-            }
-        }
-
-        // ─── Footer: page indicator + [<] / [>] ───
-        sender.sendMessage(MessageUtil.parse("<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫"));
-
-        net.kyori.adventure.text.Component footer = MessageUtil.parse(
-                "<dark_gray>┃  <gray>Page <yellow>" + page + "<gray>/" + totalPages + "   ");
-
-        if (page > 1) {
-            net.kyori.adventure.text.Component prev = net.kyori.adventure.text.Component.text("[<]")
-                    .color(net.kyori.adventure.text.format.NamedTextColor.YELLOW)
-                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(
-                            "/ui cmdblocklist " + (page - 1)))
-                    .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(
-                            MessageUtil.parse("<gray>Previous page")));
-            footer = footer.append(prev);
-        } else {
-            footer = footer.append(MessageUtil.parse("<dark_gray>[<]"));
-        }
-
-        footer = footer.append(MessageUtil.parse("  "));
-
-        if (page < totalPages) {
-            net.kyori.adventure.text.Component next = net.kyori.adventure.text.Component.text("[>]")
-                    .color(net.kyori.adventure.text.format.NamedTextColor.YELLOW)
-                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(
-                            "/ui cmdblocklist " + (page + 1)))
-                    .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(
-                            MessageUtil.parse("<gray>Next page")));
-            footer = footer.append(next);
-        } else {
-            footer = footer.append(MessageUtil.parse("<dark_gray>[>]"));
-        }
-
-        sender.sendMessage(footer);
-        sender.sendMessage(MessageUtil.parse("<dark_gray>┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"));
-        return true;
+    /** True for every command-block material (impulse, chain and repeating). */
+    public static boolean isCommandBlock(Material material) {
+        return material == Material.COMMAND_BLOCK
+                || material == Material.CHAIN_COMMAND_BLOCK
+                || material == Material.REPEATING_COMMAND_BLOCK;
     }
 
     // =========================
@@ -190,5 +116,10 @@ public final class CmdBlockTracker implements Listener {
     public static void register(Main plugin) {
         plugin.getServer().getPluginManager().registerEvents(new CmdBlockTracker(), plugin);
         ConsoleLogger.info("[CmdBlockTracker] Registered (tracks active command blocks).");
+    }
+
+    /** Kept for call sites that used to invoke the old static display directly. */
+    public static boolean execute(CommandSender sender, String[] args) {
+        return CmdBlockSubcommand.execute(sender, args);
     }
 }

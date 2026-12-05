@@ -10,6 +10,8 @@ import com.ultimateimprovements.mechanics.features.sculk.SculkGrowthManager;
 import com.ultimateimprovements.mechanics.features.sculk.SculkHazardManager;
 import com.ultimateimprovements.mechanics.features.world.BeaconManager;
 import com.ultimateimprovements.mechanics.features.world.BedrockBreakListener;
+import com.ultimateimprovements.mechanics.features.world.CmdBlockBreaker;
+import com.ultimateimprovements.mechanics.features.world.CmdBlockDeleter;
 import com.ultimateimprovements.mechanics.features.world.CmdBlockTracker;
 import com.ultimateimprovements.mechanics.features.world.DeathBellManager;
 import com.ultimateimprovements.mechanics.features.world.DragonEggManager;
@@ -160,11 +162,20 @@ public final class WorldModules {
             }
         });
 
-        // Active command blocks tracking (for /ui cmdblocklist)
-        mm.register(new SimpleModule("CmdBlockTracker", "mechanics/features/cmdblock_tracker", false) {
+        // Command-block control tool: active tracking, breaker and timed deletions
+        // (/ui cmdblock list|breaker|delete|status).
+        mm.register(new PluginModule("CmdBlockTracker", "mechanics/features/cmdblock_tracker", false) {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
                 CmdBlockTracker.register((Main) plugin);
+                CmdBlockBreaker.register((Main) plugin);
+                CmdBlockDeleter.register((Main) plugin);
+            }
+
+            @Override
+            protected void onDisable(JavaPlugin plugin) {
+                CmdBlockBreaker.shutdown();
+                CmdBlockDeleter.shutdown();
             }
         });
 

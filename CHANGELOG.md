@@ -3,6 +3,31 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.22.0-alpha.1] - 2026-12-06
+
+### Added
+- **`/ui cmdblock` — complete command-block control tool.** The old
+  `/ui cmdblocklist` is now `/ui cmdblock list` (and still accepted as an
+  alias). `list` shows the active command blocks with their recent execution
+  time; clicking the coordinates runs `/tp <x> <y> <z>`.
+- **`/ui cmdblock breaker on|off|on-temp|off-temp [-t <time>]`.** While the
+  breaker is ON, every command block execution is cancelled, so the command
+  never runs. `on`/`off` apply immediately or after `-t`; `on-temp`/`off-temp`
+  apply immediately and automatically revert after `-t`. `breaker status` shows
+  the current state and the pending action. The state and the pending action
+  persist across restarts in `ui_state`.
+- **`/ui cmdblock delete <#number|all> [-t <time>] [-w <world,...>] [-confirm]`.**
+  Deletes (breaks and removes) command blocks from the active list immediately
+  or after `-t`; the requester is told the exact time and notified again when
+  the deletion completes. `-w` restricts the operation to one or more worlds
+  (`world,nether,end`, with tab completion). `all` requires the confirmation
+  button. Splitting permissions: `ui.command.cmdblock.delete.one` and
+  `ui.command.cmdblock.delete.all`, both OP by default.
+- **`/ui cmdblock status`.** Active command-block count, breaker current state,
+  pending breaker action and every pending deletion batch (count, coordinates,
+  remaining time), all OP by default. A timed deletion batch is expanded when
+  scheduled and persisted, so mass deletions produce one completion notice.
+
 ## [1.21.6-alpha.1] - 2026-12-05
 
 ### Added

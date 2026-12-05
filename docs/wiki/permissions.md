@@ -102,6 +102,12 @@ The current core source contains 243 permission-string declarations representing
 - `ui.command.clan.remove`
 - `ui.command.clear.attributes`
 - `ui.command.clear.chat`
+- `ui.command.cmdblock`
+- `ui.command.cmdblock.breaker`
+- `ui.command.cmdblock.delete.all`
+- `ui.command.cmdblock.delete.one`
+- `ui.command.cmdblock.list`
+- `ui.command.cmdblock.status`
 - `ui.command.cmdlog`
 - `ui.command.codepane`
 - `ui.command.codepane.key`

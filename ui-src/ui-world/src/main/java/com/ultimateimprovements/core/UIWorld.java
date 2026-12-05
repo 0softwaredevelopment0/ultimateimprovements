@@ -5,7 +5,7 @@ import com.ultimateimprovements.command.SubCommandRegistry;
 import com.ultimateimprovements.command.subcommands.LegacySubCommandAdapter;
 import com.ultimateimprovements.mechanics.features.netherportal.NetherPortalSubcommand;
 import com.ultimateimprovements.mechanics.features.sculk.SculkSubcommand;
-import com.ultimateimprovements.mechanics.features.world.CmdBlockTracker;
+import com.ultimateimprovements.mechanics.features.world.CmdBlockSubcommand;
 import com.ultimateimprovements.mechanics.features.world.EnderPearlChallenge;
 import com.ultimateimprovements.mechanics.features.world.WirelessBindSubcommand;
 import com.ultimateimprovements.mechanics.features.world.WoodcutterChallenge;
@@ -94,7 +94,9 @@ public class UIWorld extends JavaPlugin {
     private void registerCommands() {
         try {
             SubCommandRegistry registry = SubCommandRegistry.getInstance();
-            registry.register(LegacySubCommandAdapter.of("cmdblocklist", CmdBlockTracker::execute));
+            registry.register(LegacySubCommandAdapter.of("cmdblock",
+                    CmdBlockSubcommand::execute, CmdBlockSubcommand::tabComplete,
+                    List.of("cmdblocklist")));
             registry.register(LegacySubCommandAdapter.of("sculk",
                     SculkSubcommand::execute, SculkSubcommand::tabComplete));
             registry.register(new NetherPortalSubcommand());
