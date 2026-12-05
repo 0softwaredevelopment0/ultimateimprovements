@@ -287,14 +287,39 @@ public final class WirelessBindSubcommand implements SubCommand {
     // =========================
 
     /**
-     * Ray-traces up to the config hard limit. The result is then compared with
-     * the player's soft interaction reach, so a block beyond it can be reported
-     * as out of range instead of silently missing.
+     * Ray-traces the looked-at block up to the config hard limit.
+     * <p>
+     * Two passes are required because redstone wire is a supported device that
+     * has <b>no collision box</b>: a collider-only trace (the old behaviour)
+     * treats dust like air and reports the block underneath it, so looking
+     * straight at wired dust always produced "look at a supported device".
+     * The outline pass runs first and accepts a linkable hit (dust included),
+     * then the collider pass — which ignores passable plants such as tall grass
+     * or flowers in front of the device — resolves everything else. The result
+     * is afterwards compared with the player's soft interaction reach, so a
+     * device beyond it can be reported as out of range instead of silently
+     * missing.
      */
     private RayTraceResult lookingAt(Player player) {
-        return player.getWorld().rayTraceBlocks(
-                player.getEyeLocation(), player.getEyeLocation().getDirection(),
-                WirelessRedstoneManager.getStatusHardLimit(), FluidCollisionMode.NEVER, true);
+        var eye = player.getEyeLocation();
+        double limit = WirelessRedstoneManager.getStatusHardLimit();
+
+        RayTraceResult outline = player.getWorld().rayTraceBlocks(
+                eye, eye.getDirection(), limit, FluidCollisionMode.NEVER, false);
+        if (isLinkableHit(outline)) return outline;
+
+        RayTraceResult collider = player.getWorld().rayTraceBlocks(
+                eye, eye.getDirection(), limit, FluidCollisionMode.NEVER, true);
+        if (isLinkableHit(collider)) return collider;
+
+        // Neither pass found a device: return the closest hit so the caller can
+        // still measure its distance and decide which message to send.
+        return outline != null ? outline : collider;
+    }
+
+    private static boolean isLinkableHit(RayTraceResult hit) {
+        Block block = hit == null ? null : hit.getHitBlock();
+        return block != null && WirelessRedstoneManager.isLinkable(block);
     }
 
     /**
