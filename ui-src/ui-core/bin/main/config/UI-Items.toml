@@ -5,7 +5,7 @@
 # ==================================================================
 
 # Recipe registration. The bundled recipes are registered by the plugin
-# through the Paper/Bukkit recipe API (see Recipes.java in UI-Items), no
+# through the Paper/Bukkit recipe API (see BasicRecipes.java in UI-Items), no
 # longer shipped as datapack JSON. Requires a server restart.
 [crafting]
 # Extra recipes that produce ordinary vanilla items (ui: namespace):

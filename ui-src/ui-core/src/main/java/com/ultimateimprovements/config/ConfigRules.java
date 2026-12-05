@@ -884,7 +884,7 @@ final class ConfigRules {
             integer("nether_portal.gamerule_interval_ticks", 1, 72000),
 
             // ── UI-Items · recipe registration ──
-            // Recipes live in Recipes.java (plugin-side Paper recipe API) and are
+            // Recipes live in BasicRecipes.java (plugin-side Paper recipe API) and are
             // registered once at startup; changing these switches needs a restart.
             bool("crafting.custom_recipes"),
             bool("crafting.vanilla_overrides"),

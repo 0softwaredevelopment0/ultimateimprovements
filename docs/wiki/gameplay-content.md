@@ -4,7 +4,7 @@ This page covers the player-facing content implemented by the suite: custom item
 
 ## Custom items
 
-Custom-item recipes are registered by the plugin and are intended to be crafted in the plugin's **Crafter** block. The vanilla recipe book/workbench can show a recipe preview, but the actual recipe is restricted to the Crafter. The extra vanilla-item and vanilla-override recipes are also plugin-registered (see `Recipes.java` in UI-Items) and remain craftable in a normal workbench.
+Custom-item recipes are registered by the plugin and are intended to be crafted in the plugin's **Crafter** block. The vanilla recipe book/workbench can show a recipe preview, but the actual recipe is restricted to the Crafter. The extra vanilla-item and vanilla-override recipes are also plugin-registered (see `BasicRecipes.java` in UI-Items) and remain craftable in a normal workbench.
 
 | Item | Behavior |
 |---|---|

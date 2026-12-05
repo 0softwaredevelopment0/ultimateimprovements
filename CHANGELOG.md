@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.17] - 2026-12-05
+
+### Changed
+- **`Recipes` renamed to `BasicRecipes`.** The class registers recipes for
+  plain vanilla items and vanilla overrides, not PDC-backed custom items, so
+  the new name makes that distinction clear. The private `customRecipes()`
+  method is now `extraRecipes()`. `ItemsModules`, `ConfigRules`, the
+  `UI-Items.toml` comment and the wiki were updated. Recipe keys and behavior
+  are unchanged.
+
 ## [1.21.5-alpha.16] - 2026-12-05
 
 ### Fixed

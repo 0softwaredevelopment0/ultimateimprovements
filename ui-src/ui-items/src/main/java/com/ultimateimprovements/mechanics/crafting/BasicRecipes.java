@@ -17,14 +17,17 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * Recipes — the single place where the bundled recipe definitions live.
+ * BasicRecipes — the single place where the bundled plain-item recipe
+ * definitions live.
  * <p>
- * These recipes used to ship as datapack JSON files under
- * {@code data/ui/recipe/} and {@code data/minecraft/recipe/}. They are now
- * registered through the Bukkit/Paper recipe API at runtime, which gives the
- * full Java API for ingredients, results and metadata without JSON round-trips.
+ * These are recipes for ordinary vanilla items (and vanilla recipe overrides),
+ * not CustomItem recipes backed by persistent data. Recipe definitions used to
+ * ship as datapack JSON files under {@code data/ui/recipe/} and
+ * {@code data/minecraft/recipe/}. They are now registered through the
+ * Bukkit/Paper recipe API at runtime, which gives the full Java API for
+ * ingredients, results and metadata without JSON round-trips.
  * <p>
- * <b>Adding or editing a recipe:</b> copy a block in {@link #customRecipes()}
+ * <b>Adding or editing a recipe:</b> copy a block in {@link #extraRecipes()}
  * (namespace {@code ui:}) or {@link #vanillaOverrides()} (namespace
  * {@code minecraft:}), adjust the result, pattern and ingredients, then call
  * {@link #register(Recipe)}. The helpers below keep each recipe short:
@@ -41,12 +44,12 @@ import java.util.Set;
  * {@code [crafting]}: {@code custom_recipes} and {@code vanilla_overrides}.
  * The toggles are read at startup; changing them requires a server restart.
  */
-public final class Recipes {
+public final class BasicRecipes {
 
     /** Keys registered by the current run — used for diagnostics and safe re-registration. */
     private static final Set<NamespacedKey> REGISTERED = new LinkedHashSet<>();
 
-    private Recipes() {}
+    private BasicRecipes() {}
 
     // =========================
     // REGISTRATION
@@ -73,7 +76,7 @@ public final class Recipes {
         }
         REGISTERED.clear();
 
-        if (custom) customRecipes();
+        if (custom) extraRecipes();
         if (vanilla) vanillaOverrides();
 
         ConsoleLogger.info("[Crafting] Registered " + REGISTERED.size()
@@ -81,10 +84,10 @@ public final class Recipes {
     }
 
     // =========================
-    // CUSTOM RECIPES (ui: namespace)
+    // EXTRA RECIPES (ui: namespace)
     // =========================
 
-    private static void customRecipes() {
+    private static void extraRecipes() {
         // ── Vanilla item sources ──
 
         ShapedRecipe blazeRod = shaped("blaze_rod", Material.BLAZE_ROD, 1, "HRG", "RGR", "GRH");
