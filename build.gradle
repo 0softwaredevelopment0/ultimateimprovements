@@ -4,7 +4,7 @@ plugins {
 
 // Root build.gradle — shared config for all subprojects
 group = 'com.ultimateimprovements'
-version = '1.21.5-alpha.20'
+version = '1.21.5-alpha.21'
 
 subprojects {
     apply plugin: 'java-library'
@@ -58,14 +58,17 @@ subprojects {
         exclude group: 'commons-lang', module: 'commons-lang'
     }
 
+    // Pass a plain value map instead of the Project object: capturing `project`
+    // in the task action breaks the Gradle configuration cache.
+    def pluginVersion = project.version
     processResources {
         filteringCharset = 'UTF-8'
-        // `expand(project: project)` alone does not make Gradle re-run the task
-        // when only the version changes: the expanded resources then keep the
-        // version of the last full rebuild. Declare it as an explicit input.
-        inputs.property('version', project.version)
+        // `expand(...)` alone does not make Gradle re-run the task when only the
+        // version changes: the expanded resources then keep the version of the
+        // last full rebuild. Declare it as an explicit input.
+        inputs.property('version', pluginVersion)
         filesMatching(['plugin.yml', 'paper-plugin.yml']) {
-            expand(project: project)
+            expand(project: [version: pluginVersion])
         }
     }
 
