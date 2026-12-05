@@ -3,7 +3,7 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
-## [1.22.0-alpha.1] - 2026-12-06
+## [1.22.0-alpha.1] - 2026-12-05
 
 ### Added
 - **`/ui cmdblock` — complete command-block control tool.** The old
