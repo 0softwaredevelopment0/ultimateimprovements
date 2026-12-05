@@ -392,7 +392,7 @@ public final class BasicRecipes {
 
         register(new BlastingRecipe(NamespacedKey.minecraft("netherite_scrap_from_blasting"),
                 new ItemStack(Material.NETHERITE_SCRAP),
-                Material.ANCIENT_DEBRIS, 1.0f, 320));
+                Material.ANCIENT_DEBRIS, 1.0f, 900));
     }
 
     // =========================
