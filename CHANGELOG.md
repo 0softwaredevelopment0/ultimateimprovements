@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.15] - 2026-12-05
+
+### Fixed
+- **`/ui wirelessbind status` now works when looking at redstone wire.**
+  Redstone dust is a collisionless block, so the old collider-only ray-trace
+  passed straight through it and reported the block underneath, always ending
+  in "look at a supported redstone device". Status now tries an outline trace
+  first (which sees dust and other passable linkable devices) and falls back to
+  the collider trace so tall grass or flowers in front of a lamp/piston/etc. do
+  not block the lookup either.
+
 ## [1.21.5-alpha.14] - 2026-12-05
 
 ### Changed
