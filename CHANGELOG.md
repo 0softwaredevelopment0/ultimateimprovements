@@ -3,6 +3,27 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.23.0-alpha.1] - 2026-12-05
+
+### Added
+- **`/ui spawn delete`.** Removes the stored server spawn point. Uses the new
+  `ui.command.spawn.delete` permission, OP by default.
+- **`/ui home` command tree.** `/ui home [teleport] [name]` teleports (mode-aware),
+  `/ui home set [name]` saves a home (name defaults to `home`), and
+  `/ui home delete [name]` removes one. A bare `/ui home` uses the home named
+  `home`, then the only saved home, otherwise it lists the player's homes.
+  `/ui home teleport` and `/ui home delete` fall back to the same default.
+
+### Changed
+- **`/ui spawn` is now the main spawn command.** `/ui spawn` and
+  `/ui spawn teleport` teleport to spawn (respecting `spawn.mode`),
+  `/ui spawn set` sets it, and `/ui spawn delete` removes it. `/ui setspawn`
+  remains as an alias, and the overwrite confirmation is now requested as
+  `/ui spawn set confirm` (the old `/ui setspawn confirm` still works).
+- **`/ui home` is now the main home command.** The flat `/ui sethome`,
+  `/ui delhome` and `/ui listhomes` entries remain as aliases, and
+  `/ui home <name>` still teleports to that home.
+
 ## [1.22.0-alpha.1] - 2026-12-05
 
 ### Added

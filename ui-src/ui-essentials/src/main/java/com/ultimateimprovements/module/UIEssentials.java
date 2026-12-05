@@ -58,11 +58,18 @@ public final class UIEssentials extends JavaPlugin {
                 return;
             }
 
-            // Home system
+            // Home system — /ui home is the main command; the old flat
+            // names remain as aliases of the same tree.
             registry.register(LegacySubCommandAdapter.of("home",
                     (s, a) -> { HomeCommand.dispatch(s, a); return true; },
                     LegacySubCommandAdapter.tc((s, a) -> HomeCommand.tabComplete(s, a)),
-                    java.util.List.of("sethome", "delhome", "listhomes", "ophomels", "opdelhome")));
+                    java.util.List.of("sethome", "delhome", "listhomes")));
+            registry.register(LegacySubCommandAdapter.of("ophomels",
+                    (s, a) -> { HomeCommand.dispatch(s, a); return true; },
+                    LegacySubCommandAdapter.tc((s, a) -> HomeCommand.tabComplete(s, a))));
+            registry.register(LegacySubCommandAdapter.of("opdelhome",
+                    (s, a) -> { HomeCommand.dispatch(s, a); return true; },
+                    LegacySubCommandAdapter.tc((s, a) -> HomeCommand.tabComplete(s, a))));
 
             // Warp system
             registry.register(LegacySubCommandAdapter.of("warp",
@@ -79,10 +86,11 @@ public final class UIEssentials extends JavaPlugin {
 
             // Teleport
             registry.register(LegacySubCommandAdapter.of("rtp", RtpSubcommand::execute));
+            // Spawn system — /ui spawn is the main command; /ui setspawn is an alias.
             registry.register(LegacySubCommandAdapter.of("spawn",
-                    (s, a) -> { SpawnCommand.dispatch(s, a); return true; }));
-            registry.register(LegacySubCommandAdapter.of("setspawn",
-                    (s, a) -> { SpawnCommand.dispatch(s, new String[]{"setspawn"}); return true; }));
+                    (s, a) -> { SpawnCommand.dispatch(s, a); return true; },
+                    LegacySubCommandAdapter.tc((s, a) -> SpawnCommand.tabComplete(s, a)),
+                    java.util.List.of("setspawn")));
 
             // Position
             registry.register(new GetPosSubcommand());

@@ -78,6 +78,12 @@ class PermissionDefaultsTest {
     }
 
     @Test
+    void spawnDeleteIsOpOnly() {
+        assertEquals(PermissionDefault.OP, defaultsByName().get(Permissions.CMD_SPAWN_DELETE),
+                "deleting the server spawn point must be OP-only by default");
+    }
+
+    @Test
     void spaceDimensionIsOpOnly() {
         assertEquals(PermissionDefault.OP, defaultsByName().get(Permissions.CMD_SPACE),
                 "/ui space must not be usable by every player by default");

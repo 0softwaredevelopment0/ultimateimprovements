@@ -413,12 +413,12 @@ no_permission_ophomels = "<red>❌ У вас нет прав для просмо
 # Permission node.
 # Default: <red>❌ У вас нет прав для удаления домов других игроков!</red>
 no_permission_opdelhome = "<red>❌ У вас нет прав для удаления домов других игроков!</red>"
-# Default: <red>❌ Использование: </red><white>/ui sethome <название></white>
-usage_sethome = "<red>❌ Использование: </red><white>/ui sethome <название></white>"
-# Default: <red>❌ Использование: </red><white>/ui home <название></white>
-usage_home = "<red>❌ Использование: </red><white>/ui home <название></white>"
-# Default: <red>❌ Использование: </red><white>/ui delhome <название></white>
-usage_delhome = "<red>❌ Использование: </red><white>/ui delhome <название></white>"
+# Default: <red>❌ Использование: </red><white>/ui home set <название></white>
+usage_sethome = "<red>❌ Использование: </red><white>/ui home set <название></white>"
+# Default: <red>❌ Использование: </red><white>/ui home teleport <название></white>
+usage_home = "<red>❌ Использование: </red><white>/ui home teleport <название></white>"
+# Default: <red>❌ Использование: </red><white>/ui home delete <название></white>
+usage_delhome = "<red>❌ Использование: </red><white>/ui home delete <название></white>"
 # Default: <red>❌ Использование: </red><white>/ui ophomels <игрок></white>
 usage_ophomels = "<red>❌ Использование: </red><white>/ui ophomels <игрок></white>"
 # Default: <red>❌ Использование: </red><white>/ui opdelhome <игрок> <название_дома></white>
@@ -434,7 +434,7 @@ name_current_length = "<gray> Текущая длина: </gray><white>%length%<
 limit_reached = "<red>❌ Вы достигли лимита в</red> <yellow>%max%</yellow> <red>точек дома!</red>"
 # Limit.
 # Default: <gray> Используйте </gray><white>/ui delhome <название></white><gray> чтобы удалить ненужные.</gray>
-limit_hint = "<gray> Используйте </gray><white>/ui delhome <название></white><gray> чтобы удалить ненужные.</gray>"
+limit_hint = "<gray> Используйте </gray><white>/ui home delete <название></white><gray> чтобы удалить ненужные.</gray>"
 # Default: <green>✔</green> <white>Дом</white> <yellow>%name%</yellow> <white>сохранён!</white>
 save_success = "<green>✔</green> <white>Дом</white> <yellow>%name%</yellow> <white>сохранён!</white>"
 # World name.
@@ -449,7 +449,7 @@ save_error = "<red>❌ Ошибка сохранения дома!</red>"
 # Default: <yellow>ℹ</yellow> <white>Дом</white> <yellow>%name%</yellow> <white>не найден.</white>
 not_found = "<yellow>ℹ</yellow> <white>Дом</white> <yellow>%name%</yellow> <white>не найден.</white>"
 # Default: <gray> Используйте </gray><white>/ui sethome %name%</white><gray> чтобы сохранить.</gray>
-not_found_hint = "<gray> Используйте </gray><white>/ui sethome %name%</white><gray> чтобы сохранить.</gray>"
+not_found_hint = "<gray> Используйте </gray><white>/ui home set %name%</white><gray> чтобы сохранить.</gray>"
 # Default: <green>✔</green> <white>Дом</white> <yellow>%name%</yellow> <white>удалён.</white>
 delete_success = "<green>✔</green> <white>Дом</white> <yellow>%name%</yellow> <white>удалён.</white>"
 # Default: <red>❌ Ошибка удаления дома!</red>
@@ -459,7 +459,7 @@ not_found_del = "<red>❌ Дом</red> <yellow>%name%</yellow> <red>не най�
 # Default: <yellow>ℹ</yellow> <white>У вас нет сохранённых домов.</white>
 no_homes = "<yellow>ℹ</yellow> <white>У вас нет сохранённых домов.</white>"
 # Default: <gray> Используйте </gray><white>/ui sethome <название></white><gray> чтобы сохранить.</gray>
-no_homes_hint = "<gray> Используйте </gray><white>/ui sethome <название></white><gray> чтобы сохранить.</gray>"
+no_homes_hint = "<gray> Используйте </gray><white>/ui home set <название></white><gray> чтобы сохранить.</gray>"
 # Default: <yellow>ℹ</yellow> <white>У игрока</white> <yellow>%player%</yellow> <white>нет сохранённых домов.</white>
 no_homes_player = "<yellow>ℹ</yellow> <white>У игрока</white> <yellow>%player%</yellow> <white>нет сохранённых домов.</white>"
 # Default: <red>❌ У игрока</red> <yellow>%player%</yellow><red> нет дома</red> <yellow>%name%</yellow><red>!</red>
@@ -861,12 +861,12 @@ no_permission_ophomels = "<red>❌ You don't have permission to view other playe
 # Permission node.
 # Default: <red>❌ You don't have permission to delete other players' homes!</red>
 no_permission_opdelhome = "<red>❌ You don't have permission to delete other players' homes!</red>"
-# Default: <red>❌ Usage: </red><white>/ui sethome <name></white>
-usage_sethome = "<red>❌ Usage: </red><white>/ui sethome <name></white>"
-# Default: <red>❌ Usage: </red><white>/ui home <name></white>
-usage_home = "<red>❌ Usage: </red><white>/ui home <name></white>"
-# Default: <red>❌ Usage: </red><white>/ui delhome <name></white>
-usage_delhome = "<red>❌ Usage: </red><white>/ui delhome <name></white>"
+# Default: <red>❌ Usage: </red><white>/ui home set <name></white>
+usage_sethome = "<red>❌ Usage: </red><white>/ui home set <name></white>"
+# Default: <red>❌ Usage: </red><white>/ui home teleport <name></white>
+usage_home = "<red>❌ Usage: </red><white>/ui home teleport <name></white>"
+# Default: <red>❌ Usage: </red><white>/ui home delete <name></white>
+usage_delhome = "<red>❌ Usage: </red><white>/ui home delete <name></white>"
 # Default: <red>❌ Usage: </red><white>/ui ophomels <player></white>
 usage_ophomels = "<red>❌ Usage: </red><white>/ui ophomels <player></white>"
 # Default: <red>❌ Usage: </red><white>/ui opdelhome <player> <home_name></white>
@@ -882,7 +882,7 @@ name_current_length = "<gray> Current length: </gray><white>%length%</white><gra
 limit_reached = "<red>❌ You have reached the limit of</red> <yellow>%max%</yellow> <red>home points!</red>"
 # Limit.
 # Default: <gray> Use </gray><white>/ui delhome <name></white><gray> to remove unwanted ones.</gray>
-limit_hint = "<gray> Use </gray><white>/ui delhome <name></white><gray> to remove unwanted ones.</gray>"
+limit_hint = "<gray> Use </gray><white>/ui home delete <name></white><gray> to remove unwanted ones.</gray>"
 # Default: <green>✔</green> <white>Home</white> <yellow>%name%</yellow> <white>saved!</white>
 save_success = "<green>✔</green> <white>Home</white> <yellow>%name%</yellow> <white>saved!</white>"
 # World name.
@@ -897,7 +897,7 @@ save_error = "<red>❌ Error saving home!</red>"
 # Default: <yellow>ℹ</yellow> <white>Home</white> <yellow>%name%</yellow> <white>not found.</white>
 not_found = "<yellow>ℹ</yellow> <white>Home</white> <yellow>%name%</yellow> <white>not found.</white>"
 # Default: <gray> Use </gray><white>/ui sethome %name%</white><gray> to save it.</gray>
-not_found_hint = "<gray> Use </gray><white>/ui sethome %name%</white><gray> to save it.</gray>"
+not_found_hint = "<gray> Use </gray><white>/ui home set %name%</white><gray> to save it.</gray>"
 # Default: <green>✔</green> <white>Home</white> <yellow>%name%</yellow> <white>deleted.</white>
 delete_success = "<green>✔</green> <white>Home</white> <yellow>%name%</yellow> <white>deleted.</white>"
 # Default: <red>❌ Error deleting home!</red>
@@ -907,7 +907,7 @@ not_found_del = "<red>❌ Home</red> <yellow>%name%</yellow> <red>not found!</re
 # Default: <yellow>ℹ</yellow> <white>You have no saved home points.</white>
 no_homes = "<yellow>ℹ</yellow> <white>You have no saved home points.</white>"
 # Default: <gray> Use </gray><white>/ui sethome <name></white><gray> to save one.</gray>
-no_homes_hint = "<gray> Use </gray><white>/ui sethome <name></white><gray> to save one.</gray>"
+no_homes_hint = "<gray> Use </gray><white>/ui home set <name></white><gray> to save one.</gray>"
 # Default: <yellow>ℹ</yellow> <white>Player</white> <yellow>%player%</yellow> <white>has no saved homes.</white>
 no_homes_player = "<yellow>ℹ</yellow> <white>Player</white> <yellow>%player%</yellow> <white>has no saved homes.</white>"
 # Default: <red>❌ Player</red> <yellow>%player%</yellow><red> has no home</red> <yellow>%name%</yellow><red>!</red>

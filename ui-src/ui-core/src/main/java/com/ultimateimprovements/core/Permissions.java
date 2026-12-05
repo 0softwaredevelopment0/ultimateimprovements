@@ -83,6 +83,8 @@ public final class Permissions {
     public static final String CMD_WARP_LIST_OTHER = "ui.command.warp.list.other";
     public static final String CMD_SPAWN = "ui.command.spawn";
     public static final String CMD_SETSPAWN = "ui.command.setspawn";
+    /** /ui spawn delete — remove the server spawn point. */
+    public static final String CMD_SPAWN_DELETE = "ui.command.spawn.delete";
     public static final String CMD_FLY = "ui.command.fly";
     public static final String CMD_FLY_OTHER = "ui.command.fly.other";
     public static final String CMD_FLYSPEED = "ui.command.flyspeed";
@@ -502,6 +504,7 @@ public final class Permissions {
                 new Permission(CMD_WARP_LIST_OTHER, "List other players' warps in /ui warp list", PermissionDefault.FALSE),
                 new Permission(CMD_SPAWN, "Teleport to spawn", PermissionDefault.FALSE),
                 new Permission(CMD_SETSPAWN, "Set the spawn point", PermissionDefault.FALSE),
+                new Permission(CMD_SPAWN_DELETE, "Delete the server spawn point (/ui spawn delete)", PermissionDefault.OP),
                 new Permission(CMD_FLY, "Toggle flight for yourself", PermissionDefault.FALSE),
                 new Permission(CMD_FLY_OTHER, "Toggle flight for other players", PermissionDefault.FALSE),
                 new Permission(CMD_FLYSPEED, "Set fly speed", PermissionDefault.FALSE),
