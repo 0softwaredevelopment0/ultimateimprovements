@@ -184,7 +184,11 @@ public final class WirelessBindSubcommand implements SubCommand {
     }
 
     private boolean disconnectAll(Player player, String[] args) {
-        if (args.length < 7) {
+        // args: wirelessbind, disconnectall, worldUid, x, y, z (6 tokens). This
+        // used to require 7, so every valid /ui wirelessbind disconnectall call
+        // failed the arity check and the status screen's [Disconnect all]
+        // button only ever printed the usage line.
+        if (args.length < 6) {
             CommandErrors.syntaxError(player);
             send(player, MessagesManager.getString("wireless_redstone.usage",
                     "<gray>Usage: </gray><white>/ui wirelessbind on|off|status</white>"));
