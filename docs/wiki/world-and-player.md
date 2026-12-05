@@ -31,9 +31,9 @@ Radiation-related values and sources are configured in the relevant shared/struc
 
 The suite documents:
 
-- personal homes: **/ui home [teleport] [name]**, **/ui home set [name]**, **/ui home delete [name]**, **/ui listhomes** (**/ui sethome** and **/ui delhome** remain aliases);
+- personal homes: **/ui home teleport [name]**, **/ui home set [name]**, **/ui home delete [name]**, **/ui listhomes** (**/ui sethome** and **/ui delhome** remain aliases; a bare **/ui home** only prints usage);
 - operator home tools: **/ui ophomels**, **/ui opdelhome**;
-- server spawn: **/ui spawn [teleport]**, **/ui spawn set**, **/ui spawn delete** (**/ui setspawn** remains an alias; delete is OP-only);
+- server spawn: **/ui spawn teleport**, **/ui spawn set**, **/ui spawn delete** (**/ui setspawn** remains an alias; delete is OP-only; a bare **/ui spawn** only prints usage);
 - random teleport: **/ui rtp**;
 - dimension/world menu: **/ui changedimmension**;
 - nearby-player and coordinate utilities: **/ui near**, **/ui getpos**, **/ui askpos**, **/ui uuid**.

@@ -3,6 +3,13 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.23.1-alpha.1] - 2026-12-05
+
+### Fixed
+- **Bare `/ui spawn` and `/ui home` now print usage instead of acting.**
+  Use `/ui spawn teleport` or `/ui home teleport [name]`; the bare forms
+  return the command-tree usage line so the required subcommand is explicit.
+
 ## [1.23.0-alpha.1] - 2026-12-05
 
 ### Added
@@ -10,9 +17,9 @@ in this file.
   `ui.command.spawn.delete` permission, OP by default.
 - **`/ui home` command tree.** `/ui home [teleport] [name]` teleports (mode-aware),
   `/ui home set [name]` saves a home (name defaults to `home`), and
-  `/ui home delete [name]` removes one. A bare `/ui home` uses the home named
-  `home`, then the only saved home, otherwise it lists the player's homes.
-  `/ui home teleport` and `/ui home delete` fall back to the same default.
+  `/ui home delete [name]` removes one. `/ui home teleport` and
+  `/ui home delete` fall back to the home named `home` or the only saved home.
+  (Superseded in 1.23.1: a bare `/ui home` now prints usage.)
 
 ### Changed
 - **`/ui spawn` is now the main spawn command.** `/ui spawn` and
