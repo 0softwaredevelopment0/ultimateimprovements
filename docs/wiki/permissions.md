@@ -57,7 +57,7 @@ Some command families have child permissions. Examples from source include punis
 
 ## Complete permission constant inventory
 
-The current core source contains 229 permission-string declarations representing 229 distinct node values. The following list contains those unique nodes. Treat it as a spelling reference; code paths and default permission registration determine actual access.
+The current core source contains 243 permission-string declarations representing 243 distinct node values. The following list contains those unique nodes. Treat it as a spelling reference; code paths and default permission registration determine actual access.
 
 - `ui`
 - `ui.*`
@@ -266,6 +266,20 @@ The current core source contains 229 permission-string declarations representing
 - `ui.command.vote.create`
 - `ui.command.vote.delete.other`
 - `ui.command.vote.stats`
+- `ui.command.warp`
+- `ui.command.warp.create`
+- `ui.command.warp.create.other`
+- `ui.command.warp.delete`
+- `ui.command.warp.delete.all`
+- `ui.command.warp.delete.other`
+- `ui.command.warp.info`
+- `ui.command.warp.info.other`
+- `ui.command.warp.list`
+- `ui.command.warp.list.other`
+- `ui.command.warp.rename`
+- `ui.command.warp.rename.other`
+- `ui.command.warp.teleport`
+- `ui.command.warp.teleport.other`
 - `ui.command.whitelist`
 - `ui.command.wirelessbind`
 - `ui.creative.bypass`

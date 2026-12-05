@@ -60,6 +60,27 @@ public final class Permissions {
     public static final String CMD_LISTHOMES = "ui.command.listhomes";
     public static final String CMD_OPHOMELS = "ui.command.ophomels";
     public static final String CMD_OPDELHOME = "ui.command.opdelhome";
+    /** /ui warp — umbrella node for the warp command tree. */
+    public static final String CMD_WARP = "ui.command.warp";
+    /** /ui warp create — create your own warps. */
+    public static final String CMD_WARP_CREATE = "ui.command.warp.create";
+    /** /ui warp create on a warp owned by somebody else (with confirmation). */
+    public static final String CMD_WARP_CREATE_OTHER = "ui.command.warp.create.other";
+    /** /ui warp delete/rename/teleport your own warps. */
+    public static final String CMD_WARP_DELETE = "ui.command.warp.delete";
+    /** Delete a warp owned by somebody else (with confirmation). */
+    public static final String CMD_WARP_DELETE_OTHER = "ui.command.warp.delete.other";
+    /** Delete every warp on the server (with confirmation). */
+    public static final String CMD_WARP_DELETE_ALL = "ui.command.warp.delete.all";
+    public static final String CMD_WARP_RENAME = "ui.command.warp.rename";
+    /** Rename a warp owned by somebody else (with confirmation). */
+    public static final String CMD_WARP_RENAME_OTHER = "ui.command.warp.rename.other";
+    public static final String CMD_WARP_TELEPORT = "ui.command.warp.teleport";
+    public static final String CMD_WARP_TELEPORT_OTHER = "ui.command.warp.teleport.other";
+    public static final String CMD_WARP_INFO = "ui.command.warp.info";
+    public static final String CMD_WARP_INFO_OTHER = "ui.command.warp.info.other";
+    public static final String CMD_WARP_LIST = "ui.command.warp.list";
+    public static final String CMD_WARP_LIST_OTHER = "ui.command.warp.list.other";
     public static final String CMD_SPAWN = "ui.command.spawn";
     public static final String CMD_SETSPAWN = "ui.command.setspawn";
     public static final String CMD_FLY = "ui.command.fly";
@@ -453,6 +474,20 @@ public final class Permissions {
                 new Permission(CMD_LISTHOMES, "List your homes", PermissionDefault.FALSE),
                 new Permission(CMD_OPHOMELS, "List other players' homes", PermissionDefault.FALSE),
                 new Permission(CMD_OPDELHOME, "Delete other players' homes", PermissionDefault.FALSE),
+                new Permission(CMD_WARP, "Use the /ui warp command tree", PermissionDefault.TRUE),
+                new Permission(CMD_WARP_CREATE, "Create and update your own warps (/ui warp create)", PermissionDefault.TRUE),
+                new Permission(CMD_WARP_CREATE_OTHER, "Override a warp owned by another player (/ui warp create, with confirmation)", PermissionDefault.FALSE),
+                new Permission(CMD_WARP_DELETE, "Delete your own warps (/ui warp delete)", PermissionDefault.TRUE),
+                new Permission(CMD_WARP_DELETE_OTHER, "Delete another player's warp (/ui warp delete, with confirmation)", PermissionDefault.FALSE),
+                new Permission(CMD_WARP_DELETE_ALL, "Delete every warp on the server (/ui warp delete all, with confirmation)", PermissionDefault.FALSE),
+                new Permission(CMD_WARP_RENAME, "Rename your own warps (/ui warp rename)", PermissionDefault.TRUE),
+                new Permission(CMD_WARP_RENAME_OTHER, "Rename another player's warp (/ui warp rename, with confirmation)", PermissionDefault.FALSE),
+                new Permission(CMD_WARP_TELEPORT, "Teleport to your own warps (/ui warp teleport)", PermissionDefault.TRUE),
+                new Permission(CMD_WARP_TELEPORT_OTHER, "Teleport to another player's warp (/ui warp teleport)", PermissionDefault.FALSE),
+                new Permission(CMD_WARP_INFO, "View info of your own warps (/ui warp info)", PermissionDefault.TRUE),
+                new Permission(CMD_WARP_INFO_OTHER, "View info of another player's warps (/ui warp info)", PermissionDefault.FALSE),
+                new Permission(CMD_WARP_LIST, "List your own warps (/ui warp list)", PermissionDefault.TRUE),
+                new Permission(CMD_WARP_LIST_OTHER, "List other players' warps in /ui warp list", PermissionDefault.FALSE),
                 new Permission(CMD_SPAWN, "Teleport to spawn", PermissionDefault.FALSE),
                 new Permission(CMD_SETSPAWN, "Set the spawn point", PermissionDefault.FALSE),
                 new Permission(CMD_FLY, "Toggle flight for yourself", PermissionDefault.FALSE),

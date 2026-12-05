@@ -133,6 +133,19 @@ public class HelpSubCommand implements SubCommand {
         cmd("listhomes", "List your homes").u("", "");
         cmd("ophomels", "List OP homes").u("[player]", "");
         cmd("opdelhome", "Delete an OP home").u("<player>", "");
+        cmd("warp", "Named shared warp points (MiniMessage names)")
+                .u("create \"<name>\"", "create/update your warp at your position")
+                .u("delete <name|all> [own] [confirm]", "delete a warp or mass-delete (confirmation)")
+                .u("rename <name> \"<new name>\" [confirm]", "rename a warp")
+                .u("teleport <name> [confirm]", "teleport to a warp (confirmation when unsafe)")
+                .u("info <name>", "show owner, world, coordinates and safety")
+                .u("list", "list warps (O = yours, X = someone else's)")
+                .sub("create", "\"<name>\"", "create/update your warp")
+                .sub("delete", "<name|all>", "delete a warp or mass-delete")
+                .sub("rename", "<name> \"<new name>\"", "rename a warp")
+                .sub("teleport", "<name>", "teleport to a warp")
+                .sub("info", "<name>", "show warp info")
+                .sub("list", "", "list warps");
         cmd("spawn", "Teleport to spawn").u("", "warps you to the server spawn");
         cmd("setspawn", "Set the server spawn").u("", "spawn = your current position");
         cmd("rtp", "Random teleport").u("", "random safe location in the wild");

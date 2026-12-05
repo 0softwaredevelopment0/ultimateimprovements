@@ -414,6 +414,32 @@ public class DatabaseInit {
             """);
 
         // =========================
+        // 🌀 WARPS — named shared warp points (/ui warp)
+        // warp_key is the plain (MiniMessage-stripped, lowercased) identity;
+        // warp_name is the raw MiniMessage name shown to players.
+        // =========================
+        st.execute("""
+            CREATE TABLE IF NOT EXISTS warps (
+                warp_key TEXT PRIMARY KEY,
+                warp_name TEXT NOT NULL,
+                owner_uuid TEXT NOT NULL,
+                owner_name TEXT NOT NULL DEFAULT '',
+                world TEXT NOT NULL,
+                x DOUBLE NOT NULL,
+                y DOUBLE NOT NULL,
+                z DOUBLE NOT NULL,
+                yaw FLOAT DEFAULT 0,
+                pitch FLOAT DEFAULT 0,
+                created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
+            );
+        """);
+
+        st.execute("""
+            CREATE INDEX IF NOT EXISTS idx_warps_owner
+            ON warps(owner_uuid);
+        """);
+
+        // =========================
         // 👻 VANISHED PLAYERS (table, not config.yml)
         // =========================
         st.execute("""

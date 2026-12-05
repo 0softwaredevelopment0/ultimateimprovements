@@ -93,6 +93,7 @@ Punishment durations accept forms such as \`30s\`, \`5m\`, \`2h\` and \`7d\`; th
 | Command | Purpose |
 |---|---|
 | \`/ui home\`, \`/ui sethome\`, \`/ui delhome\`, \`/ui listhomes\` | Personal homes |
+| \`/ui warp create\|delete\|rename\|teleport\|info\|list\` | Named shared warp points with MiniMessage names, ownership and safety checks |
 | \`/ui spawn\`, \`/ui setspawn\` | Server spawn |
 | \`/ui rtp\` | Random safe teleport |
 | \`/ui near [radius]\` | Nearby players |

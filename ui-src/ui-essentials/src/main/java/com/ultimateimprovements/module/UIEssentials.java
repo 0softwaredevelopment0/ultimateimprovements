@@ -3,6 +3,7 @@ package com.ultimateimprovements.module;
 import com.ultimateimprovements.command.SubCommandRegistry;
 import com.ultimateimprovements.command.subcommands.*;
 import com.ultimateimprovements.command.home.HomeCommand;
+import com.ultimateimprovements.command.warp.WarpCommand;
 import com.ultimateimprovements.report.ReportManager;
 import com.ultimateimprovements.util.ConsoleLogger;
 import org.bukkit.event.HandlerList;
@@ -43,6 +44,7 @@ public final class UIEssentials extends JavaPlugin {
         // Single config lives in UI-Core (Main.getInstance().getConfig());
         // UI-Essentials does not ship its own config.yml.
         ConsoleLogger.info("[Essentials] Initializing...");
+        WarpCommand.reset();
         ReportManager.init();
         registerCommands();
         ConsoleLogger.info("[Essentials] Enabled.");
@@ -61,6 +63,11 @@ public final class UIEssentials extends JavaPlugin {
                     (s, a) -> { HomeCommand.dispatch(s, a); return true; },
                     LegacySubCommandAdapter.tc((s, a) -> HomeCommand.tabComplete(s, a)),
                     java.util.List.of("sethome", "delhome", "listhomes", "ophomels", "opdelhome")));
+
+            // Warp system
+            registry.register(LegacySubCommandAdapter.of("warp",
+                    WarpCommand::dispatch,
+                    LegacySubCommandAdapter.tc((s, a) -> WarpCommand.tabComplete(s, a))));
 
             // Heal/Feed
             registry.register(LegacySubCommandAdapter.of("heal",

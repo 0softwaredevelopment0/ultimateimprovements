@@ -42,7 +42,14 @@ class PermissionDefaultsTest {
             Permissions.CMD_LISTSTATUS,
             Permissions.CMD_OPLISTSTATUS,
             Permissions.CMD_EXPSPLIT,
-            Permissions.CMD_EXPSPLIT_MAXLEVEL);
+            Permissions.CMD_EXPSPLIT_MAXLEVEL,
+            Permissions.CMD_WARP,
+            Permissions.CMD_WARP_CREATE,
+            Permissions.CMD_WARP_DELETE,
+            Permissions.CMD_WARP_RENAME,
+            Permissions.CMD_WARP_TELEPORT,
+            Permissions.CMD_WARP_INFO,
+            Permissions.CMD_WARP_LIST);
 
     private static Map<String, PermissionDefault> defaultsByName() {
         return Permissions.buildPermissions().stream()
