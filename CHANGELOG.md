@@ -3,6 +3,31 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.21.5-alpha.18] - 2026-12-05
+
+### Changed
+- **Honey recipe rework.** `minecraft:honeycomb_block` is now a 3×3 of nine
+  honeycomb (was 2×2/4) and the new `ui:honeycomb_block_uncraft` recipe returns
+  the nine combs, so block ↔ comb conversion is lossless. `minecraft:honey_block`
+  is now a 3×3 of nine honey bottles (was 2×2/4), and the vanilla
+  `minecraft:honey_bottle` recipe (1 block + 4 glass bottles → 4 bottles) is
+  replaced by 1 honey block → 9 honey bottles, making a block an exactly
+  reversible 9-bottle storage form. New `ui:` recipes turn a glass bottle +
+  honeycomb into a honey bottle (shapeless, so the honeycomb can sit in any free
+  slot) and a honey bottle back into one honeycomb (the glass bottle is
+  consumed, so this path is lossy). `minecraft:beehive` is now
+  `LLL / HHH / LLL` with `L` = the `minecraft:logs` tag (every wood type,
+  including crimson/warped stems) and `H` = honeycomb block.
+
+### Notes
+- Balance: honeycomb block 4 → 9 (2.25×) but lossless; honey block 4 → 9 bottles
+  and block → 9 bottles (vanilla consumed 4 extra glass bottles on the way back).
+  The comb ↔ bottle loop has no net gain — crafting the bottle costs a
+  renewable honeycomb and a glass bottle, while the reverse recipe loses the
+  bottle. The beehive now costs 27 honeycomb (three 9-comb blocks) + 6 logs,
+  roughly nine times the vanilla honeycomb cost, gating renewable honey behind
+  a larger investment.
+
 ## [1.21.5-alpha.17] - 2026-12-05
 
 ### Changed

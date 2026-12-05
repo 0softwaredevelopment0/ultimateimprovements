@@ -150,8 +150,8 @@ Recipes are registered by UI-Items through the Paper recipe API, not shipped as 
 
 | Key | Default | Effect |
 |---|---:|---|
-| \`crafting.custom_recipes\` | \`true\` | Extra recipes in the \`ui:\` namespace (blaze rod, bone, cobweb, quartz, chainmail, netherite, totem, trident, uncrafting recipes, ...). |
-| \`crafting.vanilla_overrides\` | \`true\` | Replacements for vanilla recipes in the \`minecraft:\` namespace (book, bookshelf, enchanting table, ender chest, mace, fireball, netherite smelting, ...). Ancient debris → netherite scrap is blast-furnace-only: the vanilla furnace recipe is removed and only the blasting recipe remains. |
+| \`crafting.custom_recipes\` | \`true\` | Extra recipes in the \`ui:\` namespace (blaze rod, bone, cobweb, quartz, chainmail, honey, netherite, totem, trident, uncrafting recipes, ...). |
+| \`crafting.vanilla_overrides\` | \`true\` | Replacements for vanilla recipes in the \`minecraft:\` namespace (book, bookshelf, beehive, enchanting table, ender chest, mace, fireball, honey block/bottle, netherite smelting, ...). Ancient debris → netherite scrap is blast-furnace-only: the vanilla furnace recipe is removed and only the blasting recipe remains. |
 
 Both switches are read at startup; restart after changing them. They replace the former \`datapack.modules.custom_recipes\` and \`datapack.modules.vanilla_recipes\` keys. Custom-item recipes registered by the per-item craft listeners use the same \`ui:\` namespace as \`BasicRecipes.java\`; the recipe key is visible in \`/ui showcraft\`, the recipe book and the logs.
 

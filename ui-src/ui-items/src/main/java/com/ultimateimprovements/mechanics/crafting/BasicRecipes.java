@@ -7,9 +7,11 @@ import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Tag;
 import org.bukkit.inventory.BlastingRecipe;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
+import org.bukkit.inventory.RecipeChoice;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.ShapelessRecipe;
 
@@ -34,7 +36,8 @@ import java.util.Set;
  * <ul>
  *   <li>{@link #shaped(String, Material, int, String...)} — shaped {@code ui:} recipe</li>
  *   <li>{@link #shapeless(String, Material, int, Material...)} — shapeless {@code ui:} recipe</li>
- *   <li>{@link #vanillaShaped(String, Material, int, String...)} — replacement for a vanilla recipe</li>
+ *   <li>{@link #vanillaShaped(String, Material, int, String...)} — replacement for a vanilla shaped recipe</li>
+ *   <li>{@link #vanillaShapeless(String, Material, int, Material...)} — replacement for a vanilla shapeless recipe</li>
  * </ul>
  * Vanilla overrides reuse the vanilla key (for example {@code minecraft:book}),
  * so {@link #register(Recipe)} removes the original recipe and installs the new
@@ -182,6 +185,25 @@ public final class BasicRecipes {
         soulSand.setIngredient('N', Material.NETHERRACK);
         register(soulSand);
 
+        // ── Honey ──
+
+        // Unofficial counterpart of the 9-honeycomb block recipe: one block
+        // breaks back into exactly the nine combs it costs, so crafting and
+        // uncrafting are lossless in both directions.
+        register(shapeless("honeycomb_block_uncraft", Material.HONEYCOMB, 9,
+                Material.HONEYCOMB_BLOCK));
+
+        // Glass bottle + honeycomb → honey bottle. Shapeless because the
+        // honeycomb may sit in any of the eight slots around/next to the
+        // bottle; a fixed shaped pattern would only allow one position.
+        register(shapeless("honey_bottle_from_bottle_honeycomb", Material.HONEY_BOTTLE, 1,
+                Material.GLASS_BOTTLE, Material.HONEYCOMB));
+
+        // Reverse conversion for the honey-block economy: a honey bottle can
+        // be reduced back to a single honeycomb. The glass bottle is consumed.
+        register(shapeless("honeycomb_from_honey_bottle", Material.HONEYCOMB, 1,
+                Material.HONEY_BOTTLE));
+
         // ── Uncrating / uncrafting ──
 
         register(shapeless("amethyst_uncraft", Material.AMETHYST_SHARD, 4, Material.AMETHYST_BLOCK));
@@ -265,6 +287,36 @@ public final class BasicRecipes {
         shulkerBox.setIngredient('S', Material.SHULKER_SHELL);
         shulkerBox.setIngredient('C', Material.BARREL);
         register(shulkerBox);
+
+        // ── Honey ──
+
+        // 9 honeycomb instead of the vanilla 2×2 (4) layout. The matching
+        // ui:honeycomb_block_uncraft recipe returns the same nine combs.
+        ShapedRecipe honeycombBlock = vanillaShaped("honeycomb_block", Material.HONEYCOMB_BLOCK, 1,
+                "HHH", "HHH", "HHH");
+        honeycombBlock.setIngredient('H', Material.HONEYCOMB);
+        register(honeycombBlock);
+
+        // 9 honey bottles instead of the vanilla 2×2 (4) layout.
+        ShapedRecipe honeyBlock = vanillaShaped("honey_block", Material.HONEY_BLOCK, 1,
+                "HHH", "HHH", "HHH");
+        honeyBlock.setIngredient('H', Material.HONEY_BOTTLE);
+        register(honeyBlock);
+
+        // 1 honey block → 9 honey bottles. Replaces the vanilla shapeless
+        // recipe (1 honey block + 4 glass bottles → 4 honey bottles), so a
+        // block is now an exactly reversible 9-bottle storage form.
+        register(vanillaShapeless("honey_bottle", Material.HONEY_BOTTLE, 9,
+                Material.HONEY_BLOCK));
+
+        // 6 logs + 3 honeycomb blocks. The log slot uses the minecraft:logs
+        // item tag, so every current wood type (including crimson/warped
+        // stems) is accepted without listing materials by hand.
+        ShapedRecipe beehive = vanillaShaped("beehive", Material.BEEHIVE, 1,
+                "LLL", "HHH", "LLL");
+        beehive.setIngredient('L', new RecipeChoice.MaterialChoice(Tag.LOGS));
+        beehive.setIngredient('H', Material.HONEYCOMB_BLOCK);
+        register(beehive);
 
         // ── Advanced crafting stations ──
 
@@ -352,6 +404,12 @@ public final class BasicRecipes {
         return shaped(NamespacedKey.minecraft(key), result, count, pattern);
     }
 
+    /** Builds a shapeless recipe that replaces the vanilla recipe with the same key. */
+    private static ShapelessRecipe vanillaShapeless(String key, Material result, int count,
+                                                    Material... ingredients) {
+        return shapeless(NamespacedKey.minecraft(key), result, count, ingredients);
+    }
+
     private static ShapedRecipe shaped(NamespacedKey key, Material result, int count, String... pattern) {
         ShapedRecipe recipe = new ShapedRecipe(key, new ItemStack(result, count));
         recipe.setGroup(key.getKey());
@@ -361,8 +419,13 @@ public final class BasicRecipes {
 
     /** Builds a shapeless recipe in the {@code ui:} namespace. */
     private static ShapelessRecipe shapeless(String key, Material result, int count, Material... ingredients) {
-        ShapelessRecipe recipe = new ShapelessRecipe(ui(key), new ItemStack(result, count));
-        recipe.setGroup(key);
+        return shapeless(ui(key), result, count, ingredients);
+    }
+
+    private static ShapelessRecipe shapeless(NamespacedKey key, Material result, int count,
+                                             Material... ingredients) {
+        ShapelessRecipe recipe = new ShapelessRecipe(key, new ItemStack(result, count));
+        recipe.setGroup(key.getKey());
         for (Material ingredient : ingredients) {
             recipe.addIngredient(ingredient);
         }
