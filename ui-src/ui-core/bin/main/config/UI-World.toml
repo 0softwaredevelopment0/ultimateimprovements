@@ -17,10 +17,11 @@ enabled = true
 # Default: 64.0
 max_distance = 64.0
 # Maximum number of devices one block may be linked to (one-to-many).
-# Bindings past this limit are refused; lowering the limit never deletes
-# links that already exist. /ui wirelessbind status shows "X/Y".
-# Default: 16
-max_connections = 16
+# Binding past this limit is refused; links already stored above it are
+# removed on startup/reload, farthest partners first. /ui wirelessbind
+# status shows "X/Y".
+# Default: 64
+max_connections = 64
 # Hard cap for /ui wirelessbind status. The player's block_interaction_range
 # attribute is the soft limit: status only works within that range, and the
 # attribute can never push the ray-trace past this hard cap (default 64).

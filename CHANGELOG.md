@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.24.0-alpha.2] - 2026-12-06
+
+### Changed
+- **Wireless redstone device limit now defaults to 64** (was 16 in
+  alpha.1). Links that end up above `wireless_redstone.max_connections` —
+  e.g. after the limit is lowered — are now pruned on startup and on
+  `/ui reload`, removing each device's farthest partners first. The bound
+  links are deleted from the database, so they do not return on restart.
+
 ## [1.24.0-alpha.1] - 2026-12-06
 
 ### Added
