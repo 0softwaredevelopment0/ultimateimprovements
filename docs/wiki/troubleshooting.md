@@ -106,7 +106,7 @@ Check filesystem permissions, free disk space and server shutdown state. In WAL 
 
 When restoring a backup, stop the server and restore a consistent database/data-folder snapshot that matches the intended plugin release. See [Database, persistence and backups](database-and-backups.md).
 
-Some machine buffers are RAM-only and are expected to reset on restart; for example, the compact nuclear reactor's local output buffer.
+Some machine buffers are RAM-only and are expected to reset on restart; for example, the compact energy reactor's local output buffer.
 
 ## Energy structure does not assemble or transfer power
 

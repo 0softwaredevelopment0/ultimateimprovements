@@ -38,7 +38,7 @@ import java.util.UUID;
  *   <li>ender chest — stress / degradation / integrity report
  *       ({@link StructureIntegrityManager});</li>
  *   <li>DFC reactor — core/case integrity, temperatures, meltdown state;</li>
- *   <li>compact nuclear reactor (CER) — status, temperature, cooling damage;</li>
+ *   <li>compact energy reactor (CER) — status, temperature, cooling damage;</li>
  *   <li>coal generator — assembly state and redstone gate;</li>
  *   <li>battery multiblock — block count, shared capacity, mode;</li>
  *   <li>particle accelerator components — component type, buffer, last speed;</li>
@@ -139,7 +139,7 @@ public class StructureIndicatorListener implements Listener {
         }
 
         // =========================
-        // CER — compact nuclear reactor
+        // CER — compact energy reactor
         // =========================
         NuclearReactor nuclear = NuclearReactorManager.getByBlockLocation(loc);
         if (nuclear != null) {
@@ -260,7 +260,7 @@ public class StructureIndicatorListener implements Listener {
     // CER
     // =========================
     private void sendNuclearReport(Player player, NuclearReactor reactor) {
-        header(player, "Compact Nuclear Reactor");
+        header(player, "Compact Energy Reactor");
         line(player, "Position", "<white>" + coords(reactor.getAnchor()));
         line(player, "Status", NuclearReactorManager.statusLabel(reactor));
         line(player, "Structure", reactor.isDamaged()
@@ -433,13 +433,13 @@ public class StructureIndicatorListener implements Listener {
         }
 
         String display = switch (type) {
-            case "reactor" -> "Dark Fusion Reactor";
-            case "nuclearreactor" -> "Compact Nuclear Reactor";
+            case "dark_fusion_reactor", "reactor" -> "Dark Fusion Reactor";
+            case "compact_energy_reactor", "nuclearreactor" -> "Compact Energy Reactor";
             case "generator" -> "Coal Generator";
             case "battery" -> "Battery (multiblock)";
             case "accelerator" -> "Particle Accelerator";
             case "magnet" -> "Magnet";
-            case "lightning" -> "Lightning Rod";
+            case "lightning_structure", "lightning" -> "Lightning Rod";
             case "light" -> "Light Structure";
             default -> null;
         };

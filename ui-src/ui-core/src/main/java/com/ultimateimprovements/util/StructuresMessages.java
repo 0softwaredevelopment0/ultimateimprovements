@@ -29,11 +29,16 @@ public final class StructuresMessages {
      * Pre-rename display-name keys, still present in configs written by older
      * releases. Read as a fallback so an upgraded server keeps its translated
      * names instead of showing the raw template id.
+     * <p>
+     * {@code compact_energy_reactor} has two historical spellings: the original
+     * {@code nuclearreactor} and the interim {@code nuclear_reactor}.
      */
-    private static final java.util.Map<String, String> LEGACY_NAME_KEYS = java.util.Map.of(
-            "dark_fusion_reactor", "darkfusionreactor",
-            "lightning_structure", "lightning",
-            "nuclear_reactor", "nuclearreactor");
+    private static final java.util.Map<String, java.util.List<String>> LEGACY_NAME_KEYS =
+            java.util.Map.of(
+                    "dark_fusion_reactor", java.util.List.of("darkfusionreactor"),
+                    "lightning_structure", java.util.List.of("lightning"),
+                    "compact_energy_reactor",
+                    java.util.List.of("nuclear_reactor", "nuclearreactor"));
 
     /**
      * Localized display name of a structure template (e.g. {@code dark_fusion_reactor}
@@ -43,8 +48,7 @@ public final class StructuresMessages {
     public static String structureName(String templateName) {
         String name = get("names." + templateName, null);
         if (name != null) return name;
-        String legacyKey = LEGACY_NAME_KEYS.get(templateName);
-        if (legacyKey != null) {
+        for (String legacyKey : LEGACY_NAME_KEYS.getOrDefault(templateName, java.util.List.of())) {
             name = get("names." + legacyKey, null);
             if (name != null) return name;
         }

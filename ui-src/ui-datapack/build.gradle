@@ -28,7 +28,7 @@ tasks.named('test') {
 // /place structure. One copy in the repository, no drift.
 tasks.named('processResources') {
     from(project(':ui-mbs').layout.projectDirectory.dir('src/main/resources/NBT-Files')) {
-        include 'nuclear_reactor.nbt', 'dark_fusion_reactor.nbt', 'lightning_structure.nbt'
+        include 'compact_energy_reactor.nbt', 'dark_fusion_reactor.nbt', 'lightning_structure.nbt'
         into 'datapacks/ui-datapack/data/ui/structure'
     }
 }

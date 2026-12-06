@@ -3,6 +3,33 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.24.0-alpha.7] - 2026-12-07
+
+### Added
+- **Structure markers accept two formats while new rows use the canonical ids.**
+  `structure_markers` rows now store `dark_fusion_reactor`,
+  `compact_energy_reactor` and `lightning_structure`; rows written by older
+  releases (`reactor`, `nuclearreactor`, `lightning`) are normalized on load,
+  so upgrades keep every assembled structure. The next save rewrites them to
+  the canonical form.
+
+### Changed
+- **The compact reactor structure is now `compact_energy_reactor`.**
+  `nuclear_reactor.nbt` → `compact_energy_reactor.nbt`, and the template id,
+  datapack structure id (`ui:compact_energy_reactor`), display names, docs and
+  the `[nuclear_reactor]` settings section → `[compact_energy_reactor]` follow.
+  Existing configs and databases are migrated: the old TOML section is copied
+  to the new name, and the `nuclear_reactors` table is renamed in place.
+- **Custom world-generation content moved to the `ui:` namespace.** The
+  airdrop chest, dirt house, enchroom, end village and old beacon structures,
+  their structure sets and jigsaw template pools now live under
+  `data/ui/worldgen/` instead of `data/minecraft/worldgen/`, so they cannot
+  collide with vanilla or other packs. Their template locations now correctly
+  point at `ui:<name>` inside `data/ui/structure/`; `/locate structure
+  ui:enchroom` (and the other ids) finds them, and the `end_village_find`
+  advancement was updated to `ui:end_village`. The `worldgen` datapack toggle
+  now covers both namespaces.
+
 ## [1.24.0-alpha.6] - 2026-12-07
 
 ### Added

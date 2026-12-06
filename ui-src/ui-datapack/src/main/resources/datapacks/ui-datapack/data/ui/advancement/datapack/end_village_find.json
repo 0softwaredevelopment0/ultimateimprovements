@@ -39,7 +39,7 @@
           "entity": "this",
           "predicate": {
             "location": {
-              "structures": "minecraft:end_village"
+              "structures": "ui:end_village"
             }
           }
         }

@@ -12,7 +12,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Runtime state of one assembled compact nuclear reactor.
+ * Runtime state of one assembled compact energy reactor.
  * <p>
  * The anchor is the template origin — the top-center fuel barrel. Relative to
  * it the template puts the redstone-controlled reinforced deepslate at
@@ -44,7 +44,7 @@ public class NuclearReactor {
     private Status status = Status.UNPOWERED;
 
     // =========================
-    // THERMAL STATE (persisted in the nuclear_reactors table)
+    // THERMAL STATE (persisted in the compact_energy_reactors table)
     // =========================
 
     /** Current temperature in degrees (whole numbers). */

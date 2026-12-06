@@ -52,7 +52,7 @@ class StructureAssemblyClaimTest {
      */
     @Test
     void solidCoverageCountsTheBuiltBody() throws Exception {
-        StructureTemplate t = load("nuclear_reactor");
+        StructureTemplate t = load("compact_energy_reactor");
         FakeWorld world = new FakeWorld();
         Location center = new Location(world.world(), 10, 64, 10);
 
@@ -87,7 +87,7 @@ class StructureAssemblyClaimTest {
     @Test
     void halfBuiltDarkFusionReactorClaimsTheFrame() throws Exception {
         StructureTemplate fusion = load("dark_fusion_reactor");
-        StructureTemplate nuclear = load("nuclear_reactor");
+        StructureTemplate nuclear = load("compact_energy_reactor");
         StructureTemplate lightning = load("lightning_structure");
 
         FakeWorld world = new FakeWorld();
@@ -138,7 +138,7 @@ class StructureAssemblyClaimTest {
     @Test
     void halfBuiltDarkFusionReactorClaimsAGrateFrame() throws Exception {
         StructureTemplate fusion = load("dark_fusion_reactor");
-        StructureTemplate nuclear = load("nuclear_reactor");
+        StructureTemplate nuclear = load("compact_energy_reactor");
         StructureTemplate lightning = load("lightning_structure");
 
         FakeWorld world = new FakeWorld();
@@ -170,7 +170,7 @@ class StructureAssemblyClaimTest {
     @Test
     void nonTemplateTriggerBlocksHaveNoOwner() throws Exception {
         StructureTemplate fusion = load("dark_fusion_reactor");
-        StructureTemplate nuclear = load("nuclear_reactor");
+        StructureTemplate nuclear = load("compact_energy_reactor");
         StructureTemplate lightning = load("lightning_structure");
 
         FakeWorld world = new FakeWorld();
@@ -190,7 +190,7 @@ class StructureAssemblyClaimTest {
     @Test
     void standaloneLampDoesNotClaimATemplate() throws Exception {
         StructureTemplate fusion = load("dark_fusion_reactor");
-        StructureTemplate nuclear = load("nuclear_reactor");
+        StructureTemplate nuclear = load("compact_energy_reactor");
         StructureTemplate lightning = load("lightning_structure");
 
         FakeWorld world = new FakeWorld();
@@ -217,7 +217,7 @@ class StructureAssemblyClaimTest {
     // =========================
     @Test
     void claimNeedsTheAttachedBlockToBeASolidCell() throws Exception {
-        StructureTemplate nuclear = load("nuclear_reactor");
+        StructureTemplate nuclear = load("compact_energy_reactor");
         FakeWorld world = new FakeWorld();
         Location center = new Location(world.world(), 0, 64, 0);
 
@@ -233,7 +233,7 @@ class StructureAssemblyClaimTest {
 
     @Test
     void claimThresholdIs25PercentOfTheSolidBody() throws Exception {
-        StructureTemplate nuclear = load("nuclear_reactor");
+        StructureTemplate nuclear = load("compact_energy_reactor");
         FakeWorld world = new FakeWorld();
         Location center = new Location(world.world(), 0, 64, 0);
 

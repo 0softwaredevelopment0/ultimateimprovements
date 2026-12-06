@@ -1047,7 +1047,7 @@ public class StructureTemplate {
 
     /**
      * Template name = file name without {@code .nbt}. The names double as the
-     * structure ids of the bundled UI-Datapack ({@code ui:nuclear_reactor},
+     * structure ids of the bundled UI-Datapack ({@code ui:compact_energy_reactor},
      * {@code ui:dark_fusion_reactor}, {@code ui:lightning_structure}), so they
      * must stay lowercase snake_case.
      */

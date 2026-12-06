@@ -1,7 +1,7 @@
 {
   "structures": [
     {
-      "structure": "minecraft:oldbeacon",
+      "structure": "ui:oldbeacon",
       "weight": 1
     }
   ],

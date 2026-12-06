@@ -6,7 +6,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "projection": "rigid",
-        "location": "minecraft:enchroom",
+        "location": "ui:enchroom",
         "processors": [],
         "override_liquid_settings": "apply_waterlogging"
       }

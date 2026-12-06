@@ -52,7 +52,7 @@ Examples documented by the project:
 | Punishment and report records | Stored persistently |
 | Energy battery charge and selected structure state | Stored persistently |
 | Reactor anchor and thermal state | Stored persistently |
-| Compact nuclear reactor local output buffer | RAM-only; lost on restart |
+| Compact energy reactor local output buffer | RAM-only; lost on restart |
 | Some generator/local machine buffers | RAM-only; check the feature docs |
 | In-memory sample history for TPS/MSPT/RAM/ping placeholders | Rebuilt after startup; not a historical metrics database |
 

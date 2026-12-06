@@ -99,6 +99,10 @@ Only one timed challenge can be active for a player at a time. Progress is displ
 
 Content registration occurs during startup. Restart after changing achievement enable flags or values that affect the registered tree. The implementation reattaches children to the nearest enabled ancestor when an intermediate achievement is disabled, preventing a broken parent chain.
 
+## Custom world generation
+
+The bundled UI-Datapack adds five structures under the `ui:` namespace, so they never collide with vanilla or another pack's registries: `ui:airdrop_chest`, `ui:dirt_house`, `ui:enchroom`, `ui:end_village` and `ui:oldbeacon`. Their structure sets and jigsaw template pools live in the same namespace and point at the templates in `data/ui/structure/`. Generation affects newly generated chunks only; `/locate structure ui:<id>` finds their placements.
+
 ## End-crystal turrets
 
 Turrets use end crystals as ranged defensive structures.
