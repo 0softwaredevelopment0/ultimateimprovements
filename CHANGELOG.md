@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.24.0-alpha.1] - 2026-12-06
+
+### Added
+- **Per-device connection limit for wireless redstone.** A block can now be
+  linked to at most `wireless_redstone.max_connections` devices (default 16).
+  Binding a device that already reached the limit is refused with an action-bar
+  message; lowering the limit never deletes existing links. `/ui wirelessbind
+  status` now prints `Connected devices: X/Y` (Y is the limit) and keeps the
+  link range on the same line.
+
 ## [1.23.1-alpha.1] - 2026-12-05
 
 ### Fixed

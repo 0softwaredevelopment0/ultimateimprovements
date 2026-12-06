@@ -255,9 +255,10 @@ public final class WirelessBindSubcommand implements SubCommand {
                 .replace("%z%", String.valueOf(source.z()))
                 .replace("%world%", worldName));
         send(player, MessagesManager.getString("wireless_redstone.status_count",
-                        "<gray>Connected devices: <yellow>%count%</yellow> <dark_gray>· limit <white>%max%</white> blocks")
+                        "<gray>Connected devices: <yellow>%count%</yellow><dark_gray>/</dark_gray><white>%max%</white> <dark_gray>· link range <white>%range%</white> blocks")
                 .replace("%count%", String.valueOf(connections.size()))
-                .replace("%max%", WirelessRedstoneManager.formatDistance(WirelessRedstoneManager.getMaxDistance())));
+                .replace("%max%", String.valueOf(WirelessRedstoneManager.getMaxConnections()))
+                .replace("%range%", WirelessRedstoneManager.formatDistance(WirelessRedstoneManager.getMaxDistance())));
 
         if (connections.isEmpty()) {
             send(player, MessagesManager.getString("wireless_redstone.status_empty",

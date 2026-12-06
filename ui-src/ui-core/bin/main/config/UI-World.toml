@@ -16,6 +16,11 @@ enabled = true
 # a lowered limit) are auto-disconnected.
 # Default: 64.0
 max_distance = 64.0
+# Maximum number of devices one block may be linked to (one-to-many).
+# Bindings past this limit are refused; lowering the limit never deletes
+# links that already exist. /ui wirelessbind status shows "X/Y".
+# Default: 16
+max_connections = 16
 # Hard cap for /ui wirelessbind status. The player's block_interaction_range
 # attribute is the soft limit: status only works within that range, and the
 # attribute can never push the ray-trace past this hard cap (default 64).
@@ -817,6 +822,7 @@ bind_start = "<aqua>🔗 Привязка: Shift+ПКМ по второму ус
 bind_start_existing = "<gold>⚡ У %type% уже %count% связей. Shift+ПКМ по другому устройству, чтобы добавить ещё одну (то же устройство — отмена, авто-отмена через %timeout%с).</gold>"
 already_linked = "<yellow>⚠ %first% уже связан с %second%. Shift+ПКМ по другому устройству, или по тому же устройству снова, чтобы отменить.</yellow>"
 linked = "<green>✓ %first% ↔ %second% связаны! (%count% связей)</green>"
+connection_limit = "<red>✕ У %type% уже достигнут лимит связей (%max%). Сначала отключите одну.</red>"
 block_broken = "<red>☠ %block% разрушен — удалено связей: %count%.</red>"
 different_world = "<red>✕ Не удалось подключиться: цель в другом измерении.</red>"
 too_far = "<red>✕ Цель слишком далеко.</red>"
@@ -825,7 +831,7 @@ not_linked = "<red>❌ Это устройство больше не подкл�
 bad_target = "<red>Неверные координаты устройства.</red>"
 status_header = "<dark_gray>────────── <white>Беспроводная связь</white> <dark_gray>──────────"
 status_source = "<gray>Устройство: <white>%type%</white> <dark_gray>на <white>%x% %y% %z%</white> <dark_gray>[<white>%world%</white>]"
-status_count = "<gray>Подключено устройств: <yellow>%count%</yellow> <dark_gray>· лимит <white>%max%</white> блоков"
+status_count = "<gray>Подключено устройств: <yellow>%count%</yellow><dark_gray>/</dark_gray><white>%max%</white> <dark_gray>· радиус связи <white>%range%</white> блоков"
 status_entry = "<gray>• <white>%type%</white> <dark_gray>на <white>%x% %y% %z%</white> <dark_gray>(<white>%distance%</white>м)</dark_gray> <click:run_command:'%command%'><hover:show_text:'<gray>Отключить это устройство</gray>'><red>[Отключить]</red></hover></click>"
 status_empty = "<gray>• <white>Нет подключённых устройств.</white>"
 status_disconnect_all = "<click:run_command:'%command%'><hover:show_text:'<gray>Отключить все устройства</gray>'><red>[Отключить все]</red></hover></click>"
@@ -875,6 +881,7 @@ bind_start = "<aqua>🔗 Binding: Shift+RMB the second device to link it (same b
 bind_start_existing = "<gold>⚡ %type% already has %count% connection%plural%. Shift+RMB another device to add one more (same block to cancel, auto-cancel in %timeout%s).</gold>"
 already_linked = "<yellow>⚠ %first% is already linked to %second%. Shift+RMB a different device, or the same block again to cancel.</yellow>"
 linked = "<green>✓ %first% ↔ %second% linked! (%count% connection%plural%)</green>"
+connection_limit = "<red>✕ %type% already has the maximum of %max% connections. Disconnect one first.</red>"
 block_broken = "<red>☠ %block% broken — %count% wireless connection%plural% removed!</red>"
 different_world = "<red>✕ Couldn't connect to destination in another dimension.</red>"
 too_far = "<red>✕ Destination is too far away.</red>"
@@ -883,7 +890,7 @@ not_linked = "<red>❌ That device is no longer connected.</red>"
 bad_target = "<red>Invalid device coordinates.</red>"
 status_header = "<dark_gray>────────── <white>Wireless redstone</white> <dark_gray>──────────"
 status_source = "<gray>Device: <white>%type%</white> <dark_gray>at <white>%x% %y% %z%</white> <dark_gray>[<white>%world%</white>]"
-status_count = "<gray>Connected devices: <yellow>%count%</yellow> <dark_gray>· limit <white>%max%</white> blocks"
+status_count = "<gray>Connected devices: <yellow>%count%</yellow><dark_gray>/</dark_gray><white>%max%</white> <dark_gray>· link range <white>%range%</white> blocks"
 status_entry = "<gray>• <white>%type%</white> <dark_gray>at <white>%x% %y% %z%</white> <dark_gray>(<white>%distance%</white>m)</dark_gray> <click:run_command:'%command%'><hover:show_text:'<gray>Disconnect this device</gray>'><red>[Disconnect]</red></hover></click>"
 status_empty = "<gray>• <white>No connected devices.</white>"
 status_disconnect_all = "<click:run_command:'%command%'><hover:show_text:'<gray>Disconnect every device</gray>'><red>[Disconnect all]</red></hover></click>"
