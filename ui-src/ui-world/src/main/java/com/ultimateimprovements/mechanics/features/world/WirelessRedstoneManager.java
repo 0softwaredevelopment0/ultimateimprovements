@@ -79,11 +79,11 @@ public class WirelessRedstoneManager implements Listener {
 
     /**
      * Maximum number of devices one block may be linked to. Loaded from
-     * {@code wireless_redstone.max_connections}. Links already stored above
-     * the limit are kept (a lowered limit never deletes anything), but no new
-     * link is added to a device that already reached it.
+     * {@code wireless_redstone.max_connections}. No new link is added to a
+     * device that already reached it, and links stored above the limit are
+     * pruned (farthest partners first) on startup and on config reload.
      */
-    private static int maxConnections = 16;
+    private static int maxConnections = 64;
 
     /**
      * Hard cap for the status ray-trace. The player's
@@ -184,6 +184,7 @@ public class WirelessRedstoneManager implements Listener {
         plugin.getServer().getPluginManager().registerEvents(instance, plugin);
         instance.loadFromDatabase();
         instance.pruneOutOfRangeLinks("startup");
+        instance.pruneOverLimitLinks("startup");
         instance.startObserverTask();
         ConsoleLogger.info("[WirelessRedstone] Initialized with " + countLinks() + " active links (max distance " + formatDistance(maxDistance) + " blocks)");
     }
@@ -402,12 +403,55 @@ public class WirelessRedstoneManager implements Listener {
                 + "-block limit or in another dimension (" + reason + ")");
     }
 
+    /**
+     * Brings every device back to at most {@link #maxConnections} partners by
+     * removing its farthest links first (ties broken by coordinates), so a
+     * lowered limit or a legacy network is fixed on startup / reload instead of
+     * staying over the limit until someone disconnects devices by hand.
+     * <p>
+     * Removals are real disconnects (memory, chunk ticket, runtime state and
+     * database), so the cut links never come back on the next start.
+     */
+    public void pruneOverLimitLinks(String reason) {
+        int removed = 0;
+        while (true) {
+            BlockPos worst = null;
+            Set<BlockPos> worstPartners = null;
+            for (Map.Entry<BlockPos, Set<BlockPos>> entry : links.entrySet()) {
+                Set<BlockPos> partners = entry.getValue();
+                if (partners.size() > maxConnections
+                        && (worstPartners == null || partners.size() > worstPartners.size())) {
+                    worst = entry.getKey();
+                    worstPartners = partners;
+                }
+            }
+            if (worst == null) break;
+
+            BlockPos victim = null;
+            double victimDistance = -1.0D;
+            for (BlockPos partner : worstPartners) {
+                double d = distance(worst, partner);
+                if (victim == null || d > victimDistance
+                        || (d == victimDistance && comparePositions(partner, victim) > 0)) {
+                    victim = partner;
+                    victimDistance = d;
+                }
+            }
+            disconnect(worst, victim);
+            removed++;
+        }
+        if (removed > 0) {
+            ConsoleLogger.info("[WirelessRedstone] Removed " + removed
+                    + " link(s) above the " + maxConnections + "-device limit (" + reason + ")");
+        }
+    }
+
     /** Reads the module settings from the composite config. */
     private static void readSettings() {
         var cfg = Main.getInstance().getConfig().getConfigurationSection("wireless_redstone");
         enabled = cfg == null || cfg.getBoolean("enabled", true);
         maxDistance = Math.max(1.0D, cfg == null ? 64.0D : cfg.getDouble("max_distance", 64.0D));
-        maxConnections = Math.max(1, cfg == null ? 16 : cfg.getInt("max_connections", 16));
+        maxConnections = Math.max(1, cfg == null ? 64 : cfg.getInt("max_connections", 64));
         // status_reach was the pre-hard-limit key; keep reading it as a fallback
         // so an existing config keeps its value until the owner renames it.
         double legacyReach = cfg == null ? 64.0D : cfg.getDouble("status_reach", 64.0D);
@@ -1305,7 +1349,10 @@ public class WirelessRedstoneManager implements Listener {
     // ════════════════════════════════════════
     public static void reloadConfig() {
         readSettings();
-        if (instance != null) instance.pruneOutOfRangeLinks("config reload");
+        if (instance != null) {
+            instance.pruneOutOfRangeLinks("config reload");
+            instance.pruneOverLimitLinks("config reload");
+        }
     }
 
     public static boolean isEnabled() { return enabled; }
