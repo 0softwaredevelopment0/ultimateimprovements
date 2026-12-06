@@ -52,7 +52,7 @@ class StructureAssemblyClaimTest {
      */
     @Test
     void solidCoverageCountsTheBuiltBody() throws Exception {
-        StructureTemplate t = load("nuclearreactor");
+        StructureTemplate t = load("nuclear_reactor");
         FakeWorld world = new FakeWorld();
         Location center = new Location(world.world(), 10, 64, 10);
 
@@ -86,9 +86,9 @@ class StructureAssemblyClaimTest {
      */
     @Test
     void halfBuiltDarkFusionReactorClaimsTheFrame() throws Exception {
-        StructureTemplate fusion = load("darkfusionreactor");
-        StructureTemplate nuclear = load("nuclearreactor");
-        StructureTemplate lightning = load("lightning_str");
+        StructureTemplate fusion = load("dark_fusion_reactor");
+        StructureTemplate nuclear = load("nuclear_reactor");
+        StructureTemplate lightning = load("lightning_structure");
 
         FakeWorld world = new FakeWorld();
         Location center = new Location(world.world(), 0, 80, 0);
@@ -115,7 +115,7 @@ class StructureAssemblyClaimTest {
     /** A complete DFC also claims its frame (the exact-match path runs even earlier). */
     @Test
     void completeDarkFusionReactorClaimsTheFrame() throws Exception {
-        StructureTemplate fusion = load("darkfusionreactor");
+        StructureTemplate fusion = load("dark_fusion_reactor");
         FakeWorld world = new FakeWorld();
         Location center = new Location(world.world(), 0, 80, 0);
         world.placeTemplate(fusion, center);
@@ -137,9 +137,9 @@ class StructureAssemblyClaimTest {
      */
     @Test
     void halfBuiltDarkFusionReactorClaimsAGrateFrame() throws Exception {
-        StructureTemplate fusion = load("darkfusionreactor");
-        StructureTemplate nuclear = load("nuclearreactor");
-        StructureTemplate lightning = load("lightning_str");
+        StructureTemplate fusion = load("dark_fusion_reactor");
+        StructureTemplate nuclear = load("nuclear_reactor");
+        StructureTemplate lightning = load("lightning_structure");
 
         FakeWorld world = new FakeWorld();
         Location center = new Location(world.world(), 0, 80, 0);
@@ -169,9 +169,9 @@ class StructureAssemblyClaimTest {
      */
     @Test
     void nonTemplateTriggerBlocksHaveNoOwner() throws Exception {
-        StructureTemplate fusion = load("darkfusionreactor");
-        StructureTemplate nuclear = load("nuclearreactor");
-        StructureTemplate lightning = load("lightning_str");
+        StructureTemplate fusion = load("dark_fusion_reactor");
+        StructureTemplate nuclear = load("nuclear_reactor");
+        StructureTemplate lightning = load("lightning_structure");
 
         FakeWorld world = new FakeWorld();
         world.put(0, 64, 0, Material.LODESTONE);
@@ -189,9 +189,9 @@ class StructureAssemblyClaimTest {
      */
     @Test
     void standaloneLampDoesNotClaimATemplate() throws Exception {
-        StructureTemplate fusion = load("darkfusionreactor");
-        StructureTemplate nuclear = load("nuclearreactor");
-        StructureTemplate lightning = load("lightning_str");
+        StructureTemplate fusion = load("dark_fusion_reactor");
+        StructureTemplate nuclear = load("nuclear_reactor");
+        StructureTemplate lightning = load("lightning_structure");
 
         FakeWorld world = new FakeWorld();
         Location bulb = new Location(world.world(), 20, 64, 20);
@@ -217,7 +217,7 @@ class StructureAssemblyClaimTest {
     // =========================
     @Test
     void claimNeedsTheAttachedBlockToBeASolidCell() throws Exception {
-        StructureTemplate nuclear = load("nuclearreactor");
+        StructureTemplate nuclear = load("nuclear_reactor");
         FakeWorld world = new FakeWorld();
         Location center = new Location(world.world(), 0, 64, 0);
 
@@ -233,7 +233,7 @@ class StructureAssemblyClaimTest {
 
     @Test
     void claimThresholdIs25PercentOfTheSolidBody() throws Exception {
-        StructureTemplate nuclear = load("nuclearreactor");
+        StructureTemplate nuclear = load("nuclear_reactor");
         FakeWorld world = new FakeWorld();
         Location center = new Location(world.world(), 0, 64, 0);
 

@@ -62,7 +62,7 @@ public class ReactorShield {
     // =========================
     // BEAM ROD OFFSETS (relative to the anchor) — the waxed lightning rods of
     // the core column; each group of beams is gated by its own laser power.
-    // Parsed from darkfusionreactor.nbt:
+    // Parsed from dark_fusion_reactor.nbt:
     //   side power-laser rods: (3,4,4) (7,4,4)   → rel (−2,−5,0) (2,−5,0)
     //   stabilizer ring rods:  (4,6,4) (5,6,3) (5,6,5) (6,6,4) → rel (±1/0,−3,0/±1)
     // The low center rod (0,−7,0) has NO beam — it is the Content Absorber

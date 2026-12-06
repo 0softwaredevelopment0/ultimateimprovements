@@ -73,7 +73,7 @@ public class ReactorCase {
 
     /**
      * Glass wall offsets relative to the anchor — 98 cells, parsed from
-     * darkfusionreactor.nbt (template y 1..7 → dy −8..−2). The old hardcoded
+     * dark_fusion_reactor.nbt (template y 1..7 → dy −8..−2). The old hardcoded
      * table was shifted one block down (dy −9..−3), so shatter/repair/
      * auto-repair operated on cells that are not glass in the template and
      * missed the real ones.
@@ -84,10 +84,10 @@ public class ReactorCase {
     private static int[][] loadGlassFromTemplate() {
         try {
             com.ultimateimprovements.util.StructureTemplate tmpl =
-                    com.ultimateimprovements.util.StructureTemplate.get("darkfusionreactor");
+                    com.ultimateimprovements.util.StructureTemplate.get("dark_fusion_reactor");
             if (tmpl == null) {
                 com.ultimateimprovements.util.StructureTemplate.initAll();
-                tmpl = com.ultimateimprovements.util.StructureTemplate.get("darkfusionreactor");
+                tmpl = com.ultimateimprovements.util.StructureTemplate.get("dark_fusion_reactor");
             }
             if (tmpl != null) {
                 java.util.List<int[]> list = new java.util.ArrayList<>();

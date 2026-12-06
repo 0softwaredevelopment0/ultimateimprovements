@@ -21,6 +21,18 @@ tasks.named('test') {
 // src/main/resources/datapacks/ and are copied into the jar under
 // datapacks/ by the regular processResources task — the path
 // DatapackInstaller extracts from.
+//
+// The multi-block NBT templates are owned by ui-mbs (the plugin loads them
+// from NBT-Files/). They are also copied into the pack as data/ui/structure/
+// so the same files are discoverable as ui:<name> by a structure block and
+// /place structure. One copy in the repository, no drift.
+tasks.named('processResources') {
+    from(project(':ui-mbs').layout.projectDirectory.dir('src/main/resources/NBT-Files')) {
+        include 'nuclear_reactor.nbt', 'dark_fusion_reactor.nbt', 'lightning_structure.nbt'
+        into 'datapacks/ui-datapack/data/ui/structure'
+    }
+}
+
 tasks {
     assemble {
         dependsOn(shadowJar)

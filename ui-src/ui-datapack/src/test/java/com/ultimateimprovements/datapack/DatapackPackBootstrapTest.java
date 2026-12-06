@@ -142,6 +142,23 @@ class DatapackPackBootstrapTest {
     }
 
     @Test
+    void bundlesMultiblockTemplatesAsStructureBlockStructures() throws Exception {
+        // The real pack source (build/resources/main after processResources). The
+        // NBT files are copied there from ui-mbs by the build, so a missing copy
+        // or a rename that was not mirrored fails here.
+        var url = getClass().getClassLoader().getResource("datapacks/ui-datapack/pack.mcmeta");
+        assertNotNull(url, "the bundled pack must be on the test classpath");
+        File root = new File(url.toURI()).getParentFile().getParentFile().getParentFile();
+
+        List<String> names = entryNames(DatapackPackBootstrap.buildZip(
+                root, "datapacks/ui-datapack/", allParts(), filter, DatapackMessages.empty()));
+
+        assertTrue(names.contains("data/ui/structure/nuclear_reactor.nbt"));
+        assertTrue(names.contains("data/ui/structure/dark_fusion_reactor.nbt"));
+        assertTrue(names.contains("data/ui/structure/lightning_structure.nbt"));
+    }
+
+    @Test
     void leavesUnknownKeysIntact() throws Exception {
         // The config file is missing, so the bundled template from the classpath is
         // used; a key that is not in it must stay raw instead of silently vanishing.

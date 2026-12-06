@@ -33,7 +33,10 @@ import java.util.Set;
  * Only structures with a real NBT volume are considered: the marker types
  * {@code reactor} (Dark Fusion Reactor), {@code lightning} and
  * {@code nuclearreactor} (compact nuclear reactor), each of which registers
- * exactly one marker at its anchor. Per-block registries (batteries, lamps,
+ * exactly one marker at its anchor. The marker ids are historical and
+ * persisted in SQLite; the template names they map to are
+ * {@code dark_fusion_reactor}, {@code lightning_structure} and
+ * {@code nuclear_reactor}. Per-block registries (batteries, lamps,
  * cables, magnets, generators) are physical clusters that already validate
  * their own block coordinates and have no NBT template to compare.
  */
@@ -44,9 +47,9 @@ public final class StructureOccupancy {
      * type is what the owning manager writes at the structure anchor.
      */
     private static final Map<String, String> TEMPLATE_BY_MARKER_TYPE = Map.of(
-            "reactor", "darkfusionreactor",
-            "lightning", "lightning",
-            "nuclearreactor", "nuclearreactor");
+            "reactor", "dark_fusion_reactor",
+            "lightning", "lightning_structure",
+            "nuclearreactor", "nuclear_reactor");
 
     /**
      * One assembled structure whose volume intersects the candidate.

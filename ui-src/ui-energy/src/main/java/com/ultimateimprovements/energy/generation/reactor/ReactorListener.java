@@ -349,13 +349,13 @@ public class ReactorListener implements Listener {
             templatesLoaded = true;
         }
         // Check: were there template loading errors
-        StructureTemplate lightningTmpl = StructureTemplate.get("lightning");
-        StructureTemplate reactorTmpl = StructureTemplate.get("darkfusionreactor");
-        StructureTemplate nuclearTmpl = StructureTemplate.get("nuclearreactor");
+        StructureTemplate lightningTmpl = StructureTemplate.get("lightning_structure");
+        StructureTemplate reactorTmpl = StructureTemplate.get("dark_fusion_reactor");
+        StructureTemplate nuclearTmpl = StructureTemplate.get("nuclear_reactor");
 
-        String lightningErr = StructureTemplate.getTemplateError("lightning");
-        String reactorErr = StructureTemplate.getTemplateError("darkfusionreactor");
-        String nuclearErr = StructureTemplate.getTemplateError("nuclearreactor");
+        String lightningErr = StructureTemplate.getTemplateError("lightning_structure");
+        String reactorErr = StructureTemplate.getTemplateError("dark_fusion_reactor");
+        String nuclearErr = StructureTemplate.getTemplateError("nuclear_reactor");
 
         if (lightningErr != null || reactorErr != null || nuclearErr != null) {
             player.sendMessage(MessageUtil.parse(msg("template_errors_header",
@@ -363,17 +363,17 @@ public class ReactorListener implements Listener {
             if (lightningErr != null)
                 player.sendMessage(MessageUtil.parse(msg("template_error_line",
                                 "  <dark_gray>• <white>%structure%<dark_gray>: <red>%error%")
-                        .replace("%structure%", StructuresMessages.structureName("lightning"))
+                        .replace("%structure%", StructuresMessages.structureName("lightning_structure"))
                         .replace("%error%", lightningErr)));
             if (reactorErr != null)
                 player.sendMessage(MessageUtil.parse(msg("template_error_line",
                                 "  <dark_gray>• <white>%structure%<dark_gray>: <red>%error%")
-                        .replace("%structure%", StructuresMessages.structureName("darkfusionreactor"))
+                        .replace("%structure%", StructuresMessages.structureName("dark_fusion_reactor"))
                         .replace("%error%", reactorErr)));
             if (nuclearErr != null)
                 player.sendMessage(MessageUtil.parse(msg("template_error_line",
                                 "  <dark_gray>• <white>%structure%<dark_gray>: <red>%error%")
-                        .replace("%structure%", StructuresMessages.structureName("nuclearreactor"))
+                        .replace("%structure%", StructuresMessages.structureName("nuclear_reactor"))
                         .replace("%error%", nuclearErr)));
             player.sendMessage(MessageUtil.parse(msg("template_errors_hint",
                     "<gray>Check the server console for details.")));

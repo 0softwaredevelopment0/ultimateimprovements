@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Reactor structure validation — key functional blocks of the
- * <b>Dark Fusion Reactor</b> (NBT template {@code darkfusionreactor.nbt}, 10×11×9).
+ * <b>Dark Fusion Reactor</b> (NBT template {@code dark_fusion_reactor.nbt}, 10×11×9).
  *
  * <p><b>Anchor:</b> the item frame stands on the TOP FACE of the central top copper
  * bulb (template cell (5, 8, 4)) — 0.5 blocks above it, one block below the roof

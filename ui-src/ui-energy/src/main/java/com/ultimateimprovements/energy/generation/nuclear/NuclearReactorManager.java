@@ -36,7 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Registry, assembly, persistence and player-facing events of the compact
  * nuclear reactors.
  * <p>
- * A reactor is a 3×3×3 NBT structure ({@code nuclearreactor.nbt}) assembled
+ * A reactor is a 3×3×3 NBT structure ({@code nuclear_reactor.nbt}) assembled
  * with an item frame, like every other multi-block structure. One reactor
  * instance exists per anchor (the top-center fuel barrel), so several reactors
  * can coexist in the same world; the anchor is stored in the structure marker
@@ -49,9 +49,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class NuclearReactorManager {
 
     /** NBT template name (file name without extension). */
-    public static final String TEMPLATE_NAME = "nuclearreactor";
+    public static final String TEMPLATE_NAME = "nuclear_reactor";
 
-    /** Structure marker type written to the SQLite registry. */
+    /**
+     * Structure marker type written to the SQLite registry.
+     * <p>
+     * Deliberately NOT renamed with the template: the value is persisted in
+     * {@code structure_markers}, so keeping the historical id avoids a data
+     * migration for existing worlds.
+     */
     public static final String MARKER_TYPE = "nuclearreactor";
 
     /**
