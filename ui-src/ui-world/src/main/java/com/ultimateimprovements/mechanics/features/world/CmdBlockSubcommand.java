@@ -29,9 +29,7 @@ import java.util.Set;
  * /ui cmdblock status
  * </pre>
  *
- * The old {@code /ui cmdblocklist [page]} is still accepted as an alias for
- * {@code /ui cmdblock list [page]}. Every operation has its own permission
- * (default: OP).
+ * Every operation has its own permission (default: OP).
  */
 public final class CmdBlockSubcommand {
 
@@ -49,21 +47,13 @@ public final class CmdBlockSubcommand {
     // =========================
 
     public static boolean execute(CommandSender sender, String[] args) {
-        // Legacy entry point: /ui cmdblocklist [page] == /ui cmdblock list [page]
-        boolean legacy = args.length > 0 && args[0].equalsIgnoreCase("cmdblocklist");
-
-        String sub;
-        int from;
-        if (legacy) {
-            sub = "list";
-            from = 1;
-        } else if (args.length < 2) {
+        if (args.length < 2) {
             usage(sender);
             return true;
-        } else {
-            sub = args[1].toLowerCase(Locale.ROOT);
-            from = 2;
         }
+
+        String sub = args[1].toLowerCase(Locale.ROOT);
+        int from = 2;
 
         return switch (sub) {
             case "list" -> list(sender, args, from);
@@ -407,9 +397,6 @@ public final class CmdBlockSubcommand {
     // =========================
 
     public static List<String> tabComplete(CommandSender sender, String[] args) {
-        if (args.length > 0 && args[0].equalsIgnoreCase("cmdblocklist")) {
-            return List.of();
-        }
         if (args.length == 2) {
             List<String> out = new ArrayList<>(4);
             if (sender.hasPermission(Permissions.CMD_CMDBLOCK_LIST)) out.add("list");
