@@ -3,6 +3,22 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.24.0-alpha.4] - 2026-12-06
+
+### Removed
+- **The in-game updater (`/ui update`, `/ui swapjar`) and its stale legacy
+  remnants.** `/ui swapjar` cannot work on the Paper plugin loader (a runtime
+  JAR swap needs a restart and the move path is unreliable on Windows), and
+  `/ui update` fetched `*-jars.tar` assets from an outdated release layout.
+  Removed `UpdateSubcommand`, `SwapJarSubcommand`, the
+  `ui.command.updatejar`, `ui.command.swapjar` and `ui.command.checkver`
+  permissions (including their help rows and the already-dead `/ui checkver`
+  and `/ui updatejar` documentation), the leftover `[messages.update]` /
+  `[messages_ru.update]` config sections, the unused `updater_state` database
+  table, and the updater references in comments and docs. `/ui uninstall` no
+  longer scans the retired `update/` staging directory. Update the family by
+  replacing the JARs manually.
+
 ## [1.24.0-alpha.3] - 2026-12-06
 
 ### Removed

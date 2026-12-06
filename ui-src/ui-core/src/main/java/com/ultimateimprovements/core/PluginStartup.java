@@ -26,8 +26,8 @@ public class PluginStartup {
 
     /**
      * Resets the JVM-wide JAR file cache (JDK 14+: {@code JarFile.reset()}).
-     * After a hot JAR replacement ({@code /ui updatejar} / {@code /ui swapjar})
-     * the on-disk file changes while old cached {@code JarFile} handles may
+     * After a manual JAR replacement on disk the on-disk file changes while
+     * old cached {@code JarFile} handles may
      * still exist; reopening them throws a fatal {@code ZipError}. Resetting
      * the cache before the re-enable phase of {@code /ui reload} forces the
      * JVM to re-read the fresh JAR from disk. Safe no-op on older JDKs.

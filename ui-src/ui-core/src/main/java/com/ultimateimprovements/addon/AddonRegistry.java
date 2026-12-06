@@ -70,9 +70,9 @@ public final class AddonRegistry {
      * Preferred source: the raw plugin.yml read directly from the plugin's JAR
      * file by path — arbitrary keys are not exposed by {@code getDescription()},
      * and opening the plugin's own classloader resource can throw a fatal
-     * {@code ZipError} when the JAR has been replaced on disk (e.g. by
-     * {@code /ui updatejar} or {@code /ui swapjar}) while the old cached jar
-     * handle was still open. Path-based reads are always safe; the classloader
+     * {@code ZipError} when the JAR has been replaced on disk by a manual
+     * server update while the old cached jar handle was still open. Path-based
+     * reads are always safe; the classloader
      * is only a fallback for exotic deployments (e.g. classes directory).
      */
     public static boolean isUiAddon(Plugin plugin) {

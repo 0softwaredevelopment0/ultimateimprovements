@@ -84,10 +84,6 @@ public class HelpSubCommand implements SubCommand {
                 .u("regen UI-<Addon>.toml", "back up the live config as configs/UI-<Addon>-broken-<N>.toml and regenerate it from the bundled template (confirmed; gated by ui.command.configregen + config.commands.enabled)")
                 .u("reset <addon|all>", "reset config(s) to the bundled defaults — backed up first (confirmed; gated by ui.command.configreset + config.commands.enabled)")
                 .u("confirm | cancel", "confirm or cancel a pending action");
-        cmd("checkver", "Check for plugin updates")
-                .u("", "compare the current version with the latest release");
-        cmd("updatejar", "Download & install the plugin update")
-                .u("", "downloads the latest JAR and schedules a swap");
         cmd("uninstall", "Remove every UI plugin JAR from the server")
                 .u("", "deletes plugins/UI-*.jar and staged update JARs (restart required; disabled by default — error 018; whitelist/blacklist in UI-Other.toml; requires sudo mode)")
                 .perm("ui.command.uninstall");
@@ -426,8 +422,6 @@ public class HelpSubCommand implements SubCommand {
         cmd("language", "View or switch the UI language")
                 .u("status", "show the current language")
                 .u("set <en|ru>", "change the language in the core config");
-        cmd("update", "Download release JARs into update/").u("[tag]", "does NOT apply them — use /ui swapjar");
-        cmd("swapjar", "Apply downloaded JARs").u("", "moves update/ → plugins/, live after a restart");
         cmd("menu", "Open the admin menu").u("", "");
 
         // ── Chat / social ──

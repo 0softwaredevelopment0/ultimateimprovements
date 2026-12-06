@@ -96,7 +96,6 @@ The current core source contains 243 permission-string declarations representing
 - `ui.command.changedimmension.*`
 - `ui.command.chatchnl`
 - `ui.command.check`
-- `ui.command.checkver`
 - `ui.command.clan`
 - `ui.command.clan.home.bypasscooldown`
 - `ui.command.clan.remove`
@@ -258,11 +257,9 @@ The current core source contains 243 permission-string declarations representing
 - `ui.command.stresstest`
 - `ui.command.sudo`
 - `ui.command.suicide`
-- `ui.command.swapjar`
 - `ui.command.turret`
 - `ui.command.uninstall`
 - `ui.command.unlock`
-- `ui.command.updatejar`
 - `ui.command.uuid`
 - `ui.command.vanish`
 - `ui.command.version`

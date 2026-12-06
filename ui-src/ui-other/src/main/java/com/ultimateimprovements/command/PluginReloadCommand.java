@@ -102,7 +102,6 @@ public class PluginReloadCommand implements CommandExecutor, TabCompleter {
         // ── /ui auth is registered by the UI-Auth addon ──
         registry.register(LegacySubCommandAdapter.of("power", PowerSubcommand::execute));
         registry.register(LegacySubCommandAdapter.of("modules", ModulesSubcommand::execute));
-        // ── /ui checkver and /ui updatejar are registered by the UI-Admin addon ──
         registry.register(LegacySubCommandAdapter.of("vanish",
                 (s, a) -> { MiscSubcommand.vanish(s, a); return true; }));
         registry.register(LegacySubCommandAdapter.of("notes",
@@ -127,11 +126,8 @@ public class PluginReloadCommand implements CommandExecutor, TabCompleter {
         registry.register(LegacySubCommandAdapter.of("craftrecipe",
                 CraftRecipeSubcommand::execute,
                 tc((s, a) -> CraftRecipeSubcommand.tabComplete(a))));
-        registry.register(LegacySubCommandAdapter.of("swapjar", SwapJarSubcommand::execute));
         // ── /ui uninstall — remove every UI-*.jar (disabled by default, 018) ──
         registry.register(new UninstallSubcommand());
-        // ── /ui update — download release JARs into UltimateImprovements/update (apply with /ui swapjar) ──
-        registry.register(LegacySubCommandAdapter.of("update", UpdateSubcommand::execute));
         registry.register(LegacySubCommandAdapter.of("meteor", MeteorSubcommand::execute,
                 tc((s, a) -> MeteorSubcommand.tabComplete(a))));
         registry.register(LegacySubCommandAdapter.of("plugin", PluginSubcommand::execute,

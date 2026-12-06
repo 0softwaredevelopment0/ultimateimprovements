@@ -119,8 +119,6 @@ class PermissionDefaultsTest {
         for (String node : List.of(
                 Permissions.CMD_PLUGIN,
                 Permissions.CMD_PLUGINS,
-                Permissions.CMD_UPDATEJAR,
-                Permissions.CMD_SWAPJAR,
                 Permissions.CMD_UNINSTALL,
                 Permissions.CMD_RELOAD,
                 Permissions.CMD_ADDONS,

@@ -11,7 +11,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.Set;
 
 /**
- * UIAdmin — the admin addon: economy, op management and the updater, plus their
+ * UIAdmin — the admin addon: economy and op management, plus their
  * {@code /ui} commands. Modules are declared in {@link AdminModules}.
  */
 public class UIAdmin extends JavaPlugin {
