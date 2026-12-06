@@ -1,6 +1,7 @@
 package com.ultimateimprovements.listener;
 
 import com.ultimateimprovements.config.MessagesManager;
+import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
@@ -64,7 +65,7 @@ public class PluginHideListener implements Listener {
                         || message.startsWith("/?")
         ) {
 
-            if (!event.getPlayer().hasPermission("ui.command.version")) {
+            if (!event.getPlayer().hasPermission(Permissions.UI_PLUGIN_HIDE_BYPASS)) {
 
                 event.setCancelled(true);
 

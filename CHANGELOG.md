@@ -3,7 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
-## [1.24.0-alpha.4] - 2026-12-06
+## [1.24.0-alpha.5] - 2026-12-06
+
+### Changed
+- **Vanilla `version`/`help` output is now gated by `ui.bypass.pluginhide`.**
+  The node was formerly `ui.command.version`, which also implied a `/ui
+  version` command that does not exist. The new node lives in the bypass
+  namespace and keeps the same behaviour: `PluginHideListener` cancels
+  `/version`, `/ver`, `/icanhasbukkit`, `/help` and `/bukkit:*` for players
+  without it (default: false). Servers that granted the old node must grant
+  `ui.bypass.pluginhide` instead.
+
+## [1.24.0-alpha.4] - 2026-12-07
 
 ### Removed
 - **The in-game updater (`/ui update`, `/ui swapjar`) and its stale legacy

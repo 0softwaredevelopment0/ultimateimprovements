@@ -15,6 +15,7 @@ UltimateImprovements registers permission nodes in code. The full inventory belo
 | \`ui.anticheat.notify\` | Anti-cheat notifications |
 | \`ui.chat.filter.bypass\` | Chat-filter bypass |
 | \`ui.packetguard.bypass\` | PacketGuard bypass |
+| \`ui.bypass.pluginhide\` | See vanilla version/help output while the plugin-hide filter is active |
 | \`ui.gmprotect.bypass\` | Game-mode protection bypass |
 | \`ui.creative.bypass\` | Creative item validation bypass |
 | \`ui.ctplog.receive\` | Receive creative-tab packet logs (target admins/both; OP by default) |
@@ -67,6 +68,7 @@ The current core source contains 243 permission-string declarations representing
 - `ui.breaker.bypasstier`
 - `ui.breaker.use`
 - `ui.breaker.use.`
+- `ui.bypass.pluginhide`
 - `ui.chat.channel.admin`
 - `ui.chat.channel.check`
 - `ui.chat.channel.global`
@@ -262,7 +264,6 @@ The current core source contains 243 permission-string declarations representing
 - `ui.command.unlock`
 - `ui.command.uuid`
 - `ui.command.vanish`
-- `ui.command.version`
 - `ui.command.vote`
 - `ui.command.vote.bypass`
 - `ui.command.vote.change`

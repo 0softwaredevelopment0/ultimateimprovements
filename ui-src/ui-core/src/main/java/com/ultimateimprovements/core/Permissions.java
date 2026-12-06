@@ -39,7 +39,6 @@ public final class Permissions {
 
     // ═══════════ Commands: utilities ═══════════
     public static final String CMD_RELOAD = "ui.command.reload";
-    public static final String CMD_VERSION = "ui.command.version";
     /** /ui uninstall — remove every UI-* plugin JAR (destructive, sudo-gated). */
     public static final String CMD_UNINSTALL = "ui.command.uninstall";
     public static final String CMD_PLUGIN = "ui.command.plugin";
@@ -384,6 +383,13 @@ public final class Permissions {
     public static final String UI_CREATIVE_BYPASS = "ui.creative.bypass";
     public static final String UI_PACKETGUARD_BYPASS = "ui.packetguard.bypass";
     /**
+     * See vanilla version/help output ({@code /version}, {@code /ver},
+     * {@code /icanhasbukkit}, {@code /help}, {@code /bukkit:*}) while the
+     * plugin-hide filter is active. Default: false — those commands are hidden
+     * from everyone without the node.
+     */
+    public static final String UI_PLUGIN_HIDE_BYPASS = "ui.bypass.pluginhide";
+    /**
      * GSit /spin guard (mode 1): allows {@code /spin} while the protection
      * against the GSit version-mismatch invisibility bug is active.
      */
@@ -465,7 +471,6 @@ public final class Permissions {
 
                 // ── Commands: utilities ──
                 new Permission(CMD_RELOAD, "Reload plugin configuration", PermissionDefault.FALSE),
-                new Permission(CMD_VERSION, "Show plugin version", PermissionDefault.FALSE),
                 new Permission(CMD_UNINSTALL, "Remove every UI-* plugin JAR (/ui uninstall) — destructive, also gated by the uninstall access list and sudo mode", PermissionDefault.FALSE),
                 new Permission(CMD_PLUGIN, "Manage other plugins", PermissionDefault.FALSE),
                 new Permission(CMD_PLUGINS, "List plugins", PermissionDefault.FALSE),
@@ -704,6 +709,7 @@ public final class Permissions {
                 new Permission(UI_GMPROTECT_BYPASS, "Bypass game-mode protection", PermissionDefault.FALSE),
                 new Permission(UI_CREATIVE_BYPASS, "Bypass creative item validation", PermissionDefault.FALSE),
                 new Permission(UI_PACKETGUARD_BYPASS, "Bypass packet guard", PermissionDefault.FALSE),
+                new Permission(UI_PLUGIN_HIDE_BYPASS, "See vanilla /version and /help output while the plugin-hide filter is active", PermissionDefault.FALSE),
                 new Permission(UI_GSIT_SPIN, "Use /spin while the GSit version-mismatch guard is active (gsit_spin_guard mode 1)", PermissionDefault.FALSE),
                 new Permission(UI_ENCHANT_AOE_BYPASS, "Bypass AOE enchantment restrictions", PermissionDefault.FALSE),
                 new Permission(UI_SCULK_HAZARDS_BYPASS, "Ignore the sculk contact hazards (wither, evoker fangs, slowness, mining fatigue)", PermissionDefault.FALSE),
