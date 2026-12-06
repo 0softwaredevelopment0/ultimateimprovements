@@ -1687,7 +1687,7 @@ public class ReactorManager {
                 reactors.add(this);
             }
             // Structure registry entry (structure_markers) for reactor identification
-            StructureMarker.place(normalized, "reactor", UUID.randomUUID());
+            StructureMarker.place(normalized, "dark_fusion_reactor", UUID.randomUUID());
             // Stamp the lamp label signs immediately at assembly — the
             // periodic 10s pass would heal them too, but a fresh build
             // should show the white labels right away

@@ -242,14 +242,15 @@ public class DatabaseInit {
             }
 
         // =========================
-        // ⚛ NUCLEAR REACTORS — compact reactor (CER) thermal state.
+        // ⚛ COMPACT ENERGY REACTORS — compact reactor (CER) thermal state.
         // One row per anchor (world + block coordinates), so a world can host
         // any number of reactors without collisions. Rows are written at
         // assembly and flushed every 10s / on shutdown; a disassembled or
         // detonated reactor deletes its row.
         // =========================
+        renameTableIfNeeded(con, st, "nuclear_reactors", "compact_energy_reactors");
         st.execute("""
-            CREATE TABLE IF NOT EXISTS nuclear_reactors (
+            CREATE TABLE IF NOT EXISTS compact_energy_reactors (
                 world TEXT NOT NULL,
                 x INTEGER NOT NULL,
                 y INTEGER NOT NULL,
@@ -1153,6 +1154,32 @@ public class DatabaseInit {
 
         } catch (Exception e) {
             Main.getInstance().getLogger().log(java.util.logging.Level.SEVERE, "[DB] Table initialization failed", e);
+        }
+    }
+
+    /**
+     * Renames a legacy table in place, preserving its rows. Used when a table
+     * followed a renamed feature (the compact energy reactor).
+     */
+    private static void renameTableIfNeeded(Connection con, Statement st,
+                                            String oldName, String newName) {
+        try {
+            if (!tableExists(con, oldName) || tableExists(con, newName)) return;
+            st.execute("ALTER TABLE " + oldName + " RENAME TO " + newName);
+            ConsoleLogger.info("[DB] Renamed legacy table " + oldName + " → " + newName);
+        } catch (Exception e) {
+            ConsoleLogger.warn("[DB] Could not rename " + oldName + " → " + newName
+                    + ": " + e.getMessage());
+        }
+    }
+
+    private static boolean tableExists(Connection con, String name) throws Exception {
+        try (java.sql.PreparedStatement ps = con.prepareStatement(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?")) {
+            ps.setString(1, name);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
         }
     }
 }

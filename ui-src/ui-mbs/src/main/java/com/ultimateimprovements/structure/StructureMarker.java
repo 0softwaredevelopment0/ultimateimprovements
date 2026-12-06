@@ -43,6 +43,23 @@ public class StructureMarker {
 
     public record StructureData(String type, UUID uuid, String worldUid) {}
 
+    /**
+     * Historical marker ids → the canonical id written from now on. Rows created
+     * by older releases are accepted on load, so both formats coexist in the
+     * table; the next save rewrites them to the canonical form.
+     */
+    private static final Map<String, String> LEGACY_TYPES = Map.of(
+            "reactor", "dark_fusion_reactor",
+            "nuclearreactor", "compact_energy_reactor",
+            "nuclear_reactor", "compact_energy_reactor",
+            "lightning", "lightning_structure");
+
+    /** Canonical marker id: maps a legacy id, leaves current/unknown ids untouched. */
+    public static String canonicalType(String type) {
+        if (type == null) return null;
+        return LEGACY_TYPES.getOrDefault(type, type);
+    }
+
     // ════════════════════════════════════════
     // WORLD-AWARE KEY
     // ════════════════════════════════════════
@@ -127,7 +144,7 @@ public class StructureMarker {
                 int x = rs.getInt("x");
                 int y = rs.getInt("y");
                 int z = rs.getInt("z");
-                String type = rs.getString("type");
+                String type = canonicalType(rs.getString("type"));
                 String uuidStr = rs.getString("structure_uuid");
 
                 UUID uuid;
@@ -218,6 +235,8 @@ public class StructureMarker {
     // ════════════════════════════════════════
     public static void place(Location blockLoc, String type, UUID uuid) {
         if (blockLoc == null || blockLoc.getWorld() == null) return;
+        type = canonicalType(type);
+        if (type == null) return;
 
         String fk = fullKey(blockLoc);
         if (byPosition.containsKey(fk)) return;  // structure already exists in this world+coords
@@ -242,7 +261,9 @@ public class StructureMarker {
     // rewrote structure_markers + structure_chunks — O(n²) on a big battery)
     // ════════════════════════════════════════
     public static void placeAll(Collection<Location> blocks, String type, UUID uuid) {
-        if (blocks == null || blocks.isEmpty() || type == null || uuid == null) return;
+        if (blocks == null || blocks.isEmpty() || uuid == null) return;
+        type = canonicalType(type);
+        if (type == null) return;
 
         List<Location> added = new ArrayList<>();
         java.util.Set<World> worlds = new LinkedHashSet<>();
@@ -428,6 +449,7 @@ public class StructureMarker {
      * structure on a late world load.
      */
     public static void purgeOrphaned(String type, Set<UUID> usedUuids, Set<UUID> keepUuids) {
+        type = canonicalType(type);
         if (type == null) return;
         Iterator<Map.Entry<String, StructureData>> it = byPosition.entrySet().iterator();
         while (it.hasNext()) {

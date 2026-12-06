@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * SQLite persistence of the compact nuclear reactor state.
+ * SQLite persistence of the compact energy reactor state.
  * <p>
  * Every reactor is identified by its anchor (world + block coordinates), so a
  * world can host any number of them without collisions: the table primary key
@@ -41,7 +41,7 @@ public final class NuclearReactorPersistence {
 
         try (Connection con = DatabaseManager.getConnection();
              PreparedStatement ps = con.prepareStatement("""
-                INSERT OR REPLACE INTO nuclear_reactors
+                INSERT OR REPLACE INTO compact_energy_reactors
                 (world, x, y, z,
                  temperature, temp_min, natural_cool_mult, cooling,
                  cool_drain_seconds, cool_remainder, meltdown_seconds,
@@ -87,7 +87,7 @@ public final class NuclearReactorPersistence {
 
         try (Connection con = DatabaseManager.getConnection();
              PreparedStatement ps = con.prepareStatement("""
-                DELETE FROM nuclear_reactors
+                DELETE FROM compact_energy_reactors
                 WHERE world = ? AND x = ? AND y = ? AND z = ?
              """)) {
 
@@ -121,7 +121,7 @@ public final class NuclearReactorPersistence {
                 SELECT world, x, y, z, temperature, temp_min, natural_cool_mult,
                        cooling, cool_drain_seconds, cool_remainder, meltdown_seconds,
                        fuel_ticks, damaged
-                FROM nuclear_reactors
+                FROM compact_energy_reactors
              """);
              ResultSet rs = ps.executeQuery()) {
 

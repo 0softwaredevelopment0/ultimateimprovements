@@ -132,7 +132,7 @@ public class ReactorListener implements Listener {
             return;
         }
 
-        // The compact nuclear reactor is read with a multimeter on ANY of its
+        // The compact energy reactor is read with a multimeter on ANY of its
         // blocks (see onNuclearMeterClick) — the trigger frame is consumed on
         // assembly, so there is nothing frame-specific to show here.
 
@@ -205,7 +205,7 @@ public class ReactorListener implements Listener {
         }
 
         // =========================
-        // ⚛ COMPACT NUCLEAR REACTOR: a template block of an active reactor.
+        // ⚛ COMPACT ENERGY REACTOR: a template block of an active reactor.
         // Breaking the redstone center detonates the reactor; breaking the
         // last remaining template block dismantles it (failure); any other
         // block flips the structure into the damaged state once.
@@ -261,7 +261,7 @@ public class ReactorListener implements Listener {
         Block block = e.getBlock();
         Location loc = LocationUtil.normalize(block.getLocation());
 
-        // Compact nuclear reactor: the reinforced deepslate placed back into a
+        // Compact energy reactor: the reinforced deepslate placed back into a
         // melting-down center prevents the detonation; any placement may also
         // complete the repair of a damaged structure.
         NuclearReactorManager.handleBlockPlace(block);
@@ -351,11 +351,11 @@ public class ReactorListener implements Listener {
         // Check: were there template loading errors
         StructureTemplate lightningTmpl = StructureTemplate.get("lightning_structure");
         StructureTemplate reactorTmpl = StructureTemplate.get("dark_fusion_reactor");
-        StructureTemplate nuclearTmpl = StructureTemplate.get("nuclear_reactor");
+        StructureTemplate nuclearTmpl = StructureTemplate.get("compact_energy_reactor");
 
         String lightningErr = StructureTemplate.getTemplateError("lightning_structure");
         String reactorErr = StructureTemplate.getTemplateError("dark_fusion_reactor");
-        String nuclearErr = StructureTemplate.getTemplateError("nuclear_reactor");
+        String nuclearErr = StructureTemplate.getTemplateError("compact_energy_reactor");
 
         if (lightningErr != null || reactorErr != null || nuclearErr != null) {
             player.sendMessage(MessageUtil.parse(msg("template_errors_header",
@@ -373,7 +373,7 @@ public class ReactorListener implements Listener {
             if (nuclearErr != null)
                 player.sendMessage(MessageUtil.parse(msg("template_error_line",
                                 "  <dark_gray>• <white>%structure%<dark_gray>: <red>%error%")
-                        .replace("%structure%", StructuresMessages.structureName("nuclear_reactor"))
+                        .replace("%structure%", StructuresMessages.structureName("compact_energy_reactor"))
                         .replace("%error%", nuclearErr)));
             player.sendMessage(MessageUtil.parse(msg("template_errors_hint",
                     "<gray>Check the server console for details.")));
@@ -439,7 +439,7 @@ public class ReactorListener implements Listener {
         }
 
         // =========================
-        // 1c. Compact nuclear reactor template
+        // 1c. Compact energy reactor template
         // =========================
         if (nuclearTmpl != null) {
             Location center = resolveAssemblyCenter(nuclearTmpl, frameLoc, attachedLoc, 5);
@@ -450,7 +450,7 @@ public class ReactorListener implements Listener {
                     denyAssembly(player, nuclearTmpl, center, conflicts);
                     return;
                 }
-                player.sendMessage(MessageUtil.parse(msg("nuclear_reactor.detected",
+                player.sendMessage(MessageUtil.parse(msg("compact_energy_reactor.detected",
                         "<dark_gray>[<yellow>CER<dark_gray>] <gray>Structure detected — assembling...")));
                 NuclearReactor assembled = NuclearReactorManager.assemble(center, player);
                 if (assembled != null) {

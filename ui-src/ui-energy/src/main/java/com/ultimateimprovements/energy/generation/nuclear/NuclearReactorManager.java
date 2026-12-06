@@ -34,14 +34,14 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Registry, assembly, persistence and player-facing events of the compact
- * nuclear reactors.
+ * energy reactors.
  * <p>
- * A reactor is a 3×3×3 NBT structure ({@code nuclear_reactor.nbt}) assembled
+ * A reactor is a 3×3×3 NBT structure ({@code compact_energy_reactor.nbt}) assembled
  * with an item frame, like every other multi-block structure. One reactor
  * instance exists per anchor (the top-center fuel barrel), so several reactors
  * can coexist in the same world; the anchor is stored in the structure marker
  * registry (SQLite) and restored on startup, while the thermal state lives in
- * the {@code nuclear_reactors} table keyed by the same anchor.
+ * the {@code compact_energy_reactors} table keyed by the same anchor.
  * <p>
  * This class owns the structure-level events (damage reports, detonation) and
  * the config accessors; {@link NuclearReactorTask} does the per-second tick.
@@ -49,16 +49,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class NuclearReactorManager {
 
     /** NBT template name (file name without extension). */
-    public static final String TEMPLATE_NAME = "nuclear_reactor";
+    public static final String TEMPLATE_NAME = "compact_energy_reactor";
 
     /**
-     * Structure marker type written to the SQLite registry.
-     * <p>
-     * Deliberately NOT renamed with the template: the value is persisted in
-     * {@code structure_markers}, so keeping the historical id avoids a data
-     * migration for existing worlds.
+     * Structure marker type written to the SQLite registry. Rows created by
+     * older releases use {@code nuclearreactor}/{@code nuclear_reactor};
+     * {@link com.ultimateimprovements.structure.StructureMarker} normalizes
+     * those legacy ids on load.
      */
-    public static final String MARKER_TYPE = "nuclearreactor";
+    public static final String MARKER_TYPE = "compact_energy_reactor";
 
     /**
      * Cooling blocks accepted by the barrel, cheapest first — the refill eats
@@ -318,7 +317,7 @@ public final class NuclearReactorManager {
 
     /**
      * Leftover output buffer of one reactor (config:
-     * {@code nuclear_reactor.buffer_capacity}). Whatever the cable network
+     * {@code compact_energy_reactor.buffer_capacity}). Whatever the cable network
      * cannot take waits here until a consumer pulls it, so a direct
      * reactor → consumer setup works without a battery.
      */
@@ -346,7 +345,7 @@ public final class NuclearReactorManager {
         if (template == null) {
             if (player != null) {
                 player.sendMessage(MessageUtil.parse(msg("no_template",
-                        "<dark_red>❌ <red>The nuclear reactor template is not loaded — check the console!")));
+                        "<dark_red>❌ <red>The compact energy reactor template is not loaded — check the console!")));
             }
             return null;
         }
@@ -358,7 +357,7 @@ public final class NuclearReactorManager {
         NuclearReactor existing = reactors.get(anchor);
         if (existing != null) {
             if (player != null) {
-                // Localized structure name — never a hardcoded "nuclear reactor"
+                // Localized structure name — never a hardcoded "compact energy reactor"
                 // word; the global UI prefix is part of every refusal.
                 player.sendMessage(MessageUtil.parse(MessageUtil.PREFIX
                         + StructuresMessages.get("structure_already_assembled",
@@ -381,7 +380,7 @@ public final class NuclearReactorManager {
         ConsoleLogger.info("[NuclearReactor] Assembled at " + coords(anchor));
         if (player != null) {
             player.sendMessage(MessageUtil.parse(msg("assembled",
-                            "<green>✔ <white>Nuclear reactor assembled! <dark_gray>(%coords%)")
+                            "<green>✔ <white>Compact energy reactor assembled! <dark_gray>(%coords%)")
                     .replace("%coords%", coords(anchor))));
         }
         return reactor;
@@ -412,7 +411,7 @@ public final class NuclearReactorManager {
 
     /**
      * Rolls the dynamic lower temperature limit from the build-site biome:
-     * biome temperature × {@code nuclear_reactor.temp_limit_biome_multiplier}
+     * biome temperature × {@code compact_energy_reactor.temp_limit_biome_multiplier}
      * + {@code temp_limit_offset}, rounded to whole degrees. Read live from the
      * biome holder, so datapack/custom biomes work; a biome without a value
      * falls back to {@code temp_limit_biome_fallback}.
@@ -643,7 +642,7 @@ public final class NuclearReactorManager {
      *       ({@link #abandonMeltdown(NuclearReactor)}).</li>
      * </ul>
      * Runs from the periodic core-check task
-     * ({@code nuclear_reactor.meltdown_core_check_ticks}) and from the
+     * ({@code compact_energy_reactor.meltdown_core_check_ticks}) and from the
      * countdown's final second, so a removed core can never be missed.
      *
      * @return {@code true} when the meltdown was sealed (the reactor is gone
@@ -754,7 +753,7 @@ public final class NuclearReactorManager {
 
     /**
      * Sends one localized alert to every player within
-     * {@code nuclear_reactor.alert_radius} blocks of the reactor. The message
+     * {@code compact_energy_reactor.alert_radius} blocks of the reactor. The message
      * body already carries the {@code [CER]} tag; the global plugin prefix is
      * prepended here.
      */
@@ -929,21 +928,21 @@ public final class NuclearReactorManager {
     private static int cfgInt(String key, int def) {
         Main main = Main.getInstance();
         if (main == null) return def;
-        return main.getConfig().getInt("nuclear_reactor." + key, def);
+        return main.getConfig().getInt("compact_energy_reactor." + key, def);
     }
 
     private static double cfgDouble(String key, double def) {
         Main main = Main.getInstance();
         if (main == null) return def;
-        return main.getConfig().getDouble("nuclear_reactor." + key, def);
+        return main.getConfig().getDouble("compact_energy_reactor." + key, def);
     }
 
-    /** Configured fuel item ({@code nuclear_reactor.fuel_item}, EMERALD fallback). */
+    /** Configured fuel item ({@code compact_energy_reactor.fuel_item}, EMERALD fallback). */
     public static Material fuelMaterial() {
         Main main = Main.getInstance();
         if (main == null) return Material.EMERALD;
 
-        String raw = main.getConfig().getString("nuclear_reactor.fuel_item", "EMERALD");
+        String raw = main.getConfig().getString("compact_energy_reactor.fuel_item", "EMERALD");
         Material material = raw == null ? null : Material.matchMaterial(raw.trim());
         if (material == null || material.isAir() || !material.isItem()) {
             return Material.EMERALD;
@@ -1004,7 +1003,7 @@ public final class NuclearReactorManager {
     public static double passiveCoolRate() {
         Main main = Main.getInstance();
         if (main == null) return 1.0;
-        return Math.max(0.0, main.getConfig().getDouble("nuclear_reactor.passive_cool_rate", 1.0));
+        return Math.max(0.0, main.getConfig().getDouble("compact_energy_reactor.passive_cool_rate", 1.0));
     }
 
     /** Heating rate in degrees per second while the reactor runs. */
@@ -1017,7 +1016,7 @@ public final class NuclearReactorManager {
     // =========================
 
     private static String msg(String key, String def) {
-        return StructuresMessages.get("nuclear_reactor." + key, def);
+        return StructuresMessages.get("compact_energy_reactor." + key, def);
     }
 
     private static String coords(Location loc) {

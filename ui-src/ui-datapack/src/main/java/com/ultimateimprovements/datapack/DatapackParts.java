@@ -78,7 +78,9 @@ public final class DatapackParts {
         Map<String, List<String>> prefixes = new LinkedHashMap<>();
         prefixes.put(LOOT_TABLES, List.of("minecraft/loot_table/"));
         prefixes.put(STRUCTURES, List.of("ui/structure/", "ui/loot_table/", "minecraft/structure/"));
-        prefixes.put(WORLDGEN, List.of("minecraft/worldgen/"));
+        // Custom structures/generation moved from the minecraft: namespace to
+        // ui: so they cannot collide with vanilla or other packs' registries.
+        prefixes.put(WORLDGEN, List.of("minecraft/worldgen/", "ui/worldgen/"));
         prefixes.put(DIMENSION_LIMITS, List.of("minecraft/dimension_type/"));
         prefixes.put(VANILLA_TAGS, List.of("minecraft/tags/item/", "minecraft/tags/mineable/"));
         PREFIXES = java.util.Collections.unmodifiableMap(prefixes);

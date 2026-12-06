@@ -77,7 +77,7 @@ The AddonCatalog maps a config path to its owning addon. For example:
 
 - \`auth.*\` → UI-Auth
 - \`energy.*\` → UI-Energy
-- \`reactor.*\` and \`nuclear_reactor.*\` → UI-MBS
+- \`reactor.*\` and \`compact_energy_reactor.*\` → UI-MBS
 - \`turret.*\` → UI-Combat
 - \`sculk.*\` and \`nether_portal.*\` → UI-World
 - \`chat.*\` → UI-Chat

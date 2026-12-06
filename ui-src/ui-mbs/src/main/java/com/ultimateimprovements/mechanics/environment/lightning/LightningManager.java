@@ -67,7 +67,7 @@ public class LightningManager implements Listener {
     public static void rebuildFromMarkers() {
         int count = 0;
         for (Map.Entry<String, StructureMarker.StructureData> entry : StructureMarker.getAllEntries()) {
-            if (!"lightning".equals(entry.getValue().type())) continue;
+            if (!"lightning_structure".equals(entry.getValue().type())) continue;
             String fk = entry.getKey();
             String worldUid = StructureMarker.parseWorldUid(fk);
             int x = StructureMarker.parseX(fk), y = StructureMarker.parseY(fk), z = StructureMarker.parseZ(fk);
@@ -175,7 +175,7 @@ public class LightningManager implements Listener {
 
             // Activate + structure registry entry
             activeStructures.put(center, true);
-            StructureMarker.place(center, "lightning", UUID.randomUUID());
+            StructureMarker.place(center, "lightning_structure", UUID.randomUUID());
 
             // Effects
             world.strikeLightningEffect(center.clone().add(0.5, 1.5, 0.5));

@@ -80,14 +80,14 @@ public class UIEnergy extends JavaPlugin {
         getServer().getPluginManager().registerEvents(reactorListener, main);
         reactorTask = new ReactorTask().runTaskTimer(main, 1L, 1L);
 
-        // Compact nuclear reactors (safe energy generators, 3×3×3 structure).
+        // Compact energy reactors (safe energy generators, 3×3×3 structure).
         NuclearReactorManager.init();
         nuclearReactorTask = new NuclearReactorTask().runTaskTimer(main, 20L, 20L);
 
         // The lava-core lookup during a meltdown is independent of the 1s
         // countdown: its period is configurable in real ticks (default 20).
         long coreCheckTicks = Math.max(1L,
-                main.getConfig().getLong("nuclear_reactor.meltdown_core_check_ticks", 20L));
+                main.getConfig().getLong("compact_energy_reactor.meltdown_core_check_ticks", 20L));
         nuclearMeltdownCoreTask = new NuclearMeltdownCoreTask()
                 .runTaskTimer(main, coreCheckTicks, coreCheckTicks);
 

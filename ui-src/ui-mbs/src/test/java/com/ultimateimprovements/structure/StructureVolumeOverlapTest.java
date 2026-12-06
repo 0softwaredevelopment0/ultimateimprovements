@@ -33,7 +33,7 @@ class StructureVolumeOverlapTest {
     }
 
     private static StructureTemplate nuclear() throws Exception {
-        return load("nuclear_reactor");
+        return load("compact_energy_reactor");
     }
 
     private static StructureTemplate fusion() throws Exception {
@@ -41,11 +41,11 @@ class StructureVolumeOverlapTest {
     }
 
     /**
-     * The reported bug: two compact nuclear reactors standing near each other
+     * The reported bug: two compact energy reactors standing near each other
      * with a gap (anchor 4 blocks apart) or even directly against each other
      * (anchor 3 blocks apart — adjacent cells, no shared cell) must NOT overlap.
      * The old radius scan picked the assembled reactor's matching volume and
-     * reported "a nuclear reactor is already active at this place".
+     * reported "a compact energy reactor is already active at this place".
      */
     @Test
     void nearbyNuclearReactorsDoNotOverlap() throws Exception {

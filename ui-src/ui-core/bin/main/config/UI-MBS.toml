@@ -9,7 +9,7 @@
 # ==================================================================
 
 
-# Nuclear reactor: fuel, heat, explosions and energy output.
+# Compact energy reactor: fuel, heat, explosions and energy output.
 [reactor]
 # Master switch (true = feature on).
 # Default: true
@@ -252,15 +252,15 @@ natural_cool_multiplier_min = 0.0
 natural_cool_multiplier_max = 1.0
 
 # ==================================================================
-# COMPACT NUCLEAR REACTOR (3×3×3 safe energy generator)
+# COMPACT ENERGY REACTOR (3×3×3 safe energy generator)
 # ==================================================================
 
-# Compact nuclear reactor: emeralds burn in the top barrel, the redstone-
+# Compact energy reactor: emeralds burn in the top barrel, the redstone-
 # powered reinforced deepslate in the center enables it, and 100 ⚡/s are
 # pushed into the cable network through the bottom copper port. Whatever the
 # network cannot take stays in the reactor's own output buffer on that port,
 # where any consumer pulls it directly (lamps/machines work without a battery).
-[nuclear_reactor]
+[compact_energy_reactor]
 # Master switch (true = feature on).
 # Default: true
 enabled = true

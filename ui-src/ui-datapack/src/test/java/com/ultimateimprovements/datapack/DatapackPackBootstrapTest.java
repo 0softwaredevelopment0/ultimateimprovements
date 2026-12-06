@@ -48,6 +48,7 @@ class DatapackPackBootstrapTest {
                 "{\"pack\":{\"description\":{\"text\":\"datapack.description\"}}}");
         write(pack.resolve("data/minecraft/loot_table/foo.json"), "{\"type\":\"minecraft:chest\"}");
         write(pack.resolve("data/minecraft/worldgen/bar.json"), "{\"type\":\"minecraft:noise\"}");
+        write(pack.resolve("data/ui/worldgen/structure/custom.json"), "{}");
         write(pack.resolve("data/ui/advancement/datapack/kaboom.json"),
                 "{\"parent\":\"ui:datapack/start\",\"display\":{\"title\":{\"text\":\"datapack.advancement.test_kaboom.title\"}}}");
         write(pack.resolve("data/ui/advancement/datapack/start.json"),
@@ -97,12 +98,15 @@ class DatapackPackBootstrapTest {
     void leavesOutFilesOfDisabledPartsButKeepsUntrackedOnes() throws Exception {
         Map<String, Boolean> parts = allParts();
         parts.put(DatapackParts.LOOT_TABLES, false);
+        parts.put(DatapackParts.WORLDGEN, false);
 
         List<String> names = entryNames(DatapackPackBootstrap.buildZip(
                 source, "datapacks/ui-datapack/", parts, filter, DatapackMessages.empty()));
 
         assertFalse(names.contains("data/minecraft/loot_table/foo.json"), "loot_tables is off");
-        assertTrue(names.contains("data/minecraft/worldgen/bar.json"), "other parts stay enabled");
+        assertFalse(names.contains("data/minecraft/worldgen/bar.json"), "worldgen is off");
+        assertFalse(names.contains("data/ui/worldgen/structure/custom.json"),
+                "custom ui: worldgen belongs to the worldgen part");
         assertTrue(names.contains("data/ui/other/untracked.json"), "a file in no part is always kept");
         assertTrue(names.contains("pack.mcmeta"), "the pack metadata is always kept");
     }
@@ -153,9 +157,33 @@ class DatapackPackBootstrapTest {
         List<String> names = entryNames(DatapackPackBootstrap.buildZip(
                 root, "datapacks/ui-datapack/", allParts(), filter, DatapackMessages.empty()));
 
-        assertTrue(names.contains("data/ui/structure/nuclear_reactor.nbt"));
+        assertTrue(names.contains("data/ui/structure/compact_energy_reactor.nbt"));
         assertTrue(names.contains("data/ui/structure/dark_fusion_reactor.nbt"));
         assertTrue(names.contains("data/ui/structure/lightning_structure.nbt"));
+    }
+
+    @Test
+    void bundlesCustomWorldgenInTheUiNamespace() throws Exception {
+        var url = getClass().getClassLoader().getResource("datapacks/ui-datapack/pack.mcmeta");
+        assertNotNull(url, "the bundled pack must be on the test classpath");
+        File root = new File(url.toURI()).getParentFile().getParentFile().getParentFile();
+
+        byte[] archive = DatapackPackBootstrap.buildZip(
+                root, "datapacks/ui-datapack/", allParts(), filter, DatapackMessages.empty());
+        List<String> names = entryNames(archive);
+
+        for (String kind : List.of("structure", "structure_set", "template_pool")) {
+            assertTrue(names.contains("data/ui/worldgen/" + kind + "/enchroom.json"),
+                    "enchroom " + kind + " must live in the ui: namespace");
+            assertFalse(names.contains("data/minecraft/worldgen/" + kind + "/enchroom.json"),
+                    "the custom structure must not remain in the minecraft: namespace");
+        }
+        assertTrue(entryText(archive, "data/ui/worldgen/structure/enchroom.json")
+                .contains("\"start_pool\": \"ui:enchroom\""));
+        assertTrue(entryText(archive, "data/ui/worldgen/template_pool/enchroom.json")
+                .contains("\"location\": \"ui:enchroom\""));
+        assertTrue(entryText(archive, "data/ui/advancement/datapack/end_village_find.json")
+                .contains("\"structures\": \"ui:end_village\""));
     }
 
     @Test

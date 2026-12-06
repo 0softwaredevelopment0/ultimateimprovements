@@ -1,7 +1,7 @@
 {
   "structures": [
     {
-      "structure": "minecraft:airdrop_chest",
+      "structure": "ui:airdrop_chest",
       "weight": 1
     }
   ],

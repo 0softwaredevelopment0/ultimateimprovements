@@ -6,7 +6,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "projection": "rigid",
-        "location": "minecraft:airdrop_chest",
+        "location": "ui:end_village",
         "processors": [],
         "override_liquid_settings": "apply_waterlogging"
       }

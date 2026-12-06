@@ -11,7 +11,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.scheduler.BukkitRunnable;
 
 /**
- * One-second pass over every assembled compact nuclear reactor.
+ * One-second pass over every assembled compact energy reactor.
  * <p>
  * Energy gates, in order: chunk loaded → template intact → cable under the
  * bottom port → the network (or the reactor's own output buffer) has room for
@@ -54,21 +54,21 @@ public class NuclearReactorTask extends BukkitRunnable {
         if (main == null) return;
 
         FileConfiguration cfg = main.getConfig();
-        if (!cfg.getBoolean("nuclear_reactor.enabled", true)) return;
+        if (!cfg.getBoolean("compact_energy_reactor.enabled", true)) return;
 
         int energyPerSecond = NuclearReactorManager.energyPerSecond();
         if (energyPerSecond <= 0) return;
 
         int fuelIntervalSeconds = Math.max(1,
-                cfg.getInt("nuclear_reactor.fuel_interval_seconds", 10));
+                cfg.getInt("compact_energy_reactor.fuel_interval_seconds", 10));
         int fuelTicksPerItem = fuelIntervalSeconds * 20;
         Material fuel = NuclearReactorManager.fuelMaterial();
-        boolean log = cfg.getBoolean("nuclear_reactor.log", false);
+        boolean log = cfg.getBoolean("compact_energy_reactor.log", false);
 
         // DFC-style lazy audit: this many template cells are re-read per pass
         // (27 cells / 9 per second = a full sweep every 3 seconds).
         int auditCellsPerSecond = Math.max(1,
-                cfg.getInt("nuclear_reactor.audit_cells_per_second", 9));
+                cfg.getInt("compact_energy_reactor.audit_cells_per_second", 9));
 
         for (NuclearReactor reactor : NuclearReactorManager.getReactors()) {
             if (reactor == null || reactor.getAnchor() == null
@@ -85,7 +85,7 @@ public class NuclearReactorTask extends BukkitRunnable {
 
             // 0. Meltdown countdown: the center is lava and the reactor
             //    produces nothing — only the clock runs. The periodic
-            //    core-check task (nuclear_reactor.meltdown_core_check_ticks)
+            //    core-check task (compact_energy_reactor.meltdown_core_check_ticks)
             //    seals a meltdown whose lava was removed; the final second is
             //    checked here as well so a missed pass can never detonate.
             if (reactor.isMeltdown()) {

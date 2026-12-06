@@ -31,12 +31,11 @@ import java.util.Set;
  * cells of an already assembled structure is a conflict.
  * <p>
  * Only structures with a real NBT volume are considered: the marker types
- * {@code reactor} (Dark Fusion Reactor), {@code lightning} and
- * {@code nuclearreactor} (compact nuclear reactor), each of which registers
- * exactly one marker at its anchor. The marker ids are historical and
- * persisted in SQLite; the template names they map to are
  * {@code dark_fusion_reactor}, {@code lightning_structure} and
- * {@code nuclear_reactor}. Per-block registries (batteries, lamps,
+ * {@code compact_energy_reactor}, each of which registers exactly one marker
+ * at its anchor. {@link StructureMarker#canonicalType(String)} also normalizes
+ * the historical ids {@code reactor}/{@code lightning}/{@code nuclearreactor}
+ * when rows are loaded, so both formats keep working. Per-block registries (batteries, lamps,
  * cables, magnets, generators) are physical clusters that already validate
  * their own block coordinates and have no NBT template to compare.
  */
@@ -47,9 +46,13 @@ public final class StructureOccupancy {
      * type is what the owning manager writes at the structure anchor.
      */
     private static final Map<String, String> TEMPLATE_BY_MARKER_TYPE = Map.of(
+            "dark_fusion_reactor", "dark_fusion_reactor",
+            "lightning_structure", "lightning_structure",
+            "compact_energy_reactor", "compact_energy_reactor",
+            // Legacy ids, kept so a cache filled by an older build still maps.
             "reactor", "dark_fusion_reactor",
             "lightning", "lightning_structure",
-            "nuclearreactor", "nuclear_reactor");
+            "nuclearreactor", "compact_energy_reactor");
 
     /**
      * One assembled structure whose volume intersects the candidate.

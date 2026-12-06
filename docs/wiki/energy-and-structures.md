@@ -42,7 +42,7 @@ An isolated grate that has not been assembled is inert.
 The suite includes:
 
 - coal/fuel generator;
-- compact nuclear reactor;
+- compact energy reactor;
 - electric furnace;
 - energy workbench;
 - electric lamps;
@@ -60,9 +60,9 @@ An electric lamp is assembled from connected waxed copper bulbs and waxed chisel
 - Junctions are also energy ports. Use the documented cable connection rules when routing the grid to the fixture.
 - Breaking a structure block dismantles the structure.
 
-## Compact nuclear reactor
+## Compact energy reactor
 
-The compact nuclear reactor is a 3×3×3 multiblock structure using chiseled deepslate, copper, glass and reinforced deepslate.
+The compact energy reactor is a 3×3×3 multiblock structure using chiseled deepslate, copper, glass and reinforced deepslate.
 
 ### Assembly and operation
 
@@ -97,7 +97,7 @@ Breaking the core can cause an explosion outside the described meltdown escape-h
 
 The structure's anchor and thermal state are persisted in SQLite; the local output buffer is not.
 
-The **[nuclear_reactor]** section is in **UI-MBS.toml**. It contains output, fuel, buffer, thermal, cooling, meltdown, audit and alert settings. The template comments and validated config rules define exact accepted values.
+The **[compact_energy_reactor]** section is in **UI-MBS.toml**. It contains output, fuel, buffer, thermal, cooling, meltdown, audit and alert settings. The template comments and validated config rules define exact accepted values.
 
 ## Dark Fusion Reactor (DFC)
 
@@ -141,7 +141,7 @@ The structure command family also exposes magnet and lightning assemblies:
 
 The magnet attracts metallic items based on its configured structure. The lightning structure provides controlled lightning strikes. Exact templates and settings are bundled with UI-MBS and its TOML config.
 
-The three multi-block templates are also shipped in the bundled UI-Datapack as structure files, so they can be placed for testing or repair with a structure block or `/place structure ui:<id>`: `ui:nuclear_reactor`, `ui:dark_fusion_reactor` and `ui:lightning_structure`.
+The three multi-block templates are also shipped in the bundled UI-Datapack as structure files, so they can be placed for testing or repair with a structure block or `/place structure ui:<id>`: `ui:compact_energy_reactor`, `ui:dark_fusion_reactor` and `ui:lightning_structure`.
 
 ## Diagnostics
 

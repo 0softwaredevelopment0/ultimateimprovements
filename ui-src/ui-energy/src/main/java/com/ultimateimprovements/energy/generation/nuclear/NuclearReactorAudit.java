@@ -14,10 +14,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * NBT-driven structural audit of the compact nuclear reactor, modelled on the
+ * NBT-driven structural audit of the compact energy reactor, modelled on the
  * DFC {@code ReactorDamageTracker}.
  * <p>
- * The 27 solid cells of the {@code nuclear_reactor} template are indexed once
+ * The 27 solid cells of the {@code compact_energy_reactor} template are indexed once
  * from the NBT. A per-anchor cache remembers which cells are missing, so the
  * tick can ask "is the structure whole?" without re-reading every block:
  * <ul>
@@ -25,7 +25,7 @@ import java.util.Map;
  *       cache in O(1) right from the break/place listener, so a player action
  *       is reflected instantly in the damage report and the all-gone check;</li>
  *   <li><b>Rotating audit</b> — {@link #audit} checks
- *       {@code nuclear_reactor.audit_cells_per_second} cells per pass
+ *       {@code compact_energy_reactor.audit_cells_per_second} cells per pass
  *       (full sweep with the default 9 in 3 seconds) and catches event-blind
  *       block changes: explosions, pistons, plugin {@code setType()} — none of
  *       those fire BlockBreak/PlaceEvent.</li>

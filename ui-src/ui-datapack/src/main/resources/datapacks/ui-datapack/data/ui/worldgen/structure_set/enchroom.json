@@ -1,7 +1,7 @@
 {
   "structures": [
     {
-      "structure": "minecraft:enchroom",
+      "structure": "ui:enchroom",
       "weight": 1
     }
   ],

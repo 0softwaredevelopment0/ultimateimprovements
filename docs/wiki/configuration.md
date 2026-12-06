@@ -22,7 +22,7 @@ The current AddonCatalog defines the following logical files:
 |---|---|
 | \`UI-Core.toml\` | Shared/global settings, config controls, version check, language, global messages |
 | \`UI-Shared.toml\` | Shared gameplay systems, radiation and related common mechanics |
-| \`UI-MBS.toml\` | Multiblock structures, Dark Fusion Reactor and compact nuclear reactor |
+| \`UI-MBS.toml\` | Multiblock structures, Dark Fusion Reactor and compact energy reactor |
 | \`UI-Datapack.toml\` | Bundled datapack switches, language, pack order and module parts |
 | \`UI-Advancements.toml\` | Achievement master switch, per-achievement switches and thresholds |
 | \`UI-Enchantments.toml\` | Custom enchantment registry settings and level/cost values |

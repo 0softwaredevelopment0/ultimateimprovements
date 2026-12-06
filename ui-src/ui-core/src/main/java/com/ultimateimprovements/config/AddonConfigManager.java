@@ -316,16 +316,83 @@ public final class AddonConfigManager {
         // them to the current `messages` (EN/default) + `messages_ru` layout before
         // the bundled defaults are merged in.
         int migrated = migrateMessageLayout(view);
+        // Rename value blocks whose section/key changed name between releases.
+        int renamed = renameLegacyKeys(addon, view);
         // Repair: fill missing keys from the bundled commented TOML template so new
         // plugin versions add new settings/messages even when the file already exists.
         int repaired = repairFromBundle(addon, view);
         // Upgrades of values that ALREADY exist on disk but changed their default shape
         // in a newer version — repairFromBundle only fills MISSING keys.
         int upgraded = upgradeExistingValues(addon, view);
-        if (migrated > 0 || repaired > 0 || upgraded > 0) {
+        if (migrated > 0 || renamed > 0 || repaired > 0 || upgraded > 0) {
             writeAddonToml(addon, toml, view);
         }
         return view;
+    }
+
+    /** One config block (section or leaf) whose path was renamed between releases. */
+    private record RenamedBlock(String addon, String oldPrefix, String newPrefix) {}
+
+    /**
+     * Renames applied while loading an addon file, before the bundled defaults are
+     * merged. Values already present under the new path are never overwritten;
+     * the old path is removed, so the migration runs once and user customisation
+     * survives the rename.
+     */
+    private static final List<RenamedBlock> RENAMED_BLOCKS = List.of(
+            // The compact reactor structure is called compact_energy_reactor now.
+            new RenamedBlock("UI-MBS", "nuclear_reactor", "compact_energy_reactor"),
+            new RenamedBlock("UI-Other",
+                    "messages.structures.nuclear_reactor",
+                    "messages.structures.compact_energy_reactor"),
+            new RenamedBlock("UI-Other",
+                    "messages_ru.structures.nuclear_reactor",
+                    "messages_ru.structures.compact_energy_reactor"),
+            // Display-name keys: original spelling and the interim one.
+            new RenamedBlock("UI-Other",
+                    "messages.structures.names.nuclear_reactor",
+                    "messages.structures.names.compact_energy_reactor"),
+            new RenamedBlock("UI-Other",
+                    "messages.structures.names.nuclearreactor",
+                    "messages.structures.names.compact_energy_reactor"),
+            new RenamedBlock("UI-Other",
+                    "messages_ru.structures.names.nuclear_reactor",
+                    "messages_ru.structures.names.compact_energy_reactor"),
+            new RenamedBlock("UI-Other",
+                    "messages_ru.structures.names.nuclearreactor",
+                    "messages_ru.structures.names.compact_energy_reactor"));
+
+    /**
+     * Copies every renamed block from its old path to the new one (leaving an
+     * existing new value untouched) and removes the old path. Idempotent: once
+     * the old keys are gone this is a no-op.
+     *
+     * @return number of moved leaves
+     */
+    private static int renameLegacyKeys(String addon, YamlConfiguration view) {
+        int renamed = 0;
+        for (RenamedBlock block : RENAMED_BLOCKS) {
+            if (!block.addon().equals(addon)) continue;
+
+            List<String> leaves = new ArrayList<>();
+            for (String key : view.getKeys(true)) {
+                if (view.isConfigurationSection(key)) continue;
+                if (key.equals(block.oldPrefix()) || key.startsWith(block.oldPrefix() + ".")) {
+                    leaves.add(key);
+                }
+            }
+            if (leaves.isEmpty()) continue;
+
+            for (String key : leaves) {
+                String target = block.newPrefix() + key.substring(block.oldPrefix().length());
+                if (!view.isSet(target)) view.set(target, view.get(key));
+                view.set(key, null);
+            }
+            ConsoleLogger.info("[Config] Renamed " + block.oldPrefix()
+                    + " → " + block.newPrefix() + " (" + addon + ".toml)");
+            renamed += leaves.size();
+        }
+        return renamed;
     }
 
     /**
@@ -666,9 +733,9 @@ public final class AddonConfigManager {
 
     private static int upgradeMeltdownCountdowns(YamlConfiguration view) {
         int upgraded = 0;
-        if (view.isSet("nuclear_reactor.meltdown_seconds")
-                && view.getInt("nuclear_reactor.meltdown_seconds", 0) == 10) {
-            view.set("nuclear_reactor.meltdown_seconds", 20);
+        if (view.isSet("compact_energy_reactor.meltdown_seconds")
+                && view.getInt("compact_energy_reactor.meltdown_seconds", 0) == 10) {
+            view.set("compact_energy_reactor.meltdown_seconds", 20);
             upgraded++;
         }
         if (view.isSet("reactor.shield_failure_countdown")

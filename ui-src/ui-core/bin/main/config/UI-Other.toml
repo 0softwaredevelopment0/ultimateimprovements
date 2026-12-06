@@ -609,22 +609,22 @@ state_ready = "<green>✔ Готов (есть топливо)</green>"
 # Default: <aqua>Подключений: </aqua><white>%count%</white>
 meter_connections = "<aqua>Подключений: </aqua><white>%count%</white>"
 
-# Compact nuclear reactor (3×3×3 safe energy generator).
+# Compact energy reactor (3×3×3 safe energy generator).
 # Placeholders: %coords%, %status%, %fuel%, %item%, %sec%, %energy%, %power%, %state%, %prefix%, %temp%, %max%, %cool%, %ice%
-[messages_ru.structures.nuclear_reactor]
+[messages_ru.structures.compact_energy_reactor]
 # Chat prefix word (the [CER] tag).
 # Default: CER
 prefix = "CER"
 # Default: <dark_gray>[<yellow>CER<dark_gray>] <gray>Обнаружена структура — сборка...
 detected = "<dark_gray>[<yellow>CER<dark_gray>] <gray>Обнаружена структура — сборка..."
-# Default: <yellow>Ядерный реактор уже активен на этом месте!
-already_active = "<yellow>Ядерный реактор уже активен на этом месте!"
-# Default: <dark_gray>[<yellow>CER<dark_gray>] <green>✔ <white>Ядерный реактор собран! <dark_gray>(%coords%)
-assembled = "<dark_gray>[<yellow>CER<dark_gray>] <green>✔ <white>Ядерный реактор собран! <dark_gray>(%coords%)"
-# Default: <dark_gray>[<yellow>CER<dark_gray>] <yellow>❕ Ядерный реактор демонтирован и отключён! <dark_gray>[<gray>%coords%<dark_gray>]
-disassembled = "<dark_gray>[<yellow>CER<dark_gray>] <yellow>❕ Ядерный реактор демонтирован и отключён! <dark_gray>[<gray>%coords%<dark_gray>]"
-# Default: <dark_red>❌ <red>Шаблон ядерного реактора не загружен — проверьте консоль!
-no_template = "<dark_red>❌ <red>Шаблон ядерного реактора не загружен — проверьте консоль!"
+# Default: <yellow>Компактный энергетический реактор уже активен на этом месте!
+already_active = "<yellow>Компактный энергетический реактор уже активен на этом месте!"
+# Default: <dark_gray>[<yellow>CER<dark_gray>] <green>✔ <white>Компактный энергетический реактор собран! <dark_gray>(%coords%)
+assembled = "<dark_gray>[<yellow>CER<dark_gray>] <green>✔ <white>Компактный энергетический реактор собран! <dark_gray>(%coords%)"
+# Default: <dark_gray>[<yellow>CER<dark_gray>] <yellow>❕ Компактный энергетический реактор демонтирован и отключён! <dark_gray>[<gray>%coords%<dark_gray>]
+disassembled = "<dark_gray>[<yellow>CER<dark_gray>] <yellow>❕ Компактный энергетический реактор демонтирован и отключён! <dark_gray>[<gray>%coords%<dark_gray>]"
+# Default: <dark_red>❌ <red>Шаблон компактного энергетического реактора не загружен — проверьте консоль!
+no_template = "<dark_red>❌ <red>Шаблон компактного энергетического реактора не загружен — проверьте консоль!"
 # Multimeter gate: the data readout needs the multimeter item.
 # Default: <red>Для чтения данных нужен мультиметр!
 multimeter_required = "<red>Для чтения данных нужен мультиметр!"
@@ -678,7 +678,7 @@ status_no_cable = "<yellow>⚠ Нет кабеля под нижним порт�
 status_output_blocked = "<yellow>⚠ Сеть и буфер заполнены — реактор выключен"
 # Default: <dark_red>✖ Структура повреждена
 status_damaged = "<dark_red>✖ Структура повреждена"
-# Structure alerts (broadcast within nuclear_reactor.alert_radius blocks).
+# Structure alerts (broadcast within compact_energy_reactor.alert_radius blocks).
 # The body already carries the [CER] tag; the global plugin prefix is
 # prepended by the code.
 # Default: <dark_gray>[<yellow>CER<dark_gray>] <gold>Внимание! <white>Обнаружено повреждение структуры CER!
@@ -735,8 +735,8 @@ cant_measure = "Не удалось измерить структуру этог
 dark_fusion_reactor = "<red>Реактор тёмного синтеза</red>"
 # Default: <yellow>Громоотвод</yellow>
 lightning_structure = "<yellow>Громоотвод</yellow>"
-# Default: <aqua>Ядерный реактор</aqua>
-nuclear_reactor = "<aqua>Ядерный реактор</aqua>"
+# Default: <aqua>Компактный энергетический реактор</aqua>
+compact_energy_reactor = "<aqua>Компактный энергетический реактор</aqua>"
 
 # signs section.
 # Placeholders: %temp%, %press%, %spin%, %int%, %status%, %stress%, %p1%, %p2%, %stab%, %cool%, %f%, %s%, %p%, %h%
@@ -1488,22 +1488,22 @@ state_ready = "<green>✔ Ready (has fuel)</green>"
 # Placeholders: %count%
 meter_connections = "<aqua>Connections: </aqua><white>%count%</white>"
 
-# Compact nuclear reactor (3×3×3 safe energy generator).
+# Compact energy reactor (3×3×3 safe energy generator).
 # Placeholders: %coords%, %status%, %fuel%, %item%, %sec%, %energy%, %power%, %state%, %prefix%, %temp%, %max%, %cool%, %ice%
-[messages.structures.nuclear_reactor]
+[messages.structures.compact_energy_reactor]
 # Chat prefix word (the [CER] tag).
 # Default: CER
 prefix = "CER"
 # Default: <dark_gray>[<yellow>CER<dark_gray>] <gray>Structure detected — assembling...
 detected = "<dark_gray>[<yellow>CER<dark_gray>] <gray>Structure detected — assembling..."
-# Default: <yellow>A nuclear reactor is already active at this place!
-already_active = "<yellow>A nuclear reactor is already active at this place!"
-# Default: <dark_gray>[<yellow>CER<dark_gray>] <green>✔ <white>Nuclear reactor assembled! <dark_gray>(%coords%)
-assembled = "<dark_gray>[<yellow>CER<dark_gray>] <green>✔ <white>Nuclear reactor assembled! <dark_gray>(%coords%)"
-# Default: <dark_gray>[<yellow>CER<dark_gray>] <yellow>❕ Nuclear reactor dismantled and deactivated! <dark_gray>[<gray>%coords%<dark_gray>]
-disassembled = "<dark_gray>[<yellow>CER<dark_gray>] <yellow>❕ Nuclear reactor dismantled and deactivated! <dark_gray>[<gray>%coords%<dark_gray>]"
-# Default: <dark_red>❌ <red>The nuclear reactor template is not loaded — check the console!
-no_template = "<dark_red>❌ <red>The nuclear reactor template is not loaded — check the console!"
+# Default: <yellow>A compact energy reactor is already active at this place!
+already_active = "<yellow>A compact energy reactor is already active at this place!"
+# Default: <dark_gray>[<yellow>CER<dark_gray>] <green>✔ <white>Compact energy reactor assembled! <dark_gray>(%coords%)
+assembled = "<dark_gray>[<yellow>CER<dark_gray>] <green>✔ <white>Compact energy reactor assembled! <dark_gray>(%coords%)"
+# Default: <dark_gray>[<yellow>CER<dark_gray>] <yellow>❕ Compact energy reactor dismantled and deactivated! <dark_gray>[<gray>%coords%<dark_gray>]
+disassembled = "<dark_gray>[<yellow>CER<dark_gray>] <yellow>❕ Compact energy reactor dismantled and deactivated! <dark_gray>[<gray>%coords%<dark_gray>]"
+# Default: <dark_red>❌ <red>The compact energy reactor template is not loaded — check the console!
+no_template = "<dark_red>❌ <red>The compact energy reactor template is not loaded — check the console!"
 # Multimeter gate: the data readout needs the multimeter item.
 # Default: <red>A multimeter is required to read the data!
 multimeter_required = "<red>A multimeter is required to read the data!"
@@ -1557,7 +1557,7 @@ status_no_cable = "<yellow>⚠ No cable under the bottom port"
 status_output_blocked = "<yellow>⚠ The network and the output buffer are full — the reactor is switched off"
 # Default: <dark_red>✖ Structure damaged
 status_damaged = "<dark_red>✖ Structure damaged"
-# Structure alerts (broadcast within nuclear_reactor.alert_radius blocks).
+# Structure alerts (broadcast within compact_energy_reactor.alert_radius blocks).
 # The body already carries the [CER] tag; the global plugin prefix is
 # prepended by the code.
 # Default: <dark_gray>[<yellow>CER<dark_gray>] <gold>Attention! <white>CER structure damage detected!
@@ -1614,8 +1614,8 @@ cant_measure = "Can't measure the structure of this block."
 dark_fusion_reactor = "<red>Dark Fusion Reactor</red>"
 # Default: <yellow>Lightning Rod</yellow>
 lightning_structure = "<yellow>Lightning Rod</yellow>"
-# Default: <aqua>Nuclear Reactor</aqua>
-nuclear_reactor = "<aqua>Nuclear Reactor</aqua>"
+# Default: <aqua>Compact Energy Reactor</aqua>
+compact_energy_reactor = "<aqua>Compact Energy Reactor</aqua>"
 
 # signs section.
 # Placeholders: %temp%, %press%, %spin%, %int%, %status%, %stress%, %p1%, %p2%, %stab%, %cool%, %f%, %s%, %p%, %h%

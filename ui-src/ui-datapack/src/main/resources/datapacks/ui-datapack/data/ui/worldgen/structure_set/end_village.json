@@ -1,7 +1,7 @@
 {
   "structures": [
     {
-      "structure": "minecraft:dirt_house",
+      "structure": "ui:end_village",
       "weight": 1
     }
   ],
@@ -10,7 +10,7 @@
     "spacing": 80,
     "separation": 1,
     "spread_type": "triangular",
-    "salt": 930653,
+    "salt": 83137425,
     "frequency_reduction_method": "default",
     "frequency": 1
   }

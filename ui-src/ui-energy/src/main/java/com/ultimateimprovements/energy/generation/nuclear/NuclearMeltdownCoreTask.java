@@ -9,7 +9,7 @@ import org.bukkit.scheduler.BukkitRunnable;
  * <p>
  * The countdown itself is owned by {@link NuclearReactorTask} and runs once per
  * second. This task exists only to re-read the center block every
- * {@code nuclear_reactor.meltdown_core_check_ticks} ticks (default 20 = once
+ * {@code compact_energy_reactor.meltdown_core_check_ticks} ticks (default 20 = once
  * per second), so the lookup interval is tunable in real ticks without
  * changing the countdown cadence. The final countdown second is also checked
  * by the main task, so a removed core can never be missed.
@@ -25,7 +25,7 @@ public class NuclearMeltdownCoreTask extends BukkitRunnable {
         if (main == null) return;
 
         FileConfiguration cfg = main.getConfig();
-        if (!cfg.getBoolean("nuclear_reactor.enabled", true)) return;
+        if (!cfg.getBoolean("compact_energy_reactor.enabled", true)) return;
 
         for (NuclearReactor reactor : NuclearReactorManager.getReactors()) {
             if (reactor == null || !reactor.isMeltdown()) continue;
