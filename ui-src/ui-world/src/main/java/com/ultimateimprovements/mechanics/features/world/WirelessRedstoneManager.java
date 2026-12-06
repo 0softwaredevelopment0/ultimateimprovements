@@ -78,6 +78,14 @@ public class WirelessRedstoneManager implements Listener {
     private static double maxDistance = 64.0D;
 
     /**
+     * Maximum number of devices one block may be linked to. Loaded from
+     * {@code wireless_redstone.max_connections}. Links already stored above
+     * the limit are kept (a lowered limit never deletes anything), but no new
+     * link is added to a device that already reached it.
+     */
+    private static int maxConnections = 16;
+
+    /**
      * Hard cap for the status ray-trace. The player's
      * {@code block_interaction_range} attribute is the soft limit; it can only
      * shorten this reach, never extend it. Keeping the hard cap bounded stops a
@@ -289,6 +297,16 @@ public class WirelessRedstoneManager implements Listener {
         return maxDistance;
     }
 
+    /** Maximum number of devices one block may be linked to, from {@code wireless_redstone.max_connections}. */
+    public static int getMaxConnections() {
+        return maxConnections;
+    }
+
+    /** True when the device already has as many partners as the configured limit allows. */
+    public boolean isAtConnectionLimit(BlockPos pos) {
+        return livePartners(pos).size() >= maxConnections;
+    }
+
     /** Hard cap of the status ray-trace, configured in {@code wireless_redstone.status_hard_limit}. */
     public static double getStatusHardLimit() {
         return statusHardLimit;
@@ -389,6 +407,7 @@ public class WirelessRedstoneManager implements Listener {
         var cfg = Main.getInstance().getConfig().getConfigurationSection("wireless_redstone");
         enabled = cfg == null || cfg.getBoolean("enabled", true);
         maxDistance = Math.max(1.0D, cfg == null ? 64.0D : cfg.getDouble("max_distance", 64.0D));
+        maxConnections = Math.max(1, cfg == null ? 16 : cfg.getInt("max_connections", 16));
         // status_reach was the pre-hard-limit key; keep reading it as a fallback
         // so an existing config keeps its value until the owner renames it.
         double legacyReach = cfg == null ? 64.0D : cfg.getDouble("status_reach", 64.0D);
@@ -1122,6 +1141,26 @@ public class WirelessRedstoneManager implements Listener {
                 return;
             }
 
+            // Both ends gain the new link, so both must be below the device limit.
+            if (isAtConnectionLimit(first)) {
+                player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
+                                "wireless_redstone.connection_limit",
+                                "<red>✕ %type% already has the maximum of %max% connections. Disconnect one first.</red>")
+                        .replace("%type%", blockName(firstLoc.getBlock()))
+                        .replace("%max%", String.valueOf(maxConnections))));
+                e.setCancelled(true);
+                return;
+            }
+            if (isAtConnectionLimit(clickedPos)) {
+                player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
+                                "wireless_redstone.connection_limit",
+                                "<red>✕ %type% already has the maximum of %max% connections. Disconnect one first.</red>")
+                        .replace("%type%", name)
+                        .replace("%max%", String.valueOf(maxConnections))));
+                e.setCancelled(true);
+                return;
+            }
+
             addLink(first, clickedPos);
             addChunkTicket(first);
             addChunkTicket(clickedPos);
@@ -1148,6 +1187,17 @@ public class WirelessRedstoneManager implements Listener {
         // First click of a session: ALWAYS start binding. Existing connections are only
         // reported — they never block the click with an "already bound" dead end.
         Set<BlockPos> existing = livePartners(clickedPos);
+        // A full device cannot accept another partner: say so now instead of arming a
+        // session whose second click is certain to be refused.
+        if (existing.size() >= maxConnections) {
+            player.sendActionBar(MessageUtil.parse(MessagesManager.getString(
+                            "wireless_redstone.connection_limit",
+                            "<red>✕ %type% already has the maximum of %max% connections. Disconnect one first.</red>")
+                    .replace("%type%", name)
+                    .replace("%max%", String.valueOf(maxConnections))));
+            e.setCancelled(true);
+            return;
+        }
         bindingPlayers.put(uuid, new BindingSession(clickedPos, System.currentTimeMillis()));
         long timeoutSeconds = BIND_SESSION_TIMEOUT_MS / 1000L;
         if (existing.isEmpty()) {
