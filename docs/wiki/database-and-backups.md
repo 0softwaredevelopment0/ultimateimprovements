@@ -35,7 +35,6 @@ The shared database is used for durable state across multiple feature areas, inc
 - whitelist/blacklist and reports;
 - cable/energy network state;
 - reactor and structure state;
-- updater state;
 - vanish and other player/module state.
 
 The exact table set evolves with the project. Use the database migrations/schema in the source for the precise schema of a given release.

@@ -177,8 +177,7 @@ enabled = false
 # Default: true
 log_to_console = true
 
-# Full family uninstall (/ui uninstall) — removes every UI-*.jar from plugins/
-# (and staged UI-*.jar files from UltimateImprovements/update/).
+# Full family uninstall (/ui uninstall) — removes every UI-*.jar from plugins/.
 # The command is always registered; while enabled = false it answers with
 # error 018 ("the command belongs to a disabled module").
 [uninstall]

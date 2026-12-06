@@ -569,16 +569,6 @@ public class DatabaseInit {
         """);
 
         // =========================
-        // 🔄 UPDATER STATE (last commit SHA / release tag)
-        // =========================
-        st.execute("""
-            CREATE TABLE IF NOT EXISTS updater_state (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL DEFAULT ''
-            );
-        """);
-
-        // =========================
         // 🛠 MAINTENANCE WHITELIST — whitelist for the maintenance mode
         // =========================
         st.execute("""
@@ -1160,24 +1150,6 @@ public class DatabaseInit {
                 st.execute("ALTER TABLE reputation_log ADD COLUMN " + col[0] + " " + col[1]);
             } catch (Exception ignored) { /* already exists */ }
         }
-
-        // Initialize the latest_commit_sha and installed_tag rows if missing
-        st.execute("""
-            INSERT OR IGNORE INTO updater_state (key, value)
-            VALUES ('latest_commit_sha', '');
-        """);
-        st.execute("""
-            INSERT OR IGNORE INTO updater_state (key, value)
-            VALUES ('installed_tag', '');
-        """);
-
-        // Migration: if there was an old latest_tag (from previous versions) — move it to installed_tag
-        st.execute("""
-            UPDATE updater_state SET value = (
-                SELECT value FROM updater_state WHERE key = 'latest_tag' AND value != ''
-            ) WHERE key = 'installed_tag' AND value = ''
-            AND EXISTS (SELECT 1 FROM updater_state WHERE key = 'latest_tag' AND value != '');
-        """);
 
         } catch (Exception e) {
             Main.getInstance().getLogger().log(java.util.logging.Level.SEVERE, "[DB] Table initialization failed", e);

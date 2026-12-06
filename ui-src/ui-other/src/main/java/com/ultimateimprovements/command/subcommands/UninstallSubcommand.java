@@ -19,8 +19,7 @@ import java.util.Locale;
 
 /**
  * {@code /ui uninstall} — removes every {@code UI-*.jar} of the plugin family
- * from the plugins directory (and staged {@code UI-*.jar} files from
- * {@code UltimateImprovements/update/}).
+ * from the plugins directory.
  *
  * <p>The command is registered unconditionally. It is disabled by default
  * ({@code uninstall.enabled = false} in UI-Other.toml) and then answers with
@@ -79,13 +78,11 @@ public final class UninstallSubcommand implements SubCommand {
         }
 
         File pluginsDir = main.getDataFolder().getParentFile();
-        File updateDir = new File(main.getDataFolder(), "update");
 
         List<String> removed = new ArrayList<>();
         List<String> failed = new ArrayList<>();
 
         deleteFamilyJars(pluginsDir, removed, failed);
-        deleteFamilyJars(updateDir, removed, failed);
 
         sender.sendMessage(MessageUtil.parse(""));
         if (!removed.isEmpty()) {
