@@ -57,24 +57,47 @@ The exact set of generated TOML files is defined by the current AddonCatalog. Mi
 
 ## Updating
 
+The family has **no in-game updater**. Releases are distributed as GitHub
+release JARs, and updating is a manual server-side operation: stop the server,
+replace the JARs, restart. The old \`/ui update\` + \`/ui swapjar\` pair was
+removed in \`1.24.0-alpha.4\` — a runtime JAR swap cannot take effect on Paper's
+plugin loader without a restart, and the download step targeted an outdated
+release layout.
+
 ### Manual update
 
 1. Read the release notes and check the supported Paper/Java versions.
 2. Stop the server.
 3. Back up \`plugins/UltimateImprovements/\` and the existing UI JARs.
-4. Replace the complete family with the JARs from the same release.
+4. Replace the complete family with the JARs from the same release. Every
+   \`UI-*.jar\` must come from that one release — never mix versions, and never
+   replace only UI-Core or a single addon.
 5. Start the server and review the startup log.
 6. Verify modules and important systems in-game.
 
-Replacing only UI-Core or only one addon is not a supported general update strategy.
+Configuration and database files are kept as-is; new or changed keys are
+merged into the existing TOMLs on startup.
 
-### In-game management commands
+### What remains in-game
 
-The command set includes:
+There is no download, version-compare or JAR-swap command. Only diagnostics and
+server-side management are left:
 
-- \`/ui uninstall\` — delete every \`UI-*.jar\` from \`plugins/\`. Disabled by default, requires \`ui.command.uninstall\`, the \`uninstall\` nickname list in \`UI-Other.toml\` and an active sudo session; restart to finish the removal.
+| Feature | What it does |
+|---|---|
+| Startup banner | Prints plugin, API, server and Bukkit versions on every start. |
+| API compatibility check | Warns when the server API is older than \`min_api_version\`; toggle \`[version_check] enabled\`, default \`true\` in \`UI-Core.toml\`. |
+| LuckPerms check | Reports in the console whether LuckPerms is present. |
+| \`/ui addon list\` / \`/ui addon status <addon>\` | Shows loaded addons and their versions. |
+| \`/ui plugin\` | Manages other installed plugins (not the UI family). |
+| \`/ui uninstall\` | Deletes every \`UI-*.jar\` from \`plugins/\`. Disabled by default, requires \`ui.command.uninstall\`, the \`uninstall\` nickname list in \`UI-Other.toml\` and an active sudo session; restart to finish the removal. |
 
-Read the command's confirmation and status messages before proceeding. Keep a manual backup before any destructive action.
+The commands \`/ui checkver\`, \`/ui updatejar\`, \`/ui update\` and \`/ui swapjar\`
+and their permissions (\`ui.command.checkver\`, \`ui.command.updatejar\`,
+\`ui.command.swapjar\`) no longer exist.
+
+Read the command's confirmation and status messages before proceeding. Keep a
+manual backup before any destructive action.
 
 ## Verify installation
 
