@@ -3,6 +3,12 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.24.0-alpha.3] - 2026-12-06
+
+### Removed
+- **Legacy `/ui cmdblocklist [page]` alias.** The old flat command is gone;
+  use `/ui cmdblock list [page]` instead.
+
 ## [1.24.0-alpha.2] - 2026-12-06
 
 ### Changed

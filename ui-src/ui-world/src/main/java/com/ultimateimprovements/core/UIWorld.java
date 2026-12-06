@@ -95,8 +95,7 @@ public class UIWorld extends JavaPlugin {
         try {
             SubCommandRegistry registry = SubCommandRegistry.getInstance();
             registry.register(LegacySubCommandAdapter.of("cmdblock",
-                    CmdBlockSubcommand::execute, CmdBlockSubcommand::tabComplete,
-                    List.of("cmdblocklist")));
+                    CmdBlockSubcommand::execute, CmdBlockSubcommand::tabComplete));
             registry.register(LegacySubCommandAdapter.of("sculk",
                     SculkSubcommand::execute, SculkSubcommand::tabComplete));
             registry.register(new NetherPortalSubcommand());
