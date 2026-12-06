@@ -33,11 +33,11 @@ class StructureVolumeOverlapTest {
     }
 
     private static StructureTemplate nuclear() throws Exception {
-        return load("nuclearreactor");
+        return load("nuclear_reactor");
     }
 
     private static StructureTemplate fusion() throws Exception {
-        return load("darkfusionreactor");
+        return load("dark_fusion_reactor");
     }
 
     /**

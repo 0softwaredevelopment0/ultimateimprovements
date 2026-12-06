@@ -732,11 +732,11 @@ cant_measure = "Не удалось измерить структуру этог
 # names section.
 [messages_ru.structures.names]
 # Default: <red>Реактор тёмного синтеза</red>
-darkfusionreactor = "<red>Реактор тёмного синтеза</red>"
+dark_fusion_reactor = "<red>Реактор тёмного синтеза</red>"
 # Default: <yellow>Громоотвод</yellow>
-lightning = "<yellow>Громоотвод</yellow>"
+lightning_structure = "<yellow>Громоотвод</yellow>"
 # Default: <aqua>Ядерный реактор</aqua>
-nuclearreactor = "<aqua>Ядерный реактор</aqua>"
+nuclear_reactor = "<aqua>Ядерный реактор</aqua>"
 
 # signs section.
 # Placeholders: %temp%, %press%, %spin%, %int%, %status%, %stress%, %p1%, %p2%, %stab%, %cool%, %f%, %s%, %p%, %h%
@@ -1611,11 +1611,11 @@ cant_measure = "Can't measure the structure of this block."
 # names section.
 [messages.structures.names]
 # Default: <red>Dark Fusion Reactor</red>
-darkfusionreactor = "<red>Dark Fusion Reactor</red>"
+dark_fusion_reactor = "<red>Dark Fusion Reactor</red>"
 # Default: <yellow>Lightning Rod</yellow>
-lightning = "<yellow>Lightning Rod</yellow>"
+lightning_structure = "<yellow>Lightning Rod</yellow>"
 # Default: <aqua>Nuclear Reactor</aqua>
-nuclearreactor = "<aqua>Nuclear Reactor</aqua>"
+nuclear_reactor = "<aqua>Nuclear Reactor</aqua>"
 
 # signs section.
 # Placeholders: %temp%, %press%, %spin%, %int%, %status%, %stress%, %p1%, %p2%, %stab%, %cool%, %f%, %s%, %p%, %h%

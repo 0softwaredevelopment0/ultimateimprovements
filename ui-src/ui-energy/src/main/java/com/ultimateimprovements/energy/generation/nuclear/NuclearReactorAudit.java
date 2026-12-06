@@ -17,7 +17,7 @@ import java.util.Map;
  * NBT-driven structural audit of the compact nuclear reactor, modelled on the
  * DFC {@code ReactorDamageTracker}.
  * <p>
- * The 27 solid cells of the {@code nuclearreactor} template are indexed once
+ * The 27 solid cells of the {@code nuclear_reactor} template are indexed once
  * from the NBT. A per-anchor cache remembers which cells are missing, so the
  * tick can ask "is the structure whole?" without re-reading every block:
  * <ul>

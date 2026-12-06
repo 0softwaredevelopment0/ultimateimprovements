@@ -3,6 +3,26 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.24.0-alpha.6] - 2026-12-07
+
+### Added
+- **Multi-block templates are placeable with a structure block.**
+  `nuclear_reactor.nbt`, `dark_fusion_reactor.nbt` and `lightning_structure.nbt`
+  are also bundled into the UI-Datapack under `data/ui/structure/`, so
+  `/place structure ui:<id>` and a structure block load them directly:
+  `ui:nuclear_reactor`, `ui:dark_fusion_reactor`, `ui:lightning_structure`.
+  The files stay owned by UI-MBS; the UI-Datapack build copies them, so there
+  is still exactly one copy in the repository.
+
+### Changed
+- **Multi-block NBT templates renamed to snake_case.** The former
+  `nuclearreactor.nbt`, `darkfusionreactor.nbt` and `lightning_str.nbt` are now
+  `nuclear_reactor.nbt`, `dark_fusion_reactor.nbt` and `lightning_structure.nbt`.
+  The template ids and the `structures.names.*` display-name keys follow the
+  new names; existing configs keep working because the old keys are still read
+  as a fallback. Persisted structure-marker ids (`reactor`, `nuclearreactor`,
+  `lightning`) are unchanged, so no database migration is needed.
+
 ## [1.24.0-alpha.5] - 2026-12-06
 
 ### Changed

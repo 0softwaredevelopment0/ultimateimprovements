@@ -875,13 +875,13 @@ public class StructureTemplate {
      * all template offsets (and the runtime ReactorStructure key checks) are
      * relative to it.
      * <p>
-     * darkfusionreactor: the frame stands on the TOP FACE of the central top
+     * dark_fusion_reactor: the frame stands on the TOP FACE of the central top
      * copper bulb — 0.5 blocks above it, one block below the control bulbs —
      * i.e. in the free cell directly above the top-center bulb
      * (template cell (5, 9, 4) for the 10×11×9 template).
      */
     private static final Map<String, int[]> ANCHOR_ADJUSTMENTS = Map.of(
-            "darkfusionreactor", new int[]{ 0, -1, 0 }
+            "dark_fusion_reactor", new int[]{ 0, -1, 0 }
     );
 
     // =========================
@@ -901,14 +901,14 @@ public class StructureTemplate {
     // developers for OUR own structures (not a user config): everything
     // here fails the named template's check on top of the global list.
     // <p>
-    // darkfusionreactor: containers would clash with the fuel/debris barrel
+    // dark_fusion_reactor: containers would clash with the fuel/debris barrel
     // systems and let players hide items inside the case; an OBSERVER wired
     // against the roof control bulbs could auto-pulse the Trigger Action
     // lamp — the reactor is started and stopped by a player, not by a
     // redstone accident.
     // =========================
     private static final Map<String, Set<Material>> FORBIDDEN_OVERRIDES = Map.of(
-            "darkfusionreactor", buildReactorForbidden());
+            "dark_fusion_reactor", buildReactorForbidden());
 
     private static Set<Material> buildReactorForbidden() {
         Set<Material> set = new HashSet<>(List.of(
@@ -935,7 +935,7 @@ public class StructureTemplate {
      * empty in the world. Templates without an entry enforce every air cell
      * (full matching).
      * <p>
-     * darkfusionreactor: only the core chamber is checked — a sphere of
+     * dark_fusion_reactor: only the core chamber is checked — a sphere of
      * 3 blocks around the core center. The zone center is the core block cell
      * (0, −5, 0), whose center point (0.5, −4.5, 0.5) is the same "core
      * center" the particle/visual systems use. A foreign block inside the
@@ -944,7 +944,7 @@ public class StructureTemplate {
      * is outside the functional core and is ignored at assembly.
      */
     private static final Map<String, List<AirZone>> AIR_ENFORCEMENT_ZONES = Map.of(
-            "darkfusionreactor", List.of(new AirZone(0, -5, 0, 3.0))
+            "dark_fusion_reactor", List.of(new AirZone(0, -5, 0, 3.0))
     );
 
     /** Wall and standing sign materials of every wood type (interchangeable when matching). */
@@ -1045,14 +1045,15 @@ public class StructureTemplate {
         return count;
     }
 
+    /**
+     * Template name = file name without {@code .nbt}. The names double as the
+     * structure ids of the bundled UI-Datapack ({@code ui:nuclear_reactor},
+     * {@code ui:dark_fusion_reactor}, {@code ui:lightning_structure}), so they
+     * must stay lowercase snake_case.
+     */
     private static String templateName(String fileName) {
         String n = fileName;
         if (n.endsWith(".nbt")) n = n.substring(0, n.length() - 4);
-        // lightning_str.nbt → "lightning": the listener (ReactorListener) and the
-        // config display names (structures.names.lightning) reference the short
-        // name; without this the template loaded under "lightning_str" and every
-        // get("lightning") returned null.
-        if (n.equals("lightning_str")) n = "lightning";
         return n;
     }
 

@@ -1800,7 +1800,7 @@ public class ReactorManager {
 
     // =========================
     // CORE CHAMBER — the sealed fusion room visible through the glass. These
-    // are the interior bounds of darkfusionreactor.nbt: the connected air
+    // are the interior bounds of dark_fusion_reactor.nbt: the connected air
     // component inside the glass ring (a 7×7×7 room, 308 free cells after the
     // core housing), disjoint from the outside air. Radiation must never
     // reach past this room: the old checks used the whole 10×10×9 template
@@ -2104,7 +2104,7 @@ public class ReactorManager {
     // calls a "Junction") accepts energy wherever it touches the cable
     // network: the block itself is registered as a network node when the
     // player places it, and a cable run against the wall makes its wall
-    // cells network-adjacent. Verified against darkfusionreactor.nbt: the
+    // cells network-adjacent. Verified against dark_fusion_reactor.nbt: the
     // whole case wall is waxed_chiseled_copper (the palette also has
     // waxed_copper_bars — bars are NOT junctions).
     // =========================

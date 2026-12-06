@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Verifies the nuclearreactor NBT template: a compact 3×3×3 cube whose
+ * Verifies the nuclear_reactor NBT template: a compact 3×3×3 cube whose
  * top-center block is the fuel barrel (template anchor), the geometric
  * center is the redstone-controlled reinforced deepslate, and the bottom
  * center is the waxed chiseled copper energy port.
@@ -24,9 +24,9 @@ class NuclearReactorTemplateTest {
 
     private static StructureTemplate load() throws Exception {
         try (InputStream is = NuclearReactorTemplateTest.class
-                .getResourceAsStream("/NBT-Files/nuclearreactor.nbt")) {
-            assertNotNull(is, "nuclearreactor.nbt must be on the test classpath");
-            return StructureTemplate.loadFromNbt(is, "nuclearreactor");
+                .getResourceAsStream("/NBT-Files/nuclear_reactor.nbt")) {
+            assertNotNull(is, "nuclear_reactor.nbt must be on the test classpath");
+            return StructureTemplate.loadFromNbt(is, "nuclear_reactor");
         }
     }
 
@@ -34,7 +34,7 @@ class NuclearReactorTemplateTest {
     void loadsCompactCubeWithBarrelAnchor() throws Exception {
         StructureTemplate t = load();
 
-        assertEquals("nuclearreactor", t.getName());
+        assertEquals("nuclear_reactor", t.getName());
 
         // Every cell of the 3×3×3 cube is occupied: no required-air cells.
         assertEquals(27, t.totalCells());

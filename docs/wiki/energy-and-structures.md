@@ -141,6 +141,8 @@ The structure command family also exposes magnet and lightning assemblies:
 
 The magnet attracts metallic items based on its configured structure. The lightning structure provides controlled lightning strikes. Exact templates and settings are bundled with UI-MBS and its TOML config.
 
+The three multi-block templates are also shipped in the bundled UI-Datapack as structure files, so they can be placed for testing or repair with a structure block or `/place structure ui:<id>`: `ui:nuclear_reactor`, `ui:dark_fusion_reactor` and `ui:lightning_structure`.
+
 ## Diagnostics
 
 - SHIFT + right-click a supported block with a **Multimeter** to read energy parameters.

@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * NBT-driven per-block damage tracking for the Dark Fusion Core (DFC).
  * <p>
- * Every solid cell of the {@code darkfusionreactor} NBT template (anchor-relative)
+ * Every solid cell of the {@code dark_fusion_reactor} NBT template (anchor-relative)
  * is indexed into a damage category:
  * <ul>
  *   <li>{@link Category#GLASS} — case glass (98 cells),</li>
@@ -75,10 +75,10 @@ public final class ReactorDamageTracker {
     private static synchronized void init() {
         if (index != null) return;
 
-        StructureTemplate tmpl = StructureTemplate.get("darkfusionreactor");
+        StructureTemplate tmpl = StructureTemplate.get("dark_fusion_reactor");
         if (tmpl == null) {
             StructureTemplate.initAll();
-            tmpl = StructureTemplate.get("darkfusionreactor");
+            tmpl = StructureTemplate.get("dark_fusion_reactor");
         }
 
         Map<String, Category> map = new HashMap<>();

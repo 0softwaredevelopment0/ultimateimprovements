@@ -140,7 +140,7 @@ public final class ReactorCommand {
      */
     private static java.util.List<String> validateReactorByTemplate(Location center) {
         com.ultimateimprovements.util.StructureTemplate tmpl =
-                com.ultimateimprovements.util.StructureTemplate.get("darkfusionreactor");
+                com.ultimateimprovements.util.StructureTemplate.get("dark_fusion_reactor");
 
         if (tmpl == null || tmpl.totalCells() == 0) {
             // Template unavailable → legacy validation (key blocks only)

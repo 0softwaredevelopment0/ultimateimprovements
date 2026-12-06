@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Verifies the darkfusionreactor NBT template is parsed with the frame anchor
+ * Verifies the dark_fusion_reactor NBT template is parsed with the frame anchor
  * (the free cell above the central top bulb) and validated FULLY — every solid
  * block and every required-air cell is checked — while block states and block
  * entity components are ignored (bulb lit/powered, barrel contents and facing,
@@ -22,9 +22,9 @@ class DarkFusionReactorTemplateTest {
 
     private static StructureTemplate load() throws Exception {
         try (InputStream is = DarkFusionReactorTemplateTest.class
-                .getResourceAsStream("/NBT-Files/darkfusionreactor.nbt")) {
-            assertNotNull(is, "darkfusionreactor.nbt must be on the test classpath");
-            return StructureTemplate.loadFromNbt(is, "darkfusionreactor");
+                .getResourceAsStream("/NBT-Files/dark_fusion_reactor.nbt")) {
+            assertNotNull(is, "dark_fusion_reactor.nbt must be on the test classpath");
+            return StructureTemplate.loadFromNbt(is, "dark_fusion_reactor");
         }
     }
 
@@ -32,7 +32,7 @@ class DarkFusionReactorTemplateTest {
     void loadsFullTemplateWithFrameAnchor() throws Exception {
         StructureTemplate t = load();
 
-        assertEquals("darkfusionreactor", t.getName());
+        assertEquals("dark_fusion_reactor", t.getName());
 
         // Every cell except the levers must be part of the check. The 9 lever
         // cells are dropped by the parser (interaction devices — ignored
