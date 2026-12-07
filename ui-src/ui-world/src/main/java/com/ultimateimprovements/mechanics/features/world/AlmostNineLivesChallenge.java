@@ -6,7 +6,6 @@ import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Bukkit;
-import org.bukkit.Difficulty;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
@@ -20,9 +19,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * Both values come from {@code [advancements.almost_9_lives]} in
  * {@code UI-Advancements.toml} and are captured when a challenge starts, so a
- * config edit never changes a run that is already in progress. The XP reward
- * also comes from that section and is picked by the player's world difficulty
- * at completion (peaceful / easy / normal / hard).
+ * config edit never changes a run that is already in progress. The static
+ * 150 XP reward lives in the advancement JSON like every other node.
  * <p>
  * Started via {@code /ui advancement start ninelives}. Counting is a single
  * map increment reported through {@link CoreHooks#onSuicide(Player)} by the
@@ -142,10 +140,9 @@ public final class AlmostNineLivesChallenge {
     // REWARD
     // =========================
 
-    /** Awards the achievement and the difficulty-scaled XP, then notifies the player. */
+    /** Awards the achievement and notifies the player. Idempotent. */
     private static void grant(Player player, int count) {
         if (!Advancements.isEnabled(ACHIEVEMENT)) return;
-        int xp = rewardXp(player.getWorld().getDifficulty());
         boolean granted;
         try {
             granted = Advancements.grant(player, ACHIEVEMENT);
@@ -154,20 +151,9 @@ public final class AlmostNineLivesChallenge {
             return;
         }
         if (!granted) return;
-        if (xp > 0) player.giveExp(xp);
         player.sendMessage(MessageUtil.parse(
                 "<green>✔ <white>Challenge completed! <yellow>Almost 9 lives</yellow> reached "
-                + "(" + count + " self-suicides, <gold>+" + xp + " XP</gold>).</white>"));
-    }
-
-    /** XP reward for the world difficulty at completion. */
-    private static int rewardXp(Difficulty difficulty) {
-        return switch (difficulty) {
-            case PEACEFUL -> Advancements.getInt(ACHIEVEMENT, "reward_xp_peaceful", 50);
-            case EASY -> Advancements.getInt(ACHIEVEMENT, "reward_xp_easy", 100);
-            case NORMAL -> Advancements.getInt(ACHIEVEMENT, "reward_xp_normal", 200);
-            case HARD -> Advancements.getInt(ACHIEVEMENT, "reward_xp_hard", 300);
-        };
+                + "(" + count + " self-suicides).</white>"));
     }
 
     // =========================

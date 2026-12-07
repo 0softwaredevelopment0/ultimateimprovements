@@ -167,15 +167,6 @@ goal = 9
 # Time limit, seconds.
 # Default: 120
 duration_seconds = 120
-# XP reward by the player's world difficulty at completion.
-# Default: 50
-reward_xp_peaceful = 50
-# Default: 100
-reward_xp_easy = 100
-# Default: 200
-reward_xp_normal = 200
-# Default: 300
-reward_xp_hard = 300
 
 # "Let me teleport!" — timed challenge, started with
 # /ui advancement start teleport.
