@@ -52,7 +52,7 @@ public final class Advancements {
             // world exploration
             "end_village_find", "high_temperatures", "the_space", "ah_where_oxyden",
             "earth_core", "hit_hit_to_pieces", "we_are_landing", "kaboom",
-            "woodcutter_at_full_throttle", "impossible", "suicide",
+            "woodcutter_at_full_throttle", "impossible", "suicide", "almost_9_lives",
             "let_me_teleport", "a_netherite_king",
             // server emergencies
             "server_overload", "halt_the_plugin", "out_of_memory", "server_not_responding",

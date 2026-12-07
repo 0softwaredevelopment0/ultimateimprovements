@@ -29,7 +29,7 @@
     "announce_to_chat": true,
     "hidden": false
   },
-  "parent": "ui:datapack/suicide",
+  "parent": "ui:datapack/almost_9_lives",
   "criteria": {
     "1": {
       "trigger": "minecraft:impossible",

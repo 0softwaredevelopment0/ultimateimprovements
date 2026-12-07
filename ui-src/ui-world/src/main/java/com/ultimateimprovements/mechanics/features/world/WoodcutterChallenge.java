@@ -56,11 +56,11 @@ public final class WoodcutterChallenge implements Listener {
     // COMMAND ENTRY
     // =========================
 
-    /** Starts a timed challenge by its name (only "woodcutter" is available for now). */
+    /** Starts a timed challenge by its name (only "woodcutter" is handled here). */
     public static void start(Player player, String name) {
         if (!"woodcutter".equalsIgnoreCase(name)) {
             player.sendMessage(MessageUtil.parse(
-                    "<red>Unknown achievement: <white>" + name + "</white>. Available: <white>woodcutter, teleport</white>"));
+                    "<red>Unknown achievement: <white>" + name + "</white>. Available: <white>woodcutter, teleport, ninelives</white>"));
             return;
         }
         UUID uuid = player.getUniqueId();
