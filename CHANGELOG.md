@@ -13,13 +13,12 @@ in this file.
   `/ui advancement start ninelives` (aliases `nine_lives`, `9lives`,
   `almost_9_lives`); it counts only self-initiated `/ui suicide` deaths —
   forced suicides do not count — and expires after the configured time. The
-  XP reward depends on the player's world difficulty at completion and is
-  configured in `[advancements.almost_9_lives]` (`reward_xp_peaceful` 50,
-  `reward_xp_easy` 100, `reward_xp_normal` 200, `reward_xp_hard` 300). The
-  goal (9) and time limit (120 s) are tunable there too. Because vanilla
-  advancement rewards are fixed in JSON, the JSON carries no experience and
-  the plugin grants the difficulty-scaled XP itself. `ConfigRules` validates
-  every new key; the wiki lists the new challenge.
+  goal (9) and time limit (120 s) are configurable in
+  `[advancements.almost_9_lives]`; the reward is a static 150 XP in the
+  advancement JSON, between the single "Suicide" (25) and the harder DFC
+  challenges, reflecting that nine deaths within two minutes costs real gear
+  and time. `ConfigRules` validates the new keys; the wiki lists the new
+  challenge.
 
 ## [1.24.0-alpha.8] - 2026-12-08
 
