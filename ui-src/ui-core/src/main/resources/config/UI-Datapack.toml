@@ -290,6 +290,11 @@ description = "Запустите DFC, что может пойти не так?
 title = "Суицид"
 description = "Совершите суицид."
 
+# almost_9_lives
+[messages_ru.datapack.advancement.almost_9_lives]
+title = "Почти 9 жизней"
+description = "Совершите суицид 9 раз за 2 минуты."
+
 # the_space
 [messages_ru.datapack.advancement.the_space]
 title = "Космос"
@@ -509,6 +514,11 @@ description = "Start the DFC, what could go wrong?"
 [messages.datapack.advancement.suicide]
 title = "Suicide"
 description = "Commit a suicide"
+
+# almost_9_lives
+[messages.datapack.advancement.almost_9_lives]
+title = "Almost 9 lives"
+description = "Use suicide on yourself 9 times in 2 minutes."
 
 # the_space
 [messages.datapack.advancement.the_space]

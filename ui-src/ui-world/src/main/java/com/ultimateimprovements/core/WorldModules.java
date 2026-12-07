@@ -8,6 +8,7 @@ import com.ultimateimprovements.mechanics.features.netherportal.NetherPortalMana
 import com.ultimateimprovements.mechanics.features.sculk.SculkGrowthListener;
 import com.ultimateimprovements.mechanics.features.sculk.SculkGrowthManager;
 import com.ultimateimprovements.mechanics.features.sculk.SculkHazardManager;
+import com.ultimateimprovements.mechanics.features.world.AlmostNineLivesChallenge;
 import com.ultimateimprovements.mechanics.features.world.BeaconManager;
 import com.ultimateimprovements.mechanics.features.world.BedrockBreakListener;
 import com.ultimateimprovements.mechanics.features.world.CmdBlockBreaker;
@@ -135,6 +136,14 @@ public final class WorldModules {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
                 EnderPearlChallenge.register((Main) plugin);
+            }
+        });
+
+        // Almost 9 lives - timed challenge
+        mm.register(new SimpleModule("AlmostNineLivesChallenge", "mechanics/features/almost_9_lives_challenge", false) {
+            @Override
+            protected void onInit(JavaPlugin plugin) throws Exception {
+                AlmostNineLivesChallenge.register((Main) plugin);
             }
         });
 

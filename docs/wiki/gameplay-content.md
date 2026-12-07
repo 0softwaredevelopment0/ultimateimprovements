@@ -84,9 +84,10 @@ Achievements are granted by plugin code, while player progress is stored in vani
 
 - **/ui advancement start woodcutter**
 - **/ui advancement start teleport**
+- **/ui advancement start ninelives**
 - **/ui advancement stop**
 
-Only one timed challenge can be active for a player at a time. Progress is displayed in the action bar.
+Only one timed challenge can be active for a player at a time. Progress is displayed in the action bar. **ninelives** counts only suicides a player starts on themselves (forced suicides do not count); its XP reward is taken from `[advancements.almost_9_lives]` according to the player's world difficulty at completion.
 
 ### Configuration
 

@@ -3,6 +3,24 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.25.0-alpha.1] - 2026-12-08
+
+### Added
+- **DFC advancement "Almost 9 lives"** — new goal node in the suicide branch,
+  between "Suicide" and "Let me teleport!" (`let_me_teleport` now hangs under
+  it). Title "Almost 9 lives", gray description "Use suicide on yourself 9
+  times in 2 minutes.", rotten flesh icon, goal frame. Started with
+  `/ui advancement start ninelives` (aliases `nine_lives`, `9lives`,
+  `almost_9_lives`); it counts only self-initiated `/ui suicide` deaths —
+  forced suicides do not count — and expires after the configured time. The
+  XP reward depends on the player's world difficulty at completion and is
+  configured in `[advancements.almost_9_lives]` (`reward_xp_peaceful` 50,
+  `reward_xp_easy` 100, `reward_xp_normal` 200, `reward_xp_hard` 300). The
+  goal (9) and time limit (120 s) are tunable there too. Because vanilla
+  advancement rewards are fixed in JSON, the JSON carries no experience and
+  the plugin grants the difficulty-scaled XP itself. `ConfigRules` validates
+  every new key; the wiki lists the new challenge.
+
 ## [1.24.0-alpha.8] - 2026-12-08
 
 ### Fixed

@@ -111,6 +111,28 @@ public final class CoreHooks {
         }
     }
 
+    // ── Self-suicide counter (timed challenges) ──────────────────────────
+
+    /** Counter of completed self-suicides (used by timed challenges). */
+    public interface SuicideCounter {
+        void onSuicide(Player player);
+    }
+
+    private static volatile SuicideCounter suicideCounter;
+
+    /** Installed by the world/challenge addon. */
+    public static void setSuicideCounter(SuicideCounter counter) {
+        suicideCounter = counter;
+    }
+
+    /** Reports one completed self-suicide (forced suicides do not count). */
+    public static void onSuicide(Player player) {
+        SuicideCounter c = suicideCounter;
+        if (c != null && player != null) {
+            c.onSuicide(player);
+        }
+    }
+
     // ── Ore → stone ──────────────────────────────────────────────────────
 
     /**

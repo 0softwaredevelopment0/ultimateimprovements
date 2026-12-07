@@ -1,6 +1,7 @@
 package com.ultimateimprovements.command;
 
 import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.util.SoundUtil;
@@ -129,7 +130,7 @@ public class SuicideCommand {
         // =========================
         suicideConfirmed.remove(uuid);
         grantSuicideAdvancement(player);
-        startCountdown(player, countdownDuration, cooldownSeconds);
+        startCountdown(player, countdownDuration, cooldownSeconds, true);
         return true;
     }
 
@@ -175,13 +176,14 @@ public class SuicideCommand {
         target.sendMessage(MessageUtil.parse("<dark_gray>┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"));
         target.sendMessage("");
 
-        startCountdown(target, countdownDuration, cooldownSeconds);
+        startCountdown(target, countdownDuration, cooldownSeconds, false);
     }
 
     // =========================
     // START COUNTDOWN (shared by self-suicide and forced suicide)
     // =========================
-    private static void startCountdown(Player player, int countdownDuration, int cooldownSeconds) {
+    private static void startCountdown(Player player, int countdownDuration, int cooldownSeconds,
+                                       boolean selfInitiated) {
         UUID uuid = player.getUniqueId();
         FileConfiguration cfg = Main.getInstance().getConfig();
 
@@ -260,6 +262,9 @@ public class SuicideCommand {
                     player.sendMessage(MessageUtil.parse(deathMsg));
                     player.playSound(player.getLocation(), finishSound, 1.0f, 1.0f);
                     suicideDeaths.add(uuid);
+                    if (selfInitiated) {
+                        CoreHooks.onSuicide(player);
+                    }
                     player.setHealth(0);
                     cancel();
                     return;

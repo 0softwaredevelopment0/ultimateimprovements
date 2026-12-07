@@ -5,6 +5,7 @@ import com.ultimateimprovements.command.SubCommandRegistry;
 import com.ultimateimprovements.command.subcommands.LegacySubCommandAdapter;
 import com.ultimateimprovements.mechanics.features.netherportal.NetherPortalSubcommand;
 import com.ultimateimprovements.mechanics.features.sculk.SculkSubcommand;
+import com.ultimateimprovements.mechanics.features.world.AlmostNineLivesChallenge;
 import com.ultimateimprovements.mechanics.features.world.CmdBlockSubcommand;
 import com.ultimateimprovements.mechanics.features.world.EnderPearlChallenge;
 import com.ultimateimprovements.mechanics.features.world.WirelessBindSubcommand;
@@ -28,7 +29,8 @@ public class UIWorld extends JavaPlugin {
 
     private static final Set<String> OWNED_MODULES = Set.of(
             "Beacon", "BlockCollapse", "DragonEgg", "BlockFriction", "BedrockBreak", "Kaboom",
-            "EarthCore", "WoodcutterChallenge", "EnderPearlChallenge", "NetheriteKing",
+            "EarthCore", "WoodcutterChallenge", "EnderPearlChallenge", "AlmostNineLivesChallenge",
+            "NetheriteKing",
             "OutOfMemory", "ServerFreeze", "CmdBlockTracker", "DeathBell", "MinecartSpeed",
             "WirelessRedstone", "SculkGrowth", "SculkHazards", "Meteor", "NetherPortal");
 
@@ -111,19 +113,26 @@ public class UIWorld extends JavaPlugin {
                 }
                 if (a[1].equalsIgnoreCase("start")) {
                     if (a.length < 3) {
-                        p.sendMessage(MessageUtil.parse("<red>Укажи название ачивки: <white>woodcutter, teleport</white>"));
+                        p.sendMessage(MessageUtil.parse("<red>Укажи название ачивки: <white>woodcutter, teleport, ninelives</white>"));
                         return true;
                     }
                     String challenge = a[2];
                     if (challenge.equalsIgnoreCase("teleport") || challenge.equalsIgnoreCase("let_me_teleport")) {
                         EnderPearlChallenge.start(p, challenge);
+                    } else if (challenge.equalsIgnoreCase("ninelives")
+                            || challenge.equalsIgnoreCase("nine_lives")
+                            || challenge.equalsIgnoreCase("9lives")
+                            || challenge.equalsIgnoreCase("almost_9_lives")) {
+                        AlmostNineLivesChallenge.start(p);
                     } else {
                         WoodcutterChallenge.start(p, challenge);
                     }
                     return true;
                 }
                 if (a[1].equalsIgnoreCase("stop")) {
-                    boolean stopped = WoodcutterChallenge.stop(p) || EnderPearlChallenge.stop(p);
+                    boolean stopped = WoodcutterChallenge.stop(p)
+                            || EnderPearlChallenge.stop(p)
+                            || AlmostNineLivesChallenge.stop(p);
                     if (!stopped) {
                         p.sendMessage(MessageUtil.parse("<red>❌ <white>You don't have an active challenge.</white>"));
                     }
@@ -134,7 +143,7 @@ public class UIWorld extends JavaPlugin {
             }, (s, a) -> {
                 if (a.length == 2) return List.of("start", "stop");
                 if (a.length == 3 && a[1].equalsIgnoreCase("start"))
-                    return List.of("woodcutter", "teleport");
+                    return List.of("woodcutter", "teleport", "ninelives");
                 return List.of();
             }));
         } catch (Exception e) {
