@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.24.0-alpha.8] - 2026-12-08
+
+### Fixed
+- **"Saved from extinction" is granted only by the emergency core shutdown**
+  — the grant moved out of `finishStallShutdown()` (the stall procedure:
+  the reaction died from heat loss) into the emergency core shutdown block
+  (shield integrity fell below the critical threshold and the core shut
+  itself off before the shield failed). Manual trigger and restabilization
+  shutdowns still do not count.
+- **"Increasing instability..." is granted only by shield integrity loss**
+  — `checkDfcUnstable()` no longer treats a case integrity drop as
+  instability; only the shield leaving its stable range (below 100% while
+  the core is active) grants the advancement.
+
 ## [1.24.0-alpha.7] - 2026-12-07
 
 ### Added

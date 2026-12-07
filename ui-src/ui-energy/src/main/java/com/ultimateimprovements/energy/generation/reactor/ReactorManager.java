@@ -770,10 +770,9 @@ public class ReactorManager {
 
     /** Final step of the stall shutdown: the core is marked offline. */
     private void finishStallShutdown() {
-        // 🏆 Advancement: saved_from_extinction — only the EMERGENCY shutdown
-        // counts (reaction failure, the automatic lower-limit stall). A manual
-        // trigger shutdown or the restabilization success shutdown does not.
-        boolean emergencyShutdown = stallTrigger == ShutdownTrigger.AUTOMATIC;
+        // No advancement here: "Saved from extinction" belongs to the
+        // EMERGENCY core shutdown (shield integrity critical), not to the
+        // stall procedure. The stall is a controlled cooldown, not a rescue.
         lasers.setStarted(false);
         coreOfflineMarked = true;
         stallPhase = StallPhase.NONE;
@@ -781,9 +780,6 @@ public class ReactorManager {
         stallTrigger = ShutdownTrigger.AUTOMATIC;
         stallCoolPerTick = 0;
         stallCoolRemainder = 0;
-        if (emergencyShutdown) {
-            grantAdvancementNear("datapack/saved_from_extinction");
-        }
         saveToDb();
     }
 
@@ -834,9 +830,9 @@ public class ReactorManager {
      * How the running final shutdown was entered. MANUAL is the operator
      * procedure (Trigger Action lamp pulse on a running reactor); AUTOMATIC
      * and RESTAB share the automatic chain — the trigger kind only selects
-     * the announcement (due to manual / automatic trigger) and whether
-     * the emergency-stall advancement counts (saved_from_extinction —
-     * AUTOMATIC only).
+     * the announcement (due to manual / automatic trigger). The
+     * saved_from_extinction advancement is not part of this chain — it is
+     * granted only by the emergency core shutdown (critical shield integrity).
      */
     public enum ShutdownTrigger {
         /** Operator procedure: the trigger lamp pulsed while the reactor was running. */
@@ -852,7 +848,7 @@ public class ReactorManager {
 
     private StallPhase stallPhase = StallPhase.NONE;
     private int stallTicks;
-    /** How the running shutdown was entered (announcement + advancement kind). */
+    /** How the running shutdown was entered (selects the announcement). */
     private ShutdownTrigger stallTrigger = ShutdownTrigger.AUTOMATIC;
     /** HEAT_DUMP cooling rate, C* per tick: 10%/sec of the temp at the shutdown start. */
     private double stallCoolPerTick;
@@ -1906,6 +1902,10 @@ public class ReactorManager {
             shield.setState(ReactorShield.State.OFFLINE);
             broadcast(StructuresMessages.get("core_emergency_shutdown",
                     "<dark_red>⚠ <red>Shield integrity critical — emergency core shutdown! Restart the reactor."));
+            // 🏆 Advancement: saved_from_extinction — the emergency shutdown
+            // rescued the reactor before the shield failed. The stall
+            // procedure (reaction died from heat loss) does not grant it.
+            grantAdvancementNear("datapack/saved_from_extinction");
             saveToDb();
         }
 
@@ -2070,7 +2070,7 @@ public class ReactorManager {
 
         // =========================
         // 🏆 dfc_unstable — the first sign of instability while the core runs:
-        // any integrity (shield or case) below 100%
+        // the shield integrity drops below 100% (case integrity does not count)
         // =========================
         checkDfcUnstable();
 
@@ -2237,12 +2237,13 @@ public class ReactorManager {
     }
 
     // =========================
-    // 🏆 dfc_unstable ADVANCEMENT — the first integrity loss of a running
-    // reactor (shield or case below 100%). Granted once per reactor.
+    // 🏆 dfc_unstable ADVANCEMENT — the first shield integrity loss of a
+    // running reactor (below 100%). Granted once per reactor. Case integrity
+    // does not count: instability is the shield leaving its stable range.
     // =========================
     private void checkDfcUnstable() {
         if (advDfcUnstableGranted || !isCoreActive()) return;
-        if (shield.getIntegrity() < 100 || caseSys.getIntegrity() < 100) {
+        if (shield.getIntegrity() < 100) {
             advDfcUnstableGranted = true;
             Bukkit.getScheduler().runTask(Main.getInstance(), () ->
                 grantAdvancementNear("datapack/dfc_unstable"));
