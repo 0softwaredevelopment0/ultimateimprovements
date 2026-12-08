@@ -3,6 +3,13 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.30.2-alpha.1] - 2026-12-08
+
+### Docs
+- Documented that password length barely affects Argon2id hashing time (the
+  fixed memory/time cost dominates), and added a "don't set this too high"
+  note to the `max_length` keys in the shipped `UI-Auth.toml`.
+
 ## [1.30.1-alpha.1] - 2026-12-08
 
 ### Fixed

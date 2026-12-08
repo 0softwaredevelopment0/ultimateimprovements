@@ -19,6 +19,8 @@ Documented features include:
 
 ### Password handling
 
+Password length does not meaningfully affect login cost: Argon2id's fixed memory and pass parameters dominate the hash, and the extra input is only a few bytes. The default 1024-character limit is a sanity bound for the dialog field, not a performance or security requirement — do not raise it far beyond that.
+
 Player registration, password change and login use the plugin dialog flow. Do not use chat, public command arguments or external logs to transmit a player's password.
 
 The administrative console form of **/ui auth chgpass** accepts a password argument. That can expose the secret through shell history, terminal capture or command logging. Prefer a secure dialog path where possible and restrict console access.
