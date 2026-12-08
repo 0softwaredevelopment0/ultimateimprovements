@@ -11,6 +11,8 @@ enabled = true
 # Default: 8
 min_password_length = 8
 # Maximum value.
+# Deprecated alias of [auth.password].max_length (see the note there before
+# raising it further — a huge value gains nothing and only bloats the dialog).
 # Default: 1024
 max_password_length = 1024
 # Duration.
@@ -58,8 +60,11 @@ cooldown_seconds = 15
 # Default: 8
 min_length = 8
 # Maximum password length in characters (also the field limit in the auth dialog).
-# Argon2id has no practical password-length limit; 1024 keeps the dialog response
-# comfortably inside the network string bound while not constraining real passphrases.
+# Argon2id has no practical password-length limit, and its fixed cost (32 MB,
+# 2 passes) dominates hashing time: a longer password only adds linear byte
+# processing, so even 1024 characters does not noticeably slow a login. Still,
+# don't set this too high — values far above 1024 give no extra security for
+# normal passphrases and only make the dialog field unwieldy.
 # Default: 1024
 max_length = 1024
 # Require at least one digit (0-9).
