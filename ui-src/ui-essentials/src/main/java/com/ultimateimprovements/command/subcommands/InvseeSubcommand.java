@@ -48,44 +48,48 @@ public class InvseeSubcommand implements SubCommand {
 
     @Override
     public boolean execute(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            CommandErrors.playerOnly(sender);
-            return true;
-        }
-        if (!player.hasPermission(permission)) {
-            CommandErrors.noPermission(player, permission);
+        if (!sender.hasPermission(permission)) {
+            CommandErrors.noPermission(sender, permission);
             return true;
         }
         String configKey = ender ? "endersee.enabled" : "invsee.enabled";
         Main main = Main.getInstance();
         if (main != null && !main.getConfig().getBoolean(configKey, true)) {
-            CommandErrors.moduleDisabled(player, configKey);
+            CommandErrors.moduleDisabled(sender, configKey);
             return true;
         }
         if (args.length < 2) {
-            player.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui " + name + " <player></white>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui " + name + " <player></white>"));
             return true;
         }
 
-        // ── Online: reuse the live invsee GUI (Bukkit API) ──
+        Player viewer = sender instanceof Player p ? p : null;
+
+        // ── Online: the GUI for players, a text dump for console/RCON ──
         @SuppressWarnings("deprecation")
         Player target = Bukkit.getPlayerExact(args[1]);
         if (target != null && target.isOnline()) {
-            if (ender) {
-                InvseeCommand.openEnder(player, target);
+            if (viewer != null) {
+                if (ender) {
+                    InvseeCommand.openEnder(viewer, target);
+                } else {
+                    InvseeCommand.openInvsee(viewer, target);
+                }
+            } else if (ender) {
+                InvseeCommand.printEnderChest(sender, target);
             } else {
-                InvseeCommand.openInvsee(player, target);
+                InvseeCommand.printInventory(sender, target);
             }
             return true;
         }
 
-        // ── Offline: edit the .dat file ──
+        // ── Offline: edit the .dat file (GUI) or print the snapshot ──
         // Resolve via caches + playerdata scan; getOfflinePlayer(name) would
         // fabricate a fake offline UUID for names missing from the cache, which
         // can never match a real <uuid>.dat file.
         UUID uuid = PlayerDataIO.resolveUuidByName(args[1]);
         if (uuid == null || !OfflineInvEditor.hasDataFile(uuid)) {
-            player.sendMessage(MessageUtil.parse(
+            sender.sendMessage(MessageUtil.parse(
                     "<red>❌ No data file found for player</red> <yellow>" + args[1] + "</yellow><red>.</red>"));
             return true;
         }
@@ -93,7 +97,11 @@ public class InvseeSubcommand implements SubCommand {
         @SuppressWarnings("deprecation")
         OfflinePlayer offline = Bukkit.getOfflinePlayerIfCached(args[1]);
         String targetName = (offline != null && offline.getName() != null) ? offline.getName() : args[1];
-        OfflineInvEditor.open(player, uuid, targetName, ender);
+        if (viewer != null) {
+            OfflineInvEditor.open(viewer, uuid, targetName, ender);
+        } else {
+            OfflineInvEditor.print(sender, uuid, targetName, ender);
+        }
         return true;
     }
 

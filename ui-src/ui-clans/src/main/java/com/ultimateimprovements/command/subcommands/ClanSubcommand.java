@@ -66,23 +66,34 @@ public final class ClanSubcommand implements SubCommand {
 
     @Override
     public boolean execute(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            CommandErrors.playerOnly(sender);
+        if (!sender.hasPermission(PERMISSION)) {
+            CommandErrors.noPermission(sender, PERMISSION);
             return true;
         }
-        if (!player.hasPermission(PERMISSION)) {
-            CommandErrors.noPermission(player, PERMISSION);
-            return true;
-        }
-        if (args.length < 2) { sendUsage(player); return true; }
+        if (args.length < 2) { sendUsage(sender); return true; }
 
         String sub = args[1].toLowerCase(Locale.ROOT);
         String[] rest = slice(args, 2);
 
+        if (!(sender instanceof Player player)) {
+            // Read-only clan administration is available from console; membership
+            // actions still need a player identity.
+            return switch (sub) {
+                case "clanlist", "list" -> cmdClanList(sender, rest);
+                case "claninfo", "listclans" -> cmdClanInfo(sender, rest);
+                default -> {
+                    CommandErrors.playerOnly(sender);
+                    sender.sendMessage(MessageUtil.parse(
+                            "<gray>Console can use </gray><white>/ui clan clanlist [page]</white> <gray>and</gray> <white>/ui clan claninfo <clan></white><gray>.</gray>"));
+                    yield true;
+                }
+            };
+        }
+
         return switch (sub) {
             case "create" -> cmdCreate(player, rest);
-            case "clanlist" -> cmdClanList(player, rest);
-            case "claninfo" -> cmdClanInfo(player, rest);
+            case "clanlist" -> cmdClanList(sender, rest);
+            case "claninfo" -> cmdClanInfo(sender, rest);
             case "edit" -> cmdEdit(player, rest);
             case "home" -> cmdHome(player, rest);
             case "request", "reqest" -> cmdRequest(player, rest);
@@ -145,7 +156,7 @@ public final class ClanSubcommand implements SubCommand {
     // LIST CLANS (clickable)
     // ============================================================
 
-    private boolean cmdClanList(Player player, String[] args) {
+    private boolean cmdClanList(CommandSender sender, String[] args) {
         int page = 1;
         if (args.length >= 1) { try { page = Integer.parseInt(args[0]); } catch (NumberFormatException ignored) {} }
         List<ClanDatabase.ClanData> clans = ClanDatabase.getAllClans();
@@ -154,12 +165,12 @@ public final class ClanSubcommand implements SubCommand {
         int from = (page - 1) * PER_PAGE;
         int to = Math.min(from + PER_PAGE, clans.size());
 
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-        player.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Clans </white><gray>(" + page + "/" + totalPages + ")</gray>"));
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Clans </white><gray>(" + page + "/" + totalPages + ")</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
 
         if (clans.isEmpty()) {
-            player.sendMessage(MessageUtil.parse("<gray>No clans yet. Create one with </gray><yellow>/ui clan create <name></yellow>"));
+            sender.sendMessage(MessageUtil.parse("<gray>No clans yet. Create one with </gray><yellow>/ui clan create <name></yellow>"));
         } else {
             for (int i = from; i < to; i++) {
                 ClanDatabase.ClanData c = clans.get(i);
@@ -174,7 +185,7 @@ public final class ClanSubcommand implements SubCommand {
                         .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(
                                 MessageUtil.parse("<gray>Click for details</gray>"))));
                 line = line.append(MessageUtil.parse(depMark));
-                player.sendMessage(line);
+                sender.sendMessage(line);
             }
         }
         // Footer
@@ -197,8 +208,8 @@ public final class ClanSubcommand implements SubCommand {
         } else {
             footer = footer.append(MessageUtil.parse("<dark_gray>[>]"));
         }
-        player.sendMessage(footer);
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(footer);
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
         return true;
     }
 
@@ -206,49 +217,49 @@ public final class ClanSubcommand implements SubCommand {
     // LIST CLANS DETAIL
     // ============================================================
 
-    private boolean cmdClanInfo(Player player, String[] args) {
+    private boolean cmdClanInfo(CommandSender sender, String[] args) {
         if (args.length < 1) {
-            player.sendMessage(MessageUtil.parse("<red>❌ <white>Usage: </white><yellow>/ui clan claninfo <clan></yellow>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ <white>Usage: </white><yellow>/ui clan claninfo <clan></yellow>"));
             return true;
         }
         String key = normalizeKey(String.join(" ", args));
         if (!ClanDatabase.clanExists(key)) {
-            player.sendMessage(MessageUtil.parse("<red>❌ <white>Clan not found.</white>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ <white>Clan not found.</white>"));
             return true;
         }
         ClanDatabase.ClanData clan = ClanDatabase.getClan(key);
         if (clan == null) {
-            player.sendMessage(MessageUtil.parse("<red>❌ <white>Failed to load clan data — try again.</white>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ <white>Failed to load clan data — try again.</white>"));
             return true;
         }
         String ownerName = ClanDatabase.getMemberName(key, clan.ownerUuid());
         int members = ClanDatabase.countMembers(key);
         String mainKey = ClanDatabase.getMainClan(key);
 
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-        player.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Clan </white>" + clan.displayName()));
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-        player.sendMessage(MessageUtil.parse("<gray>Leader: </gray><white>" + (ownerName != null ? ownerName : "unknown") + "</white>"));
-        player.sendMessage(MessageUtil.parse("<gray>Members: </gray><white>" + members + "</white>"));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Clan </white>" + clan.displayName()));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(MessageUtil.parse("<gray>Leader: </gray><white>" + (ownerName != null ? ownerName : "unknown") + "</white>"));
+        sender.sendMessage(MessageUtil.parse("<gray>Members: </gray><white>" + members + "</white>"));
         String desc = clan.description();
         if (desc != null && !desc.isBlank()) {
-            player.sendMessage(MessageUtil.parse("<gray>Description: </gray>" + desc));
+            sender.sendMessage(MessageUtil.parse("<gray>Description: </gray>" + desc));
         }
         if (mainKey != null) {
             ClanDatabase.ClanData mc = ClanDatabase.getClan(mainKey);
             String mn = mc != null ? MessageUtil.toPlainText(mc.displayName()) : mainKey;
-            player.sendMessage(MessageUtil.parse("<gray>Dependent of: </gray>" + (mc != null ? mc.displayName() : mainKey)));
+            sender.sendMessage(MessageUtil.parse("<gray>Dependent of: </gray>" + (mc != null ? mc.displayName() : mainKey)));
         } else {
             String depKey = ClanDatabase.getDependentClan(key);
             if (depKey != null) {
                 ClanDatabase.ClanData dc = ClanDatabase.getClan(depKey);
                 String dn = dc != null ? MessageUtil.toPlainText(dc.displayName()) : depKey;
-                player.sendMessage(MessageUtil.parse("<gray>Has dependent: </gray>" + (dc != null ? dc.displayName() : depKey) + " <dark_gray>[N]</dark_gray>"));
+                sender.sendMessage(MessageUtil.parse("<gray>Has dependent: </gray>" + (dc != null ? dc.displayName() : depKey) + " <dark_gray>[N]</dark_gray>"));
             } else {
-                player.sendMessage(MessageUtil.parse("<gray>Alliance: </gray><white>none</white>"));
+                sender.sendMessage(MessageUtil.parse("<gray>Alliance: </gray><white>none</white>"));
             }
         }
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
         return true;
     }
 
@@ -1573,40 +1584,40 @@ public final class ClanSubcommand implements SubCommand {
 
     private static final java.util.Map<UUID, Long> clanTpCooldowns = new java.util.HashMap<>();
 
-    private void sendUsage(Player player) {
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-        player.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Clan Commands</white>"));
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-        player.sendMessage(MessageUtil.parse("<gray>┌─ </gray><yellow>/ui clan create <name></yellow>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan list</yellow> <gray>— list all clans</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan listclans <clan></yellow> <gray>— detailed view</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan info</yellow> <gray>— your clan info</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan online</yellow> <gray>— who is online</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan home</yellow> <gray>— teleport to clan home</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan request <clan></yellow> <gray>— join request</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan request accept|decline <nick></yellow>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan invite accept|decline <clan></yellow> <gray>— handle invite</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan leave</yellow>"));
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-        player.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Edit (organizer+)</white>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit add <nick> <role></yellow>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit remove <nick></yellow>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit list</yellow>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit home <add|set|remove></yellow>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit selfpvp <on|off></yellow>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit rename <name></yellow> <gray>(leader)</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit descript <text></yellow> <gray>(leader)</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit role <role> <nick></yellow>"));
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-        player.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Leader</white>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan transfer <nick></yellow>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depinvite <clan></yellow>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depaccept|depdecline</yellow>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depdisband</yellow> <gray>— disband dependent</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depremove</yellow> <gray>— break dependency</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depredir <player></yellow> <gray>— redirect to main</gray>"));
-        player.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depinfo|depstatus</yellow>"));
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+    private void sendUsage(CommandSender sender) {
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Clan Commands</white>"));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(MessageUtil.parse("<gray>┌─ </gray><yellow>/ui clan create <name></yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan list</yellow> <gray>— list all clans</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan listclans <clan></yellow> <gray>— detailed view</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan info</yellow> <gray>— your clan info</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan online</yellow> <gray>— who is online</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan home</yellow> <gray>— teleport to clan home</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan request <clan></yellow> <gray>— join request</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan request accept|decline <nick></yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan invite accept|decline <clan></yellow> <gray>— handle invite</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan leave</yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Edit (organizer+)</white>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit add <nick> <role></yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit remove <nick></yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit list</yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit home <add|set|remove></yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit selfpvp <on|off></yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit rename <name></yellow> <gray>(leader)</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit descript <text></yellow> <gray>(leader)</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan edit role <role> <nick></yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Leader</white>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan transfer <nick></yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depinvite <clan></yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depaccept|depdecline</yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depdisband</yellow> <gray>— disband dependent</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depremove</yellow> <gray>— break dependency</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depredir <player></yellow> <gray>— redirect to main</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>│ </gray><yellow>/ui clan depinfo|depstatus</yellow>"));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
     }
 
     private void sendConfirmButton(Player player, String command, String label) {

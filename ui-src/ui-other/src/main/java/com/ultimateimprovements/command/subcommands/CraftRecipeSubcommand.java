@@ -44,18 +44,40 @@ public final class CraftRecipeSubcommand {
             CommandErrors.noPermission(sender, PERMISSION);
             return true;
         }
-        if (!(sender instanceof Player player)) {
-            CommandErrors.playerOnly(sender);
-            return true;
-        }
-        if (args.length < 2) {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString(
-                    "craftrecipe.usage",
-                    "<red>❌ Usage: </red><white>/ui craftrecipe <namespace:key | item name></white> <gray>(tab-complete lists all)</gray>")));
-            return true;
+
+        Player self = sender instanceof Player p ? p : null;
+        Player target;
+        String input;
+        if (self != null) {
+            if (args.length < 2) {
+                sender.sendMessage(MessageUtil.parse(MessagesManager.getString(
+                        "craftrecipe.usage",
+                        "<red>❌ Usage: </red><white>/ui craftrecipe <namespace:key | item name></white> <gray>(tab-complete lists all)</gray>")));
+                return true;
+            }
+            target = self;
+            input = RecipeLookup.selector(args, 1);
+        } else {
+            // Console form: /ui craftrecipe <recipe|item> <player>
+            if (args.length < 3) {
+                CommandErrors.playerOnly(sender);
+                sender.sendMessage(MessageUtil.parse("<gray>Console form: </gray><white>/ui craftrecipe <recipe|item> <player></white>"));
+                return true;
+            }
+            target = Bukkit.getPlayerExact(args[args.length - 1]);
+            if (target == null) {
+                sender.sendMessage(MessageUtil.parse("<red>❌ Player</red> <yellow>" + args[args.length - 1] + "</yellow> <red>not found or not online!</red>"));
+                return true;
+            }
+            input = RecipeLookup.selector(java.util.Arrays.copyOfRange(args, 1, args.length - 1), 0);
+            if (input.isEmpty()) {
+                sender.sendMessage(MessageUtil.parse(MessagesManager.getString(
+                        "craftrecipe.usage",
+                        "<red>❌ Usage: </red><white>/ui craftrecipe <namespace:key | item name></white> <gray>(tab-complete lists all)</gray>")));
+                return true;
+            }
         }
 
-        String input = RecipeLookup.selector(args, 1);
         NamespacedKey key;
         Recipe direct = RecipeLookup.byKey(input);
         if (direct != null && direct instanceof Keyed keyed) {
@@ -63,12 +85,12 @@ public final class CraftRecipeSubcommand {
         } else {
             List<RecipeLookup.Entry> matches = RecipeLookup.byResult(input);
             if (matches.isEmpty()) {
-                player.sendMessage(notFound(input));
+                sender.sendMessage(notFound(input));
                 return true;
             }
             if (matches.size() > 1) {
                 // Ambiguous result: show every recipe that makes it and wait for a pick.
-                RecipeLookup.sendChooser(player, "craftrecipe", "craftrecipe", input, matches);
+                RecipeLookup.sendChooser(sender, "craftrecipe", "craftrecipe", input, matches);
                 return true;
             }
             key = matches.get(0).key();
@@ -76,30 +98,35 @@ public final class CraftRecipeSubcommand {
 
         Recipe recipe = Bukkit.getRecipe(key);
         if (recipe == null) {
-            player.sendMessage(notFound(input));
+            sender.sendMessage(notFound(input));
             return true;
         }
 
         ItemStack result = recipe.getResult();
         if (result == null || result.getType().isAir()) {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString(
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString(
                     "craftrecipe.no_result", "<red>❌ This recipe has no craftable result.</red>")));
             return true;
         }
 
         ItemStack toGive = result.clone();
-        Map<Integer, ItemStack> overflow = player.getInventory().addItem(toGive);
+        Map<Integer, ItemStack> overflow = target.getInventory().addItem(toGive);
         int given = toGive.getAmount() - overflow.values().stream()
                 .mapToInt(ItemStack::getAmount).sum();
 
         if (overflow.isEmpty()) {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString(
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString(
                             "craftrecipe.success",
                             "<green>✔</green> <white>Crafted </white><yellow>%item%</yellow><white> ×%amount% (no resources used).</white>")
                     .replace("%item%", prettify(result.getType()))
                     .replace("%amount%", String.valueOf(result.getAmount()))));
+            if (!sender.equals(target)) {
+                target.sendMessage(MessageUtil.parse("<green>✔</green> <white>You received </white><yellow>"
+                        + prettify(result.getType()) + "</yellow> <white>×" + result.getAmount()
+                        + "</white> <gray>(free-crafted by staff).</gray>"));
+            }
         } else {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString(
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString(
                             "craftrecipe.inventory_full",
                             "<yellow>⚠ Inventory full! Only</yellow> <white>%given%/%total%</white> <yellow>fit — nothing was dropped.</yellow>")
                     .replace("%given%", String.valueOf(given))

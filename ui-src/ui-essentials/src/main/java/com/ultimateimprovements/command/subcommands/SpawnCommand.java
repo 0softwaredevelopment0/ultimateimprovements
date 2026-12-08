@@ -4,6 +4,7 @@ import com.ultimateimprovements.command.CommandErrors;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.util.MessageUtil;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
@@ -40,11 +41,6 @@ public final class SpawnCommand {
     // DISPATCH
     // ============================================================
     public static boolean dispatch(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            CommandErrors.playerOnly(sender);
-            return true;
-        }
-
         // Normalise the legacy /ui setspawn alias into /ui spawn set [confirm].
         String root = args.length == 0 ? "spawn" : args[0].toLowerCase(Locale.ROOT);
         String[] rest = tail(args);
@@ -53,75 +49,102 @@ public final class SpawnCommand {
         }
 
         if (rest.length == 0) {
-            player.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui spawn teleport</white><red>, </red><white>/ui spawn set</white><red> or </red><white>/ui spawn delete</white>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui spawn teleport [player]</white><red>, </red><white>/ui spawn set [player]</white><red> or </red><white>/ui spawn delete</white>"));
             return true;
         }
 
         String sub = rest[0].toLowerCase(Locale.ROOT);
         return switch (sub) {
-            case "teleport", "tp", "spawn" -> {
-                executeSpawn(player);
-                yield true;
-            }
-            case "set", "setspawn" -> executeSetSpawn(player, rest);
-            case "delete", "del", "remove" -> executeDeleteSpawn(player);
+            case "teleport", "tp", "spawn" -> executeSpawn(sender, rest);
+            case "set", "setspawn" -> executeSetSpawn(sender, rest);
+            case "delete", "del", "remove" -> executeDeleteSpawn(sender);
             // Backwards compatibility for the old /ui spawn confirm shape.
-            case "confirm" -> executeSetSpawn(player, rest);
+            case "confirm" -> executeSetSpawn(sender, rest);
             default -> false;
         };
+    }
+
+    /** Player target for the console form: /ui spawn <sub> <player>. */
+    private static Player consoleTarget(CommandSender sender, String[] rest) {
+        if (sender instanceof Player) return null;
+        String name = rest.length > 1 ? rest[1] : null;
+        if (name == null || name.equalsIgnoreCase("confirm")) return null;
+        return Bukkit.getPlayerExact(name);
     }
 
     // ============================================================
     // SETSPAWN
     // ============================================================
-    private static boolean executeSetSpawn(Player player, String[] rest) {
-        if (!player.hasPermission(Permissions.CMD_SETSPAWN)) {
-            CommandErrors.noPermission(player, Permissions.CMD_SETSPAWN);
+    private static boolean executeSetSpawn(CommandSender sender, String[] rest) {
+        if (!sender.hasPermission(Permissions.CMD_SETSPAWN)) {
+            CommandErrors.noPermission(sender, Permissions.CMD_SETSPAWN);
             return true;
         }
 
-        boolean confirm = (rest.length > 1 && rest[1].equalsIgnoreCase("confirm"))
-                || (rest.length == 1 && rest[0].equalsIgnoreCase("confirm"));
+        Player player = sender instanceof Player p ? p : null;
+        Player target = player != null ? player : consoleTarget(sender, rest);
+        if (target == null) {
+            CommandErrors.playerOnly(sender);
+            sender.sendMessage(MessageUtil.parse("<gray>Console form: </gray><white>/ui spawn set <player> [confirm]</white>"));
+            return true;
+        }
+
+        boolean confirm = hasConfirm(rest, player != null);
 
         // Overwrite confirmation
         if (confirm) {
-            UUID uuid = player.getUniqueId();
-            Long pending = CONFIRM_PENDING.remove(uuid);
-            if (pending == null || System.currentTimeMillis() - pending > CONFIRM_TIMEOUT_MS) {
-                player.sendMessage(MessageUtil.parse("<red>❌ Confirmation timed out or no pending request. Use </red><white>/ui spawn set</white><red> first.</red>"));
-                return true;
+            if (player != null) {
+                Long pending = CONFIRM_PENDING.remove(player.getUniqueId());
+                if (pending == null || System.currentTimeMillis() - pending > CONFIRM_TIMEOUT_MS) {
+                    sender.sendMessage(MessageUtil.parse("<red>❌ Confirmation timed out or no pending request. Use </red><white>/ui spawn set</white><red> first.</red>"));
+                    return true;
+                }
             }
-            saveSpawn(player, player.getLocation());
-            player.sendMessage(MessageUtil.parse("<green>✔</green> <white>Spawn point has been overridden.</white>"));
+            saveSpawn(target.getLocation());
+            sender.sendMessage(MessageUtil.parse("<green>✔</green> <white>Spawn point has been overridden.</white>"));
             return true;
         }
 
-        Location loc = player.getLocation();
+        Location loc = target.getLocation();
         FileConfiguration config = Main.getInstance().getConfig();
 
         // Check whether a spawn already exists
         if (config.contains("spawn.location.world")) {
-            // Ask for confirmation
-            CONFIRM_PENDING.put(player.getUniqueId(), System.currentTimeMillis());
-            player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-            player.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><yellow>Spawn point already exists!</yellow>"));
-            player.sendMessage(MessageUtil.parse("<gray>  Current spawn:</gray>"));
-            player.sendMessage(MessageUtil.parse(" <gray>World: </gray><white>" + config.getString("spawn.location.world") + "</white>"));
-            player.sendMessage(MessageUtil.parse(" <gray>X: </gray><white>" + config.getDouble("spawn.location.x") + "</white> <gray>Y: </gray><white>" + config.getDouble("spawn.location.y") + "</white> <gray>Z: </gray><white>" + config.getDouble("spawn.location.z") + "</white>"));
-            player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-            player.sendMessage(MessageUtil.parse("<gold>✦</gold> <white>Are you sure you want to override it?</white>"));
-            player.sendMessage(MessageUtil.parse(" <gray>Type </gray><white>/ui spawn set confirm</white><gray> within 30 seconds.</gray>"));
+            if (player != null) {
+                CONFIRM_PENDING.put(player.getUniqueId(), System.currentTimeMillis());
+            }
+            String command = player != null ? "/ui spawn set confirm" : "/ui spawn set " + target.getName() + " confirm";
+            sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+            sender.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><yellow>Spawn point already exists!</yellow>"));
+            sender.sendMessage(MessageUtil.parse("<gray>  Current spawn:</gray>"));
+            sender.sendMessage(MessageUtil.parse(" <gray>World: </gray><white>" + config.getString("spawn.location.world") + "</white>"));
+            sender.sendMessage(MessageUtil.parse(" <gray>X: </gray><white>" + config.getDouble("spawn.location.x") + "</white> <gray>Y: </gray><white>" + config.getDouble("spawn.location.y") + "</white> <gray>Z: </gray><white>" + config.getDouble("spawn.location.z") + "</white>"));
+            sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+            sender.sendMessage(MessageUtil.parse("<gold>✦</gold> <white>Are you sure you want to override it?</white>"));
+            sender.sendMessage(MessageUtil.parse(" <gray>Type </gray><white>" + command + "</white><gray> within 30 seconds.</gray>"));
             return true;
         }
 
         // No spawn yet — just save it
-        saveSpawn(player, loc);
-        player.sendMessage(MessageUtil.parse("<green>✔</green> <white>Spawn point set at your current location.</white>"));
-        showSpawnCoords(player, loc);
+        saveSpawn(loc);
+        sender.sendMessage(MessageUtil.parse("<green>✔</green> <white>Spawn point set at </white><yellow>" + target.getName() + "</yellow><white>'s location.</white>"));
+        showSpawnCoords(sender, loc);
         return true;
     }
 
-    private static void saveSpawn(Player player, Location loc) {
+    /** Player: any "confirm" token works (legacy shapes). Console: only the trailing token. */
+    private static boolean hasConfirm(String[] rest, boolean playerSender) {
+        if (rest.length == 0) return false;
+        if (playerSender) {
+            for (String token : rest) {
+                if (token.equalsIgnoreCase("confirm")) return true;
+            }
+            return false;
+        }
+        return rest.length > 2 && rest[rest.length - 1].equalsIgnoreCase("confirm");
+    }
+
+    private static void saveSpawn(Location loc) {
         FileConfiguration config = Main.getInstance().getConfig();
         config.set("spawn.location.world", loc.getWorld().getName());
         config.set("spawn.location.x", loc.getX());
@@ -131,48 +154,54 @@ public final class SpawnCommand {
         config.set("spawn.location.pitch", (double) loc.getPitch());
         Main.getInstance().saveConfig();
         Main.getInstance().reloadConfig();
-        CONFIRM_PENDING.remove(player.getUniqueId());
     }
 
     // ============================================================
     // DELETE SPAWN
     // ============================================================
-    private static boolean executeDeleteSpawn(Player player) {
-        if (!player.hasPermission(Permissions.CMD_SPAWN_DELETE)) {
-            CommandErrors.noPermission(player, Permissions.CMD_SPAWN_DELETE);
+    private static boolean executeDeleteSpawn(CommandSender sender) {
+        if (!sender.hasPermission(Permissions.CMD_SPAWN_DELETE)) {
+            CommandErrors.noPermission(sender, Permissions.CMD_SPAWN_DELETE);
             return true;
         }
 
         FileConfiguration config = Main.getInstance().getConfig();
         if (!config.contains("spawn.location.world")) {
-            player.sendMessage(MessageUtil.parse("<yellow>ℹ</yellow> <white>Spawn point has not been set yet.</white>"));
+            sender.sendMessage(MessageUtil.parse("<yellow>ℹ</yellow> <white>Spawn point has not been set yet.</white>"));
             return true;
         }
 
         config.set("spawn.location", null);
         Main.getInstance().saveConfig();
         Main.getInstance().reloadConfig();
-        CONFIRM_PENDING.remove(player.getUniqueId());
 
-        player.sendMessage(MessageUtil.parse("<green>✔</green> <white>Spawn point deleted.</white>"));
+        sender.sendMessage(MessageUtil.parse("<green>✔</green> <white>Spawn point deleted.</white>"));
         return true;
     }
 
     // ============================================================
     // SPAWN
     // ============================================================
-    private static void executeSpawn(Player player) {
-        if (!player.hasPermission(Permissions.CMD_SPAWN)) {
-            CommandErrors.noPermission(player, Permissions.CMD_SPAWN);
-            return;
+    private static boolean executeSpawn(CommandSender sender, String[] rest) {
+        Player player = sender instanceof Player p ? p : null;
+        Player target = player != null ? player : consoleTarget(sender, rest);
+        if (target == null) {
+            CommandErrors.playerOnly(sender);
+            sender.sendMessage(MessageUtil.parse("<gray>Console form: </gray><white>/ui spawn teleport <player></white>"));
+            return true;
+        }
+
+        if (!sender.hasPermission(Permissions.CMD_SPAWN)) {
+            CommandErrors.noPermission(sender, Permissions.CMD_SPAWN);
+            return true;
         }
 
         FileConfiguration config = Main.getInstance().getConfig();
 
         if (!config.contains("spawn.location.world")) {
-            player.sendMessage(MessageUtil.parse("<red>❌ Spawn point has not been set yet!</red>"));
-            player.sendMessage(MessageUtil.parse("<gray>  Use </gray><white>/ui spawn set</white><gray> to set it.</gray>"));
-            return;
+            sender.sendMessage(MessageUtil.parse("<red>❌ Spawn point has not been set yet!</red>"));
+            sender.sendMessage(MessageUtil.parse("<gray>  Use </gray><white>/ui spawn set</white><gray> to set it.</gray>"));
+            return true;
         }
 
         String worldName = config.getString("spawn.location.world");
@@ -186,32 +215,38 @@ public final class SpawnCommand {
 
         if (mode.equalsIgnoreCase("standard")) {
             // Teleport
-            World world = player.getServer().getWorld(worldName);
+            World world = sender.getServer().getWorld(worldName);
             if (world == null) {
-                player.sendMessage(MessageUtil.parse("<red>❌ Spawn world</red> <yellow>" + worldName + "</yellow> <red>not found!</red>"));
-                return;
+                sender.sendMessage(MessageUtil.parse("<red>❌ Spawn world</red> <yellow>" + worldName + "</yellow> <red>not found!</red>"));
+                return true;
             }
             Location spawnLoc = new Location(world, x, y, z, yaw, pitch);
-            player.teleport(spawnLoc);
-            player.sendMessage(MessageUtil.parse("<green>✔</green> <white>Teleported to spawn!</white>"));
-            showSpawnCoords(player, spawnLoc);
+            target.teleport(spawnLoc);
+            if (target.getUniqueId().equals(player != null ? player.getUniqueId() : null)) {
+                sender.sendMessage(MessageUtil.parse("<green>✔</green> <white>Teleported to spawn!</white>"));
+            } else {
+                sender.sendMessage(MessageUtil.parse("<green>✔</green> <white>Teleported</white> <yellow>" + target.getName() + "</yellow> <white>to spawn.</white>"));
+                target.sendMessage(MessageUtil.parse("<green>✔</green> <white>You have been teleported to spawn!</white>"));
+            }
+            showSpawnCoords(sender, spawnLoc);
         } else {
             // Legit — only show the coords
-            player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-            player.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Spawn Point</white>"));
-            player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-            player.sendMessage(MessageUtil.parse(" <gray>World: </gray><white>" + worldName + "</white>"));
-            player.sendMessage(MessageUtil.parse(" <gray>X: </gray><white>" + String.format("%.1f", x) + "</white>"));
-            player.sendMessage(MessageUtil.parse(" <gray>Y: </gray><white>" + String.format("%.1f", y) + "</white>"));
-            player.sendMessage(MessageUtil.parse(" <gray>Z: </gray><white>" + String.format("%.1f", z) + "</white>"));
-            player.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
-            player.sendMessage(MessageUtil.parse("<yellow>⚠</yellow> <gray>Spawn is in </gray><yellow>legit</yellow> <gray>mode — no teleport. Travel manually.</gray>"));
+            sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+            sender.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>Spawn Point</white>"));
+            sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+            sender.sendMessage(MessageUtil.parse(" <gray>World: </gray><white>" + worldName + "</white>"));
+            sender.sendMessage(MessageUtil.parse(" <gray>X: </gray><white>" + String.format("%.1f", x) + "</white>"));
+            sender.sendMessage(MessageUtil.parse(" <gray>Y: </gray><white>" + String.format("%.1f", y) + "</white>"));
+            sender.sendMessage(MessageUtil.parse(" <gray>Z: </gray><white>" + String.format("%.1f", z) + "</white>"));
+            sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+            sender.sendMessage(MessageUtil.parse("<yellow>⚠</yellow> <gray>Spawn is in </gray><yellow>legit</yellow> <gray>mode — no teleport. Travel manually.</gray>"));
         }
+        return true;
     }
 
-    private static void showSpawnCoords(Player player, Location loc) {
-        player.sendMessage(MessageUtil.parse(" <gray>World: </gray><white>" + loc.getWorld().getName() + "</white>"));
-        player.sendMessage(MessageUtil.parse(" <gray>X: </gray><white>" + String.format("%.1f", loc.getX()) + "</white> <gray>Y: </gray><white>" + String.format("%.1f", loc.getY()) + "</white> <gray>Z: </gray><white>" + String.format("%.1f", loc.getZ()) + "</white>"));
+    private static void showSpawnCoords(CommandSender sender, Location loc) {
+        sender.sendMessage(MessageUtil.parse(" <gray>World: </gray><white>" + loc.getWorld().getName() + "</white>"));
+        sender.sendMessage(MessageUtil.parse(" <gray>X: </gray><white>" + String.format("%.1f", loc.getX()) + "</white> <gray>Y: </gray><white>" + String.format("%.1f", loc.getY()) + "</white> <gray>Z: </gray><white>" + String.format("%.1f", loc.getZ()) + "</white>"));
     }
 
     // ============================================================

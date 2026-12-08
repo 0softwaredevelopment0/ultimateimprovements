@@ -8,6 +8,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.minecraft.nbt.CompoundTag;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -111,6 +112,68 @@ public final class OfflineInvEditor implements Listener {
                 + "<white>offline " + (ender ? "ender chest" : "inventory")
                 + " of <yellow>" + targetName + "</yellow>"
                 + (edit ? " <gray>— changes save on close.</gray>" : " <gray>— read-only.</gray>")));
+    }
+
+    /**
+     * Read-only text rendering of the same snapshot for console/RCON, which
+     * cannot open an inventory GUI.
+     */
+    public static void print(CommandSender sender, UUID targetUuid, String targetName, boolean ender) {
+        File file = PlayerDataIO.locate(targetUuid);
+        if (file == null || !file.isFile()) {
+            sender.sendMessage(MessageUtil.parse(
+                    "<red>❌ No player data file found for </red><yellow>" + targetName + "</yellow><red>.</red>"));
+            return;
+        }
+
+        CompoundTag root;
+        try {
+            root = PlayerDataIO.readData(file);
+        } catch (Exception e) {
+            sender.sendMessage(MessageUtil.parse(
+                    "<red>❌ Failed to read player data for </red><yellow>" + targetName + "</yellow><red>.</red>"));
+            ConsoleLogger.warn("[Inv] Failed to read " + file.getName() + ": " + e.getMessage());
+            return;
+        }
+
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>" + targetName + "'s "
+                + (ender ? "ender chest" : "inventory") + " (offline)</white>"));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+
+        if (ender) {
+            printSlots(sender, PlayerDataIO.readEnder(root), 27);
+        } else {
+            org.bukkit.inventory.ItemStack[] main = PlayerDataIO.readMain(root);
+            PlayerDataIO.EquipmentSnapshot eq = PlayerDataIO.readEquipment(root);
+            printStack(sender, "Helmet", eq.helmet);
+            printStack(sender, "Chestplate", eq.chestplate);
+            printStack(sender, "Leggings", eq.leggings);
+            printStack(sender, "Boots", eq.boots);
+            printStack(sender, "Off hand", eq.offhand);
+            printSlots(sender, main, 36);
+        }
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+    }
+
+    private static void printSlots(CommandSender sender, org.bukkit.inventory.ItemStack[] contents, int size) {
+        boolean any = false;
+        for (int i = 0; i < Math.min(size, contents.length); i++) {
+            org.bukkit.inventory.ItemStack item = contents[i];
+            if (item == null || item.getType() == Material.AIR) continue;
+            any = true;
+            printStack(sender, "Slot " + i, item);
+        }
+        if (!any) {
+            sender.sendMessage(MessageUtil.parse("  <dark_gray>(empty)</dark_gray>"));
+        }
+    }
+
+    private static void printStack(CommandSender sender, String label, org.bukkit.inventory.ItemStack item) {
+        if (item == null || item.getType() == Material.AIR) return;
+        sender.sendMessage(MessageUtil.parse(
+                "  <gray>" + label + ":</gray> <white>" + item.getType().name()
+                        + "</white> <yellow>x" + item.getAmount() + "</yellow>"));
     }
 
     // ═══════════════════════════════════════════════════════════════

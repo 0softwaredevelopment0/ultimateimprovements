@@ -88,14 +88,17 @@ Punishment durations accept forms such as \`30s\`, \`5m\`, \`2h\` and \`7d\`; th
 |---|---|
 | \`/ui home teleport [name]\`, \`/ui home set [name]\`, \`/ui home delete [name]\`, \`/ui listhomes\` | Personal homes; bare \`/ui home\` prints usage (\`/ui sethome\` / \`/ui delhome\` remain as aliases) |
 | \`/ui home list <player>\`, \`/ui home delete <player> <name>\` | Another player's homes; list warns and needs \`ui.command.home.list.other\`, delete needs \`ui.command.home.delete.other\` and a \`confirm\` token |
+| \`/ui home teleport <player> [name]\`, \`/ui home set <player> [name]\` | Console forms: teleport a player to their home / save a home at that player's current location |
 | \`/ui warp create\|delete\|rename\|teleport\|info\|list\` | Named shared warp points with MiniMessage names, ownership and safety checks |
-| \`/ui spawn teleport\`, \`/ui spawn set\`, \`/ui spawn delete\` | Server spawn; bare \`/ui spawn\` prints usage (\`/ui setspawn\` remains as an alias; delete is OP-only) |
-| \`/ui rtp\` | Random safe teleport |
-| \`/ui near [radius]\` | Nearby players |
-| \`/ui getpos <player>\`, \`/ui askpos <player>\` | Player coordinates/request |
+| \`/ui warp create "<name>" <world> <x> <y> <z> [confirm]\` | Console form: create/override a warp at explicit coordinates |
+| \`/ui warp teleport <name> <player> [confirm]\` | Console form: teleport a named player to a warp |
+| \`/ui spawn teleport [player]\`, \`/ui spawn set [player]\`, \`/ui spawn delete\` | Server spawn; bare \`/ui spawn\` prints usage (\`/ui setspawn\` remains as an alias; delete is OP-only). Console must pass \`<player>\` for teleport/set |
+| \`/ui rtp [player]\` | Random safe teleport (console must name the player) |
+| \`/ui near [player] [radius]\` | Nearby players (console must name the player) |
+| \`/ui getpos <player>\`, \`/ui askpos <player>\` | Player coordinates/request; \`getpos\` prints text for console |
 | \`/ui uuid [player]\` | Player UUID |
-| \`/ui invsee <player>\` | View/edit inventory |
-| \`/ui endersee <player>\` | View/edit ender chest |
+| \`/ui invsee <player>\` | View/edit inventory (players get the live GUI; console gets a text dump, including offline snapshots) |
+| \`/ui endersee <player>\` | View/edit ender chest (same GUI/text rule) |
 | \`/ui vanish [player]\` | Vanish toggle/target |
 | \`/ui notes\` | Personal notes GUI |
 | \`/ui heal [player]\`, \`/ui feed [player]\` | Restore health/hunger |
@@ -141,6 +144,7 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui log cmd <…>\` | Unified logger entry point for the player command logger (same as \`/ui cmdlog\`) |
 | \`/ui log death <…>\` | Unified logger entry point for the watched-player death logger (same as \`/ui deathlog\`) |
 | \`/ui pdc ...\` | Inspect/edit item PersistentDataContainer |
+| \`/ui protection info|delete <world> <x> <y> <z>\` | Console form for protection blocks (players may aim or pass local coords) |
 | \`/ui advancement start <woodcutter\|teleport>\` | Start a timed challenge |
 | \`/ui advancement stop\` | Stop the active challenge |
 | \`/ui turret ...\` | Configure end-crystal turrets |
@@ -191,7 +195,10 @@ Every record is written to the configured target (\`console\` by default, \`admi
 | \`/ui clear attributes <player\|UUID\|all>\` | Reset entity attributes to vanilla defaults |
 | \`/ui bossbar on\|off\` | Toggle bossbar |
 | \`/ui scoreboard on\|off\` | Toggle scoreboard |
-| \`/ui scoreboardnick ...\` | Change scoreboard nickname |
+| \`/ui repstatus [player]\` | Check report status; console must name the player |
+| \`/ui scoreboardnick ...\` | Change scoreboard nickname; console form \`/ui scoreboardnick <player> [text|on|off]\` |
+| \`/ui changedimmension [world] [player]\` | Dimension teleport; players get the menu, console uses the text form |
+| \`/ui craftrecipe <recipe|item> [player]\` | Free-craft; console must name the recipient |
 | \`/ui pingsound on\|off\` | Toggle ping sound |
 | \`/ui wirelessbind on\|off\` | Wireless redstone bind mode |
 | \`/ui wirelessbind status\` | List devices linked to the block you look at, with per-device and disconnect-all buttons |
@@ -214,7 +221,15 @@ The scheduled restart system is configured in \`UI-Essentials.toml\`. See [Confi
 
 ## Console versus player execution
 
-Not every command accepts both a player and the console. Menus, inventory screens, personal notes and player-only dialogs require a player. Some administrative commands have separate console syntax. Use the in-game detailed help and command error messages to determine the supported sender type.
+Most `/ui` commands work from both a player and the console. Where an action needs a player's body or inventory, the console form takes the player as an argument instead of using the sender:
+
+- teleports/state changes: `/ui home teleport <player> [name]`, `/ui home set <player> [name]`, `/ui warp teleport <name> <player> [confirm]`, `/ui spawn teleport <player>`, `/ui spawn set <player> [confirm]`, `/ui rtp <player>`, `/ui near <player> [radius]`, `/ui changedimmension <world> <player>`;
+- GUI/dialog renders become text: `/ui invsee`/`/ui endersee` print the inventory (online and offline snapshots), `/ui getpos <player>` prints coordinates, `/ui protection info|delete <world> <x> <y> <z>` works without aiming, and `/ui repstatus <player>` prints the report;
+- administration: `/ui home list <player>`, `/ui home delete <player> <name> [confirm]`, `/ui scoreboardnick <player> <text|on|off>`, `/ui craftrecipe <recipe|item> <player>`, `/ui clan clanlist [page]`, `/ui clan claninfo <clan>`.
+
+Destructive console actions run directly when the command's own syntax already includes a `confirm` token (for example `/ui warp delete all confirm`); console/RCON is treated as a trusted sender and does not use the player pending-confirmation map.
+
+Genuinely personal features stay player-only and answer with error `004`: personal dialogs and menus (auth login/2FA/logout/password change, notes, admin menu, share/ask-position dialogs, mod-report input), held-item edits (`item durability`, `item nbt`, `unlock`), own display toggles (`bossbar`, `scoreboard`, `showspeed`, `pingsound`, `radview`), self actions (`suicide`, `space`, `advancement`, `vote`, `askpos`), `check`/`uncheck`, `turret`, `wirelessbind`, and the membership half of `/ui clan`.
 
 ## Permissions
 

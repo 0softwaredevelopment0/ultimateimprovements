@@ -25,12 +25,8 @@ public final class NearSubcommand {
      * The maximum radius is set in the config (near.max_radius, default 128).
      */
     public static boolean execute(CommandSender sender, String[] args) {
-        if (sender instanceof Player p && !p.hasPermission("ui.command.near")) {
+        if (!sender.hasPermission("ui.command.near")) {
             CommandErrors.noPermission(sender, "ui.command.near");
-            return true;
-        }
-        if (!(sender instanceof Player player)) {
-            CommandErrors.playerOnly(sender);
             return true;
         }
 
@@ -40,13 +36,32 @@ public final class NearSubcommand {
             return true;
         }
 
+        Player player;
+        int radiusIndex;
+        if (sender instanceof Player self) {
+            player = self;
+            radiusIndex = 1;
+        } else {
+            if (args.length < 2) {
+                CommandErrors.playerOnly(sender);
+                sender.sendMessage(MessageUtil.parse("<gray>Console form: </gray><white>/ui near <player> [radius]</white>"));
+                return true;
+            }
+            player = Bukkit.getPlayerExact(args[1]);
+            if (player == null) {
+                sender.sendMessage(MessageUtil.parse("<red>❌ Player</red> <yellow>" + args[1] + "</yellow> <red>not found or not online!</red>"));
+                return true;
+            }
+            radiusIndex = 2;
+        }
+
         int maxRadius = Main.getInstance().getConfig().getInt("near.max_radius", 128);
 
         // Parse the radius
         int radius = maxRadius;
-        if (args.length > 1) {
+        if (args.length > radiusIndex) {
             try {
-                radius = Integer.parseInt(args[1]);
+                radius = Integer.parseInt(args[radiusIndex]);
             } catch (NumberFormatException e) {
                 sender.sendMessage(MessageUtil.parse("<red>❌ Invalid radius! Usage: </red><white>/ui near [radius]</white>"));
                 return true;
@@ -72,14 +87,15 @@ public final class NearSubcommand {
         // Sort by distance
         nearby.sort(Comparator.comparingDouble(NearbyPlayer::distance));
 
+        String around = sender.equals(player) ? "" : " around <white>" + player.getName() + "</white>";
         // Output the result
         if (nearby.isEmpty()) {
             sender.sendMessage(MessageUtil.parse(
-                    "<gray>No players found within </gray><yellow>" + radius + "</yellow><gray> blocks.</gray>"
+                    "<gray>No players found" + around + " within </gray><yellow>" + radius + "</yellow><gray> blocks.</gray>"
             ));
         } else {
             sender.sendMessage(MessageUtil.parse(
-                    "<gray>Players within </gray><yellow>" + radius + "</yellow><gray> blocks (</gray><yellow>" + nearby.size() + "</yellow><gray>):</gray>"
+                    "<gray>Players" + around + " within </gray><yellow>" + radius + "</yellow><gray> blocks (</gray><yellow>" + nearby.size() + "</yellow><gray>):</gray>"
             ));
             int index = 1;
             for (NearbyPlayer np : nearby) {
