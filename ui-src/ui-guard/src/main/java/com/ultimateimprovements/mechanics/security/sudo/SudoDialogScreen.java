@@ -84,7 +84,11 @@ public class SudoDialogScreen {
             MM.deserialize(MessagesManager.getString("sudo.dialog.password_label",
                 "<gray>Sudo Password</gray>"))
         );
-        int maxPwLen = Main.getInstance().getConfig().getInt("auth.max_password_length", 32);
+        // Same field limit as the auth dialog: prefer the [auth.password] key,
+        // fall back to the legacy flat key. Sudo passwords have no policy of their
+        // own, so only the input field is bounded here.
+        int maxPwLen = Main.getInstance().getConfig().getInt("auth.password.max_length",
+                Main.getInstance().getConfig().getInt("auth.max_password_length", 1024));
         TextInput passwordInput = new TextInput(200, pwLabel, true, "", maxPwLen, Optional.empty());
 
         // ─── Buttons ───
