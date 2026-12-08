@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.30.4-alpha.1] - 2026-12-08
+
+### Fixed
+- **The auth dialog no longer stays capped at 32 characters after upgrading.**
+  Config repair only fills missing keys, so installs created before `1.30.3`
+  kept `max_length = 32` and the dialog (which forwards the value to the
+  vanilla `TextInput.max_length`) silently stopped accepting input at 32. A
+  one-time upgrade now raises an untouched `32` to `64` for both
+  `auth.password.max_length` and the deprecated `auth.max_password_length`.
+- Startup now logs the effective password length range
+  (`[UI-Auth] Password length: 8..64 characters`) so a stale value is visible
+  in the console. The limit is server-driven: the client applies whatever
+  `max_length` the server sends, with no additional clamp.
+
 ## [1.30.3-alpha.1] - 2026-12-08
 
 ### Changed
