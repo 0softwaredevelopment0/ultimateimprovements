@@ -19,7 +19,6 @@ target/
 /dist/
 /nbdist/
 /.nb-gradle/
-# Build output is generated and never committed
 build/
 !scripts/build/
 !**/src/main/**/build/
