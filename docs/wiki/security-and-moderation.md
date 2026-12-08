@@ -9,7 +9,7 @@ UI-Auth provides registration and login using a custom dialog/screen rather than
 Documented features include:
 
 - Argon2id password hashing;
-- configurable password policy (default length 8–32 characters, with digit, lowercase, uppercase and special-character requirements);
+- configurable password policy (default length 8–1024 characters, with digit, lowercase, uppercase and special-character requirements);
 - a configurable list of common/forbidden passwords;
 - IP checks and account-per-IP limits;
 - persisted login sessions and timeouts;

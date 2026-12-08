@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.30.1-alpha.1] - 2026-12-08
+
+### Fixed
+- **Removed the artificial 32-character password cap.** Argon2id has no
+  practical input-length limit, so `auth.password.max_length` now defaults to
+  1024 and both the new and legacy keys accept up to 1024 in the config
+  validator. The auth and sudo password dialogs use the same field limit, and
+  the shipped `UI-Auth.toml` comments/messages reflect the new default.
+
 ## [1.30.0-alpha.1] - 2026-12-08
 
 ### Added

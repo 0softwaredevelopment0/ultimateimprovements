@@ -70,7 +70,7 @@ public class AuthConfig {
     }
 
     public static int getMaxPasswordLength() {
-        return passwordInt("max_length", "auth.max_password_length", 32);
+        return passwordInt("max_length", "auth.max_password_length", 1024);
     }
 
     public static int getLoginTimeoutSeconds() {
