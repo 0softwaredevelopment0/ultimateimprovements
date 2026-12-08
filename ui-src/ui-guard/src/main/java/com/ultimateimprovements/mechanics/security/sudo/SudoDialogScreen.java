@@ -88,7 +88,7 @@ public class SudoDialogScreen {
         // fall back to the legacy flat key. Sudo passwords have no policy of their
         // own, so only the input field is bounded here.
         int maxPwLen = Main.getInstance().getConfig().getInt("auth.password.max_length",
-                Main.getInstance().getConfig().getInt("auth.max_password_length", 1024));
+                Main.getInstance().getConfig().getInt("auth.max_password_length", 64));
         TextInput passwordInput = new TextInput(200, pwLabel, true, "", maxPwLen, Optional.empty());
 
         // ─── Buttons ───

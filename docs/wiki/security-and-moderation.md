@@ -9,7 +9,7 @@ UI-Auth provides registration and login using a custom dialog/screen rather than
 Documented features include:
 
 - Argon2id password hashing;
-- configurable password policy (default length 8–1024 characters, with digit, lowercase, uppercase and special-character requirements);
+- configurable password policy (default length 8–64 characters, with digit, lowercase, uppercase and special-character requirements);
 - a configurable list of common/forbidden passwords;
 - IP checks and account-per-IP limits;
 - persisted login sessions and timeouts;
@@ -19,7 +19,7 @@ Documented features include:
 
 ### Password handling
 
-Password length does not meaningfully affect login cost: Argon2id's fixed memory and pass parameters dominate the hash, and the extra input is only a few bytes. The default 1024-character limit is a sanity bound for the dialog field, not a performance or security requirement — do not raise it far beyond that.
+Password length does not meaningfully affect login cost: Argon2id's fixed memory and pass parameters dominate the hash, and the extra input is only a few bytes. The default 64-character limit is plenty for passphrases. Do not raise the maximum "for security" — a larger maximum does not make passwords safer, only more awkward to type; deliberate values up to 1024 are accepted by the config validator.
 
 Player registration, password change and login use the plugin dialog flow. Do not use chat, public command arguments or external logs to transmit a player's password.
 
