@@ -126,6 +126,20 @@ target = "console"
 # Default: "ui.ctplog.receive"
 receive_permission = "ui.ctplog.receive"
 
+# player command logger section (/ui cmdlog, also /ui log cmd).
+[features.command_log]
+# Master switch (true = feature on). When off, every /ui cmdlog action answers
+# with error 018 (module disabled).
+# Default: true
+enabled = true
+# Default destination: console, admins or both. The runtime /ui cmdlog target
+# command can change this without editing the file.
+# Default: "console"
+target = "console"
+# Permission that receives command log lines when the target is admins or both.
+# Default: "ui.cmdlog.receive"
+receive_permission = "ui.cmdlog.receive"
+
 # shulker protection section.
 [features.shulker_protection]
 # Master switch (true = feature on).

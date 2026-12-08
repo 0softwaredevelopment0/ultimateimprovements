@@ -3,8 +3,11 @@ package com.ultimateimprovements.chat;
 import com.ultimateimprovements.command.CommandOutcomeTracker;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.DatabaseManager;
-import com.ultimateimprovements.util.Broadcast;
 import com.ultimateimprovements.util.ConsoleLogger;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -14,17 +17,27 @@ import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
- * CmdLogger — logs player commands to chat when enabled ({@code /ui cmdlog <on|off>}).
- * <p>
- * The toggle is persisted in the DB ({@code cmdlog_meta} table), so it survives
- * restarts and {@code /ui reload}. Default is <b>off</b>.
- * <p>
- * Every command produces one chat line:
+ * CmdLogger — records the commands of watched players ({@code /ui cmdlog …},
+ * or {@code /ui log cmd …}).
+ *
+ * <p>Mirrors the feature set of the creative-tab packet logger
+ * ({@code /ui ctplog}): runtime on/off switch, watch list, delivery target
+ * (console, permission holders or both) and statistics. The watched player,
+ * the target and the module master switch are described below.</p>
+ *
+ * <p>Every logged command produces one line:</p>
  * <pre>
- * [UI] &lt;player&gt; uses /command
+ * [CMD] &lt;player&gt; uses /command args
  * </pre>
  * <ul>
  *   <li><b>/ui commands</b> — the real outcome is delivered by Core's
@@ -38,21 +51,77 @@ import java.util.Locale;
  *   <li><b>other commands</b> — just the "uses" line: what the player typed,
  *       without outcome guessing.</li>
  * </ul>
+ *
+ * <p>The runtime on/off switch is persisted in the DB ({@code cmdlog_meta}
+ * table) and survives restarts and {@code /ui reload}; it starts <b>off</b> on
+ * a fresh install. The watch list and the delivery target start empty/default
+ * and are runtime-only. The config-side master switch and defaults live in
+ * {@code UI-Other.toml} under {@code [features.command_log]}.</p>
  */
 public final class CmdLogger implements Listener {
+
+    /** Sender / recipient target. */
+    public enum Target {
+        CONSOLE,
+        ADMINS,
+        BOTH;
+
+        public static Target parse(String raw) {
+            if (raw == null) return null;
+            return switch (raw.toLowerCase(Locale.ROOT)) {
+                case "console" -> CONSOLE;
+                case "admins" -> ADMINS;
+                case "both" -> BOTH;
+                default -> null;
+            };
+        }
+
+        public String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /** Result of an add/remove operation, translated by the command layer. */
+    public enum ChangeResult {
+        OK,
+        ALREADY,
+        NOT_FOUND,
+        NOT_LISTED
+    }
 
     private static final String DB_KEY = "enabled";
 
     private static CmdLogger instance;
 
+    /** Config: master switch (on by default). */
+    private static boolean moduleEnabled = true;
+    private static Target configTarget = Target.CONSOLE;
+    private static String receivePermission = "ui.cmdlog.receive";
+
     private final Main plugin;
+
+    // ── runtime state (watch list/target not persisted; toggle persisted) ──
     private volatile boolean enabled = false;
+    private Target target = Target.CONSOLE;
+    private boolean targetInitialized = false;
+    private boolean allPlayers = false;
+    private final Map<UUID, String> watched = new LinkedHashMap<>();
+    private final Set<UUID> excluded = new LinkedHashSet<>();
+
+    // ── statistics ──
+    private long totalCommands = 0;
+    private long lastCommandAt = 0;
+    private String lastCommandPlayer = null;
 
     private CmdLogger(Main plugin) {
         this.plugin = plugin;
     }
 
-    /** Initializes the logger: loads state from DB and registers the listeners. */
+    // =========================
+    // LIFECYCLE
+    // =========================
+
+    /** Initializes the logger: loads config/state from DB and registers the listeners. */
     public static CmdLogger init(Main plugin) {
         // A re-enable (e.g. after /ui reload) must not leave the old instance's
         // listeners behind — they were registered under UI-Core's plugin handle,
@@ -61,6 +130,7 @@ public final class CmdLogger implements Listener {
             org.bukkit.event.HandlerList.unregisterAll(instance);
         }
         instance = new CmdLogger(plugin);
+        reloadConfig();
         instance.loadFromDb();
         plugin.getServer().getPluginManager().registerEvents(instance, plugin);
 
@@ -84,18 +154,167 @@ public final class CmdLogger implements Listener {
         CommandOutcomeTracker.clearListener();
     }
 
+    /** Re-reads {@code [features.command_log]} from the config. */
+    public static void reloadConfig() {
+        var cfg = Main.getInstance().getConfig()
+                .getConfigurationSection("features.command_log");
+        if (cfg == null) {
+            moduleEnabled = true;
+            configTarget = Target.CONSOLE;
+            receivePermission = "ui.cmdlog.receive";
+            ConsoleLogger.warn("[CmdLog] No config section "
+                    + "'features.command_log' found, using defaults");
+            return;
+        }
+
+        moduleEnabled = cfg.getBoolean("enabled", true);
+        Target parsed = Target.parse(cfg.getString("target", "console"));
+        configTarget = parsed == null ? Target.CONSOLE : parsed;
+        receivePermission = cfg.getString("receive_permission", "ui.cmdlog.receive");
+
+        CmdLogger mgr = instance;
+        if (mgr != null && !mgr.targetInitialized) {
+            mgr.target = configTarget;
+        }
+
+        ConsoleLogger.info("[CmdLog] Config reloaded: enabled=" + moduleEnabled
+                + " target=" + configTarget.id()
+                + " receivePermission=" + receivePermission);
+    }
+
     public static CmdLogger getInstance() {
         return instance;
     }
 
-    public static boolean isEnabled() {
-        return instance != null && instance.enabled;
+    public static boolean isModuleEnabled() {
+        return moduleEnabled;
     }
 
-    public static void setEnabled(boolean enabled) {
-        if (instance == null) return;
-        instance.enabled = enabled;
-        instance.saveToDb(enabled);
+    public static String getReceivePermission() {
+        return receivePermission;
+    }
+
+    public boolean isLoggingOn() {
+        return enabled && moduleEnabled;
+    }
+
+    public void setLoggingOn(boolean on) {
+        this.enabled = on;
+        saveToDb(on);
+    }
+
+    public Target getTarget() {
+        return target;
+    }
+
+    public void setTarget(Target target) {
+        this.target = target == null ? Target.CONSOLE : target;
+        this.targetInitialized = true;
+    }
+
+    // =========================
+    // WATCH LIST
+    // =========================
+
+    public boolean isAllPlayers() {
+        return allPlayers;
+    }
+
+    public int watchedCount() {
+        if (!allPlayers) return watched.size();
+        int online = 0;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!excluded.contains(player.getUniqueId())) online++;
+        }
+        return online;
+    }
+
+    /** Names currently watched, in a stable order. */
+    public List<String> watchedNames() {
+        if (allPlayers) {
+            List<String> names = new ArrayList<>();
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (!excluded.contains(player.getUniqueId())) names.add(player.getName());
+            }
+            names.sort(String.CASE_INSENSITIVE_ORDER);
+            return names;
+        }
+        List<String> names = new ArrayList<>(watched.values());
+        names.sort(String.CASE_INSENSITIVE_ORDER);
+        return names;
+    }
+
+    public ChangeResult addPlayer(String name) {
+        OfflinePlayer offline = resolvePlayer(name);
+        if (offline == null) return ChangeResult.NOT_FOUND;
+
+        UUID id = offline.getUniqueId();
+        if (allPlayers) {
+            boolean wasExcluded = excluded.remove(id);
+            return wasExcluded ? ChangeResult.OK : ChangeResult.ALREADY;
+        }
+        if (watched.containsKey(id)) return ChangeResult.ALREADY;
+        watched.put(id, displayName(offline, name));
+        return ChangeResult.OK;
+    }
+
+    public ChangeResult removePlayer(String name) {
+        OfflinePlayer offline = resolvePlayer(name);
+        if (offline == null) return ChangeResult.NOT_FOUND;
+
+        UUID id = offline.getUniqueId();
+        if (allPlayers) {
+            if (excluded.contains(id)) return ChangeResult.NOT_LISTED;
+            excluded.add(id);
+            return ChangeResult.OK;
+        }
+        if (watched.remove(id) == null) return ChangeResult.NOT_LISTED;
+        return ChangeResult.OK;
+    }
+
+    public void addAll() {
+        allPlayers = true;
+        watched.clear();
+        excluded.clear();
+    }
+
+    public void removeAll() {
+        allPlayers = false;
+        watched.clear();
+        excluded.clear();
+    }
+
+    private boolean isWatched(Player player) {
+        if (!allPlayers) return watched.containsKey(player.getUniqueId());
+        return !excluded.contains(player.getUniqueId());
+    }
+
+    private static OfflinePlayer resolvePlayer(String name) {
+        Player online = Bukkit.getPlayerExact(name);
+        if (online != null) return online;
+        OfflinePlayer cached = Bukkit.getOfflinePlayerIfCached(name);
+        return cached == null || (!cached.hasPlayedBefore() && !cached.isOnline()) ? null : cached;
+    }
+
+    private static String displayName(OfflinePlayer player, String fallback) {
+        String name = player.getName();
+        return name == null || name.isBlank() ? fallback : name;
+    }
+
+    // =========================
+    // STATISTICS
+    // =========================
+
+    public long getTotalCommands() {
+        return totalCommands;
+    }
+
+    public long getLastCommandAt() {
+        return lastCommandAt;
+    }
+
+    public String getLastCommandPlayer() {
+        return lastCommandPlayer;
     }
 
     // =========================
@@ -133,12 +352,14 @@ public final class CmdLogger implements Listener {
     // 🔍 COMMAND LOGGING
     // =========================
 
-    /** Logs every command as "uses ..." at MONITOR (after cancel checks). */
+    /** Logs every command of a watched player at MONITOR (after cancel checks). */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
-        if (!enabled) return;
+        if (!isLoggingOn()) return;
 
         Player player = event.getPlayer();
+        if (!isWatched(player)) return;
+
         String command = extractCommand(event.getMessage());
         if (command == null) return;
 
@@ -158,30 +379,56 @@ public final class CmdLogger implements Listener {
      */
     private void handleUiOutcome(org.bukkit.command.CommandSender sender, String command,
                                  CommandOutcomeTracker.Outcome outcome, String detail) {
-        if (!enabled) return;
+        if (!isLoggingOn()) return;
         if (!(sender instanceof Player player)) return;
+        if (!isWatched(player)) return;
 
         String line2 = switch (outcome) {
-            case NO_PERMISSION -> "<red>but don't have permission";
-            case UNKNOWN_COMMAND -> "<red>with error: <white>unknown subcommand: <yellow>" + escape(detail);
-            case FAILED, ERROR -> "<red>with error: <white>" + escape(detail);
+            case NO_PERMISSION -> "but don't have permission";
+            case UNKNOWN_COMMAND -> "with error: unknown subcommand: " + detail;
+            case FAILED, ERROR -> "with error: " + detail;
             case SUCCESS -> null;
         };
-        if (line2 != null) {
-            Broadcast.sendEmbedded(line2);
-        }
+        if (line2 == null) return;
+
+        Component message = Component.text("[CMD] ", NamedTextColor.DARK_AQUA)
+                .append(Component.text(player.getName(), NamedTextColor.YELLOW))
+                .append(Component.text(" " + line2, NamedTextColor.RED));
+        sendToTargets(message);
     }
 
     // =========================
-    // 📣 CHAT OUTPUT
+    // 📣 OUTPUT
     // =========================
 
     private void log(Player player, String command) {
-        // line1 gets the [UI] prefix via Broadcast.send; failure continuations
-        // are rendered without the prefix (sendEmbedded).
-        String line1 = "<yellow>" + escape(player.getName())
-                + " <white>uses <yellow>" + escape(command);
-        Broadcast.send(line1);
+        totalCommands++;
+        lastCommandAt = System.currentTimeMillis();
+        lastCommandPlayer = player.getName();
+
+        Component message = Component.text("[CMD] ", NamedTextColor.DARK_AQUA)
+                .append(Component.text(player.getName(), NamedTextColor.YELLOW))
+                .append(Component.text(" uses ", NamedTextColor.GRAY))
+                .append(Component.text("/" + command, NamedTextColor.WHITE));
+        sendToTargets(message);
+    }
+
+    private void sendToTargets(Component message) {
+        Target current = target == null ? Target.CONSOLE : target;
+        if (current == Target.CONSOLE || current == Target.BOTH) {
+            try {
+                Bukkit.getConsoleSender().sendMessage(message);
+            } catch (RuntimeException ignored) {
+                // Server not running (tests / early startup).
+            }
+        }
+        if (current == Target.ADMINS || current == Target.BOTH) {
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                if (online.hasPermission(receivePermission)) {
+                    online.sendMessage(message);
+                }
+            }
+        }
     }
 
     // =========================
@@ -197,21 +444,14 @@ public final class CmdLogger implements Listener {
         return cmd.isEmpty() ? null : cmd;
     }
 
-    /** True if this is {@code /ui cmdlog ...} (or the /ultimateimprovements alias). */
+    /** True for {@code /ui cmdlog …} and {@code /ui log …} (plus the long alias). */
     private static boolean isOwnToggle(String command) {
         String[] parts = command.split("\\s+");
         String root = parts[0].toLowerCase(Locale.ROOT);
         if (!root.equals("ui") && !root.equals("ultimateimprovements")) return false;
         if (parts.length < 2) return false;
-        return parts[1].toLowerCase(Locale.ROOT).equals("cmdlog");
+        String sub = parts[1].toLowerCase(Locale.ROOT);
+        return sub.equals("cmdlog") || sub.equals("log");
     }
 
-    /** Escapes MiniMessage-sensitive characters so the raw command/error text is shown as-is. */
-    private static String escape(String text) {
-        if (text == null) return "";
-        return text.replace("\\", "\\\\")
-                .replace("<", "\\<")
-                .replace(">", "\\>")
-                .replace("\u00A7", "");
-    }
 }
