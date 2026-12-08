@@ -11,10 +11,10 @@ enabled = true
 # Default: 8
 min_password_length = 8
 # Maximum value.
-# Deprecated alias of [auth.password].max_length (see the note there before
-# raising it further — a huge value gains nothing and only bloats the dialog).
-# Default: 1024
-max_password_length = 1024
+# Deprecated alias of [auth.password].max_length. Don't raise it "for security":
+# a larger maximum adds no protection and only makes the dialog field unwieldy.
+# Default: 64
+max_password_length = 64
 # Duration.
 # Default: 60
 session_duration_minutes = 60
@@ -60,13 +60,12 @@ cooldown_seconds = 15
 # Default: 8
 min_length = 8
 # Maximum password length in characters (also the field limit in the auth dialog).
-# Argon2id has no practical password-length limit, and its fixed cost (32 MB,
-# 2 passes) dominates hashing time: a longer password only adds linear byte
-# processing, so even 1024 characters does not noticeably slow a login. Still,
-# don't set this too high — values far above 1024 give no extra security for
-# normal passphrases and only make the dialog field unwieldy.
-# Default: 1024
-max_length = 1024
+# 64 is plenty for passphrases. Don't set this to a huge value "for security":
+# Argon2id's fixed cost dominates hashing (longer input barely changes login
+# time), and extra characters only make the dialog field unwieldy — a larger
+# maximum does not make passwords safer. Deliberate values up to 1024 are allowed.
+# Default: 64
+max_length = 64
 # Require at least one digit (0-9).
 # Default: true
 require_digit = true
@@ -121,8 +120,8 @@ wrong_password_short = "<red>❌ Неверный пароль!</red>"
 wrong_password_remaining = "<red>❌ Неверный пароль! Осталось попыток: </red><yellow>%remaining%</yellow>"
 # Default: <red>❌ Пароль должен содержать минимум 4 символа!</red>
 short_password = "<red>❌ Пароль должен содержать минимум 4 символа!</red>"
-# Default: <red>❌ Пароль не должен превышать 1024 символа!</red>
-long_password = "<red>❌ Пароль не должен превышать 1024 символа!</red>"
+# Default: <red>❌ Пароль не должен превышать 64 символа!</red>
+long_password = "<red>❌ Пароль не должен превышать 64 символа!</red>"
 # Default: <red>❌ Пароль должен содержать минимум </red><yellow>%min%</yellow><red> символов!</red>
 password_too_short = "<red>❌ Пароль должен содержать минимум </red><yellow>%min%</yellow><red> символов!</red>"
 # Default: <red>❌ Пароль не должен превышать </red><yellow>%max%</yellow><red> символов!</red>
@@ -508,8 +507,8 @@ wrong_password_short = "<red>❌ Incorrect password!</red>"
 wrong_password_remaining = "<red>❌ Incorrect password! Remaining attempts: </red><yellow>%remaining%</yellow>"
 # Default: <red>❌ Password must be at least 4 characters!</red>
 short_password = "<red>❌ Password must be at least 4 characters!</red>"
-# Default: <red>❌ Password must not exceed 1024 characters!</red>
-long_password = "<red>❌ Password must not exceed 1024 characters!</red>"
+# Default: <red>❌ Password must not exceed 64 characters!</red>
+long_password = "<red>❌ Password must not exceed 64 characters!</red>"
 # Default: <red>❌ Password must be at least </red><yellow>%min%</yellow><red> characters!</red>
 password_too_short = "<red>❌ Password must be at least </red><yellow>%min%</yellow><red> characters!</red>"
 # Default: <red>❌ Password must not exceed </red><yellow>%max%</yellow><red> characters!</red>

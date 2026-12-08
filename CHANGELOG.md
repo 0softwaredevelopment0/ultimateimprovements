@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.30.3-alpha.1] - 2026-12-08
+
+### Changed
+- **Password maximum length default is now 64** (was briefly 1024 in
+  `1.30.1`/`1.30.2-alpha.1`). 64 is plenty for passphrases; `UI-Auth.toml` now
+  warns not to raise the maximum "for security" — a larger maximum adds no
+  protection, and hashing time is dominated by Argon2id's fixed cost anyway.
+  The config validator still accepts deliberate values up to 1024.
+
 ## [1.30.2-alpha.1] - 2026-12-08
 
 ### Docs
