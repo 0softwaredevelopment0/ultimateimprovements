@@ -3,7 +3,7 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
-## [1.30.5-alpha.2] - 2026-12-09
+## [1.30.5-beta.1] - 2026-12-09
 
 ### Fixed
 - **A rate-limited password submission no longer leaves the player without
