@@ -3,6 +3,7 @@ package com.ultimateimprovements.core;
 import com.ultimateimprovements.command.SubCommandRegistry;
 import com.ultimateimprovements.command.subcommands.AuthSubcommand;
 import com.ultimateimprovements.command.subcommands.LegacySubCommandAdapter;
+import com.ultimateimprovements.mechanics.security.auth.AuthConfig;
 import com.ultimateimprovements.mechanics.security.auth.AuthDialogHandler;
 import com.ultimateimprovements.mechanics.security.auth.AuthManager;
 import com.ultimateimprovements.module.ModuleManager;
@@ -76,6 +77,12 @@ public class UIAuth extends JavaPlugin {
 
         AuthModules.registerAll(mm);
         mm.initAll();
+
+        // Effective policy values, so a stale config (e.g. an old max_length = 32)
+        // is visible in the console instead of only being noticed in the dialog.
+        ConsoleLogger.info("[UI-Auth] Password length: " + AuthConfig.getMinPasswordLength()
+                + ".." + AuthConfig.getMaxPasswordLength()
+                + " characters (auth.password.min_length/max_length)");
 
         // Dialog handler for the auth screen (submit/cancel buttons).
         AuthDialogHandler.register(this);

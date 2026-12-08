@@ -529,7 +529,7 @@ public final class AddonConfigManager {
         if ("UI-Player".equals(addon)) return upgradeAttributeUnits(view);
         if ("UI-MBS".equals(addon)) return upgradeMeltdownCountdowns(view);
         if ("UI-Guard".equals(addon)) return upgradeGuardCommandLists(view);
-        if ("UI-Auth".equals(addon)) return upgradeAuthUsageLine(view);
+        if ("UI-Auth".equals(addon)) return upgradeAuthUsageLine(view) + upgradeAuthPasswordLength(view);
         if (!"UI-Core".equals(addon)) return 0;
         int upgraded = 0;
         for (String root : new String[]{"messages", "messages_ru"}) {
@@ -720,6 +720,31 @@ public final class AddonConfigManager {
     /** Current RU usage line — must match {@code UI-Auth.toml} verbatim. */
     private static final String AUTH_USAGE_RU =
             "<red>❌ Использование: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>";
+
+    /**
+     * Raises an untouched password maximum of 32 to the new 64 default.
+     * <p>
+     * {@link #repairFromBundle} only fills MISSING keys, so an installation
+     * created before 1.30.3 keeps {@code max_length = 32} forever — and the auth
+     * dialog then silently stops accepting input at 32 characters because it
+     * passes this value to the vanilla {@code TextInput.max_length}. Both the
+     * current {@code [auth.password].max_length} and its deprecated flat alias
+     * are upgraded; any value other than the old default is left alone.
+     */
+    private static int upgradeAuthPasswordLength(YamlConfiguration view) {
+        int upgraded = raiseUntouchedPasswordLength(view, "auth.password.max_length")
+                + raiseUntouchedPasswordLength(view, "auth.max_password_length");
+        if (upgraded > 0) {
+            ConsoleLogger.info("[Config/UI-Auth] password max length: raised the untouched 32 default to 64");
+        }
+        return upgraded;
+    }
+
+    private static int raiseUntouchedPasswordLength(YamlConfiguration view, String path) {
+        if (!view.isSet(path) || view.getInt(path, -1) != 32) return 0;
+        view.set(path, 64);
+        return 1;
+    }
 
     private static int upgradeAuthUsageValue(YamlConfiguration view, String path,
                                              Set<String> oldValues, String newValue) {
