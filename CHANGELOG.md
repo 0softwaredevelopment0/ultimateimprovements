@@ -20,6 +20,16 @@ in this file.
   and time. `ConfigRules` validates the new keys; the wiki lists the new
   challenge.
 
+### Changed
+- **Worlds generated before 1.24.0-alpha.7 log unknown `minecraft:*`
+  structures on upgrade.** Those chunks still store the old ids
+  (`minecraft:enchroom` and the other four) that the 1.24.0-alpha.7 namespace
+  move replaced with `ui:*`. Loading such a chunk discards the stale
+  structure reference/start and logs `Found reference to unknown structure`
+  (plus one `Unknown structure start`); the blocks already placed are
+  unaffected and newly generated chunks use `ui:*`. This is expected, not a
+  broken datapack — the wiki explains it under custom world generation.
+
 ## [1.24.0-alpha.8] - 2026-12-08
 
 ### Fixed

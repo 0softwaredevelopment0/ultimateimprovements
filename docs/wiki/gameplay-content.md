@@ -104,6 +104,8 @@ Content registration occurs during startup. Restart after changing achievement e
 
 The bundled UI-Datapack adds five structures under the `ui:` namespace, so they never collide with vanilla or another pack's registries: `ui:airdrop_chest`, `ui:dirt_house`, `ui:enchroom`, `ui:end_village` and `ui:oldbeacon`. Their structure sets and jigsaw template pools live in the same namespace and point at the templates in `data/ui/structure/`. Generation affects newly generated chunks only; `/locate structure ui:<id>` finds their placements.
 
+Worlds generated before 1.24.0-alpha.7 still store the old `minecraft:*` ids inside their chunk data. When such a chunk loads, the server logs `Found reference to unknown structure 'minecraft:enchroom'` (and once `Unknown structure start: minecraft:enchroom` below it) and discards that structure's bookkeeping. The blocks already placed stay; only the structure start/reference data is dropped, and new chunks use `ui:*`. The messages stop once the affected chunks are written again (for example after a block change or regeneration) and do not mean the datapack is missing or broken.
+
 ## End-crystal turrets
 
 Turrets use end crystals as ranged defensive structures.

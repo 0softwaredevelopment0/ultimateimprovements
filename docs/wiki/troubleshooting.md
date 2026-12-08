@@ -98,6 +98,14 @@ See [Built-in placeholders](placeholders.md).
 
 Do not attempt to solve a bootstrap/registry issue solely with /ui reload.
 
+## Log mentions an unknown structure such as minecraft:enchroom
+
+Chunks generated before 1.24.0-alpha.7 still reference the five custom structures by their old `minecraft:*` ids; the pack now registers them as `ui:*` (see [Gameplay content](gameplay-content.md)).
+
+- `Found reference to unknown structure 'minecraft:enchroom' in chunk [...]` and `Unknown structure start: minecraft:enchroom` are expected on upgraded worlds: the server discards the stale structure bookkeeping while the placed blocks remain.
+- New chunks use `ui:*`, so this is not a missing or disabled datapack and needs no `/datapack` or config change.
+- The messages stop once the affected chunks are written again (for example after a block change or regeneration).
+
 ## Database errors or lost state
 
 The shared DB is **plugins/UltimateImprovements/database.db**.
