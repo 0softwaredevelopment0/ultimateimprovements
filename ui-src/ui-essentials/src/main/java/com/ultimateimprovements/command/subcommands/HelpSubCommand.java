@@ -244,6 +244,30 @@ public class HelpSubCommand implements SubCommand {
                         "ui.command.ctplog.add.self", "ui.command.ctplog.add.other",
                         "ui.command.ctplog.add.all", "ui.command.ctplog.remove.self",
                         "ui.command.ctplog.remove.other", "ui.command.ctplog.remove.all");
+        cmd("cmdlog", "Player command logger")
+                .u("on|off", "runtime switch (persisted across restarts)")
+                .u("status", "current target, watch list size and command statistics")
+                .u("list [page]", "players whose commands are currently recorded")
+                .u("target <console|admins|both>", "where recorded commands are delivered")
+                .u("add <all|player>", "add to the watch list")
+                .u("remove <all|player>", "remove from the watch list")
+                .sub("on", "", "enable the runtime logger")
+                .sub("off", "", "disable the runtime logger")
+                .sub("status", "", "show target and statistics")
+                .sub("list", "[page]", "show the current watch list")
+                .sub("target", "<console|admins|both>", "set the log destination")
+                .sub("add", "<all|player>", "add a player (or all online players)")
+                .sub("remove", "<all|player>", "remove a player (or clear the list)")
+                .perm("ui.command.cmdlog", "ui.command.cmdlog.toggle", "ui.command.cmdlog.status",
+                        "ui.command.cmdlog.list", "ui.command.cmdlog.target",
+                        "ui.command.cmdlog.add.self", "ui.command.cmdlog.add.other",
+                        "ui.command.cmdlog.add.all", "ui.command.cmdlog.remove.self",
+                        "ui.command.cmdlog.remove.other", "ui.command.cmdlog.remove.all");
+        cmd("log", "Unified logger entry point")
+                .u("ctp <on|off|status|list|target|add|remove>", "creative-tab packet logger (same as /ui ctplog)")
+                .u("cmd <on|off|status|list|target|add|remove>", "player command logger (same as /ui cmdlog)")
+                .sub("ctp", "<…>", "creative-tab packet logger")
+                .sub("cmd", "<…>", "player command logger");
         cmd("unlock", "Unlockables")
                 .u("book", "unlock the book crafting")
                 .u("sign", "unlock the sign crafting");

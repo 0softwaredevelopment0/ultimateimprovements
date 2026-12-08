@@ -179,6 +179,10 @@ Both switches are read at startup; restart after changing them. They replace the
 
 `UI-Other.toml` has a `[features.creative_tab_log]` section. `enabled` (default `true`) is the config-side master switch; when off, every `/ui ctplog` action answers with error `014`. `target` (default `"console"`) accepts `console`, `admins` or `both`, and `receive_permission` (default `"ui.ctplog.receive"`) is the node required to receive logs when the target includes admins. The in-game switch (`/ui ctplog on|off`, off by default) and the watch list (empty by default) are runtime state and are not persisted.
 
+### Player command logging
+
+`UI-Other.toml` has a `[features.command_log]` section for `/ui cmdlog` (also `/ui log cmd …`). `enabled` (default `true`) is the config-side master switch; when off, every `/ui cmdlog` action answers with error `018`. `target` (default `"console"`) accepts `console`, `admins` or `both`, and `receive_permission` (default `"ui.cmdlog.receive"`) is the node required to receive logs when the target includes admins. The in-game switch (`/ui cmdlog on|off`) is persisted in the database and survives restarts; the watch list and the runtime target start empty/default and are not persisted.
+
 ### Experience split confirmation
 
 \`UI-Other.toml\` has an \`[expsplit]\` section. \`confirm_timeout_seconds\` (default \`15\`, range \`1..3600\`) is the lifetime of the \`/ui expsplit -t all\` confirmation dialog: an unanswered dialog is closed and the mass split is aborted, with a chat notification. The \`-l\` cap is preserved through the confirmation, so \`/ui expsplit -l 5 -t all\` asks once and then splits up to five levels for every online player. The console has no dialog and executes directly.

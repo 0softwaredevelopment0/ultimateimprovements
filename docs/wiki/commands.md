@@ -124,6 +124,14 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui ctplog target <console\|admins\|both>\` | Where recorded packets are delivered |
 | \`/ui ctplog add <all\|player>\` | Add a player (or all online players) to the watch list |
 | \`/ui ctplog remove <all\|player>\` | Remove a player / clear the watch list |
+| \`/ui cmdlog <on\|off>\` | Runtime on/off switch for player command logging (persisted, starts off) |
+| \`/ui cmdlog status\` | Target, watch-list size, command count and last command |
+| \`/ui cmdlog list [page]\` | Players whose commands are currently recorded |
+| \`/ui cmdlog target <console\|admins\|both>\` | Where recorded commands are delivered |
+| \`/ui cmdlog add <all\|player>\` | Add a player (or all online players) to the watch list |
+| \`/ui cmdlog remove <all\|player>\` | Remove a player / clear the watch list |
+| \`/ui log ctp <…>\` | Unified logger entry point for the creative-tab packet logger (same as \`/ui ctplog\`) |
+| \`/ui log cmd <…>\` | Unified logger entry point for the player command logger (same as \`/ui cmdlog\`) |
 | \`/ui pdc ...\` | Inspect/edit item PersistentDataContainer |
 | \`/ui advancement start <woodcutter\|teleport>\` | Start a timed challenge |
 | \`/ui advancement stop\` | Stop the active challenge |
@@ -152,6 +160,10 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 \`/ui ctplog\` records every creative-mode slot packet that belongs to a watched player. The feature has two separate switches: \`features.creative_tab_log.enabled\` in \`UI-Other.toml\` (on by default; when off every \`/ui ctplog\` action answers with error \`014\`) and the in-game \`/ui ctplog on|off\` switch (off by default). The watch list also starts empty.
 
 Every record is written to the configured target (\`console\` by default, \`admins\` for holders of \`ui.ctplog.receive\` — OP by default — or \`both\`) as [SNBT](https://minecraft.wiki/w/NBT_format). The log contains only a compact diff — \`new\`, \`changed\` and \`removed\` item tags — instead of the full NBT dump printed by \`/ui item view\`.
+
+### Player command logging
+
+\`/ui cmdlog\` records every command typed by a watched player and has the same control surface as \`/ui ctplog\` (or use \`/ui log cmd …\`): \`on|off\`, \`status\`, \`list\`, \`target\`, \`add\` and \`remove\`. The config-side master switch is \`features.command_log.enabled\` in \`UI-Other.toml\` (on by default; when off every action answers with error \`018\`); the in-game switch is persisted in the database and survives restarts (off on a fresh install). Each watched command is delivered to the configured target (\`console\` by default, \`admins\` for holders of \`ui.cmdlog.receive\` — OP by default — or \`both\`) as \`[CMD] <player> uses /<command>\`. For \`/ui\` commands a failed dispatch adds the real outcome line ("but don't have permission" or "with error: …").
 
 ## Economy, chat and displays
 

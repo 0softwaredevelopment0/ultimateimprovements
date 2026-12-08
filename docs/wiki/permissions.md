@@ -19,6 +19,7 @@ UltimateImprovements registers permission nodes in code. The full inventory belo
 | \`ui.gmprotect.bypass\` | Game-mode protection bypass |
 | \`ui.creative.bypass\` | Creative item validation bypass |
 | \`ui.ctplog.receive\` | Receive creative-tab packet logs (target admins/both; OP by default) |
+| \`ui.cmdlog.receive\` | Receive player command logs (target admins/both; OP by default) |
 | \`ui.sculk.hazards.bypass\` | Sculk hazard bypass (explicit grant rule applies; see below) |
 
 A wildcard is not a universal bypass for every subsystem. Some security features intentionally require an explicit exact permission node rather than relying on \`*\`, \`ui.*\` or OP status.
@@ -110,6 +111,18 @@ The current core source contains 243 permission-string declarations representing
 - `ui.command.cmdblock.list`
 - `ui.command.cmdblock.status`
 - `ui.command.cmdlog`
+- `ui.command.cmdlog.add`
+- `ui.command.cmdlog.add.all`
+- `ui.command.cmdlog.add.other`
+- `ui.command.cmdlog.add.self`
+- `ui.command.cmdlog.list`
+- `ui.command.cmdlog.remove`
+- `ui.command.cmdlog.remove.all`
+- `ui.command.cmdlog.remove.other`
+- `ui.command.cmdlog.remove.self`
+- `ui.command.cmdlog.status`
+- `ui.command.cmdlog.target`
+- `ui.command.cmdlog.toggle`
 - `ui.command.codepane`
 - `ui.command.codepane.key`
 - `ui.command.codepane.key.add`
@@ -287,6 +300,7 @@ The current core source contains 243 permission-string declarations representing
 - `ui.command.warp.teleport.other`
 - `ui.command.whitelist`
 - `ui.command.wirelessbind`
+- `ui.cmdlog.receive`
 - `ui.creative.bypass`
 - `ui.ctplog.receive`
 - `ui.enchant.aoe.bypass`

@@ -176,6 +176,7 @@ The names below are taken from the current addon registrars and module classes. 
 
 | Addon | Modules / roles |
 |---|---|
+| UI-Chat | `ChatManager`/`ChatFilterManager` — channels, formatting, pings; `CmdLogger` — player command logger (`/ui cmdlog`, `/ui log cmd`). |
 | UI-Admin | `Economy` — economy service and integrations. |
 | UI-Player | `ArmorEffects`, `ArmorTrimEffects`, `Attributes`, `JoinInvulnerableReset`, `ModeProtect`, `ShieldSlowness`, `Vanish`, `Leash`, `ElytraWear`. |
 | UI-Protection | `ProtectionBlock` — claim/protection block and its GUI; `VoidProtection` — void rescue. |

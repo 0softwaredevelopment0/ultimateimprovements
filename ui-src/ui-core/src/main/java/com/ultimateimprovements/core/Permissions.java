@@ -210,7 +210,34 @@ public final class Permissions {
     public static final String CMD_CHECK = "ui.command.check";
     public static final String CMD_ANTICHEAT = "ui.command.anticheat";
     public static final String CMD_PROTECTION = "ui.command.protection";
+    /** /ui cmdlog — player command logger (main command). */
     public static final String CMD_CMDLOG = "ui.command.cmdlog";
+    /** /ui cmdlog on|off — runtime logger switch. */
+    public static final String CMD_CMDLOG_TOGGLE = "ui.command.cmdlog.toggle";
+    /** /ui cmdlog status — state, target and statistics. */
+    public static final String CMD_CMDLOG_STATUS = "ui.command.cmdlog.status";
+    /** /ui cmdlog list — show the current watch list. */
+    public static final String CMD_CMDLOG_LIST = "ui.command.cmdlog.list";
+    /** /ui cmdlog target — console|admins|both. */
+    public static final String CMD_CMDLOG_TARGET = "ui.command.cmdlog.target";
+    /** /ui cmdlog add — watch-list add (umbrella). */
+    public static final String CMD_CMDLOG_ADD = "ui.command.cmdlog.add";
+    /** /ui cmdlog add <self>. */
+    public static final String CMD_CMDLOG_ADD_SELF = "ui.command.cmdlog.add.self";
+    /** /ui cmdlog add <other-player>. */
+    public static final String CMD_CMDLOG_ADD_OTHER = "ui.command.cmdlog.add.other";
+    /** /ui cmdlog add all. */
+    public static final String CMD_CMDLOG_ADD_ALL = "ui.command.cmdlog.add.all";
+    /** /ui cmdlog remove — watch-list remove (umbrella). */
+    public static final String CMD_CMDLOG_REMOVE = "ui.command.cmdlog.remove";
+    /** /ui cmdlog remove <self>. */
+    public static final String CMD_CMDLOG_REMOVE_SELF = "ui.command.cmdlog.remove.self";
+    /** /ui cmdlog remove <other-player>. */
+    public static final String CMD_CMDLOG_REMOVE_OTHER = "ui.command.cmdlog.remove.other";
+    /** /ui cmdlog remove all. */
+    public static final String CMD_CMDLOG_REMOVE_ALL = "ui.command.cmdlog.remove.all";
+    /** Receive command log lines when the target is admins/both (default: OP). */
+    public static final String CMDLOG_RECEIVE = "ui.cmdlog.receive";
     /** /ui cmdblock — command-block control tool (umbrella node, OP by default). */
     public static final String CMD_CMDBLOCK = "ui.command.cmdblock";
     /** /ui cmdblock list — show active command blocks with clickable coordinates. */
@@ -597,7 +624,20 @@ public final class Permissions {
                 new Permission(CMD_CHECK, "Check players", PermissionDefault.FALSE),
                 new Permission(CMD_ANTICHEAT, "View anti-cheat statistics (/ui anticheat)", PermissionDefault.FALSE),
                 new Permission(CMD_PROTECTION, "Manage protection blocks", PermissionDefault.FALSE),
-                new Permission(CMD_CMDLOG, "Toggle the in-chat command logger (/ui cmdlog)", PermissionDefault.FALSE),
+                new Permission(CMD_CMDLOG, "Use the player command logger (/ui cmdlog … or /ui log cmd …)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_TOGGLE, "Switch the command logger on/off at runtime (/ui cmdlog on|off)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_STATUS, "Show command logger state and statistics (/ui cmdlog status)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_LIST, "Show the command logger watch list (/ui cmdlog list)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_TARGET, "Choose where command logs go (/ui cmdlog target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_ADD, "Add players to the command logger watch list (/ui cmdlog add)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_ADD_SELF, "Watch your own commands (/ui cmdlog add <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_ADD_OTHER, "Watch another player's commands (/ui cmdlog add <player>)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_ADD_ALL, "Watch every online player's commands (/ui cmdlog add all)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_REMOVE, "Remove players from the command logger watch list (/ui cmdlog remove)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_REMOVE_SELF, "Stop watching your own commands (/ui cmdlog remove <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_REMOVE_OTHER, "Stop watching another player's commands (/ui cmdlog remove <player>)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_REMOVE_ALL, "Clear the command logger watch list (/ui cmdlog remove all)", PermissionDefault.OP),
+                new Permission(CMDLOG_RECEIVE, "Receive command logs when the target is admins or both", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK, "Use the command-block control tool (/ui cmdblock)", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK_LIST, "List active command blocks (/ui cmdblock list)", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK_STATUS, "Show command-block breaker and pending-deletion status (/ui cmdblock status)", PermissionDefault.OP),

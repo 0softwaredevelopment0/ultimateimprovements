@@ -3,6 +3,25 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.26.0-alpha.1] - 2026-12-08
+
+### Added
+- **Player command logger with the full `/ui ctplog` feature set.** `/ui cmdlog`
+  now has a watch list and the same actions as the creative-tab logger:
+  `on|off`, `status`, `list [page]`, `target <console|admins|both>`,
+  `add <all|player>` and `remove <all|player>`. Only commands typed by watched
+  players are recorded; each record goes to the configured target
+  (`console` by default, holders of `ui.cmdlog.receive` for `admins`/`both`)
+  as `[CMD] <player> uses /<command>`. `/ui` commands keep the real outcome
+  line ("but don't have permission" / "with error: …"). The config-side master
+  switch is `features.command_log.enabled` in `UI-Other.toml` (on by default;
+  off answers with error `018`), the runtime toggle is still persisted in
+  `cmdlog_meta`, and every action has its own `ui.command.cmdlog.*` node.
+- **`/ui log ctp|cmd` unified entry point.** Both loggers are reachable through
+  one command (`/ui log ctp …` is `/ui ctplog …`, `/ui log cmd …` is
+  `/ui cmdlog …`), with tab-completion and the same permission checks. The old
+  `/ui ctplog` and `/ui cmdlog` entry points still work.
+
 ## [1.25.0-alpha.1] - 2026-12-08
 
 ### Added
