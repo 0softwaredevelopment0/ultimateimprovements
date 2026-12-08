@@ -6,7 +6,7 @@ import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.util.Registries;
 import com.ultimateimprovements.util.PlayerDataIO;
-import com.ultimateimprovements.util.Registries;
+import com.ultimateimprovements.util.PlayerLookup;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.block.BlockPredicate;
@@ -63,6 +63,7 @@ import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.MusicInstrument;
 import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -153,56 +154,68 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     public boolean execute(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ This command can only be used by players.</red>"));
-            return true;
-        }
-        if (!player.hasPermission(PERMISSION) && !player.hasPermission(Permissions.CMD_ITEM)) {
+        if (!sender.hasPermission(PERMISSION) && !sender.hasPermission(Permissions.CMD_ITEM)) {
             CommandErrors.noPermission(sender, PERMISSION);
             return true;
         }
         if (args.length < 2) {
-            sendUsage(player);
+            sendUsage(sender);
             return true;
         }
 
-        // Optional target player: /ui item nbt <ник> <subcommand> ...
-        // Without a nick the sender's own main-hand item is edited (backward compatible).
-        Player target = player;
+        // Optional target player: /ui item nbt [player] <subcommand> ...
+        // Without a nick a player edits their own main-hand item (backward
+        // compatible). From console the target is mandatory, because the console
+        // has no main hand of its own.
+        Player senderPlayer = sender instanceof Player p ? p : null;
+        Player onlineTarget = args.length >= 3 ? PlayerLookup.online(args[1]) : null;
+        OfflinePlayer offlineTarget = null;
+        String targetName;
         String[] effArgs = args;
-        if (args.length >= 3) {
-            @SuppressWarnings("deprecation")
-            Player named = Bukkit.getPlayerExact(args[1]);
-            if (named != null) {
-                target = named;
-                effArgs = new String[args.length - 1];
-                effArgs[0] = args[0];
-                System.arraycopy(args, 2, effArgs, 1, args.length - 2);
-            }
-        }
-        if (effArgs.length < 2) {
-            sendUsage(player);
-            return true;
-        }
 
-        if (target.isOnline()) {
-            ItemStack item = target.getInventory().getItemInMainHand();
-            if (item == null || item.getType().isAir()) {
-                player.sendMessage(MessageUtil.parse("<red>❌ " + target.getName() + " is not holding an item in their main hand!</red>"));
+        if (onlineTarget != null) {
+            targetName = onlineTarget.getName();
+            effArgs = dropFirst(args);
+        } else if (senderPlayer != null) {
+            targetName = senderPlayer.getName();
+        } else {
+            // Console / RCON: the first token names the player to edit.
+            UUID uuid = PlayerDataIO.resolveUuidByName(args[1]);
+            if (uuid == null) {
+                sender.sendMessage(MessageUtil.parse("<red>❌ No player data found for </red><yellow>"
+                        + args[1] + "</yellow><red>.</red>"));
                 return true;
             }
-            boolean handled = dispatch(player, item, effArgs);
+            offlineTarget = Bukkit.getOfflinePlayer(uuid);
+            targetName = args[1];
+            effArgs = dropFirst(args);
+        }
+        if (effArgs.length < 2) {
+            sendUsage(sender);
+            return true;
+        }
+
+        if (onlineTarget != null) {
+            ItemStack item = onlineTarget.getInventory().getItemInMainHand();
+            if (item == null || item.getType().isAir()) {
+                sender.sendMessage(MessageUtil.parse("<red>❌ " + targetName
+                        + " is not holding an item in their main hand!</red>"));
+                return true;
+            }
+            boolean handled = dispatch(sender, item, effArgs);
             if (handled) {
-                target.getInventory().setItemInMainHand(item);
+                onlineTarget.getInventory().setItemInMainHand(item);
             }
             return true;
         }
 
         // Offline target: edit the main-hand slot in the .dat file (backed up automatically).
+        OfflinePlayer target = offlineTarget;
         try {
             java.io.File file = PlayerDataIO.locate(target.getUniqueId());
             if (file == null) {
-                player.sendMessage(MessageUtil.parse("<red>❌ No player data file found for </red><yellow>" + target.getName() + "</yellow><red>.</red>"));
+                sender.sendMessage(MessageUtil.parse("<red>❌ No player data file found for </red><yellow>"
+                        + targetName + "</yellow><red>.</red>"));
                 return true;
             }
             net.minecraft.nbt.CompoundTag root = PlayerDataIO.readData(file);
@@ -211,83 +224,94 @@ public final class ItemNbtSubcommand {
             org.bukkit.inventory.ItemStack[] main = PlayerDataIO.readMain(root);
             ItemStack item = main[selected];
             if (item == null || item.getType().isAir()) {
-                player.sendMessage(MessageUtil.parse("<red>❌ " + target.getName() + " is not holding an item in their main hand!</red>"));
+                sender.sendMessage(MessageUtil.parse("<red>❌ " + targetName
+                        + " is not holding an item in their main hand!</red>"));
                 return true;
             }
-            boolean handled = dispatch(player, item, effArgs);
+            boolean handled = dispatch(sender, item, effArgs);
             if (handled) {
                 main[selected] = item;
                 PlayerDataIO.writeMain(root, main);
                 PlayerDataIO.writeData(file, root);
-                player.sendMessage(MessageUtil.parse("<gray>Written back to </gray><white>" + file.getName() + "</white><gray> (backup created).</gray>"));
+                sender.sendMessage(MessageUtil.parse("<gray>Written back to </gray><white>"
+                        + file.getName() + "</white><gray> (backup created).</gray>"));
             }
         } catch (Exception e) {
-            player.sendMessage(MessageUtil.parse("<red>❌ Could not edit offline player data: </red><yellow>" + e.getMessage() + "</yellow>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ Could not edit offline player data: </red><yellow>"
+                    + e.getMessage() + "</yellow>"));
         }
         return true;
     }
 
+    /** Removes the leading {@code nbt}/{@code item} token and the player name. */
+    private static String[] dropFirst(String[] args) {
+        String[] out = new String[args.length - 1];
+        out[0] = args[0];
+        System.arraycopy(args, 2, out, 1, args.length - 2);
+        return out;
+    }
+
     /** Routes a subcommand to its handler. All handlers read/write {@code item}. */
-    private static boolean dispatch(Player player, ItemStack item, String[] args) {
+    private static boolean dispatch(CommandSender reply, ItemStack item, String[] args) {
         return switch (args[1].toLowerCase(Locale.ROOT)) {
-            case "setname" -> setName(player, item, args);
-            case "lore" -> lore(player, item, args);
-            case "hide" -> hide(player, item, args);
-            case "unbreakable" -> unbreakable(player, item, args);
-            case "repaircost" -> repairCost(player, item, args);
-            case "equipment" -> equipment(player, item, args);
-            case "food" -> food(player, item, args);
-            case "maxstacksize" -> maxStackSize(player, item, args);
-            case "maxdurability" -> maxDurability(player, item, args);
-            case "fireresistent" -> fireResistant(player, item, args);
-            case "glow" -> glow(player, item, args);
-            case "glider" -> glider(player, item, args);
-            case "rarity" -> rarity(player, item, args);
-            case "amout", "amount" -> amount(player, item, args);
-            case "durability" -> durability(player, item, args);
-            case "banner" -> banner(player, item, args);
-            case "color" -> color(player, item, args);
-            case "skullowner" -> skullOwner(player, item, args);
-            case "fireworkpower" -> fireworkPower(player, item, args);
-            case "potioneffect" -> potionEffect(player, item, args);
-            case "bookauthor" -> bookAuthor(player, item, args);
-            case "booktype" -> bookType(player, item, args);
-            case "attribute", "attrubite" -> attribute(player, item, args);
-            case "cmdata" -> cmData(player, item, args);
-            case "itemmodel" -> itemModel(player, item, args);
-            case "compass" -> compass(player, item, args);
-            case "axltype" -> axolotlType(player, item, args);
-            case "ghsound" -> goatHornSound(player, item, args);
-            case "armortrim" -> armorTrim(player, item, args);
-            case "material" -> material(player, item, args);
-            case "tooltipstyle" -> tooltipStyle(player, item, args);
-            case "itemname" -> itemName(player, item, args);
-            case "hidetooltip" -> hideTooltip(player, item, args);
-            case "usecooldown" -> useCooldown(player, item, args);
-            case "useremainder" -> useRemainder(player, item, args);
-            case "canbreak" -> canBreakPlace(player, item, args, true);
-            case "canplaceon" -> canBreakPlace(player, item, args, false);
-            case "enchantable" -> enchantable(player, item, args);
-            case "mapid" -> mapId(player, item, args);
-            case "mappost" -> mapPost(player, item, args);
-            case "mapdeco" -> mapDeco(player, item, args);
-            case "writablebook" -> writableBook(player, item, args);
-            case "suspiciousstew" -> suspiciousStew(player, item, args);
-            case "deathprotection" -> deathProtection(player, item, args);
-            case "jukeboxplayable" -> jukeboxPlayable(player, item, args);
-            case "noteblocksound" -> noteBlockSound(player, item, args);
-            case "bundle" -> bundle(player, item, args);
-            case "potdecorations" -> potDecorations(player, item, args);
-            case "containerloot" -> containerLoot(player, item, args);
-            case "ominousbottle" -> ominousBottle(player, item, args);
-            case "intangibleprojectile" -> intangibleProjectile(player, item, args);
-            case "firework" -> firework(player, item, args);
-            case "chargedprojectiles" -> chargedProjectiles(player, item, args);
-            case "container" -> containerContents(player, item, args);
-            case "recipes" -> recipes(player, item, args);
-            case "repairable" -> repairable(player, item, args);
+            case "setname" -> setName(reply, item, args);
+            case "lore" -> lore(reply, item, args);
+            case "hide" -> hide(reply, item, args);
+            case "unbreakable" -> unbreakable(reply, item, args);
+            case "repaircost" -> repairCost(reply, item, args);
+            case "equipment" -> equipment(reply, item, args);
+            case "food" -> food(reply, item, args);
+            case "maxstacksize" -> maxStackSize(reply, item, args);
+            case "maxdurability" -> maxDurability(reply, item, args);
+            case "fireresistent" -> fireResistant(reply, item, args);
+            case "glow" -> glow(reply, item, args);
+            case "glider" -> glider(reply, item, args);
+            case "rarity" -> rarity(reply, item, args);
+            case "amout", "amount" -> amount(reply, item, args);
+            case "durability" -> durability(reply, item, args);
+            case "banner" -> banner(reply, item, args);
+            case "color" -> color(reply, item, args);
+            case "skullowner" -> skullOwner(reply, item, args);
+            case "fireworkpower" -> fireworkPower(reply, item, args);
+            case "potioneffect" -> potionEffect(reply, item, args);
+            case "bookauthor" -> bookAuthor(reply, item, args);
+            case "booktype" -> bookType(reply, item, args);
+            case "attribute", "attrubite" -> attribute(reply, item, args);
+            case "cmdata" -> cmData(reply, item, args);
+            case "itemmodel" -> itemModel(reply, item, args);
+            case "compass" -> compass(reply, item, args);
+            case "axltype" -> axolotlType(reply, item, args);
+            case "ghsound" -> goatHornSound(reply, item, args);
+            case "armortrim" -> armorTrim(reply, item, args);
+            case "material" -> material(reply, item, args);
+            case "tooltipstyle" -> tooltipStyle(reply, item, args);
+            case "itemname" -> itemName(reply, item, args);
+            case "hidetooltip" -> hideTooltip(reply, item, args);
+            case "usecooldown" -> useCooldown(reply, item, args);
+            case "useremainder" -> useRemainder(reply, item, args);
+            case "canbreak" -> canBreakPlace(reply, item, args, true);
+            case "canplaceon" -> canBreakPlace(reply, item, args, false);
+            case "enchantable" -> enchantable(reply, item, args);
+            case "mapid" -> mapId(reply, item, args);
+            case "mappost" -> mapPost(reply, item, args);
+            case "mapdeco" -> mapDeco(reply, item, args);
+            case "writablebook" -> writableBook(reply, item, args);
+            case "suspiciousstew" -> suspiciousStew(reply, item, args);
+            case "deathprotection" -> deathProtection(reply, item, args);
+            case "jukeboxplayable" -> jukeboxPlayable(reply, item, args);
+            case "noteblocksound" -> noteBlockSound(reply, item, args);
+            case "bundle" -> bundle(reply, item, args);
+            case "potdecorations" -> potDecorations(reply, item, args);
+            case "containerloot" -> containerLoot(reply, item, args);
+            case "ominousbottle" -> ominousBottle(reply, item, args);
+            case "intangibleprojectile" -> intangibleProjectile(reply, item, args);
+            case "firework" -> firework(reply, item, args);
+            case "chargedprojectiles" -> chargedProjectiles(reply, item, args);
+            case "container" -> containerContents(reply, item, args);
+            case "recipes" -> recipes(reply, item, args);
+            case "repairable" -> repairable(reply, item, args);
             default -> {
-                sendUsage(player);
+                sendUsage(reply);
                 yield true;
             }
         };
@@ -298,38 +322,38 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt setname "&lt;miniMessage&gt;" (or "clear" to remove the custom name). */
-    private static boolean setName(Player p, ItemStack item, String[] args) {
+    private static boolean setName(CommandSender reply, ItemStack item, String[] args) {
         String text = joinFrom(args, 2);
         if (text.isEmpty() || text.equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.CUSTOM_NAME);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Custom name removed.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Custom name removed.</white>"));
             return true;
         }
         Component name = MM.deserialize(text);
         item.setData(DataComponentTypes.CUSTOM_NAME, name);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Name set to</white> <yellow>" + text + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Name set to</white> <yellow>" + text + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt lore add [index] "&lt;line&gt;" | set &lt;index&gt; "&lt;line&gt;" | remove &lt;index&gt; */
-    private static boolean lore(Player p, ItemStack item, String[] args) {
+    private static boolean lore(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt lore add [index] \"<line>\" | set <index> \"<line>\" | remove <index></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt lore add [index] \"<line>\" | set <index> \"<line>\" | remove <index></white>"));
             return true;
         }
         return switch (args[2].toLowerCase(Locale.ROOT)) {
-            case "add" -> loreAdd(p, item, args);
-            case "set" -> loreSet(p, item, args);
-            case "remove" -> loreRemove(p, item, args);
+            case "add" -> loreAdd(reply, item, args);
+            case "set" -> loreSet(reply, item, args);
+            case "remove" -> loreRemove(reply, item, args);
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown lore action: </red><yellow>" + args[2]
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown lore action: </red><yellow>" + args[2]
                         + "</yellow><gray>. Use add, set or remove.</gray>"));
                 yield true;
             }
         };
     }
 
-    private static boolean loreAdd(Player p, ItemStack item, String[] args) {
+    private static boolean loreAdd(CommandSender reply, ItemStack item, String[] args) {
         List<Component> lore = existingLore(item);
 
         int insertAt = -1; // -1 = append at the end
@@ -342,7 +366,7 @@ public final class ItemNbtSubcommand {
             }
         }
         if (textStart >= args.length) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt lore add [index] \"<line>\"</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt lore add [index] \"<line>\"</white>"));
             return true;
         }
 
@@ -354,55 +378,55 @@ public final class ItemNbtSubcommand {
             lore.add(insertAt, component);
         }
         item.lore(lore);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Lore line added</white>"
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Lore line added</white>"
                 + (insertAt < 0 ? "<white> at the end</white>" : " <gray>at index</gray> <yellow>" + insertAt + "</yellow>")
                 + "<white>.</white>"));
         return true;
     }
 
-    private static boolean loreSet(Player p, ItemStack item, String[] args) {
+    private static boolean loreSet(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 5) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt lore set <index> \"<line>\"</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt lore set <index> \"<line>\"</white>"));
             return true;
         }
         Integer idx = parseInt(args[3]);
         if (idx == null || idx < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Invalid lore index: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Invalid lore index: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         List<Component> lore = existingLore(item);
         if (idx >= lore.size()) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Lore index </red><yellow>" + idx
+            reply.sendMessage(MessageUtil.parse("<red>❌ Lore index </red><yellow>" + idx
                     + "</yellow><red> is out of range (0-</red><yellow>" + (lore.size() - 1) + "</yellow><red>).</red>"));
             return true;
         }
         String line = joinFrom(args, 4);
         lore.set(idx, MM.deserialize(line));
         item.lore(lore);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Lore line</white> <yellow>" + idx
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Lore line</white> <yellow>" + idx
                 + "</yellow> <white>overwritten.</white>"));
         return true;
     }
 
-    private static boolean loreRemove(Player p, ItemStack item, String[] args) {
+    private static boolean loreRemove(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt lore remove <index></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt lore remove <index></white>"));
             return true;
         }
         Integer idx = parseInt(args[3]);
         if (idx == null || idx < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Invalid lore index: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Invalid lore index: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         List<Component> lore = existingLore(item);
         if (idx >= lore.size()) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Lore index </red><yellow>" + idx
+            reply.sendMessage(MessageUtil.parse("<red>❌ Lore index </red><yellow>" + idx
                     + "</yellow><red> is out of range (0-</red><yellow>" + (lore.size() - 1) + "</yellow><red>).</red>"));
             return true;
         }
         lore.remove((int) idx);
         item.lore(lore);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Lore line</white> <yellow>" + idx
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Lore line</white> <yellow>" + idx
                 + "</yellow> <white>removed.</white>"));
         return true;
     }
@@ -417,28 +441,28 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt hide &lt;flag|all&gt; — adds an ItemFlag (hide tooltip data). */
-    private static boolean hide(Player p, ItemStack item, String[] args) {
+    private static boolean hide(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt hide <flag|all></white>"
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt hide <flag|all></white>"
                     + "<gray> — armor_trim, attributes, destroys, dye, enchants, placed_on, stored_enchants, unbreakable, additional_tooltip</gray>"));
             return true;
         }
         List<ItemFlag> flags = flagsFor(args[2]);
         if (flags.isEmpty()) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown flag: </red><yellow>" + args[2]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown flag: </red><yellow>" + args[2]
                     + "</yellow><gray>. Use armor_trim, attributes, destroys, dye, enchants, placed_on, stored_enchants, unbreakable, additional_tooltip or all.</gray>"));
             return true;
         }
         ItemMeta meta = item.getItemMeta();
         if (meta == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ This item cannot hold tooltip flags.</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ This item cannot hold tooltip flags.</red>"));
             return true;
         }
         for (ItemFlag flag : flags) {
             meta.addItemFlags(flag);
         }
         item.setItemMeta(meta);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Hidden flag(s) applied:</white> <yellow>"
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Hidden flag(s) applied:</white> <yellow>"
                 + args[2] + "</yellow><white>.</white>"));
         return true;
     }
@@ -461,14 +485,14 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt unbreakable &lt;true|false&gt; */
-    private static boolean unbreakable(Player p, ItemStack item, String[] args) {
+    private static boolean unbreakable(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt unbreakable <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt unbreakable <true|false></white>"));
             return true;
         }
         Boolean value = parseBool(args[2]);
         if (value == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         if (value) {
@@ -476,23 +500,23 @@ public final class ItemNbtSubcommand {
         } else {
             item.resetData(DataComponentTypes.UNBREAKABLE);
         }
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Unbreakable set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Unbreakable set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt repaircost &lt;value&gt; */
-    private static boolean repairCost(Player p, ItemStack item, String[] args) {
+    private static boolean repairCost(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt repaircost <value></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt repaircost <value></white>"));
             return true;
         }
         Integer cost = parseInt(args[2]);
         if (cost == null || cost < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Repair cost must be a non-negative number: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Repair cost must be a non-negative number: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.REPAIR_COST, cost);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Repair cost set to</white> <yellow>" + cost + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Repair cost set to</white> <yellow>" + cost + "</yellow><white>.</white>"));
         return true;
     }
 
@@ -500,20 +524,20 @@ public final class ItemNbtSubcommand {
     // EQUIPMENT (minecraft:equippable component)
     // ══════════════════════════════════════════════════════════════
 
-    private static boolean equipment(Player p, ItemStack item, String[] args) {
+    private static boolean equipment(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment <entities|cameraoverlay|dispensable|equipinteract|equipsound|slot> ...</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment <entities|cameraoverlay|dispensable|equipinteract|equipsound|slot> ...</white>"));
             return true;
         }
         return switch (args[2].toLowerCase(Locale.ROOT)) {
-            case "entities" -> equipmentEntities(p, item, args);
-            case "cameraoverlay" -> equipmentCameraOverlay(p, item, args);
-            case "dispensable" -> equipmentDispensable(p, item, args);
-            case "equipinteract" -> equipmentEquipInteract(p, item, args);
-            case "equipsound" -> equipmentEquipSound(p, item, args);
-            case "slot" -> equipmentSlot(p, item, args);
+            case "entities" -> equipmentEntities(reply, item, args);
+            case "cameraoverlay" -> equipmentCameraOverlay(reply, item, args);
+            case "dispensable" -> equipmentDispensable(reply, item, args);
+            case "equipinteract" -> equipmentEquipInteract(reply, item, args);
+            case "equipsound" -> equipmentEquipSound(reply, item, args);
+            case "slot" -> equipmentSlot(reply, item, args);
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown equipment action: </red><yellow>" + args[2]
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown equipment action: </red><yellow>" + args[2]
                         + "</yellow><gray>. Use entities, cameraoverlay, dispensable, equipinteract, equipsound or slot.</gray>"));
                 yield true;
             }
@@ -521,19 +545,19 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt equipment entities &lt;entity&gt; &lt;true|false&gt; */
-    private static boolean equipmentEntities(Player p, ItemStack item, String[] args) {
+    private static boolean equipmentEntities(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 5) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment entities <entityType> <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment entities <entityType> <true|false></white>"));
             return true;
         }
         EntityType type = resolveRegistry(Registry.ENTITY_TYPE, args[3]);
         if (type == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown entity type: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown entity type: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         Boolean allow = parseBool(args[4]);
         if (allow == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[4] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[4] + "</yellow>"));
             return true;
         }
 
@@ -553,128 +577,128 @@ public final class ItemNbtSubcommand {
         }
         RegistryKeySet<EntityType> set = RegistrySet.keySet(RegistryKey.ENTITY_TYPE, keys);
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(slot).allowedEntities(set));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Entity</white> <yellow>" + type.getKey().getKey()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Entity</white> <yellow>" + type.getKey().getKey()
                 + "</yellow> <white>is now</white> <yellow>" + (allow ? "allowed" : "blocked")
                 + "</yellow> <white>from equipping this item.</white>"));
         return true;
     }
 
     /** /ui item nbt equipment cameraoverlay &lt;key|clear&gt; */
-    private static boolean equipmentCameraOverlay(Player p, ItemStack item, String[] args) {
+    private static boolean equipmentCameraOverlay(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment cameraoverlay <textureKey|clear></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment cameraoverlay <textureKey|clear></white>"));
             return true;
         }
         Equippable old = item.getData(DataComponentTypes.EQUIPPABLE);
         if (args[3].equalsIgnoreCase("clear")) {
             if (old == null) {
-                p.sendMessage(MessageUtil.parse("<red>❌ This item has no equipment data.</red>"));
+                reply.sendMessage(MessageUtil.parse("<red>❌ This item has no equipment data.</red>"));
                 return true;
             }
             item.setData(DataComponentTypes.EQUIPPABLE, withoutEquippableFields(old, true, false));
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Camera overlay cleared.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Camera overlay cleared.</white>"));
             return true;
         }
         Key overlay = parseResourceKey(args[3]);
         if (overlay == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Invalid texture key: </red><yellow>" + args[3]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Invalid texture key: </red><yellow>" + args[3]
                     + "</yellow><gray>. Use namespace:path (e.g. minecraft:textures/misc/pumpkinblur.png).</gray>"));
             return true;
         }
         EquipmentSlot slot = old == null ? EquipmentSlot.HAND : old.slot();
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(slot).cameraOverlay(overlay));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Camera overlay set to</white> <yellow>" + overlay.asString() + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Camera overlay set to</white> <yellow>" + overlay.asString() + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt equipment dispensable &lt;true|false&gt; */
-    private static boolean equipmentDispensable(Player p, ItemStack item, String[] args) {
+    private static boolean equipmentDispensable(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment dispensable <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment dispensable <true|false></white>"));
             return true;
         }
         Boolean value = parseBool(args[3]);
         if (value == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         Equippable old = item.getData(DataComponentTypes.EQUIPPABLE);
         EquipmentSlot slot = old == null ? EquipmentSlot.HAND : old.slot();
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(slot).dispensable(value));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Dispensable set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Dispensable set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt equipment equipinteract &lt;true|false&gt; */
-    private static boolean equipmentEquipInteract(Player p, ItemStack item, String[] args) {
+    private static boolean equipmentEquipInteract(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment equipinteract <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment equipinteract <true|false></white>"));
             return true;
         }
         Boolean value = parseBool(args[3]);
         if (value == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         Equippable old = item.getData(DataComponentTypes.EQUIPPABLE);
         EquipmentSlot slot = old == null ? EquipmentSlot.HAND : old.slot();
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(slot).equipOnInteract(value));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Equip-on-interact set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Equip-on-interact set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt equipment equipsound &lt;sound|clear&gt; */
-    private static boolean equipmentEquipSound(Player p, ItemStack item, String[] args) {
+    private static boolean equipmentEquipSound(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment equipsound <sound|clear></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment equipsound <sound|clear></white>"));
             return true;
         }
         Equippable old = item.getData(DataComponentTypes.EQUIPPABLE);
         if (args[3].equalsIgnoreCase("clear")) {
             if (old == null) {
-                p.sendMessage(MessageUtil.parse("<red>❌ This item has no equipment data.</red>"));
+                reply.sendMessage(MessageUtil.parse("<red>❌ This item has no equipment data.</red>"));
                 return true;
             }
             item.setData(DataComponentTypes.EQUIPPABLE, withoutEquippableFields(old, false, true));
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Equip sound cleared.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Equip sound cleared.</white>"));
             return true;
         }
         Key sound = resolveSoundKey(args[3]);
         if (sound == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown sound: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown sound: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         EquipmentSlot slot = old == null ? EquipmentSlot.HAND : old.slot();
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(slot).equipSound(sound));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Equip sound set to</white> <yellow>" + sound.asString() + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Equip sound set to</white> <yellow>" + sound.asString() + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt equipment slot &lt;slot&gt; &lt;true|false&gt; */
-    private static boolean equipmentSlot(Player p, ItemStack item, String[] args) {
+    private static boolean equipmentSlot(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 5) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment slot <body|chest|feet|hand|head|legs|off_hand|saddle> <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt equipment slot <body|chest|feet|hand|head|legs|off_hand|saddle> <true|false></white>"));
             return true;
         }
         EquipmentSlot slot = parseSlot(args[3]);
         if (slot == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown slot: </red><yellow>" + args[3]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown slot: </red><yellow>" + args[3]
                     + "</yellow><gray>. Use body, chest, feet, hand, head, legs, off_hand or saddle.</gray>"));
             return true;
         }
         Boolean allow = parseBool(args[4]);
         if (allow == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[4] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[4] + "</yellow>"));
             return true;
         }
         Equippable old = item.getData(DataComponentTypes.EQUIPPABLE);
         if (!allow) {
             item.resetData(DataComponentTypes.EQUIPPABLE);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Item is no longer equippable (equipment component removed).</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Item is no longer equippable (equipment component removed).</white>"));
             return true;
         }
         item.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(slot));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Equip slot set to</white> <yellow>" + slot.name().toLowerCase()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Equip slot set to</white> <yellow>" + slot.name().toLowerCase()
                 + "</yellow><white>.</white>"));
         return true;
     }
@@ -703,25 +727,25 @@ public final class ItemNbtSubcommand {
     // FOOD (minecraft:food + minecraft:consumable components)
     // ══════════════════════════════════════════════════════════════
 
-    private static boolean food(Player p, ItemStack item, String[] args) {
+    private static boolean food(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food <addeffect|animation|canalwayseat|clear|consumeparticles|eatticks|info|nutrition|removeeffect|saturation|sound> ...</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food <addeffect|animation|canalwayseat|clear|consumeparticles|eatticks|info|nutrition|removeeffect|saturation|sound> ...</white>"));
             return true;
         }
         return switch (args[2].toLowerCase(Locale.ROOT)) {
-            case "addeffect" -> foodAddEffect(p, item, args);
-            case "removeeffect", "removeeefect" -> foodRemoveEffect(p, item, args);
-            case "animation" -> foodAnimation(p, item, args);
-            case "canalwayseat" -> foodCanAlwaysEat(p, item, args);
-            case "clear" -> foodClear(p, item, args);
-            case "consumeparticles" -> foodConsumeParticles(p, item, args);
-            case "eatticks" -> foodEatTicks(p, item, args);
-            case "info" -> foodInfo(p, item, args);
-            case "nutrition" -> foodNutrition(p, item, args);
-            case "saturation" -> foodSaturation(p, item, args);
-            case "sound" -> foodSound(p, item, args);
+            case "addeffect" -> foodAddEffect(reply, item, args);
+            case "removeeffect", "removeeefect" -> foodRemoveEffect(reply, item, args);
+            case "animation" -> foodAnimation(reply, item, args);
+            case "canalwayseat" -> foodCanAlwaysEat(reply, item, args);
+            case "clear" -> foodClear(reply, item, args);
+            case "consumeparticles" -> foodConsumeParticles(reply, item, args);
+            case "eatticks" -> foodEatTicks(reply, item, args);
+            case "info" -> foodInfo(reply, item, args);
+            case "nutrition" -> foodNutrition(reply, item, args);
+            case "saturation" -> foodSaturation(reply, item, args);
+            case "sound" -> foodSound(reply, item, args);
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown food action: </red><yellow>" + args[2]
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown food action: </red><yellow>" + args[2]
                         + "</yellow><gray>. Use addeffect, animation, canalwayseat, clear, consumeparticles, eatticks, info, nutrition, removeeffect, saturation or sound.</gray>"));
                 yield true;
             }
@@ -729,37 +753,37 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt food addeffect &lt;effect&gt; &lt;ticks|-1&gt; &lt;level 1-255&gt; &lt;particles true|false&gt; */
-    private static boolean foodAddEffect(Player p, ItemStack item, String[] args) {
+    private static boolean foodAddEffect(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 7) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food addeffect <effect> <ticks|-1> <level 1-255> <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food addeffect <effect> <ticks|-1> <level 1-255> <true|false></white>"));
             return true;
         }
         PotionEffectType type = resolveRegistry(Registry.POTION_EFFECT_TYPE, args[3]);
         if (type == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         int ticks;
         try {
             ticks = Integer.parseInt(args[4].trim());
         } catch (NumberFormatException e) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Duration must be a number of ticks (or -1 for infinity): </red><yellow>" + args[4] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Duration must be a number of ticks (or -1 for infinity): </red><yellow>" + args[4] + "</yellow>"));
             return true;
         }
         int level;
         try {
             level = Integer.parseInt(args[5].trim());
         } catch (NumberFormatException e) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Level must be a number 1-255: </red><yellow>" + args[5] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Level must be a number 1-255: </red><yellow>" + args[5] + "</yellow>"));
             return true;
         }
         if (level < 1 || level > 255) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Level out of range (1-255): </red><yellow>" + level + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Level out of range (1-255): </red><yellow>" + level + "</yellow>"));
             return true;
         }
         Boolean particles = parseBool(args[6]);
         if (particles == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Expected true or false for particles, got: </red><yellow>" + args[6] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Expected true or false for particles, got: </red><yellow>" + args[6] + "</yellow>"));
             return true;
         }
 
@@ -768,7 +792,7 @@ public final class ItemNbtSubcommand {
         ConsumeEffect apply = ConsumeEffect.applyStatusEffects(List.of(effect), 1.0f);
 
         item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().addEffect(apply));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Effect</white> <yellow>" + type.getKey().getKey()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Effect</white> <yellow>" + type.getKey().getKey()
                 + "</yellow> <white>added to the food:</white> <gray>"
                 + (ticks < 0 ? "infinite" : ticks + " ticks") + ", level " + level
                 + ", particles: " + particles + "</gray><white>.</white>"));
@@ -776,14 +800,14 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt food removeeffect &lt;effect&gt; */
-    private static boolean foodRemoveEffect(Player p, ItemStack item, String[] args) {
+    private static boolean foodRemoveEffect(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food removeeffect <effect></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food removeeffect <effect></white>"));
             return true;
         }
         PotionEffectType type = resolveRegistry(Registry.POTION_EFFECT_TYPE, args[3]);
         if (type == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         TypedKey<PotionEffectType> typed = TypedKey.create(RegistryKey.MOB_EFFECT,
@@ -791,56 +815,56 @@ public final class ItemNbtSubcommand {
         RegistryKeySet<PotionEffectType> set = RegistrySet.keySet(RegistryKey.MOB_EFFECT, List.of(typed));
         ConsumeEffect remove = ConsumeEffect.removeEffects(set);
         item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().addEffect(remove));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Effect</white> <yellow>" + type.getKey().getKey()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Effect</white> <yellow>" + type.getKey().getKey()
                 + "</yellow> <white>will now be removed when eaten.</white>"));
         return true;
     }
 
     /** /ui item nbt food animation &lt;type&gt; */
-    private static boolean foodAnimation(Player p, ItemStack item, String[] args) {
+    private static boolean foodAnimation(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food animation <block|bow|brush|crossbow|drink|eat|none|spear|spyglass|toot_horn></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food animation <block|bow|brush|crossbow|drink|eat|none|spear|spyglass|toot_horn></white>"));
             return true;
         }
         ItemUseAnimation animation = parseAnimation(args[3]);
         if (animation == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown animation: </red><yellow>" + args[3]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown animation: </red><yellow>" + args[3]
                     + "</yellow><gray>. Use block, bow, brush, crossbow, drink, eat, none, spear, spyglass or toot_horn.</gray>"));
             return true;
         }
         item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().animation(animation));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Eating animation set to</white> <yellow>" + animation.name().toLowerCase()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Eating animation set to</white> <yellow>" + animation.name().toLowerCase()
                 + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt food canalwayseat &lt;true|false&gt; */
-    private static boolean foodCanAlwaysEat(Player p, ItemStack item, String[] args) {
+    private static boolean foodCanAlwaysEat(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food canalwayseat <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food canalwayseat <true|false></white>"));
             return true;
         }
         Boolean value = parseBool(args[3]);
         if (value == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.FOOD, FoodProperties.food().canAlwaysEat(value));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Can-always-eat set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Can-always-eat set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt food clear — removes all consume effects and consume settings. */
-    private static boolean foodClear(Player p, ItemStack item, String[] args) {
+    private static boolean foodClear(CommandSender reply, ItemStack item, String[] args) {
         item.resetData(DataComponentTypes.CONSUMABLE);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>All food effects (and consume settings) cleared.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>All food effects (and consume settings) cleared.</white>"));
         return true;
     }
 
     /** /ui item nbt food consumeparticles &lt;particle|true|false|clear&gt; */
-    private static boolean foodConsumeParticles(Player p, ItemStack item, String[] args) {
+    private static boolean foodConsumeParticles(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food consumeparticles <true|false|clear></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food consumeparticles <true|false|clear></white>"));
             return true;
         }
         String raw = args[3].toLowerCase(Locale.ROOT);
@@ -850,140 +874,140 @@ public final class ItemNbtSubcommand {
         } else if (raw.equals("true") || resolveRegistry(Registry.PARTICLE_TYPE, args[3]) != null) {
             show = true;
         } else {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown particle: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown particle: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().hasConsumeParticles(show));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Consume particles set to</white> <yellow>" + show + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Consume particles set to</white> <yellow>" + show + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt food eatticks &lt;ticks&gt; */
-    private static boolean foodEatTicks(Player p, ItemStack item, String[] args) {
+    private static boolean foodEatTicks(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food eatticks <ticks></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food eatticks <ticks></white>"));
             return true;
         }
         Integer ticks = parseInt(args[3]);
         if (ticks == null || ticks <= 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Eat time must be a positive number of ticks: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Eat time must be a positive number of ticks: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(ticks / 20.0f));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Eating time set to</white> <yellow>" + ticks
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Eating time set to</white> <yellow>" + ticks
                 + "</yellow> <white>ticks (</white><yellow>" + (ticks / 20.0) + "s</yellow><white>).</white>"));
         return true;
     }
 
     /** /ui item nbt food info — prints the current food + consume data. */
-    private static boolean foodInfo(Player p, ItemStack item, String[] args) {
+    private static boolean foodInfo(CommandSender reply, ItemStack item, String[] args) {
         FoodProperties food = item.getData(DataComponentTypes.FOOD);
         Consumable consumable = item.getData(DataComponentTypes.CONSUMABLE);
 
         String itemName = item.getType().name().toLowerCase(Locale.ROOT).replace('_', ' ');
-        p.sendMessage(MessageUtil.parse("<dark_gray>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓</dark_gray>"));
-        p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <gold>✦</gold> <white>Food data of</white> <yellow>" + itemName));
+        reply.sendMessage(MessageUtil.parse("<dark_gray>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓</dark_gray>"));
+        reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <gold>✦</gold> <white>Food data of</white> <yellow>" + itemName));
 
         if (food == null && consumable == null) {
-            p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <gray>This item has no food data.</gray>"));
+            reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <gray>This item has no food data.</gray>"));
         } else {
             if (food != null) {
-                p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Nutrition:</aqua> <white>" + food.nutrition()));
-                p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Saturation:</aqua> <white>" + food.saturation()));
-                p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Can always eat:</aqua> <white>" + food.canAlwaysEat()));
+                reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Nutrition:</aqua> <white>" + food.nutrition()));
+                reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Saturation:</aqua> <white>" + food.saturation()));
+                reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Can always eat:</aqua> <white>" + food.canAlwaysEat()));
             }
             if (consumable != null) {
-                p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Eat time:</aqua> <white>"
+                reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Eat time:</aqua> <white>"
                         + Math.round(consumable.consumeSeconds() * 20) + " ticks</white>"));
-                p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Animation:</aqua> <white>"
+                reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Animation:</aqua> <white>"
                         + (consumable.animation() == null ? "none" : consumable.animation().name().toLowerCase())));
-                p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Sound:</aqua> <white>"
+                reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Sound:</aqua> <white>"
                         + (consumable.sound() == null ? "default" : consumable.sound().asString())));
-                p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Particles:</aqua> <white>" + consumable.hasConsumeParticles()));
+                reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Particles:</aqua> <white>" + consumable.hasConsumeParticles()));
                 List<ConsumeEffect> effects = consumable.consumeEffects();
-                p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Effects:</aqua> <white>" + effects.size()));
+                reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>  <aqua>Effects:</aqua> <white>" + effects.size()));
                 for (ConsumeEffect effect : effects) {
                     if (effect instanceof ConsumeEffect.ApplyStatusEffects apply) {
                         for (PotionEffect pe : apply.effects()) {
-                            p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>    <gray>-</gray> <yellow>"
+                            reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>    <gray>-</gray> <yellow>"
                                     + pe.getType().getKey().getKey() + " " + (pe.getAmplifier() + 1)
                                     + "</yellow> <gray>"
                                     + (pe.getDuration() >= INFINITE_TICKS ? "infinite" : pe.getDuration() + " ticks")
                                     + " (particles: " + pe.hasParticles() + ")</gray>"));
                         }
                     } else if (effect instanceof ConsumeEffect.RemoveStatusEffects remove) {
-                        p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>    <gray>-</gray> <red>remove:</red> <gray>"
+                        reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>    <gray>-</gray> <red>remove:</red> <gray>"
                                 + remove.removeEffects().size() + " effect type(s)</gray>"));
                     } else if (effect instanceof ConsumeEffect.ClearAllStatusEffects) {
-                        p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>    <gray>-</gray> <red>clear all effects</red>"));
+                        reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>    <gray>-</gray> <red>clear all effects</red>"));
                     } else if (effect instanceof ConsumeEffect.PlaySound play) {
-                        p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>    <gray>-</gray> <aqua>play sound:</aqua> <gray>"
+                        reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>    <gray>-</gray> <aqua>play sound:</aqua> <gray>"
                                 + (play.sound() == null ? "?" : play.sound().asString()) + "</gray>"));
                     } else if (effect instanceof ConsumeEffect.TeleportRandomly) {
-                        p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>    <gray>-</gray> <aqua>teleport randomly</aqua>"));
+                        reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>    <gray>-</gray> <aqua>teleport randomly</aqua>"));
                     }
                 }
             }
         }
-        p.sendMessage(MessageUtil.parse("<dark_gray>┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛</dark_gray>"));
+        reply.sendMessage(MessageUtil.parse("<dark_gray>┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛</dark_gray>"));
         return true;
     }
 
     /** /ui item nbt food nutrition &lt;int&gt; */
-    private static boolean foodNutrition(Player p, ItemStack item, String[] args) {
+    private static boolean foodNutrition(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food nutrition <value></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food nutrition <value></white>"));
             return true;
         }
         Integer value = parseInt(args[3]);
         if (value == null || value < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Nutrition must be a non-negative number: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Nutrition must be a non-negative number: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(value));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Nutrition set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Nutrition set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt food saturation &lt;int&gt; */
-    private static boolean foodSaturation(Player p, ItemStack item, String[] args) {
+    private static boolean foodSaturation(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food saturation <value></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food saturation <value></white>"));
             return true;
         }
         Integer value = parseInt(args[3]);
         if (value == null || value < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Saturation must be a non-negative number: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Saturation must be a non-negative number: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.FOOD, FoodProperties.food().saturation(value));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Saturation set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Saturation set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt food sound &lt;sound|clear&gt; */
-    private static boolean foodSound(Player p, ItemStack item, String[] args) {
+    private static boolean foodSound(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food sound <sound|clear></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt food sound <sound|clear></white>"));
             return true;
         }
         Consumable old = item.getData(DataComponentTypes.CONSUMABLE);
         if (args[3].equalsIgnoreCase("clear")) {
             if (old == null) {
-                p.sendMessage(MessageUtil.parse("<red>❌ This item has no consume data.</red>"));
+                reply.sendMessage(MessageUtil.parse("<red>❌ This item has no consume data.</red>"));
                 return true;
             }
             item.setData(DataComponentTypes.CONSUMABLE, withoutConsumableSound(old));
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Eating sound cleared (default sound restored).</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Eating sound cleared (default sound restored).</white>"));
             return true;
         }
         Key sound = resolveSoundKey(args[3]);
         if (sound == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown sound: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown sound: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().sound(sound));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Eating sound set to</white> <yellow>" + sound.asString() + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Eating sound set to</white> <yellow>" + sound.asString() + "</yellow><white>.</white>"));
         return true;
     }
 
@@ -1002,34 +1026,34 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt maxstacksize <value> */
-    private static boolean maxStackSize(Player p, ItemStack item, String[] args) {
+    private static boolean maxStackSize(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt maxstacksize <1-99></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt maxstacksize <1-99></white>"));
             return true;
         }
         Integer value = parseInt(args[2]);
         if (value == null || value < 1 || value > 99) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Stack size must be 1-99: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Stack size must be 1-99: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.MAX_STACK_SIZE, value);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Max stack size set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Max stack size set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt maxdurability <value> */
-    private static boolean maxDurability(Player p, ItemStack item, String[] args) {
+    private static boolean maxDurability(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt maxdurability <value></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt maxdurability <value></white>"));
             return true;
         }
         Integer value = parseInt(args[2]);
         if (value == null || value < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Durability must be non-negative: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Durability must be non-negative: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.MAX_DAMAGE, value);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Max durability set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Max durability set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
@@ -1043,14 +1067,14 @@ public final class ItemNbtSubcommand {
             "hot_floor", "sulfur_cube_hot", "unattributed_fireball", "fireball");
 
     /** /ui item nbt fireresistent <true|false> — fire/lava immunity via damage_resistant. */
-    private static boolean fireResistant(Player p, ItemStack item, String[] args) {
+    private static boolean fireResistant(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt fireresistent <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt fireresistent <true|false></white>"));
             return true;
         }
         Boolean value = parseBool(args[2]);
         if (value == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         if (value) {
@@ -1063,35 +1087,35 @@ public final class ItemNbtSubcommand {
         } else {
             item.resetData(DataComponentTypes.DAMAGE_RESISTANT);
         }
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Fire resistant set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Fire resistant set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt glow <true|false> — enchant glint override. */
-    private static boolean glow(Player p, ItemStack item, String[] args) {
+    private static boolean glow(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt glow <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt glow <true|false></white>"));
             return true;
         }
         Boolean value = parseBool(args[2]);
         if (value == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, value);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Glow (glint override) set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Glow (glint override) set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt glider <true|false> — elytra-like gliding. */
-    private static boolean glider(Player p, ItemStack item, String[] args) {
+    private static boolean glider(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt glider <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt glider <true|false></white>"));
             return true;
         }
         Boolean value = parseBool(args[2]);
         if (value == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Expected true or false, got: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         if (value) {
@@ -1099,67 +1123,67 @@ public final class ItemNbtSubcommand {
         } else {
             item.resetData(DataComponentTypes.GLIDER);
         }
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Glider set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Glider set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt rarity <common|uncommon|rare|epic> */
-    private static boolean rarity(Player p, ItemStack item, String[] args) {
+    private static boolean rarity(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt rarity <common|uncommon|rare|epic></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt rarity <common|uncommon|rare|epic></white>"));
             return true;
         }
         ItemRarity rarity = parseRarity(args[2]);
         if (rarity == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown rarity: </red><yellow>" + args[2]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown rarity: </red><yellow>" + args[2]
                     + "</yellow><gray>. Use common, uncommon, rare or epic.</gray>"));
             return true;
         }
         item.setData(DataComponentTypes.RARITY, rarity);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Rarity set to</white> <yellow>" + rarity.name().toLowerCase() + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Rarity set to</white> <yellow>" + rarity.name().toLowerCase() + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt amount <value> — set item stack amount. */
-    private static boolean amount(Player p, ItemStack item, String[] args) {
+    private static boolean amount(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt amount <value></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt amount <value></white>"));
             return true;
         }
         Integer value = parseInt(args[2]);
         if (value == null || value < 1) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Amount must be >= 1: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Amount must be >= 1: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         int max = item.getMaxStackSize();
         int clamped = Math.min(value, max);
         item.setAmount(clamped);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Amount set to</white> <yellow>" + clamped + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Amount set to</white> <yellow>" + clamped + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt durability <value> — vanilla durability editing. */
-    private static boolean durability(Player p, ItemStack item, String[] args) {
+    private static boolean durability(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt durability <value></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt durability <value></white>"));
             return true;
         }
         Integer value = parseInt(args[2]);
         if (value == null || value < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Durability must be non-negative: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Durability must be non-negative: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         int max = item.getDataOrDefault(DataComponentTypes.MAX_DAMAGE, Integer.valueOf(item.getType().getMaxDurability()));
         if (max <= 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ This item has no durability.</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ This item has no durability.</red>"));
             return true;
         }
         if (value > max) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Value exceeds max durability (</red><yellow>" + max + "</yellow><red>).</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Value exceeds max durability (</red><yellow>" + max + "</yellow><red>).</red>"));
             return true;
         }
         item.setData(DataComponentTypes.DAMAGE, max - value);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Current durability set to</white> <yellow>" + value + "</yellow><white> / </white><yellow>" + max + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Current durability set to</white> <yellow>" + value + "</yellow><white> / </white><yellow>" + max + "</yellow><white>.</white>"));
         return true;
     }
 
@@ -1168,18 +1192,18 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt banner <add|set|remove|info> ... */
-    private static boolean banner(Player p, ItemStack item, String[] args) {
+    private static boolean banner(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt banner <add|set|remove|info> ...</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt banner <add|set|remove|info> ...</white>"));
             return true;
         }
         return switch (args[2].toLowerCase(Locale.ROOT)) {
-            case "add" -> bannerAdd(p, item, args);
-            case "set" -> bannerSet(p, item, args);
-            case "remove" -> bannerRemove(p, item, args);
-            case "info" -> bannerInfo(p, item, args);
+            case "add" -> bannerAdd(reply, item, args);
+            case "set" -> bannerSet(reply, item, args);
+            case "remove" -> bannerRemove(reply, item, args);
+            case "info" -> bannerInfo(reply, item, args);
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown banner action: </red><yellow>" + args[2]
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown banner action: </red><yellow>" + args[2]
                         + "</yellow><gray>. Use add, set, remove or info.</gray>"));
                 yield true;
             }
@@ -1192,84 +1216,84 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt banner add <index> <pattern> <color> */
-    private static boolean bannerAdd(Player p, ItemStack item, String[] args) {
+    private static boolean bannerAdd(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 6) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt banner add <index> <pattern> <color></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt banner add <index> <pattern> <color></white>"));
             return true;
         }
         Integer idx = parseInt(args[3]);
         if (idx == null || idx < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Invalid index: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Invalid index: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         PatternType patternType = resolveRegistry(Registries.bannerPattern(), args[4]);
         DyeColor dyeColor = parseDyeColor(args[5]);
         if (patternType == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown banner pattern: </red><yellow>" + args[4] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown banner pattern: </red><yellow>" + args[4] + "</yellow>"));
             return true;
         }
         if (dyeColor == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown dye color: </red><yellow>" + args[5] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown dye color: </red><yellow>" + args[5] + "</yellow>"));
             return true;
         }
         List<Pattern> patterns = bannerPatterns(item);
         int insertAt = Math.min(idx, patterns.size());
         patterns.add(insertAt, new Pattern(dyeColor, patternType));
         item.setData(DataComponentTypes.BANNER_PATTERNS, BannerPatternLayers.bannerPatternLayers(patterns));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Pattern added at index</white> <yellow>" + insertAt
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Pattern added at index</white> <yellow>" + insertAt
                 + "</yellow><white>: </white><yellow>" + patternKey(patternType)
                 + "</yellow><white> / </white><yellow>" + dyeColor.name().toLowerCase() + "</white>"));
         return true;
     }
 
     /** /ui item nbt banner set <index> <pattern> <color> */
-    private static boolean bannerSet(Player p, ItemStack item, String[] args) {
+    private static boolean bannerSet(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 6) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt banner set <index> <pattern> <color></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt banner set <index> <pattern> <color></white>"));
             return true;
         }
         Integer idx = parseInt(args[3]);
         if (idx == null || idx < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Invalid index: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Invalid index: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         PatternType patternType = resolveRegistry(Registries.bannerPattern(), args[4]);
         DyeColor dyeColor = parseDyeColor(args[5]);
         if (patternType == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown banner pattern: </red><yellow>" + args[4] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown banner pattern: </red><yellow>" + args[4] + "</yellow>"));
             return true;
         }
         if (dyeColor == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown dye color: </red><yellow>" + args[5] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown dye color: </red><yellow>" + args[5] + "</yellow>"));
             return true;
         }
         List<Pattern> patterns = bannerPatterns(item);
         if (idx >= patterns.size()) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Index out of range (0-</red><yellow>" + (patterns.size() - 1) + "</yellow><red>).</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Index out of range (0-</red><yellow>" + (patterns.size() - 1) + "</yellow><red>).</red>"));
             return true;
         }
         patterns.set(idx, new Pattern(dyeColor, patternType));
         item.setData(DataComponentTypes.BANNER_PATTERNS, BannerPatternLayers.bannerPatternLayers(patterns));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Pattern</white> <yellow>" + idx
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Pattern</white> <yellow>" + idx
                 + "</yellow> <white>replaced with</white> <yellow>" + patternKey(patternType)
                 + "</yellow><white> / </white><yellow>" + dyeColor.name().toLowerCase() + "</white>"));
         return true;
     }
 
     /** /ui item nbt banner remove <index> */
-    private static boolean bannerRemove(Player p, ItemStack item, String[] args) {
+    private static boolean bannerRemove(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt banner remove <index></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt banner remove <index></white>"));
             return true;
         }
         Integer idx = parseInt(args[3]);
         if (idx == null || idx < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Invalid index: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Invalid index: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         List<Pattern> patterns = bannerPatterns(item);
         if (idx >= patterns.size()) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Index out of range (0-</red><yellow>" + (patterns.size() - 1) + "</yellow><red>).</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Index out of range (0-</red><yellow>" + (patterns.size() - 1) + "</yellow><red>).</red>"));
             return true;
         }
         Pattern removed = patterns.remove((int) idx);
@@ -1278,42 +1302,42 @@ public final class ItemNbtSubcommand {
         } else {
             item.setData(DataComponentTypes.BANNER_PATTERNS, BannerPatternLayers.bannerPatternLayers(patterns));
         }
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Pattern removed at index</white> <yellow>" + idx
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Pattern removed at index</white> <yellow>" + idx
                 + "</yellow><white> (</white><yellow>" + patternKey(removed.getPattern())
                 + "</yellow><white> / </white><yellow>" + removed.getColor().name().toLowerCase() + "</white><white>)</white>"));
         return true;
     }
 
     /** /ui item nbt banner info <all|index> */
-    private static boolean bannerInfo(Player p, ItemStack item, String[] args) {
+    private static boolean bannerInfo(CommandSender reply, ItemStack item, String[] args) {
         List<Pattern> patterns = bannerPatterns(item);
         if (patterns.isEmpty()) {
-            p.sendMessage(MessageUtil.parse("<gray>No banner patterns.</gray>"));
+            reply.sendMessage(MessageUtil.parse("<gray>No banner patterns.</gray>"));
             return true;
         }
         // Show specific index
         if (args.length >= 4 && !args[3].equalsIgnoreCase("all")) {
             Integer idx = parseInt(args[3]);
             if (idx == null || idx < 0 || idx >= patterns.size()) {
-                p.sendMessage(MessageUtil.parse("<red>❌ Index out of range (0-</red><yellow>" + (patterns.size() - 1) + "</yellow><red>).</red>"));
+                reply.sendMessage(MessageUtil.parse("<red>❌ Index out of range (0-</red><yellow>" + (patterns.size() - 1) + "</yellow><red>).</red>"));
                 return true;
             }
             Pattern pat = patterns.get(idx);
-            p.sendMessage(MessageUtil.parse("<dark_gray>┌── Pattern #</dark_gray><yellow>" + idx + "</yellow><dark_gray> ──</dark_gray>"));
-            p.sendMessage(MessageUtil.parse("<dark_gray>│</dark_gray> <aqua>Pattern:</aqua> <white>" + patternKey(pat.getPattern()) + "</white>"));
-            p.sendMessage(MessageUtil.parse("<dark_gray>│</dark_gray> <aqua>Color:</aqua> <white>" + pat.getColor().name().toLowerCase() + "</white>"));
-            p.sendMessage(MessageUtil.parse("<dark_gray>└──────────────────</dark_gray>"));
+            reply.sendMessage(MessageUtil.parse("<dark_gray>┌── Pattern #</dark_gray><yellow>" + idx + "</yellow><dark_gray> ──</dark_gray>"));
+            reply.sendMessage(MessageUtil.parse("<dark_gray>│</dark_gray> <aqua>Pattern:</aqua> <white>" + patternKey(pat.getPattern()) + "</white>"));
+            reply.sendMessage(MessageUtil.parse("<dark_gray>│</dark_gray> <aqua>Color:</aqua> <white>" + pat.getColor().name().toLowerCase() + "</white>"));
+            reply.sendMessage(MessageUtil.parse("<dark_gray>└──────────────────</dark_gray>"));
             return true;
         }
         // Show all
-        p.sendMessage(MessageUtil.parse("<dark_gray>┏━━━ Banner patterns (</dark_gray><yellow>" + patterns.size() + "</yellow><dark_gray>) ━━━</dark_gray>"));
+        reply.sendMessage(MessageUtil.parse("<dark_gray>┏━━━ Banner patterns (</dark_gray><yellow>" + patterns.size() + "</yellow><dark_gray>) ━━━</dark_gray>"));
         for (int i = 0; i < patterns.size(); i++) {
             Pattern pat = patterns.get(i);
-            p.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray> <yellow>#" + i + "</yellow> <white>"
+            reply.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray> <yellow>#" + i + "</yellow> <white>"
                     + patternKey(pat.getPattern()) + "</white> <gray>/</gray> <white>"
                     + pat.getColor().name().toLowerCase() + "</white>"));
         }
-        p.sendMessage(MessageUtil.parse("<dark_gray>┗━━━━━━━━━━━━━━━━━━</dark_gray>"));
+        reply.sendMessage(MessageUtil.parse("<dark_gray>┗━━━━━━━━━━━━━━━━━━</dark_gray>"));
         return true;
     }
 
@@ -1322,16 +1346,16 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt color <R> <G> <B> — for leather, potions, tipped arrows, firework stars. */
-    private static boolean color(Player p, ItemStack item, String[] args) {
+    private static boolean color(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 5) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt color <R> <G> <B> (0-255)</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt color <R> <G> <B> (0-255)</white>"));
             return true;
         }
         Integer r = parseInt(args[2]);
         Integer g = parseInt(args[3]);
         Integer b = parseInt(args[4]);
         if (r == null || g == null || b == null || r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255) {
-            p.sendMessage(MessageUtil.parse("<red>❌ R, G and B must be 0-255.</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ R, G and B must be 0-255.</red>"));
             return true;
         }
         Color color = Color.fromRGB(r, g, b);
@@ -1362,42 +1386,42 @@ public final class ItemNbtSubcommand {
             fb.withColor(color);
             item.setData(DataComponentTypes.FIREWORK_EXPLOSION, fb.build());
         } else {
-            p.sendMessage(MessageUtil.parse("<red>❌ This item does not support coloring.</red> <gray>(works on leather armor, potions, tipped arrows, firework stars)</gray>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ This item does not support coloring.</red> <gray>(works on leather armor, potions, tipped arrows, firework stars)</gray>"));
             return true;
         }
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Color set to RGB(</white><yellow>" + r + "</yellow><white>, </white><yellow>" + g
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Color set to RGB(</white><yellow>" + r + "</yellow><white>, </white><yellow>" + g
                 + "</yellow><white>, </white><yellow>" + b + "</yellow><white>)</white>"));
         return true;
     }
 
     /** /ui item nbt skullowner <name> — set head owner profile. */
-    private static boolean skullOwner(Player p, ItemStack item, String[] args) {
+    private static boolean skullOwner(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt skullowner <playerName></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt skullowner <playerName></white>"));
             return true;
         }
         String name = args[2];
         PlayerProfile profile = Bukkit.createProfile(name);
         item.setData(DataComponentTypes.PROFILE, ResolvableProfile.resolvableProfile(profile));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Head owner set to</white> <yellow>" + name + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Head owner set to</white> <yellow>" + name + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt fireworkpower <1-255> */
-    private static boolean fireworkPower(Player p, ItemStack item, String[] args) {
+    private static boolean fireworkPower(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt fireworkpower <1-255></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt fireworkpower <1-255></white>"));
             return true;
         }
         Integer power = parseInt(args[2]);
         if (power == null || power < 1 || power > 255) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Flight duration must be 1-255: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Flight duration must be 1-255: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         Fireworks old = item.getData(DataComponentTypes.FIREWORKS);
         List<FireworkEffect> effects = old == null ? List.of() : old.effects();
         item.setData(DataComponentTypes.FIREWORKS, Fireworks.fireworks(effects, power));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Firework power set to</white> <yellow>" + power + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Firework power set to</white> <yellow>" + power + "</yellow><white>.</white>"));
         return true;
     }
 
@@ -1406,17 +1430,17 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt potioneffect <add|remove|reset> ... */
-    private static boolean potionEffect(Player p, ItemStack item, String[] args) {
+    private static boolean potionEffect(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt potioneffect <add|remove|reset> ...</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt potioneffect <add|remove|reset> ...</white>"));
             return true;
         }
         return switch (args[2].toLowerCase(Locale.ROOT)) {
-            case "add" -> potionEffectAdd(p, item, args);
-            case "remove" -> potionEffectRemove(p, item, args);
-            case "reset" -> potionEffectReset(p, item, args);
+            case "add" -> potionEffectAdd(reply, item, args);
+            case "remove" -> potionEffectRemove(reply, item, args);
+            case "reset" -> potionEffectReset(reply, item, args);
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown potioneffect action: </red><yellow>" + args[2]
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown potioneffect action: </red><yellow>" + args[2]
                         + "</yellow><gray>. Use add, remove or reset.</gray>"));
                 yield true;
             }
@@ -1424,32 +1448,32 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt potioneffect add <effect> <duration ticks|-1> <power 1-255> */
-    private static boolean potionEffectAdd(Player p, ItemStack item, String[] args) {
+    private static boolean potionEffectAdd(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 6) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt potioneffect add <effect> <duration|-1> <power 1-255></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt potioneffect add <effect> <duration|-1> <power 1-255></white>"));
             return true;
         }
         PotionEffectType type = resolveRegistry(Registry.POTION_EFFECT_TYPE, args[3]);
         if (type == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         int duration;
         try {
             duration = Integer.parseInt(args[4].trim());
         } catch (NumberFormatException e) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Duration must be ticks (or -1 for infinity): </red><yellow>" + args[4] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Duration must be ticks (or -1 for infinity): </red><yellow>" + args[4] + "</yellow>"));
             return true;
         }
         int power;
         try {
             power = Integer.parseInt(args[5].trim());
         } catch (NumberFormatException e) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Power must be 1-255: </red><yellow>" + args[5] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Power must be 1-255: </red><yellow>" + args[5] + "</yellow>"));
             return true;
         }
         if (power < 1 || power > 255) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Power out of range (1-255): </red><yellow>" + power + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Power out of range (1-255): </red><yellow>" + power + "</yellow>"));
             return true;
         }
         int ticks = duration < 0 ? INFINITE_TICKS : duration;
@@ -1463,26 +1487,26 @@ public final class ItemNbtSubcommand {
         }
         builder.addCustomEffect(new PotionEffect(type, ticks, power - 1, false, true, true));
         item.setData(DataComponentTypes.POTION_CONTENTS, builder.build());
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Effect</white> <yellow>" + type.getKey().getKey()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Effect</white> <yellow>" + type.getKey().getKey()
                 + "</yellow> <white>added:</white> <gray>"
                 + (duration < 0 ? "infinite" : ticks + " ticks") + ", power " + power + "</gray><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt potioneffect remove <effect> */
-    private static boolean potionEffectRemove(Player p, ItemStack item, String[] args) {
+    private static boolean potionEffectRemove(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt potioneffect remove <effect></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt potioneffect remove <effect></white>"));
             return true;
         }
         PotionEffectType type = resolveRegistry(Registry.POTION_EFFECT_TYPE, args[3]);
         if (type == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         PotionContents old = item.getData(DataComponentTypes.POTION_CONTENTS);
         if (old == null || old.customEffects().isEmpty()) {
-            p.sendMessage(MessageUtil.parse("<red>❌ No custom effects on this item.</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ No custom effects on this item.</red>"));
             return true;
         }
         List<PotionEffect> kept = new ArrayList<>();
@@ -1495,7 +1519,7 @@ public final class ItemNbtSubcommand {
             }
         }
         if (!removed) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Effect</red> <yellow>" + type.getKey().getKey() + "</yellow> <red>not found on this item.</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Effect</red> <yellow>" + type.getKey().getKey() + "</yellow> <red>not found on this item.</red>"));
             return true;
         }
         PotionContents.Builder builder = PotionContents.potionContents();
@@ -1504,15 +1528,15 @@ public final class ItemNbtSubcommand {
         if (old.customColor() != null) builder.customColor(old.customColor());
         builder.addCustomEffects(kept);
         item.setData(DataComponentTypes.POTION_CONTENTS, builder.build());
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Effect</white> <yellow>" + type.getKey().getKey() + "</yellow> <white>removed.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Effect</white> <yellow>" + type.getKey().getKey() + "</yellow> <white>removed.</white>"));
         return true;
     }
 
     /** /ui item nbt potioneffect reset — removes all custom effects, preserves potion type/color. */
-    private static boolean potionEffectReset(Player p, ItemStack item, String[] args) {
+    private static boolean potionEffectReset(CommandSender reply, ItemStack item, String[] args) {
         PotionContents old = item.getData(DataComponentTypes.POTION_CONTENTS);
         if (old == null || old.customEffects().isEmpty()) {
-            p.sendMessage(MessageUtil.parse("<gray>No custom effects to remove.</gray>"));
+            reply.sendMessage(MessageUtil.parse("<gray>No custom effects to remove.</gray>"));
             return true;
         }
         PotionContents.Builder builder = PotionContents.potionContents();
@@ -1520,7 +1544,7 @@ public final class ItemNbtSubcommand {
         if (old.customName() != null) builder.customName(old.customName());
         if (old.customColor() != null) builder.customColor(old.customColor());
         item.setData(DataComponentTypes.POTION_CONTENTS, builder.build());
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>All custom potion effects cleared.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>All custom potion effects cleared.</white>"));
         return true;
     }
 
@@ -1529,14 +1553,14 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt bookauthor <name> — set the author of a written book. */
-    private static boolean bookAuthor(Player p, ItemStack item, String[] args) {
+    private static boolean bookAuthor(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt bookauthor <author></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt bookauthor <author></white>"));
             return true;
         }
         WrittenBookContent old = item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT);
         if (old == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ This item is not a written book.</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ This item is not a written book.</red>"));
             return true;
         }
         String author = joinFrom(args, 2);
@@ -1547,24 +1571,24 @@ public final class ItemNbtSubcommand {
         builder.generation(old.generation());
         builder.resolved(old.resolved());
         item.setData(DataComponentTypes.WRITTEN_BOOK_CONTENT, builder.build());
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Book author set to</white> <yellow>" + author + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Book author set to</white> <yellow>" + author + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt booktype <original|copy_of_original|copy_of_copy|tattered> */
-    private static boolean bookType(Player p, ItemStack item, String[] args) {
+    private static boolean bookType(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt booktype <original|copy_of_original|copy_of_copy|tattered></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt booktype <original|copy_of_original|copy_of_copy|tattered></white>"));
             return true;
         }
         WrittenBookContent old = item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT);
         if (old == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ This item is not a written book.</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ This item is not a written book.</red>"));
             return true;
         }
         Integer generation = parseBookGeneration(args[2]);
         if (generation == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown book type: </red><yellow>" + args[2]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown book type: </red><yellow>" + args[2]
                     + "</yellow><gray>. Use original, copy_of_original, copy_of_copy or tattered.</gray>"));
             return true;
         }
@@ -1575,7 +1599,7 @@ public final class ItemNbtSubcommand {
         builder.generation(generation);
         builder.resolved(old.resolved());
         item.setData(DataComponentTypes.WRITTEN_BOOK_CONTENT, builder.build());
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Book type set to</white> <yellow>" + args[2] + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Book type set to</white> <yellow>" + args[2] + "</yellow><white>.</white>"));
         return true;
     }
 
@@ -1584,17 +1608,17 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt attribute <add|remove|reset> ... */
-    private static boolean attribute(Player p, ItemStack item, String[] args) {
+    private static boolean attribute(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt attribute <add|remove|reset> ...</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt attribute <add|remove|reset> ...</white>"));
             return true;
         }
         return switch (args[2].toLowerCase(Locale.ROOT)) {
-            case "add" -> attributeAdd(p, item, args);
-            case "remove" -> attributeRemove(p, item, args);
-            case "reset" -> attributeReset(p, item, args);
+            case "add" -> attributeAdd(reply, item, args);
+            case "remove" -> attributeRemove(reply, item, args);
+            case "reset" -> attributeReset(reply, item, args);
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown attribute action: </red><yellow>" + args[2]
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown attribute action: </red><yellow>" + args[2]
                         + "</yellow><gray>. Use add, remove or reset.</gray>"));
                 yield true;
             }
@@ -1602,32 +1626,32 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt attribute add <attribute> <amount> <operation> <slotGroup> */
-    private static boolean attributeAdd(Player p, ItemStack item, String[] args) {
+    private static boolean attributeAdd(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 7) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt attribute add <attribute> <amount> <operation> <slotGroup></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt attribute add <attribute> <amount> <operation> <slotGroup></white>"));
             return true;
         }
         Attribute attribute = resolveRegistry(Registry.ATTRIBUTE, args[3]);
         if (attribute == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown attribute: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown attribute: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         double amount;
         try {
             amount = Double.parseDouble(args[4].trim());
         } catch (NumberFormatException e) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Amount must be a number: </red><yellow>" + args[4] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Amount must be a number: </red><yellow>" + args[4] + "</yellow>"));
             return true;
         }
         AttributeModifier.Operation operation = parseOperation(args[5]);
         if (operation == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown operation: </red><yellow>" + args[5]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown operation: </red><yellow>" + args[5]
                     + "</yellow><gray>. Use add_number, add_scalar or multiply_scalar_1.</gray>"));
             return true;
         }
         EquipmentSlotGroup group = parseSlotGroup(args[6]);
         if (group == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown slot group: </red><yellow>" + args[6]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown slot group: </red><yellow>" + args[6]
                     + "</yellow><gray>. Use any, mainhand, offhand, hand, feet, legs, chest, head, armor, body or saddle.</gray>"));
             return true;
         }
@@ -1646,31 +1670,31 @@ public final class ItemNbtSubcommand {
         }
         builder.addModifier(attribute, modifier, group);
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, builder.build());
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Attribute</white> <yellow>" + attribute.getKey().getKey()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Attribute</white> <yellow>" + attribute.getKey().getKey()
                 + "</yellow> <white>added:</white> <gray>" + amount + " " + operation.name().toLowerCase()
                 + " on " + args[6].toLowerCase() + "</gray><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt attribute remove <ID> */
-    private static boolean attributeRemove(Player p, ItemStack item, String[] args) {
+    private static boolean attributeRemove(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt attribute remove <ID></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt attribute remove <ID></white>"));
             return true;
         }
         Integer idx = parseInt(args[3]);
         if (idx == null || idx < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Invalid ID: </red><yellow>" + args[3] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Invalid ID: </red><yellow>" + args[3] + "</yellow>"));
             return true;
         }
         ItemAttributeModifiers old = item.getData(DataComponentTypes.ATTRIBUTE_MODIFIERS);
         if (old == null || old.modifiers().isEmpty()) {
-            p.sendMessage(MessageUtil.parse("<red>❌ No attributes on this item.</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ No attributes on this item.</red>"));
             return true;
         }
         List<ItemAttributeModifiers.Entry> list = new ArrayList<>(old.modifiers());
         if (idx >= list.size()) {
-            p.sendMessage(MessageUtil.parse("<red>❌ ID out of range (0-</red><yellow>" + (list.size() - 1) + "</yellow><red>).</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ ID out of range (0-</red><yellow>" + (list.size() - 1) + "</yellow><red>).</red>"));
             return true;
         }
         ItemAttributeModifiers.Entry removed = list.remove((int) idx);
@@ -1683,21 +1707,21 @@ public final class ItemNbtSubcommand {
             }
             item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, builder.build());
         }
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Attribute #</white><yellow>" + idx
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Attribute #</white><yellow>" + idx
                 + "</yellow> <white>removed (</white><yellow>" + removed.attribute().getKey().getKey()
                 + "</yellow><white>).</white>"));
         return true;
     }
 
     /** /ui item nbt attribute reset — removes all attributes. */
-    private static boolean attributeReset(Player p, ItemStack item, String[] args) {
+    private static boolean attributeReset(CommandSender reply, ItemStack item, String[] args) {
         ItemAttributeModifiers old = item.getData(DataComponentTypes.ATTRIBUTE_MODIFIERS);
         if (old == null || old.modifiers().isEmpty()) {
-            p.sendMessage(MessageUtil.parse("<gray>No attributes to remove.</gray>"));
+            reply.sendMessage(MessageUtil.parse("<gray>No attributes to remove.</gray>"));
             return true;
         }
         item.resetData(DataComponentTypes.ATTRIBUTE_MODIFIERS);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>All attributes cleared.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>All attributes cleared.</white>"));
         return true;
     }
 
@@ -1706,74 +1730,74 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt cmdata <value> — set CustomModelData (float). */
-    private static boolean cmData(Player p, ItemStack item, String[] args) {
+    private static boolean cmData(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt cmdata <value></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt cmdata <value></white>"));
             return true;
         }
         Integer value = parseInt(args[2]);
         if (value == null || value < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ CustomModelData must be a non-negative number: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ CustomModelData must be a non-negative number: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         CustomModelData cmd = CustomModelData.customModelData().addFloat(value).build();
         item.setData(DataComponentTypes.CUSTOM_MODEL_DATA, cmd);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>CustomModelData set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>CustomModelData set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt itemmodel <ns:key> — set the item model. */
-    private static boolean itemModel(Player p, ItemStack item, String[] args) {
+    private static boolean itemModel(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt itemmodel <namespace:path></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt itemmodel <namespace:path></white>"));
             return true;
         }
         Key model = parseResourceKey(args[2]);
         if (model == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Invalid model key: </red><yellow>" + args[2]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Invalid model key: </red><yellow>" + args[2]
                     + "</yellow><gray>. Use namespace:path (e.g. minecraft:item/diamond_sword).</gray>"));
             return true;
         }
         item.setData(DataComponentTypes.ITEM_MODEL, model);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Item model set to</white> <yellow>" + model.asString() + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Item model set to</white> <yellow>" + model.asString() + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt compass <clear|set> <X> <Y> <Z> <world> — magnetizes a compass to a lodestone. */
-    private static boolean compass(Player p, ItemStack item, String[] args) {
+    private static boolean compass(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt compass <clear|set> [X] [Y] [Z] [world]</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt compass <clear|set> [X] [Y] [Z] [world]</white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.LODESTONE_TRACKER);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Compass unmagnetized.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Compass unmagnetized.</white>"));
             return true;
         }
         if (!args[2].equalsIgnoreCase("set")) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown compass action: </red><yellow>" + args[2]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown compass action: </red><yellow>" + args[2]
                     + "</yellow><gray>. Use clear or set.</gray>"));
             return true;
         }
         if (args.length < 7) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt compass set <X> <Y> <Z> <world></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt compass set <X> <Y> <Z> <world></white>"));
             return true;
         }
         Integer x = parseInt(args[3]);
         Integer y = parseInt(args[4]);
         Integer z = parseInt(args[5]);
         if (x == null || y == null || z == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Invalid coordinates.</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Invalid coordinates.</red>"));
             return true;
         }
         World world = Bukkit.getWorld(args[6]);
         if (world == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown world: </red><yellow>" + args[6] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown world: </red><yellow>" + args[6] + "</yellow>"));
             return true;
         }
         org.bukkit.Location loc = new org.bukkit.Location(world, x, y, z);
         item.setData(DataComponentTypes.LODESTONE_TRACKER, LodestoneTracker.lodestoneTracker(loc, true));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Compass magnetized to</white> <yellow>" + x + " " + y + " " + z
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Compass magnetized to</white> <yellow>" + x + " " + y + " " + z
                 + "</yellow> <white>in</white> <yellow>" + world.getName() + "</yellow><white>.</white>"));
         return true;
     }
@@ -1783,9 +1807,9 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt axltype <blue|cyan|gold|lucy|wild> — axolotl variant in a bucket. */
-    private static boolean axolotlType(Player p, ItemStack item, String[] args) {
+    private static boolean axolotlType(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt axltype <blue|cyan|gold|lucy|wild></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt axltype <blue|cyan|gold|lucy|wild></white>"));
             return true;
         }
         Axolotl.Variant variant = switch (args[2].toLowerCase(Locale.ROOT)) {
@@ -1797,77 +1821,77 @@ public final class ItemNbtSubcommand {
             default -> null;
         };
         if (variant == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown axolotl variant: </red><yellow>" + args[2]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown axolotl variant: </red><yellow>" + args[2]
                     + "</yellow><gray>. Use blue, cyan, gold, lucy or wild.</gray>"));
             return true;
         }
         item.setData(DataComponentTypes.AXOLOTL_VARIANT, variant);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Axolotl variant set to</white> <yellow>" + args[2].toLowerCase() + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Axolotl variant set to</white> <yellow>" + args[2].toLowerCase() + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt ghsound <admire|call|dream|feel|ponder|seek|sing|yearn> — goat horn sound. */
-    private static boolean goatHornSound(Player p, ItemStack item, String[] args) {
+    private static boolean goatHornSound(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt ghsound <admire|call|dream|feel|ponder|seek|sing|yearn></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt ghsound <admire|call|dream|feel|ponder|seek|sing|yearn></white>"));
             return true;
         }
         MusicInstrument instrument = resolveRegistry(Registries.instrument(), args[2] + "_goat_horn");
         if (instrument == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown goat horn sound: </red><yellow>" + args[2]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown goat horn sound: </red><yellow>" + args[2]
                     + "</yellow><gray>. Use admire, call, dream, feel, ponder, seek, sing or yearn.</gray>"));
             return true;
         }
         item.setData(DataComponentTypes.INSTRUMENT, instrument);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Goat horn sound set to</white> <yellow>" + args[2].toLowerCase() + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Goat horn sound set to</white> <yellow>" + args[2].toLowerCase() + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt material <material> — set the item's material (e.g. iron_ingot). */
     @SuppressWarnings("deprecation")
-    private static boolean material(Player p, ItemStack item, String[] args) {
+    private static boolean material(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt material <material></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt material <material></white>"));
             return true;
         }
         Material material = resolveRegistry(Registry.MATERIAL, args[2]);
         if (material == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown material: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown material: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         item.setType(material);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Material set to</white> <yellow>" + material.getKey().getKey() + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Material set to</white> <yellow>" + material.getKey().getKey() + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt armortrim <clear|set> [material] [pattern] */
-    private static boolean armorTrim(Player p, ItemStack item, String[] args) {
+    private static boolean armorTrim(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt armortrim <clear|set> [material] [pattern]</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt armortrim <clear|set> [material] [pattern]</white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.TRIM);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Armor trim cleared.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Armor trim cleared.</white>"));
             return true;
         }
         if (!args[2].equalsIgnoreCase("set") || args.length < 5) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt armortrim set <material> <pattern></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt armortrim set <material> <pattern></white>"));
             return true;
         }
         TrimMaterial material = resolveRegistry(Registries.trimMaterial(), args[3]);
         TrimPattern pattern = resolveRegistry(Registries.trimPattern(), args[4]);
         if (material == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown trim material: </red><yellow>" + args[3]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown trim material: </red><yellow>" + args[3]
                     + "</yellow><gray>. Use amethyst, copper, diamond, emerald, gold, iron, lapis, netherite, quartz, redstone or resin.</gray>"));
             return true;
         }
         if (pattern == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown trim pattern: </red><yellow>" + args[4] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown trim pattern: </red><yellow>" + args[4] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.TRIM, ItemArmorTrim.itemArmorTrim(new ArmorTrim(material, pattern)));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Armor trim set:</white> <yellow>" + args[3].toLowerCase()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Armor trim set:</white> <yellow>" + args[3].toLowerCase()
                 + "</yellow> <white>/</white> <yellow>" + args[4].toLowerCase() + "</yellow><white>.</white>"));
         return true;
     }
@@ -1877,50 +1901,50 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt tooltipstyle <ns:key|clear> — tooltip style (e.g. minecraft:missing, custom pack styles). */
-    private static boolean tooltipStyle(Player p, ItemStack item, String[] args) {
+    private static boolean tooltipStyle(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt tooltipstyle <namespace:path|clear></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt tooltipstyle <namespace:path|clear></white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.TOOLTIP_STYLE);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Tooltip style cleared.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Tooltip style cleared.</white>"));
             return true;
         }
         Key key = parseResourceKey(args[2]);
         if (key == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Invalid tooltip style key: </red><yellow>" + args[2]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Invalid tooltip style key: </red><yellow>" + args[2]
                     + "</yellow><gray>. Use namespace:path.</gray>"));
             return true;
         }
         item.setData(DataComponentTypes.TOOLTIP_STYLE, key);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Tooltip style set to</white> <yellow>" + key.asString() + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Tooltip style set to</white> <yellow>" + key.asString() + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt itemname "<miniMessage>"|clear — set the item name (grey, non-custom name). */
-    private static boolean itemName(Player p, ItemStack item, String[] args) {
+    private static boolean itemName(CommandSender reply, ItemStack item, String[] args) {
         String text = joinFrom(args, 2);
         if (text.isEmpty() || text.equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.ITEM_NAME);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Item name removed.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Item name removed.</white>"));
             return true;
         }
         Component name = MM.deserialize(text);
         item.setData(DataComponentTypes.ITEM_NAME, name);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Item name set to</white> <yellow>" + text + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Item name set to</white> <yellow>" + text + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt hidetooltip <true|false> — hide the whole tooltip (including the item name). */
-    private static boolean hideTooltip(Player p, ItemStack item, String[] args) {
+    private static boolean hideTooltip(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt hidetooltip <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt hidetooltip <true|false></white>"));
             return true;
         }
         Boolean value = parseBool(args[2]);
         if (value == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Use true or false: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Use true or false: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         if (value) {
@@ -1929,7 +1953,7 @@ public final class ItemNbtSubcommand {
         } else {
             item.resetData(DataComponentTypes.TOOLTIP_DISPLAY);
         }
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Tooltip hiding set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Tooltip hiding set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
@@ -1938,70 +1962,70 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt usecooldown <seconds> [group]|clear — set the use cooldown. */
-    private static boolean useCooldown(Player p, ItemStack item, String[] args) {
+    private static boolean useCooldown(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt usecooldown <seconds> [cooldownGroup|clear]</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt usecooldown <seconds> [cooldownGroup|clear]</white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.USE_COOLDOWN);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Use cooldown removed.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Use cooldown removed.</white>"));
             return true;
         }
         float seconds;
         try {
             seconds = Float.parseFloat(args[2].trim());
         } catch (NumberFormatException e) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Cooldown must be a number (seconds): </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Cooldown must be a number (seconds): </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         if (seconds < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Cooldown cannot be negative.</red>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Cooldown cannot be negative.</red>"));
             return true;
         }
         UseCooldown.Builder builder = UseCooldown.useCooldown(seconds);
         if (args.length >= 4 && !args[3].equalsIgnoreCase("clear")) {
             Key group = parseResourceKey(args[3]);
             if (group == null) {
-                p.sendMessage(MessageUtil.parse("<red>❌ Invalid cooldown group: </red><yellow>" + args[3]
+                reply.sendMessage(MessageUtil.parse("<red>❌ Invalid cooldown group: </red><yellow>" + args[3]
                         + "</yellow><gray>. Use namespace:path.</gray>"));
                 return true;
             }
             builder.cooldownGroup(group);
         }
         item.setData(DataComponentTypes.USE_COOLDOWN, builder);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Use cooldown set to</white> <yellow>" + seconds
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Use cooldown set to</white> <yellow>" + seconds
                 + "</yellow><white> seconds.</white>"));
         return true;
     }
 
     /** /ui item nbt useremainder <material> [amount]|clear — the item left after use. */
-    private static boolean useRemainder(Player p, ItemStack item, String[] args) {
+    private static boolean useRemainder(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt useremainder <material> [amount]|clear</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt useremainder <material> [amount]|clear</white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.USE_REMAINDER);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Use remainder removed.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Use remainder removed.</white>"));
             return true;
         }
         Material material = resolveRegistry(Registry.MATERIAL, args[2]);
         if (material == null || material.isAir()) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown material: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown material: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         int amount = 1;
         if (args.length >= 4) {
             Integer parsed = parseInt(args[3]);
             if (parsed == null || parsed < 1 || parsed > 99) {
-                p.sendMessage(MessageUtil.parse("<red>❌ Amount must be 1-99: </red><yellow>" + args[3] + "</yellow>"));
+                reply.sendMessage(MessageUtil.parse("<red>❌ Amount must be 1-99: </red><yellow>" + args[3] + "</yellow>"));
                 return true;
             }
             amount = parsed;
         }
         item.setData(DataComponentTypes.USE_REMAINDER, UseRemainder.useRemainder(new ItemStack(material, amount)));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Use remainder set to</white> <yellow>" + material.getKey().getKey()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Use remainder set to</white> <yellow>" + material.getKey().getKey()
                 + "</yellow> <white>×</white> <yellow>" + amount + "</yellow><white>.</white>"));
         return true;
     }
@@ -2011,23 +2035,23 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt canbreak|canplaceon <add <block...>|clear|info> — adventure-mode block rules. */
-    private static boolean canBreakPlace(Player p, ItemStack item, String[] args, boolean isBreak) {
+    private static boolean canBreakPlace(CommandSender reply, ItemStack item, String[] args, boolean isBreak) {
         String cmd = isBreak ? "canbreak" : "canplaceon";
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt " + cmd + " <add <block...>|clear|info></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt " + cmd + " <add <block...>|clear|info></white>"));
             return true;
         }
         String action = args[2].toLowerCase(Locale.ROOT);
         if (action.equals("clear")) {
             item.resetData(isBreak ? DataComponentTypes.CAN_BREAK : DataComponentTypes.CAN_PLACE_ON);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>" + (isBreak ? "Can-break" : "Can-place-on")
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>" + (isBreak ? "Can-break" : "Can-place-on")
                     + " rules cleared.</white>"));
             return true;
         }
         if (action.equals("info")) {
             ItemAdventurePredicate old = item.getData(isBreak ? DataComponentTypes.CAN_BREAK : DataComponentTypes.CAN_PLACE_ON);
             if (old == null || old.predicates().isEmpty()) {
-                p.sendMessage(MessageUtil.parse("<gray>No " + (isBreak ? "can-break" : "can-place-on") + " rules.</gray>"));
+                reply.sendMessage(MessageUtil.parse("<gray>No " + (isBreak ? "can-break" : "can-place-on") + " rules.</gray>"));
                 return true;
             }
             List<String> blocks = new ArrayList<>();
@@ -2036,12 +2060,12 @@ public final class ItemNbtSubcommand {
                     blocks.add(bt.getKey().getKey());
                 }
             }
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>" + (isBreak ? "Can break" : "Can place on")
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>" + (isBreak ? "Can break" : "Can place on")
                     + "</white> <gray>(" + blocks.size() + " blocks):</gray> <white>" + String.join(", ", blocks) + "</white>"));
             return true;
         }
         if (!action.equals("add") || args.length < 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt " + cmd + " <add <block...>|clear|info></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt " + cmd + " <add <block...>|clear|info></white>"));
             return true;
         }
         List<BlockType> blockTypes = new ArrayList<>();
@@ -2055,7 +2079,7 @@ public final class ItemNbtSubcommand {
             }
         }
         if (blockTypes.isEmpty()) {
-            p.sendMessage(MessageUtil.parse("<red>❌ No valid blocks provided.</red>"
+            reply.sendMessage(MessageUtil.parse("<red>❌ No valid blocks provided.</red>"
                     + (unknown.isEmpty() ? "" : " <gray>Unknown: " + String.join(", ", unknown) + "</gray>")));
             return true;
         }
@@ -2067,7 +2091,7 @@ public final class ItemNbtSubcommand {
         predicates.add(predicate);
         item.setData(isBreak ? DataComponentTypes.CAN_BREAK : DataComponentTypes.CAN_PLACE_ON,
                 ItemAdventurePredicate.itemAdventurePredicate(predicates));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>" + (isBreak ? "Can break" : "Can place on")
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>" + (isBreak ? "Can break" : "Can place on")
                 + " updated (+" + blockTypes.size() + " blocks).</white>"));
         return true;
     }
@@ -2077,68 +2101,68 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt enchantable <value>|clear — whether the item can be enchanted. */
-    private static boolean enchantable(Player p, ItemStack item, String[] args) {
+    private static boolean enchantable(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt enchantable <value>|clear</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt enchantable <value>|clear</white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.ENCHANTABLE);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Enchantable value cleared.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Enchantable value cleared.</white>"));
             return true;
         }
         Integer value = parseInt(args[2]);
         if (value == null || value < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Enchantable value must be a non-negative number: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Enchantable value must be a non-negative number: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.ENCHANTABLE, Enchantable.enchantable(value));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Enchantable set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Enchantable set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt mapid <id>|clear — set the filled-map ID. */
-    private static boolean mapId(Player p, ItemStack item, String[] args) {
+    private static boolean mapId(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt mapid <id>|clear</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt mapid <id>|clear</white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.MAP_ID);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map ID cleared.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map ID cleared.</white>"));
             return true;
         }
         Integer id = parseInt(args[2]);
         if (id == null || id < 0) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Map ID must be a non-negative number: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Map ID must be a non-negative number: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.MAP_ID, MapId.mapId(id));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map ID set to</white> <yellow>" + id + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map ID set to</white> <yellow>" + id + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt mappost <lock|scale|clear> — map post-processing. */
-    private static boolean mapPost(Player p, ItemStack item, String[] args) {
+    private static boolean mapPost(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt mappost <lock|scale|clear></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt mappost <lock|scale|clear></white>"));
             return true;
         }
         switch (args[2].toLowerCase(Locale.ROOT)) {
             case "clear" -> {
                 item.resetData(DataComponentTypes.MAP_POST_PROCESSING);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map post-processing cleared.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map post-processing cleared.</white>"));
             }
             case "lock" -> {
                 item.setData(DataComponentTypes.MAP_POST_PROCESSING, MapPostProcessing.LOCK);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map locked.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map locked.</white>"));
             }
             case "scale" -> {
                 item.setData(DataComponentTypes.MAP_POST_PROCESSING, MapPostProcessing.SCALE);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map scale applied.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map scale applied.</white>"));
             }
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown map post-processing: </red><yellow>" + args[2]
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown map post-processing: </red><yellow>" + args[2]
                         + "</yellow><gray>. Use lock, scale or clear.</gray>"));
             }
         }
@@ -2146,9 +2170,9 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt mapdeco <add <name> <type> <x> <z> <rotation>|remove <name>|clear|info> — map markers. */
-    private static boolean mapDeco(Player p, ItemStack item, String[] args) {
+    private static boolean mapDeco(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt mapdeco <add <name> <type> <x> <z> <rotation>|remove <name>|clear|info></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt mapdeco <add <name> <type> <x> <z> <rotation>|remove <name>|clear|info></white>"));
             return true;
         }
         String action = args[2].toLowerCase(Locale.ROOT);
@@ -2159,12 +2183,12 @@ public final class ItemNbtSubcommand {
         switch (action) {
             case "clear" -> {
                 item.resetData(DataComponentTypes.MAP_DECORATIONS);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map decorations cleared.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map decorations cleared.</white>"));
                 return true;
             }
             case "info" -> {
                 if (map.isEmpty()) {
-                    p.sendMessage(MessageUtil.parse("<gray>No map decorations.</gray>"));
+                    reply.sendMessage(MessageUtil.parse("<gray>No map decorations.</gray>"));
                 } else {
                     List<String> lines = new ArrayList<>();
                     for (var entry : map.entrySet()) {
@@ -2173,14 +2197,14 @@ public final class ItemNbtSubcommand {
                                 + entry.getValue().x() + ", " + entry.getValue().z() + ", rot "
                                 + entry.getValue().rotation() + ")</gray>");
                     }
-                    p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map decorations</white> <gray>(" + lines.size()
+                    reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Map decorations</white> <gray>(" + lines.size()
                             + "):</gray> " + String.join("<gray>, </gray>", lines)));
                 }
                 return true;
             }
             case "remove" -> {
                 if (args.length < 4 || !map.containsKey(args[3])) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Decoration </red><yellow>" + (args.length < 4 ? "?" : args[3])
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Decoration </red><yellow>" + (args.length < 4 ? "?" : args[3])
                             + "</yellow><red> not found.</red>"));
                     return true;
                 }
@@ -2190,35 +2214,35 @@ public final class ItemNbtSubcommand {
                 } else {
                     item.setData(DataComponentTypes.MAP_DECORATIONS, MapDecorations.mapDecorations(map));
                 }
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Decoration </white><yellow>" + args[3]
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Decoration </white><yellow>" + args[3]
                         + "</yellow> <white>removed.</white>"));
                 return true;
             }
             case "add" -> {
                 if (args.length < 8) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt mapdeco add <name> <type> <x> <z> <rotation></white>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt mapdeco add <name> <type> <x> <z> <rotation></white>"));
                     return true;
                 }
                 MapCursor.Type type = resolveRegistry(Registry.MAP_DECORATION_TYPE, args[4]);
                 if (type == null) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Unknown decoration type: </red><yellow>" + args[4] + "</yellow>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Unknown decoration type: </red><yellow>" + args[4] + "</yellow>"));
                     return true;
                 }
                 Double x = parseDouble(args[5]);
                 Double z = parseDouble(args[6]);
                 Float rotation = parseFloat(args[7]);
                 if (x == null || z == null || rotation == null) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Coordinates must be numbers.</red>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Coordinates must be numbers.</red>"));
                     return true;
                 }
                 map.put(args[3], MapDecorations.decorationEntry(type, x, z, rotation));
                 item.setData(DataComponentTypes.MAP_DECORATIONS, MapDecorations.mapDecorations(map));
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Decoration </white><yellow>" + args[3]
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Decoration </white><yellow>" + args[3]
                         + "</yellow> <white>added.</white>"));
                 return true;
             }
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
                         + "</yellow><gray>. Use add, remove, clear or info.</gray>"));
                 return true;
             }
@@ -2230,24 +2254,24 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt writablebook <addpage <text>|clearpages|info> — book & quill pages. */
-    private static boolean writableBook(Player p, ItemStack item, String[] args) {
+    private static boolean writableBook(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt writablebook <addpage <text>|clearpages|info></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt writablebook <addpage <text>|clearpages|info></white>"));
             return true;
         }
         String action = args[2].toLowerCase(Locale.ROOT);
         switch (action) {
             case "clearpages" -> {
                 item.resetData(DataComponentTypes.WRITABLE_BOOK_CONTENT);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Book pages cleared.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Book pages cleared.</white>"));
                 return true;
             }
             case "info" -> {
                 WritableBookContent old = item.getData(DataComponentTypes.WRITABLE_BOOK_CONTENT);
                 if (old == null || old.pages().isEmpty()) {
-                    p.sendMessage(MessageUtil.parse("<gray>This is not a book & quill with pages.</gray>"));
+                    reply.sendMessage(MessageUtil.parse("<gray>This is not a book & quill with pages.</gray>"));
                 } else {
-                    p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Book has</white> <yellow>"
+                    reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Book has</white> <yellow>"
                             + old.pages().size() + "</yellow> <white>page(s).</white>"));
                 }
                 return true;
@@ -2255,7 +2279,7 @@ public final class ItemNbtSubcommand {
             case "addpage" -> {
                 String text = joinFrom(args, 3);
                 if (text.isEmpty()) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Page text cannot be empty.</red>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Page text cannot be empty.</red>"));
                     return true;
                 }
                 WritableBookContent old = item.getData(DataComponentTypes.WRITABLE_BOOK_CONTENT);
@@ -2269,11 +2293,11 @@ public final class ItemNbtSubcommand {
                 }
                 builder.addPage(text);
                 item.setData(DataComponentTypes.WRITABLE_BOOK_CONTENT, builder);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Page added.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Page added.</white>"));
                 return true;
             }
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
                         + "</yellow><gray>. Use addpage, clearpages or info.</gray>"));
                 return true;
             }
@@ -2281,9 +2305,9 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt suspiciousstew <add <effect> <ticks>|remove <effect>|reset|info> — stew effects. */
-    private static boolean suspiciousStew(Player p, ItemStack item, String[] args) {
+    private static boolean suspiciousStew(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt suspiciousstew <add <effect> <ticks>|remove <effect>|reset|info></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt suspiciousstew <add <effect> <ticks>|remove <effect>|reset|info></white>"));
             return true;
         }
         String action = args[2].toLowerCase(Locale.ROOT);
@@ -2292,57 +2316,57 @@ public final class ItemNbtSubcommand {
         switch (action) {
             case "reset" -> {
                 item.resetData(DataComponentTypes.SUSPICIOUS_STEW_EFFECTS);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Stew effects reset.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Stew effects reset.</white>"));
                 return true;
             }
             case "info" -> {
                 if (effects.isEmpty()) {
-                    p.sendMessage(MessageUtil.parse("<gray>No stew effects.</gray>"));
+                    reply.sendMessage(MessageUtil.parse("<gray>No stew effects.</gray>"));
                 } else {
                     List<String> lines = new ArrayList<>();
                     for (SuspiciousEffectEntry e : effects) {
                         lines.add("<yellow>" + e.effect().getKey().getKey() + "</yellow> <gray>"
                                 + e.duration() + " ticks</gray>");
                     }
-                    p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Stew effects:</white> "
+                    reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Stew effects:</white> "
                             + String.join("<gray>, </gray>", lines)));
                 }
                 return true;
             }
             case "add" -> {
                 if (args.length < 5) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt suspiciousstew add <effect> <ticks></white>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt suspiciousstew add <effect> <ticks></white>"));
                     return true;
                 }
                 PotionEffectType type = resolveRegistry(Registry.POTION_EFFECT_TYPE, args[3]);
                 if (type == null) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
                     return true;
                 }
                 Integer ticks = parseInt(args[4]);
                 if (ticks == null || ticks < 0) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Duration must be ticks (non-negative): </red><yellow>" + args[4] + "</yellow>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Duration must be ticks (non-negative): </red><yellow>" + args[4] + "</yellow>"));
                     return true;
                 }
                 effects.add(SuspiciousEffectEntry.create(type, ticks));
                 item.setData(DataComponentTypes.SUSPICIOUS_STEW_EFFECTS, SuspiciousStewEffects.suspiciousStewEffects(effects));
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Stew effect</white> <yellow>" + type.getKey().getKey()
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Stew effect</white> <yellow>" + type.getKey().getKey()
                         + "</yellow> <white>added.</white>"));
                 return true;
             }
             case "remove" -> {
                 if (args.length < 4) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt suspiciousstew remove <effect></white>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt suspiciousstew remove <effect></white>"));
                     return true;
                 }
                 PotionEffectType type = resolveRegistry(Registry.POTION_EFFECT_TYPE, args[3]);
                 if (type == null) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Unknown effect: </red><yellow>" + args[3] + "</yellow>"));
                     return true;
                 }
                 boolean removed = effects.removeIf(e -> e.effect().getKey().getKey().equalsIgnoreCase(type.getKey().getKey()));
                 if (!removed) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Effect not found.</red>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Effect not found.</red>"));
                     return true;
                 }
                 if (effects.isEmpty()) {
@@ -2350,11 +2374,11 @@ public final class ItemNbtSubcommand {
                 } else {
                     item.setData(DataComponentTypes.SUSPICIOUS_STEW_EFFECTS, SuspiciousStewEffects.suspiciousStewEffects(effects));
                 }
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Effect removed.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Effect removed.</white>"));
                 return true;
             }
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
                         + "</yellow><gray>. Use add, remove, reset or info.</gray>"));
                 return true;
             }
@@ -2362,14 +2386,14 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt deathprotection <true|false> — totem-of-undying-style protection. */
-    private static boolean deathProtection(Player p, ItemStack item, String[] args) {
+    private static boolean deathProtection(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt deathprotection <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt deathprotection <true|false></white>"));
             return true;
         }
         Boolean value = parseBool(args[2]);
         if (value == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Use true or false: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Use true or false: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         if (value) {
@@ -2380,10 +2404,10 @@ public final class ItemNbtSubcommand {
                     new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 800, 0, false, true, true));
             item.setData(DataComponentTypes.DEATH_PROTECTION,
                     DeathProtection.deathProtection(List.of(ConsumeEffect.applyStatusEffects(totemEffects, 1.0f))));
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Death protection enabled (totem effects).</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Death protection enabled (totem effects).</white>"));
         } else {
             item.resetData(DataComponentTypes.DEATH_PROTECTION);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Death protection disabled.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Death protection disabled.</white>"));
         }
         return true;
     }
@@ -2393,54 +2417,54 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt jukeboxplayable <song|clear> — make the item playable on a jukebox. */
-    private static boolean jukeboxPlayable(Player p, ItemStack item, String[] args) {
+    private static boolean jukeboxPlayable(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt jukeboxplayable <song|clear></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt jukeboxplayable <song|clear></white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.JUKEBOX_PLAYABLE);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Jukebox song cleared.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Jukebox song cleared.</white>"));
             return true;
         }
         JukeboxSong song = resolveRegistry(Registries.jukeboxSong(), args[2]);
         if (song == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown song: </red><yellow>" + args[2]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown song: </red><yellow>" + args[2]
                     + "</yellow><gray>. Use a jukebox song key (e.g. thirteen, cat, pigstep).</gray>"));
             return true;
         }
         item.setData(DataComponentTypes.JUKEBOX_PLAYABLE, JukeboxPlayable.jukeboxPlayable(song));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Jukebox song set to</white> <yellow>" + song.getKey().getKey()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Jukebox song set to</white> <yellow>" + song.getKey().getKey()
                 + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt noteblocksound <sound|clear> — the sound a note block plays from this item. */
-    private static boolean noteBlockSound(Player p, ItemStack item, String[] args) {
+    private static boolean noteBlockSound(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt noteblocksound <sound|clear></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt noteblocksound <sound|clear></white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.NOTE_BLOCK_SOUND);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Note block sound cleared.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Note block sound cleared.</white>"));
             return true;
         }
         Key key = resolveSoundKey(args[2]);
         if (key == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown sound: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown sound: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.NOTE_BLOCK_SOUND, key);
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Note block sound set to</white> <yellow>" + key.asString()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Note block sound set to</white> <yellow>" + key.asString()
                 + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt bundle <add <material> [amount]|clear|info> — bundle contents. */
-    private static boolean bundle(Player p, ItemStack item, String[] args) {
+    private static boolean bundle(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt bundle <add <material> [amount]|clear|info></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt bundle <add <material> [amount]|clear|info></white>"));
             return true;
         }
         String action = args[2].toLowerCase(Locale.ROOT);
@@ -2449,48 +2473,48 @@ public final class ItemNbtSubcommand {
         switch (action) {
             case "clear" -> {
                 item.resetData(DataComponentTypes.BUNDLE_CONTENTS);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Bundle contents cleared.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Bundle contents cleared.</white>"));
                 return true;
             }
             case "info" -> {
                 if (contents.isEmpty()) {
-                    p.sendMessage(MessageUtil.parse("<gray>This is not a bundle with contents.</gray>"));
+                    reply.sendMessage(MessageUtil.parse("<gray>This is not a bundle with contents.</gray>"));
                 } else {
                     List<String> lines = new ArrayList<>();
                     for (ItemStack is : contents) {
                         lines.add("<yellow>" + is.getType().getKey().getKey() + "</yellow> <gray>×" + is.getAmount() + "</gray>");
                     }
-                    p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Bundle:</white> " + String.join("<gray>, </gray>", lines)));
+                    reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Bundle:</white> " + String.join("<gray>, </gray>", lines)));
                 }
                 return true;
             }
             case "add" -> {
                 if (args.length < 4) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt bundle add <material> [amount]</white>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt bundle add <material> [amount]</white>"));
                     return true;
                 }
                 Material material = resolveRegistry(Registry.MATERIAL, args[3]);
                 if (material == null || material.isAir()) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Unknown material: </red><yellow>" + args[3] + "</yellow>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Unknown material: </red><yellow>" + args[3] + "</yellow>"));
                     return true;
                 }
                 int amount = 1;
                 if (args.length >= 5) {
                     Integer parsed = parseInt(args[4]);
                     if (parsed == null || parsed < 1 || parsed > 99) {
-                        p.sendMessage(MessageUtil.parse("<red>❌ Amount must be 1-99: </red><yellow>" + args[4] + "</yellow>"));
+                        reply.sendMessage(MessageUtil.parse("<red>❌ Amount must be 1-99: </red><yellow>" + args[4] + "</yellow>"));
                         return true;
                     }
                     amount = parsed;
                 }
                 contents.add(new ItemStack(material, amount));
                 item.setData(DataComponentTypes.BUNDLE_CONTENTS, BundleContents.bundleContents(contents));
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Added</white> <yellow>" + material.getKey().getKey()
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Added</white> <yellow>" + material.getKey().getKey()
                         + "</yellow> <white>×</white> <yellow>" + amount + "</yellow> <white>to the bundle.</white>"));
                 return true;
             }
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
                         + "</yellow><gray>. Use add, clear or info.</gray>"));
                 return true;
             }
@@ -2498,18 +2522,18 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt potdecorations <back> <left> <right> <front>|clear — flower pot decorations. */
-    private static boolean potDecorations(Player p, ItemStack item, String[] args) {
+    private static boolean potDecorations(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt potdecorations <back> <left> <right> <front>|clear</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt potdecorations <back> <left> <right> <front>|clear</white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.POT_DECORATIONS);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Pot decorations cleared.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Pot decorations cleared.</white>"));
             return true;
         }
         if (args.length < 6) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt potdecorations <back> <left> <right> <front></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt potdecorations <back> <left> <right> <front></white>"));
             return true;
         }
         ItemType back = resolveRegistry(Registry.ITEM, args[2]);
@@ -2517,28 +2541,28 @@ public final class ItemNbtSubcommand {
         ItemType right = resolveRegistry(Registry.ITEM, args[4]);
         ItemType front = resolveRegistry(Registry.ITEM, args[5]);
         if (back == null || left == null || right == null || front == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Unknown item in decorations.</red> <gray>Use item keys (e.g. minecraft:brick).</gray>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Unknown item in decorations.</red> <gray>Use item keys (e.g. minecraft:brick).</gray>"));
             return true;
         }
         item.setData(DataComponentTypes.POT_DECORATIONS, PotDecorations.potDecorations(back, left, right, front));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Pot decorations set.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Pot decorations set.</white>"));
         return true;
     }
 
     /** /ui item nbt containerloot <loottable> [seed]|clear — container loot table. */
-    private static boolean containerLoot(Player p, ItemStack item, String[] args) {
+    private static boolean containerLoot(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt containerloot <loottable> [seed]|clear</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt containerloot <loottable> [seed]|clear</white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.CONTAINER_LOOT);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Container loot cleared.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Container loot cleared.</white>"));
             return true;
         }
         Key table = parseResourceKey(args[2]);
         if (table == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Invalid loot table key: </red><yellow>" + args[2]
+            reply.sendMessage(MessageUtil.parse("<red>❌ Invalid loot table key: </red><yellow>" + args[2]
                     + "</yellow><gray>. Use namespace:path (e.g. minecraft:chests/simple_dungeon).</gray>"));
             return true;
         }
@@ -2547,12 +2571,12 @@ public final class ItemNbtSubcommand {
             try {
                 seed = Long.parseLong(args[3].trim());
             } catch (NumberFormatException e) {
-                p.sendMessage(MessageUtil.parse("<red>❌ Seed must be a number: </red><yellow>" + args[3] + "</yellow>"));
+                reply.sendMessage(MessageUtil.parse("<red>❌ Seed must be a number: </red><yellow>" + args[3] + "</yellow>"));
                 return true;
             }
         }
         item.setData(DataComponentTypes.CONTAINER_LOOT, SeededContainerLoot.seededContainerLoot(table, seed));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Container loot set to</white> <yellow>" + table.asString()
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Container loot set to</white> <yellow>" + table.asString()
                 + "</yellow> <white>(seed</white> <yellow>" + seed + "</yellow><white>).</white>"));
         return true;
     }
@@ -2562,36 +2586,36 @@ public final class ItemNbtSubcommand {
     // ══════════════════════════════════════════════════════════════
 
     /** /ui item nbt ominousbottle <amplifier>|clear — ominous bottle amplifier. */
-    private static boolean ominousBottle(Player p, ItemStack item, String[] args) {
+    private static boolean ominousBottle(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt ominousbottle <amplifier>|clear</white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt ominousbottle <amplifier>|clear</white>"));
             return true;
         }
         if (args[2].equalsIgnoreCase("clear")) {
             item.resetData(DataComponentTypes.OMINOUS_BOTTLE_AMPLIFIER);
-            p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Ominous bottle amplifier cleared.</white>"));
+            reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Ominous bottle amplifier cleared.</white>"));
             return true;
         }
         Integer amplifier = parseInt(args[2]);
         if (amplifier == null || amplifier < 0 || amplifier > 4) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Amplifier must be 0-4: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Amplifier must be 0-4: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         item.setData(DataComponentTypes.OMINOUS_BOTTLE_AMPLIFIER, OminousBottleAmplifier.amplifier(amplifier));
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Ominous bottle amplifier set to</white> <yellow>" + amplifier
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Ominous bottle amplifier set to</white> <yellow>" + amplifier
                 + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt intangibleprojectile <true|false> — projectile passes through entities when fired. */
-    private static boolean intangibleProjectile(Player p, ItemStack item, String[] args) {
+    private static boolean intangibleProjectile(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt intangibleprojectile <true|false></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt intangibleprojectile <true|false></white>"));
             return true;
         }
         Boolean value = parseBool(args[2]);
         if (value == null) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Use true or false: </red><yellow>" + args[2] + "</yellow>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Use true or false: </red><yellow>" + args[2] + "</yellow>"));
             return true;
         }
         if (value) {
@@ -2599,14 +2623,14 @@ public final class ItemNbtSubcommand {
         } else {
             item.resetData(DataComponentTypes.INTANGIBLE_PROJECTILE);
         }
-        p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Intangible projectile set to</white> <yellow>" + value + "</yellow><white>.</white>"));
+        reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Intangible projectile set to</white> <yellow>" + value + "</yellow><white>.</white>"));
         return true;
     }
 
     /** /ui item nbt firework <add <type> <r> <g> <b> [flicker] [trail]|remove <index>|clear|info> — firework rocket. */
-    private static boolean firework(Player p, ItemStack item, String[] args) {
+    private static boolean firework(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt firework <add <type> <R> <G> <B> [flicker] [trail]|remove <index>|clear|info></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt firework <add <type> <R> <G> <B> [flicker] [trail]|remove <index>|clear|info></white>"));
             return true;
         }
         String action = args[2].toLowerCase(Locale.ROOT);
@@ -2616,12 +2640,12 @@ public final class ItemNbtSubcommand {
         switch (action) {
             case "clear" -> {
                 item.resetData(DataComponentTypes.FIREWORKS);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Firework effects cleared.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Firework effects cleared.</white>"));
                 return true;
             }
             case "info" -> {
                 if (effects.isEmpty()) {
-                    p.sendMessage(MessageUtil.parse("<gray>No firework effects. Use </gray><yellow>/ui item nbt firework add ...</yellow>"));
+                    reply.sendMessage(MessageUtil.parse("<gray>No firework effects. Use </gray><yellow>/ui item nbt firework add ...</yellow>"));
                 } else {
                     List<String> lines = new ArrayList<>();
                     for (int i = 0; i < effects.size(); i++) {
@@ -2630,19 +2654,19 @@ public final class ItemNbtSubcommand {
                                 + "</white> <gray>" + (e.hasFlicker() ? "flicker " : "")
                                 + (e.hasTrail() ? "trail" : "") + "</gray>");
                     }
-                    p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Firework</white> <gray>(" + effects.size()
+                    reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Firework</white> <gray>(" + effects.size()
                             + " effects, flight " + flight + "):</gray> " + String.join("<gray>, </gray>", lines)));
                 }
                 return true;
             }
             case "remove" -> {
                 if (args.length < 4) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt firework remove <index></white>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt firework remove <index></white>"));
                     return true;
                 }
                 Integer idx = parseInt(args[3]);
                 if (idx == null || idx < 0 || idx >= effects.size()) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Index out of range (0-</red><yellow>" + (effects.size() - 1) + "</yellow><red>).</red>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Index out of range (0-</red><yellow>" + (effects.size() - 1) + "</yellow><red>).</red>"));
                     return true;
                 }
                 effects.remove((int) idx);
@@ -2651,20 +2675,20 @@ public final class ItemNbtSubcommand {
                 } else {
                     item.setData(DataComponentTypes.FIREWORKS, Fireworks.fireworks(effects, flight));
                 }
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Firework effect #</white><yellow>" + idx
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Firework effect #</white><yellow>" + idx
                         + "</yellow> <white>removed.</white>"));
                 return true;
             }
             case "add" -> {
                 if (args.length < 6) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt firework add <type> <R> <G> <B> [flicker] [trail]</white>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt firework add <type> <R> <G> <B> [flicker] [trail]</white>"));
                     return true;
                 }
                 FireworkEffect.Type type;
                 try {
                     type = FireworkEffect.Type.valueOf(args[3].toUpperCase(Locale.ROOT));
                 } catch (IllegalArgumentException e) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Unknown firework type: </red><yellow>" + args[3]
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Unknown firework type: </red><yellow>" + args[3]
                             + "</yellow><gray>. Use ball, ball_large, burst, creeper or star.</gray>"));
                     return true;
                 }
@@ -2672,7 +2696,7 @@ public final class ItemNbtSubcommand {
                 Integer g = parseInt(args[5]);
                 Integer b = parseInt(args[6]);
                 if (r == null || g == null || b == null || r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ RGB values must be 0-255.</red>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ RGB values must be 0-255.</red>"));
                     return true;
                 }
                 boolean flicker = args.length >= 8 && parseBool(args[7]) == Boolean.TRUE;
@@ -2684,12 +2708,12 @@ public final class ItemNbtSubcommand {
                 if (trail) fb.trail(true);
                 effects.add(fb.build());
                 item.setData(DataComponentTypes.FIREWORKS, Fireworks.fireworks(effects, flight));
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Firework effect added (</white><yellow>" + effects.size()
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Firework effect added (</white><yellow>" + effects.size()
                         + "</yellow> <white>total, flight</white> <yellow>" + flight + "</yellow><white>).</white>"));
                 return true;
             }
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
                         + "</yellow><gray>. Use add, remove, clear or info.</gray>"));
                 return true;
             }
@@ -2697,9 +2721,9 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt chargedprojectiles <add <material> [amount]|clear|info> — crossbow-loaded projectiles. */
-    private static boolean chargedProjectiles(Player p, ItemStack item, String[] args) {
+    private static boolean chargedProjectiles(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt chargedprojectiles <add <material> [amount]|clear|info></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt chargedprojectiles <add <material> [amount]|clear|info></white>"));
             return true;
         }
         String action = args[2].toLowerCase(Locale.ROOT);
@@ -2708,47 +2732,47 @@ public final class ItemNbtSubcommand {
         switch (action) {
             case "clear" -> {
                 item.resetData(DataComponentTypes.CHARGED_PROJECTILES);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Charged projectiles cleared.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Charged projectiles cleared.</white>"));
                 return true;
             }
             case "info" -> {
                 if (projectiles.isEmpty()) {
-                    p.sendMessage(MessageUtil.parse("<gray>No charged projectiles.</gray>"));
+                    reply.sendMessage(MessageUtil.parse("<gray>No charged projectiles.</gray>"));
                 } else {
                     List<String> lines = new ArrayList<>();
                     for (ItemStack is : projectiles) {
                         lines.add("<yellow>" + is.getType().getKey().getKey() + "</yellow> <gray>×" + is.getAmount() + "</gray>");
                     }
-                    p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Charged:</white> " + String.join("<gray>, </gray>", lines)));
+                    reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Charged:</white> " + String.join("<gray>, </gray>", lines)));
                 }
                 return true;
             }
             case "add" -> {
                 if (args.length < 4) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt chargedprojectiles add <material> [amount]</white>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt chargedprojectiles add <material> [amount]</white>"));
                     return true;
                 }
                 Material material = resolveRegistry(Registry.MATERIAL, args[3]);
                 if (material == null || material.isAir()) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Unknown material: </red><yellow>" + args[3] + "</yellow>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Unknown material: </red><yellow>" + args[3] + "</yellow>"));
                     return true;
                 }
                 int amount = 1;
                 if (args.length >= 5) {
                     Integer parsed = parseInt(args[4]);
                     if (parsed == null || parsed < 1 || parsed > 99) {
-                        p.sendMessage(MessageUtil.parse("<red>❌ Amount must be 1-99: </red><yellow>" + args[4] + "</yellow>"));
+                        reply.sendMessage(MessageUtil.parse("<red>❌ Amount must be 1-99: </red><yellow>" + args[4] + "</yellow>"));
                         return true;
                     }
                     amount = parsed;
                 }
                 projectiles.add(new ItemStack(material, amount));
                 item.setData(DataComponentTypes.CHARGED_PROJECTILES, ChargedProjectiles.chargedProjectiles(projectiles));
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Projectile added.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Projectile added.</white>"));
                 return true;
             }
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
                         + "</yellow><gray>. Use add, clear or info.</gray>"));
                 return true;
             }
@@ -2756,9 +2780,9 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt container <add <material> [amount]|clear|info> — container (shulker) contents. */
-    private static boolean containerContents(Player p, ItemStack item, String[] args) {
+    private static boolean containerContents(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt container <add <material> [amount]|clear|info></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt container <add <material> [amount]|clear|info></white>"));
             return true;
         }
         String action = args[2].toLowerCase(Locale.ROOT);
@@ -2767,48 +2791,48 @@ public final class ItemNbtSubcommand {
         switch (action) {
             case "clear" -> {
                 item.resetData(DataComponentTypes.CONTAINER);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Container contents cleared.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Container contents cleared.</white>"));
                 return true;
             }
             case "info" -> {
                 if (contents.isEmpty()) {
-                    p.sendMessage(MessageUtil.parse("<gray>No container contents.</gray>"));
+                    reply.sendMessage(MessageUtil.parse("<gray>No container contents.</gray>"));
                 } else {
                     List<String> lines = new ArrayList<>();
                     for (ItemStack is : contents) {
                         if (is == null || is.getType().isAir()) continue;
                         lines.add("<yellow>" + is.getType().getKey().getKey() + "</yellow> <gray>×" + is.getAmount() + "</gray>");
                     }
-                    p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Container:</white> " + String.join("<gray>, </gray>", lines)));
+                    reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Container:</white> " + String.join("<gray>, </gray>", lines)));
                 }
                 return true;
             }
             case "add" -> {
                 if (args.length < 4) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt container add <material> [amount]</white>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt container add <material> [amount]</white>"));
                     return true;
                 }
                 Material material = resolveRegistry(Registry.MATERIAL, args[3]);
                 if (material == null || material.isAir()) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Unknown material: </red><yellow>" + args[3] + "</yellow>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Unknown material: </red><yellow>" + args[3] + "</yellow>"));
                     return true;
                 }
                 int amount = 1;
                 if (args.length >= 5) {
                     Integer parsed = parseInt(args[4]);
                     if (parsed == null || parsed < 1 || parsed > 99) {
-                        p.sendMessage(MessageUtil.parse("<red>❌ Amount must be 1-99: </red><yellow>" + args[4] + "</yellow>"));
+                        reply.sendMessage(MessageUtil.parse("<red>❌ Amount must be 1-99: </red><yellow>" + args[4] + "</yellow>"));
                         return true;
                     }
                     amount = parsed;
                 }
                 contents.add(new ItemStack(material, amount));
                 item.setData(DataComponentTypes.CONTAINER, ItemContainerContents.containerContents(contents));
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Item added to the container.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Item added to the container.</white>"));
                 return true;
             }
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
                         + "</yellow><gray>. Use add, clear or info.</gray>"));
                 return true;
             }
@@ -2816,9 +2840,9 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt recipes <add <key>|clear|info> — knowledge-book recipes. */
-    private static boolean recipes(Player p, ItemStack item, String[] args) {
+    private static boolean recipes(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt recipes <add <recipe-key>|clear|info></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt recipes <add <recipe-key>|clear|info></white>"));
             return true;
         }
         String action = args[2].toLowerCase(Locale.ROOT);
@@ -2827,38 +2851,38 @@ public final class ItemNbtSubcommand {
         switch (action) {
             case "clear" -> {
                 item.resetData(DataComponentTypes.RECIPES);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Recipes cleared.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Recipes cleared.</white>"));
                 return true;
             }
             case "info" -> {
                 if (list.isEmpty()) {
-                    p.sendMessage(MessageUtil.parse("<gray>No recipes on this item.</gray>"));
+                    reply.sendMessage(MessageUtil.parse("<gray>No recipes on this item.</gray>"));
                 } else {
                     List<String> lines = new ArrayList<>();
                     for (Key k : list) lines.add("<yellow>" + k.asString() + "</yellow>");
-                    p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Recipes:</white> " + String.join("<gray>, </gray>", lines)));
+                    reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Recipes:</white> " + String.join("<gray>, </gray>", lines)));
                 }
                 return true;
             }
             case "add" -> {
                 if (args.length < 4) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt recipes add <recipe-key></white>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt recipes add <recipe-key></white>"));
                     return true;
                 }
                 Key key = parseResourceKey(args[3]);
                 if (key == null) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Invalid recipe key: </red><yellow>" + args[3]
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Invalid recipe key: </red><yellow>" + args[3]
                             + "</yellow><gray>. Use namespace:path.</gray>"));
                     return true;
                 }
                 if (!list.contains(key)) list.add(key);
                 item.setData(DataComponentTypes.RECIPES, list);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Recipe </white><yellow>" + key.asString()
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Recipe </white><yellow>" + key.asString()
                         + "</yellow> <white>added.</white>"));
                 return true;
             }
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
                         + "</yellow><gray>. Use add, clear or info.</gray>"));
                 return true;
             }
@@ -2866,9 +2890,9 @@ public final class ItemNbtSubcommand {
     }
 
     /** /ui item nbt repairable <add <material...>|clear|info> — anvil repair materials. */
-    private static boolean repairable(Player p, ItemStack item, String[] args) {
+    private static boolean repairable(CommandSender reply, ItemStack item, String[] args) {
         if (args.length < 3) {
-            p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt repairable <add <material...>|clear|info></white>"));
+            reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt repairable <add <material...>|clear|info></white>"));
             return true;
         }
         String action = args[2].toLowerCase(Locale.ROOT);
@@ -2876,24 +2900,24 @@ public final class ItemNbtSubcommand {
         switch (action) {
             case "clear" -> {
                 item.resetData(DataComponentTypes.REPAIRABLE);
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Repair materials cleared.</white>"));
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Repair materials cleared.</white>"));
                 return true;
             }
             case "info" -> {
                 if (old == null || old.types().isEmpty()) {
-                    p.sendMessage(MessageUtil.parse("<gray>No repair materials on this item.</gray>"));
+                    reply.sendMessage(MessageUtil.parse("<gray>No repair materials on this item.</gray>"));
                 } else {
                     List<String> lines = new ArrayList<>();
                     for (ItemType t : old.types().resolve(Registry.ITEM)) {
                         lines.add("<yellow>" + t.getKey().getKey() + "</yellow>");
                     }
-                    p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Repairable with:</white> " + String.join("<gray>, </gray>", lines)));
+                    reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Repairable with:</white> " + String.join("<gray>, </gray>", lines)));
                 }
                 return true;
             }
             case "add" -> {
                 if (args.length < 4) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt repairable add <material...></white>"));
+                    reply.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui item nbt repairable add <material...></white>"));
                     return true;
                 }
                 List<ItemType> items = new ArrayList<>();
@@ -2904,7 +2928,7 @@ public final class ItemNbtSubcommand {
                     else items.add(it);
                 }
                 if (items.isEmpty()) {
-                    p.sendMessage(MessageUtil.parse("<red>❌ No valid items provided.</red>"
+                    reply.sendMessage(MessageUtil.parse("<red>❌ No valid items provided.</red>"
                             + (unknown.isEmpty() ? "" : " <gray>Unknown: " + String.join(", ", unknown) + "</gray>")));
                     return true;
                 }
@@ -2917,12 +2941,12 @@ public final class ItemNbtSubcommand {
                 }
                 item.setData(DataComponentTypes.REPAIRABLE,
                         Repairable.repairable(RegistrySet.keySetFromValues(RegistryKey.ITEM, merged)));
-                p.sendMessage(MessageUtil.parse("<green>✔</green> <white>Repair materials updated (+</white><yellow>" + items.size()
+                reply.sendMessage(MessageUtil.parse("<green>✔</green> <white>Repair materials updated (+</white><yellow>" + items.size()
                         + "</yellow><white>).</white>"));
                 return true;
             }
             default -> {
-                p.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
+                reply.sendMessage(MessageUtil.parse("<red>❌ Unknown action: </red><yellow>" + action
                         + "</yellow><gray>. Use add, clear or info.</gray>"));
                 return true;
             }
@@ -3132,8 +3156,8 @@ public final class ItemNbtSubcommand {
         };
     }
 
-    private static void sendUsage(Player p) {
-        p.sendMessage(MessageUtil.parse(
+    private static void sendUsage(CommandSender sender) {
+        sender.sendMessage(MessageUtil.parse(
                 "<yellow>Usage:</yellow>\n"
                 + "<gray>/ui item nbt [player] <subcommand> ... — edits the main-hand item (default: your own)</gray>\n"
                 + "<white>/ui item nbt setname \"<miniMessage>\"</white>\n"

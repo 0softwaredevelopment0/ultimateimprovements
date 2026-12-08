@@ -5,6 +5,7 @@ import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.mechanics.features.integrity.ItemDurabilityUtil;
 import com.ultimateimprovements.util.MessageUtil;
+import com.ultimateimprovements.util.PlayerLookup;
 import com.ultimateimprovements.util.Registries;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
@@ -37,59 +38,82 @@ public final class DuraSubcommand {
     private DuraSubcommand() {}
 
     public static boolean execute(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(MessageUtil.parse(msg("durability.player_only",
-                    "<dark_red>❌ <red>Only a player can use this command!</red>")));
-            return true;
-        }
-        if (!player.hasPermission(Permissions.CMD_ITEM_DURABILITY)
-                && !player.hasPermission(Permissions.CMD_ITEM)) {
-            CommandErrors.noPermission(player, Permissions.CMD_ITEM_DURABILITY);
+        if (!sender.hasPermission(Permissions.CMD_ITEM_DURABILITY)
+                && !sender.hasPermission(Permissions.CMD_ITEM)) {
+            CommandErrors.noPermission(sender, Permissions.CMD_ITEM_DURABILITY);
             return true;
         }
 
-        String op = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "info";
+        // Optional target player: /ui item durability [player] <operation> ...
+        // Console / RCON must name the player, because it has no main hand.
+        Player senderPlayer = sender instanceof Player p ? p : null;
+        Player target = senderPlayer;
+        String[] effArgs = args;
+        if (args.length >= 2) {
+            Player named = PlayerLookup.online(args[1]);
+            if (named != null) {
+                target = named;
+                effArgs = dropFirst(args);
+            } else if (senderPlayer == null) {
+                sender.sendMessage(MessageUtil.parse(msg("durability.player_not_found",
+                                "<dark_red>❌ <red>Player <white>%player%</white> is not online!</red>")
+                        .replace("%player%", args[1])));
+                return true;
+            }
+        }
+        if (target == null) {
+            sendUsage(sender);
+            return true;
+        }
+
+        String op = effArgs.length >= 2 ? effArgs[1].toLowerCase(Locale.ROOT) : "info";
         switch (op) {
-            case "info" -> showInfo(player);
+            case "info" -> showInfo(sender, target);
             case "multiply", "divide" -> {
-                if (args.length < 3) { sendUsage(player); return true; }
-                scale(player, op, args[2], false);
+                if (effArgs.length < 3) { sendUsage(sender); return true; }
+                scale(sender, target, op, effArgs[2], false);
             }
             case "raw" -> {
-                if (args.length < 4) { sendUsage(player); return true; }
-                scale(player, args[2].toLowerCase(Locale.ROOT), args[3], true);
+                if (effArgs.length < 4) { sendUsage(sender); return true; }
+                scale(sender, target, effArgs[2].toLowerCase(Locale.ROOT), effArgs[3], true);
             }
-            default -> sendUsage(player);
+            default -> sendUsage(sender);
         }
         return true;
     }
 
-    private static void scale(Player player, String op, String valueStr, boolean raw) {
+    private static String[] dropFirst(String[] args) {
+        String[] out = new String[args.length - 1];
+        System.arraycopy(args, 1, out, 0, args.length - 1);
+        return out;
+    }
+
+    private static void scale(CommandSender sender, Player player, String op, String valueStr, boolean raw) {
         ItemStack held = player.getInventory().getItemInMainHand();
         if (held == null || held.getType() == Material.AIR) {
-            player.sendMessage(MessageUtil.parse(msg("durability.hold_item",
+            sender.sendMessage(MessageUtil.parse(msg("durability.hold_item",
                     "<dark_red>❌ <red>You must hold an item in your hand!</red>")));
             return;
         }
         if (ItemDurabilityUtil.getMaxDurability(held) <= 0) {
-            player.sendMessage(MessageUtil.parse(msg("durability.no_durability",
+            sender.sendMessage(MessageUtil.parse(msg("durability.no_durability",
                     "<dark_red>❌ <red>This item has no durability!</red>")));
             return;
         }
-        if (!op.equals("multiply") && !op.equals("divide")) { sendUsage(player); return; }
+        if (!op.equals("multiply") && !op.equals("divide")) { sendUsage(sender); return; }
 
         double value;
         try {
             // Accept the Russian decimal comma as well as the dot.
             value = Double.parseDouble(valueStr.trim().replace(',', '.'));
         } catch (NumberFormatException e) {
-            player.sendMessage(MessageUtil.parse(msg("durability.invalid_number",
+            sender.sendMessage(MessageUtil.parse(msg("durability.invalid_number",
                     "<dark_red>❌ <red>Invalid number: <white>%value%</white></red>")
                     .replace("%value%", valueStr)));
             return;
         }
         if (op.equals("multiply") ? value < 0 : value <= 0) {
-            player.sendMessage(MessageUtil.parse(msg(op.equals("multiply")
+            sender.sendMessage(MessageUtil.parse(msg(op.equals("multiply")
                             ? "durability.factor_non_negative"
                             : "durability.factor_positive",
                     op.equals("multiply")
@@ -110,7 +134,7 @@ public final class DuraSubcommand {
                 : (raw ? ItemDurabilityUtil.divideItemIntegrity(held, value)
                        : ItemDurabilityUtil.divideItemIntegrity(held, value, player));
         if (result < 0) {
-            player.sendMessage(MessageUtil.parse(msg("durability.failed",
+            sender.sendMessage(MessageUtil.parse(msg("durability.failed",
                     "<dark_red>❌ <red>Failed to change the durability.</red>")));
             return;
         }
@@ -135,21 +159,21 @@ public final class DuraSubcommand {
         if (raw) {
             body += msg("durability.raw_suffix", " <dark_gray>[no gates]");
         }
-        player.sendMessage(MessageUtil.parse(body));
+        sender.sendMessage(MessageUtil.parse(body));
 
         // Mechanics-only feedback for reductions
         boolean reduces = op.equals("multiply") ? value < 1 : value > 1;
         if (!raw && reduces && beforeRemaining > 0 && afterRemaining > 0) {
             if (unbreakable) {
                 if (afterRemaining == beforeRemaining) {
-                    player.sendMessage(MessageUtil.parse(msg("durability.unbreakable_blocked",
+                    sender.sendMessage(MessageUtil.parse(msg("durability.unbreakable_blocked",
                             "<gray>The item is <aqua>unbreakable</aqua><gray> — wear was blocked.</gray>")));
                 }
             } else if (unbreakingLevel > 0) {
                 int expected = expectedRemaining(max, beforeRemaining, op, value);
                 int saved = afterRemaining - expected;
                 if (saved > 0) {
-                    player.sendMessage(MessageUtil.parse(msg("durability.unbreaking_saved",
+                    sender.sendMessage(MessageUtil.parse(msg("durability.unbreaking_saved",
                                     "<gray>Unbreaking <yellow>%level%</yellow> saved "
                                             + "<green>%saved%</green><gray> point(s) (without it "
                                             + "<white>%expected%</white><gray> would remain).</gray>")
@@ -167,16 +191,16 @@ public final class DuraSubcommand {
         return Math.max(0, Math.min(max, (int) Math.round(beforeRemaining * factor)));
     }
 
-    private static void showInfo(Player player) {
+    private static void showInfo(CommandSender sender, Player player) {
         ItemStack held = player.getInventory().getItemInMainHand();
         if (held == null || held.getType() == Material.AIR) {
-            player.sendMessage(MessageUtil.parse(msg("durability.hold_item",
+            sender.sendMessage(MessageUtil.parse(msg("durability.hold_item",
                     "<dark_red>❌ <red>You must hold an item in your hand!</red>")));
             return;
         }
         int max = ItemDurabilityUtil.getMaxDurability(held);
         if (max <= 0) {
-            player.sendMessage(MessageUtil.parse(msg("durability.no_durability",
+            sender.sendMessage(MessageUtil.parse(msg("durability.no_durability",
                     "<dark_red>❌ <red>This item has no durability!</red>")));
             return;
         }
@@ -185,48 +209,63 @@ public final class DuraSubcommand {
                 ? held.getEnchantmentLevel(Registries.unbreaking())
                 : held.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.UNBREAKING);
 
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════"));
-        player.sendMessage(MessageUtil.parse(msg("durability.info_title",
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════"));
+        sender.sendMessage(MessageUtil.parse(msg("durability.info_title",
                 "<gold>  ✦ <white>Item durability <gray>(/ui item durability)</gray>")));
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════"));
-        player.sendMessage(MessageUtil.parse(msg("durability.info_remaining",
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════"));
+        sender.sendMessage(MessageUtil.parse(msg("durability.info_remaining",
                         "<gray>Remaining: <green>%remaining%</green><gray>/%max% "
                                 + "<gray>(<white>%percent%%<gray>)</gray>")
                 .replace("%remaining%", String.valueOf(max - damage))
                 .replace("%max%", String.valueOf(max))
                 .replace("%percent%", String.format(Locale.ROOT,
                         "%.1f", ItemDurabilityUtil.getItemIntegrityPercent(held)))));
-        player.sendMessage(MessageUtil.parse(msg("durability.info_unbreakable",
+        sender.sendMessage(MessageUtil.parse(msg("durability.info_unbreakable",
                         "<gray>Unbreakable: <white>%value%</white>")
                 .replace("%value%", String.valueOf(ItemDurabilityUtil.isUnbreakable(held)))));
-        player.sendMessage(MessageUtil.parse(msg("durability.info_unbreaking",
+        sender.sendMessage(MessageUtil.parse(msg("durability.info_unbreaking",
                         "<gray>Unbreaking level: <white>%level%</white>")
                 .replace("%level%", String.valueOf(unbreakingLevel))));
-        player.sendMessage(MessageUtil.parse(msg("durability.info_variants",
+        sender.sendMessage(MessageUtil.parse(msg("durability.info_variants",
                 "<gray>Variants: <white>multiply|divide <gray>(gates) / "
                         + "<white>raw multiply|divide <gray>(no gates)</gray>")));
-        player.sendMessage(MessageUtil.parse("<gold>═══════════════════════"));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════"));
     }
 
-    private static void sendUsage(Player player) {
-        player.sendMessage(MessageUtil.parse(msg("durability.usage_header", "<dark_red>❌ <red>Usage:</red>")));
-        player.sendMessage(MessageUtil.parse(msg("durability.usage_info",
+    private static void sendUsage(CommandSender sender) {
+        sender.sendMessage(MessageUtil.parse(msg("durability.usage_header", "<dark_red>❌ <red>Usage:</red>")));
+        sender.sendMessage(MessageUtil.parse(msg("durability.usage_info",
                 "<white>/ui item durability <gray>— information")));
-        player.sendMessage(MessageUtil.parse(msg("durability.usage_multiply",
+        sender.sendMessage(MessageUtil.parse(msg("durability.usage_multiply",
                 "<white>/ui item durability multiply <gray><factor> <dark_gray>— remaining × factor (with gates)")));
-        player.sendMessage(MessageUtil.parse(msg("durability.usage_divide",
+        sender.sendMessage(MessageUtil.parse(msg("durability.usage_divide",
                 "<white>/ui item durability divide <gray><divisor> <dark_gray>— remaining ÷ divisor (with gates)")));
-        player.sendMessage(MessageUtil.parse(msg("durability.usage_raw_multiply",
+        sender.sendMessage(MessageUtil.parse(msg("durability.usage_raw_multiply",
                 "<white>/ui item durability raw multiply <gray><factor> <dark_gray>— no gates")));
-        player.sendMessage(MessageUtil.parse(msg("durability.usage_raw_divide",
+        sender.sendMessage(MessageUtil.parse(msg("durability.usage_raw_divide",
                 "<white>/ui item durability raw divide <gray><divisor> <dark_gray>— no gates")));
     }
 
     public static List<String> tabComplete(CommandSender sender, String[] args) {
-        if (args.length == 2) return List.of("info", "multiply", "divide", "raw");
+        if (args.length == 2) {
+            List<String> out = new java.util.ArrayList<>();
+            for (Player online : org.bukkit.Bukkit.getOnlinePlayers()) {
+                out.add(online.getName());
+            }
+            out.addAll(List.of("info", "multiply", "divide", "raw"));
+            return out;
+        }
         if (args.length == 3 && args[1].equalsIgnoreCase("raw")) return List.of("multiply", "divide");
+        // Target-player forms: /ui item durability <player> ...
+        if (args.length == 3 && PlayerLookup.online(args[1]) != null) {
+            return List.of("info", "multiply", "divide", "raw");
+        }
+        if (args.length == 4 && PlayerLookup.online(args[1]) != null) {
+            return args[2].equalsIgnoreCase("raw") ? List.of("multiply", "divide") : List.of("");
+        }
         if (args.length == 3) return List.of(""); // numeric value — suppress player-name fallback
         if (args.length == 4 && args[1].equalsIgnoreCase("raw")) return List.of("");
+        if (args.length == 5 && PlayerLookup.online(args[1]) != null) return List.of("");
         return List.of();
     }
 
