@@ -124,18 +124,17 @@ public class HelpSubCommand implements SubCommand {
                 .u("sethome", "set your home point")
                 .u("delhome", "delete your home point")
                 .u("listhomes", "list your homes")
-                .u("ophomels <player>", "list a player's homes (OP)")
-                .u("opdelhome <player>", "delete a player's home (OP)")
+                .u("list [player]", "list your homes, or another player's homes (permission)")
+                .u("delete <name>", "delete one of your homes")
+                .u("delete <player> <name> [confirm]", "delete another player's home (permission + confirmation)")
                 .sub("sethome", "", "set your home point")
                 .sub("delhome", "", "delete your home point")
                 .sub("listhomes", "", "list your homes")
-                .sub("ophomels", "<player>", "list a player's homes (OP)")
-                .sub("opdelhome", "<player>", "delete a player's home (OP)");
+                .sub("list", "[player]", "list your homes or another player's homes")
+                .sub("delete", "<name>|<player> <name>", "delete your home, or another player's home with confirmation");
         cmd("sethome", "Set your home point").u("", "one home per player");
         cmd("delhome", "Delete your home point").u("", "");
         cmd("listhomes", "List your homes").u("", "");
-        cmd("ophomels", "List OP homes").u("[player]", "");
-        cmd("opdelhome", "Delete an OP home").u("<player>", "");
         cmd("warp", "Named shared warp points (MiniMessage names)")
                 .u("create \"<name>\"", "create/update your warp at your position")
                 .u("delete <name|all> [own] [confirm]", "delete a warp or mass-delete (confirmation)")

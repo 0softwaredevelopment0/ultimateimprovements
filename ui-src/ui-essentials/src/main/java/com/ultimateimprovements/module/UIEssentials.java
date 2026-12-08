@@ -45,6 +45,7 @@ public final class UIEssentials extends JavaPlugin {
         // UI-Essentials does not ship its own config.yml.
         ConsoleLogger.info("[Essentials] Initializing...");
         WarpCommand.reset();
+        HomeCommand.reset();
         ReportManager.init();
         registerCommands();
         ConsoleLogger.info("[Essentials] Enabled.");
@@ -64,12 +65,6 @@ public final class UIEssentials extends JavaPlugin {
                     (s, a) -> { HomeCommand.dispatch(s, a); return true; },
                     LegacySubCommandAdapter.tc((s, a) -> HomeCommand.tabComplete(s, a)),
                     java.util.List.of("sethome", "delhome", "listhomes")));
-            registry.register(LegacySubCommandAdapter.of("ophomels",
-                    (s, a) -> { HomeCommand.dispatch(s, a); return true; },
-                    LegacySubCommandAdapter.tc((s, a) -> HomeCommand.tabComplete(s, a))));
-            registry.register(LegacySubCommandAdapter.of("opdelhome",
-                    (s, a) -> { HomeCommand.dispatch(s, a); return true; },
-                    LegacySubCommandAdapter.tc((s, a) -> HomeCommand.tabComplete(s, a))));
 
             // Warp system
             registry.register(LegacySubCommandAdapter.of("warp",

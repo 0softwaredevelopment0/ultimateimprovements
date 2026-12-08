@@ -3,6 +3,25 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.28.0-alpha.1] - 2026-12-08
+
+### Changed
+- **Home administration moved into the regular `/ui home` tree.** `/ui ophomels`
+  and `/ui opdelhome` no longer exist. `/ui home list <player>` lists another
+  player's homes and prints an explicit warning before the list;
+  `/ui home delete <player> <name>` shows a warning dialog and stores a pending
+  confirmation, and `/ui home delete <player> <name> confirm` deletes it within
+  `home.confirm_timeout_seconds` (default 30 s). Listing/deleting your own homes
+  through `/ui home list` and `/ui home delete <name>` is unchanged.
+- New permissions `ui.command.home.list.other` and
+  `ui.command.home.delete.other` (FALSE by default) replace the removed
+  `ui.command.ophomels` and `ui.command.opdelhome` nodes.
+- Home messages gained `no_permission_list_other`, `no_permission_delete_other`,
+  `list_other_warning`, `delete_other_warning`, `delete_other_hint`,
+  `confirm_expired` and `other_list_title`; the obsolete
+  `no_permission_ophomels`, `no_permission_opdelhome`, `usage_ophomels`,
+  `usage_opdelhome` and `op_list_title` keys were removed.
+
 ## [1.27.0-alpha.1] - 2026-12-08
 
 ### Added

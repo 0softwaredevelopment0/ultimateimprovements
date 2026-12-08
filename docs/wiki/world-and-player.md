@@ -32,7 +32,7 @@ Radiation-related values and sources are configured in the relevant shared/struc
 The suite documents:
 
 - personal homes: **/ui home teleport [name]**, **/ui home set [name]**, **/ui home delete [name]**, **/ui listhomes** (**/ui sethome** and **/ui delhome** remain aliases; a bare **/ui home** only prints usage);
-- operator home tools: **/ui ophomels**, **/ui opdelhome**;
+- other players' homes: **/ui home list &lt;player&gt;** requires **ui.command.home.list.other** and prints a warning before the list; **/ui home delete &lt;player&gt; &lt;name&gt;** requires **ui.command.home.delete.other** and must be confirmed with **confirm** within the configured timeout;
 - server spawn: **/ui spawn teleport**, **/ui spawn set**, **/ui spawn delete** (**/ui setspawn** remains an alias; delete is OP-only; a bare **/ui spawn** only prints usage);
 - random teleport: **/ui rtp**;
 - dimension/world menu: **/ui changedimmension**;

@@ -87,6 +87,7 @@ Punishment durations accept forms such as \`30s\`, \`5m\`, \`2h\` and \`7d\`; th
 | Command | Purpose |
 |---|---|
 | \`/ui home teleport [name]\`, \`/ui home set [name]\`, \`/ui home delete [name]\`, \`/ui listhomes\` | Personal homes; bare \`/ui home\` prints usage (\`/ui sethome\` / \`/ui delhome\` remain as aliases) |
+| \`/ui home list <player>\`, \`/ui home delete <player> <name>\` | Another player's homes; list warns and needs \`ui.command.home.list.other\`, delete needs \`ui.command.home.delete.other\` and a \`confirm\` token |
 | \`/ui warp create\|delete\|rename\|teleport\|info\|list\` | Named shared warp points with MiniMessage names, ownership and safety checks |
 | \`/ui spawn teleport\`, \`/ui spawn set\`, \`/ui spawn delete\` | Server spawn; bare \`/ui spawn\` prints usage (\`/ui setspawn\` remains as an alias; delete is OP-only) |
 | \`/ui rtp\` | Random safe teleport |
