@@ -10,6 +10,7 @@ import com.ultimateimprovements.util.PlayerState;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
@@ -17,6 +18,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -34,7 +36,24 @@ public class CheckManager {
 
     private static final long PERSISTED_CHECK_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000; // 7 days
 
+    /** Inspector name stored for console / RCON initiated checks. */
+    public static final String CONSOLE_INSPECTOR_NAME = "Console";
+
     private static CheckManager instance;
+
+    /**
+     * Synthetic inspector ids created by console / RCON. They are never online
+     * players, so teleport/return logic is skipped for them. Multiple console
+     * checks may run at once — each gets its own id.
+     */
+    private static final Set<UUID> consoleInspectors = ConcurrentHashMap.newKeySet();
+
+    /** Identity of whoever started a check: a real player or console/RCON. */
+    private record InspectorRef(UUID id, String name, Player player) {}
+
+    private static boolean isConsoleInspector(UUID inspectorId) {
+        return consoleInspectors.contains(inspectorId);
+    }
 
     // inspector UUID → suspect UUID
     private final Map<UUID, UUID> activeChecks = new ConcurrentHashMap<>();
@@ -80,31 +99,51 @@ public class CheckManager {
     // START CHECK
     // =========================
     public static boolean startCheck(Player inspector, Player suspect) {
+        return startCheck(new InspectorRef(inspector.getUniqueId(), inspector.getName(), inspector),
+                inspector, suspect);
+    }
+
+    /**
+     * Console / RCON starts a check without a player inspector. The suspect is
+     * frozen exactly like a player-run check; there is no inspector teleport or
+     * return trip, and the suspect is told the inspector is "Console".
+     */
+    public static boolean startConsoleCheck(CommandSender console, Player suspect) {
+        InspectorRef ref = new InspectorRef(UUID.randomUUID(), CONSOLE_INSPECTOR_NAME, null);
+        consoleInspectors.add(ref.id());
+        boolean started = startCheck(ref, console, suspect);
+        if (!started) consoleInspectors.remove(ref.id());
+        return started;
+    }
+
+    private static boolean startCheck(InspectorRef inspector, CommandSender reply, Player suspect) {
         if (instance == null) return false;
-        if (inspector.equals(suspect)) {
-            inspector.sendMessage(MessageUtil.parse(msg("start.cannot_check_self", "<red>❌ You cannot check yourself!</red>")));
+        if (inspector.player() != null && inspector.player().equals(suspect)) {
+            reply.sendMessage(MessageUtil.parse(msg("start.cannot_check_self", "<red>❌ You cannot check yourself!</red>")));
             return false;
         }
-        if (instance.activeChecks.containsKey(inspector.getUniqueId())) {
-            inspector.sendMessage(MessageUtil.parse(msg("start.already_checking",
+        if (instance.activeChecks.containsKey(inspector.id())) {
+            reply.sendMessage(MessageUtil.parse(msg("start.already_checking",
                     "<red>❌ You already have an active check!</red>")));
             return false;
         }
         if (instance.suspectToInspector.containsKey(suspect.getUniqueId())) {
-            inspector.sendMessage(MessageUtil.parse(msg("start.already_checked",
+            reply.sendMessage(MessageUtil.parse(msg("start.already_checked",
                     "<red>❌ This player is already being checked!</red>")));
             return false;
         }
 
-        UUID inspectorId = inspector.getUniqueId();
+        UUID inspectorId = inspector.id();
         UUID suspectId = suspect.getUniqueId();
 
         instance.activeChecks.put(inspectorId, suspectId);
         instance.suspectToInspector.put(suspectId, inspectorId);
 
-        // Save inspector's location and teleport to suspect
-        instance.inspectorLocations.put(inspectorId, inspector.getLocation());
-        inspector.teleport(suspect.getLocation());
+        // Save inspector's location and teleport to suspect (players only)
+        if (inspector.player() != null) {
+            instance.inspectorLocations.put(inspectorId, inspector.player().getLocation());
+            inspector.player().teleport(suspect.getLocation());
+        }
 
         // Freeze suspect (saving the pre-freeze state)
         PlayerState preFreeze = PlayerState.capture(suspect);
@@ -113,20 +152,20 @@ public class CheckManager {
         PlayerState.freeze(suspect);
 
         // Save inspector name for rejoin/restart
-        instance.suspectInspectorNames.put(suspectId, inspector.getName());
+        instance.suspectInspectorNames.put(suspectId, inspector.name());
 
         // Persist the check so it survives a restart
         persistCheck(inspector, suspect);
 
         // Send the persistent title
-        sendCheckTitle(suspect, inspector.getName());
+        sendCheckTitle(suspect, inspector.name());
 
         // Chat instructions
         suspect.sendMessage("");
         suspect.sendMessage(MessageUtil.parse(msg("suspect.title", "<dark_red>❌ <red>Verification")));
         suspect.sendMessage(MessageUtil.parse(msg("suspect.separator", "<gray>━━━━━━━━━━━━━━━━━━━━━")));
         suspect.sendMessage(MessageUtil.parse(msg("suspect.inspector", "<white>Inspector: <yellow>%inspector%")
-                .replace("%inspector%", inspector.getName())));
+                .replace("%inspector%", inspector.name())));
         suspect.sendMessage("");
         suspect.sendMessage(MessageUtil.parse(msg("suspect.no_move", "<gray>You cannot move or interact with anything")));
         suspect.sendMessage(MessageUtil.parse(msg("suspect.until_done", "<gray>until the check is complete.")));
@@ -137,13 +176,13 @@ public class CheckManager {
         suspect.sendMessage("");
 
         // Notify inspector
-        inspector.sendMessage(MessageUtil.parse(msg("inspector.started", "<green>✔</green> <white>Check started for</white> <yellow>%suspect%</yellow><white>.</white>")
+        reply.sendMessage(MessageUtil.parse(msg("inspector.started", "<green>✔</green> <white>Check started for</white> <yellow>%suspect%</yellow><white>.</white>")
                 .replace("%suspect%", suspect.getName())));
-        inspector.sendMessage(MessageUtil.parse(msg("inspector.howto", "<gray>Use </gray><white>/ui uncheck %suspect%</white><gray> when finished.</gray>")
+        reply.sendMessage(MessageUtil.parse(msg("inspector.howto", "<gray>Use </gray><white>/ui uncheck %suspect%</white><gray> when finished.</gray>")
                 .replace("%suspect%", suspect.getName())));
 
         ConsoleLogger.info(
-                "[CheckManager] " + inspector.getName() + " started checking " + suspect.getName());
+                "[CheckManager] " + inspector.name() + " started checking " + suspect.getName());
         return true;
     }
 
@@ -152,24 +191,42 @@ public class CheckManager {
     // =========================
     public static boolean endCheck(Player inspector, Player suspect) {
         if (instance == null) return false;
+        return endCheckInternal(inspector.getUniqueId(), inspector, suspect);
+    }
 
-        UUID inspectorId = inspector.getUniqueId();
+    /** Console / RCON ends the check of {@code suspect}, whoever started it. */
+    public static boolean endCheckFromConsole(CommandSender console, Player suspect) {
+        if (instance == null) return false;
+        UUID inspectorId = instance.suspectToInspector.get(suspect.getUniqueId());
+        if (inspectorId == null) {
+            console.sendMessage(MessageUtil.parse(msg("end.not_checking",
+                    "<red>❌ That player is not being checked!</red>")));
+            return false;
+        }
+        return endCheckInternal(inspectorId, console, suspect);
+    }
+
+    private static boolean endCheckInternal(UUID inspectorId, CommandSender reply, Player suspect) {
         UUID suspectId = suspect.getUniqueId();
 
         UUID storedSuspect = instance.activeChecks.get(inspectorId);
         if (storedSuspect == null || !storedSuspect.equals(suspectId)) {
-            inspector.sendMessage(MessageUtil.parse(msg("end.not_checking", "<red>❌ You are not checking this player!</red>")));
+            reply.sendMessage(MessageUtil.parse(msg("end.not_checking", "<red>❌ You are not checking this player!</red>")));
             return false;
         }
+
+        String inspectorName = instance.suspectInspectorNames.getOrDefault(suspectId, CONSOLE_INSPECTOR_NAME);
+        Player inspector = isConsoleInspector(inspectorId) ? null : Bukkit.getPlayer(inspectorId);
 
         instance.activeChecks.remove(inspectorId);
         instance.suspectToInspector.remove(suspectId);
         instance.suspectInspectorNames.remove(suspectId);
+        consoleInspectors.remove(inspectorId);
         removePersistedCheck(inspectorId);
 
         // Teleport inspector back to original location
         Location originalLoc = instance.inspectorLocations.remove(inspectorId);
-        if (originalLoc != null && inspector.isOnline()) {
+        if (originalLoc != null && inspector != null && inspector.isOnline()) {
             inspector.teleport(originalLoc);
             inspector.sendMessage(MessageUtil.parse(msg("inspector.returned", "<gray>You have been teleported back to your original location.</gray>")));
         }
@@ -183,16 +240,20 @@ public class CheckManager {
             suspect.sendMessage(MessageUtil.parse(msg("suspect.completed", "<green>✔ <white><bold>CHECK COMPLETE!")));
             suspect.sendMessage(MessageUtil.parse(msg("suspect.separator", "<gray>━━━━━━━━━━━━━━━━━━━━━")));
             suspect.sendMessage(MessageUtil.parse(msg("suspect.inspector", "<white>Inspector: <yellow>%inspector%")
-                    .replace("%inspector%", inspector.getName())));
+                    .replace("%inspector%", inspectorName)));
             suspect.sendMessage(MessageUtil.parse(msg("suspect.separator", "<gray>━━━━━━━━━━━━━━━━━━━━━")));
             suspect.sendMessage("");
         }
 
-        inspector.sendMessage(MessageUtil.parse(msg("inspector.ended", "<green>✔</green> <white>Check ended for</white> <yellow>%suspect%</yellow><white>.</white>")
+        reply.sendMessage(MessageUtil.parse(msg("inspector.ended", "<green>✔</green> <white>Check ended for</white> <yellow>%suspect%</yellow><white>.</white>")
                 .replace("%suspect%", suspect.getName())));
+        if (inspector != null && inspector.isOnline() && !inspector.equals(reply)) {
+            inspector.sendMessage(MessageUtil.parse(msg("inspector.ended", "<green>✔</green> <white>Check ended for</white> <yellow>%suspect%</yellow><white>.</white>")
+                    .replace("%suspect%", suspect.getName())));
+        }
 
         ConsoleLogger.info(
-                "[CheckManager] " + inspector.getName() + " ended check for " + suspect.getName());
+                "[CheckManager] " + inspectorName + " ended check for " + suspect.getName());
         return true;
     }
 
@@ -208,6 +269,49 @@ public class CheckManager {
             inspector.sendMessage(MessageUtil.parse(msg("end.no_active", "<red>❌ You don't have an active check!</red>")));
             return false;
         }
+        return forceEndInternal(inspectorId, inspector, suspectId);
+    }
+
+    /** Console / RCON force-ends the check of {@code suspectName}, whoever started it. */
+    public static boolean forceEndCheckFromConsole(CommandSender console, String suspectName) {
+        if (instance == null) return false;
+
+        UUID suspectId = findSuspectId(suspectName);
+        if (suspectId == null) {
+            console.sendMessage(MessageUtil.parse(msg("end.no_active_for",
+                            "<red>❌ <white>%player%</white> is not being checked!</red>")
+                    .replace("%player%", suspectName)));
+            return false;
+        }
+        UUID inspectorId = instance.suspectToInspector.get(suspectId);
+        if (inspectorId == null) {
+            console.sendMessage(MessageUtil.parse(msg("end.no_active_for",
+                            "<red>❌ <white>%player%</white> is not being checked!</red>")
+                    .replace("%player%", suspectName)));
+            return false;
+        }
+        return forceEndInternal(inspectorId, console, suspectId);
+    }
+
+    /** Finds an active suspect by nickname (online first, then cached names). */
+    private static UUID findSuspectId(String name) {
+        if (instance == null || name == null || name.isBlank()) return null;
+        Player online = Bukkit.getPlayerExact(name);
+        if (online != null && instance.suspectToInspector.containsKey(online.getUniqueId())) {
+            return online.getUniqueId();
+        }
+        for (UUID suspectId : instance.suspectToInspector.keySet()) {
+            String cached = Bukkit.getOfflinePlayer(suspectId).getName();
+            if (cached != null && cached.equalsIgnoreCase(name)) {
+                return suspectId;
+            }
+        }
+        return null;
+    }
+
+    private static boolean forceEndInternal(UUID inspectorId, CommandSender reply, UUID suspectId) {
+        String inspectorName = instance.suspectInspectorNames.getOrDefault(suspectId, CONSOLE_INSPECTOR_NAME);
+        Player inspector = isConsoleInspector(inspectorId) ? null : Bukkit.getPlayer(inspectorId);
 
         String suspectName = Bukkit.getOfflinePlayer(suspectId).getName();
         if (suspectName == null) suspectName = suspectId.toString();
@@ -215,11 +319,12 @@ public class CheckManager {
         instance.activeChecks.remove(inspectorId);
         instance.suspectToInspector.remove(suspectId);
         instance.suspectInspectorNames.remove(suspectId);
+        consoleInspectors.remove(inspectorId);
         removePersistedCheck(inspectorId);
 
         // Teleport inspector back
         Location originalLoc = instance.inspectorLocations.remove(inspectorId);
-        if (originalLoc != null) {
+        if (originalLoc != null && inspector != null && inspector.isOnline()) {
             inspector.teleport(originalLoc);
             inspector.sendMessage(MessageUtil.parse(msg("inspector.returned", "<gray>You have been teleported back to your original location.</gray>")));
         }
@@ -234,16 +339,20 @@ public class CheckManager {
             suspect.sendMessage(MessageUtil.parse(msg("suspect.completed", "<green>✔ <white><bold>CHECK COMPLETE!")));
             suspect.sendMessage(MessageUtil.parse(msg("suspect.separator", "<gray>━━━━━━━━━━━━━━━━━━━━━")));
             suspect.sendMessage(MessageUtil.parse(msg("suspect.inspector", "<white>Inspector: <yellow>%inspector%")
-                    .replace("%inspector%", inspector.getName())));
+                    .replace("%inspector%", inspectorName)));
             suspect.sendMessage(MessageUtil.parse(msg("suspect.separator", "<gray>━━━━━━━━━━━━━━━━━━━━━")));
             suspect.sendMessage("");
         }
 
-        inspector.sendMessage(MessageUtil.parse(msg("inspector.ended", "<green>✔</green> <white>Check ended for</white> <yellow>%suspect%</yellow><white>.</white>")
+        reply.sendMessage(MessageUtil.parse(msg("inspector.ended", "<green>✔</green> <white>Check ended for</white> <yellow>%suspect%</yellow><white>.</white>")
                 .replace("%suspect%", suspectName)));
+        if (inspector != null && inspector.isOnline() && !inspector.equals(reply)) {
+            inspector.sendMessage(MessageUtil.parse(msg("inspector.ended", "<green>✔</green> <white>Check ended for</white> <yellow>%suspect%</yellow><white>.</white>")
+                    .replace("%suspect%", suspectName)));
+        }
 
         ConsoleLogger.info(
-                "[CheckManager] " + inspector.getName() + " force-ended check (suspect: " + suspectName + ")");
+                "[CheckManager] " + inspectorName + " force-ended check (suspect: " + suspectName + ")");
         return true;
     }
 
@@ -258,7 +367,8 @@ public class CheckManager {
 
         instance.suspectToInspector.remove(suspectId);
         instance.inspectorLocations.remove(inspectorId);
-        instance.suspectInspectorNames.remove(suspectId); // fix leak
+        instance.suspectInspectorNames.remove(suspectId);
+        consoleInspectors.remove(inspectorId); // fix leak
         removePersistedCheck(inspectorId);
 
         Player suspect = Bukkit.getPlayer(suspectId);
@@ -439,15 +549,18 @@ public class CheckManager {
     // =========================
     // DATABASE PERSISTENCE — checks survive a server restart
     // =========================
-    private static void persistCheck(Player inspector, Player suspect) {
-        Location loc = inspector.getLocation();
+    private static void persistCheck(InspectorRef inspector, Player suspect) {
+        // A console inspector has no body: store the suspect's position as a
+        // harmless placeholder (the location is only used to teleport the
+        // inspector back, and console inspections never do that).
+        Location loc = inspector.player() != null ? inspector.player().getLocation() : suspect.getLocation();
         try (Connection con = DatabaseManager.getConnection();
              PreparedStatement st = con.prepareStatement(
                      "INSERT OR REPLACE INTO active_checks (inspector_uuid, inspector_name, suspect_uuid, suspect_name, " +
                      "inspector_world, inspector_x, inspector_y, inspector_z, inspector_yaw, inspector_pitch, started_at) " +
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-            st.setString(1, inspector.getUniqueId().toString());
-            st.setString(2, inspector.getName());
+            st.setString(1, inspector.id().toString());
+            st.setString(2, inspector.name());
             st.setString(3, suspect.getUniqueId().toString());
             st.setString(4, suspect.getName());
             st.setString(5, loc.getWorld() != null ? loc.getWorld().getUID().toString() : "");
@@ -544,6 +657,9 @@ public class CheckManager {
                     inspectorName = Bukkit.getOfflinePlayer(inspectorId).getName();
                     if (inspectorName == null) inspectorName = "Unknown";
                 }
+                if (CONSOLE_INSPECTOR_NAME.equals(inspectorName)) {
+                    consoleInspectors.add(inspectorId);
+                }
                 suspectInspectorNames.put(suspectId, inspectorName);
             }
         } catch (Exception e) {
@@ -569,6 +685,7 @@ public class CheckManager {
         instance.inspectorLocations.clear();
         instance.frozenStates.clear();
         instance.suspectInspectorNames.clear();
+        consoleInspectors.clear();
         instance = null;
         // Cleanup stale binds for the chat bridge on the next init.
         try {

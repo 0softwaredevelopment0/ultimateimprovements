@@ -69,8 +69,8 @@ The login dialog also has a **Request force login** button (registered players, 
 | \`/ui opblacklist ...\` | Manage the OP blacklist |
 | \`/ui opwhitelist list\` / \`/ui opblacklist list\` | OP-list entries with pending timers (red = will be removed, gray = will be added) |
 | \`/ui opliststatus <all\|opwhitelist\|opblacklist> [player]\` | Show a player's OP-list membership and pending timers (\`ui.command.opliststatus\`; other players need \`ui.command.opliststatus.other\`) |
-| \`/ui check <player>\` | Start a player check/freeze |
-| \`/ui uncheck <player>\` | End a player check |
+| \`/ui check <player>\` | Start a player check/freeze; console acts as an inspector without a body |
+| \`/ui uncheck <player>\` | End a player check; console must name the player |
 | \`/ui anticheat [player]\` | Anti-cheat status |
 | \`/ui report <player> <reason>\` | Submit a report |
 | \`/ui reports [page]\` | List reports |
@@ -119,8 +119,8 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui enchant check <player> [page]\` | Inspect item enchantments |
 | \`/ui showcraft <namespace:key\|item name>\` | Show the station, ingredients and parameters of a recipe (asks which recipe when the item has several) |
 | \`/ui craftrecipe <namespace:key\|item name>\` | Free-craft a recipe without resources; asks which recipe when the item has several |
-| \`/ui item durability [raw] multiply\|divide <value>\` | Scale the held item's vanilla durability |
-| \`/ui item nbt ...\` | Edit item data components (NBT-level) |
+| \`/ui item durability [player] [raw] multiply\|divide <value>\` | Scale a player's held item vanilla durability (console must name the player) |
+| \`/ui item nbt [player] ...\` | Edit a player's main-hand item data components (NBT-level; console must name the player) |
 | \`/ui item view <player> [slot]\` | Read-only full item data viewer (name, lore, enchants, components, PDC, NBT) |
 | \`/ui ctplog <on\|off>\` | Runtime on/off switch for creative-tab (CT) packet logging (starts off) |
 | \`/ui ctplog status\` | Target, watch-list size, packet count and last packet |
@@ -200,8 +200,8 @@ Every record is written to the configured target (\`console\` by default, \`admi
 | \`/ui changedimmension [world] [player]\` | Dimension teleport; players get the menu, console uses the text form |
 | \`/ui craftrecipe <recipe|item> [player]\` | Free-craft; console must name the recipient |
 | \`/ui pingsound on\|off\` | Toggle ping sound |
-| \`/ui wirelessbind on\|off\` | Wireless redstone bind mode |
-| \`/ui wirelessbind status\` | List devices linked to the block you look at, with per-device and disconnect-all buttons |
+| \`/ui wirelessbind [player] on\|off\` | Wireless redstone bind mode; console must name the player |
+| \`/ui wirelessbind [player] status\` | List devices linked to the block the player looks at, with per-device and disconnect-all buttons |
 
 ## Server power and restart schedule
 
@@ -225,11 +225,12 @@ Most `/ui` commands work from both a player and the console. Where an action nee
 
 - teleports/state changes: `/ui home teleport <player> [name]`, `/ui home set <player> [name]`, `/ui warp teleport <name> <player> [confirm]`, `/ui spawn teleport <player>`, `/ui spawn set <player> [confirm]`, `/ui rtp <player>`, `/ui near <player> [radius]`, `/ui changedimmension <world> <player>`;
 - GUI/dialog renders become text: `/ui invsee`/`/ui endersee` print the inventory (online and offline snapshots), `/ui getpos <player>` prints coordinates, `/ui protection info|delete <world> <x> <y> <z>` works without aiming, and `/ui repstatus <player>` prints the report;
-- administration: `/ui home list <player>`, `/ui home delete <player> <name> [confirm]`, `/ui scoreboardnick <player> <text|on|off>`, `/ui craftrecipe <recipe|item> <player>`, `/ui clan clanlist [page]`, `/ui clan claninfo <clan>`.
+- administration: `/ui home list <player>`, `/ui home delete <player> <name> [confirm]`, `/ui scoreboardnick <player> <text|on|off>`, `/ui craftrecipe <recipe|item> <player>`, `/ui clan clanlist [page]`, `/ui clan claninfo <clan>`;
+- player-body editors and inspectors: `/ui item durability [player] ...`, `/ui item nbt [player] ...` (online or offline `.dat` main-hand item), `/ui wirelessbind [player] on|off|status` (status ray-traces from the named player's eyes), `/ui check <player>` (console becomes the inspector — no teleport, suspect sees "Console") and `/ui uncheck <player>` (may end any check; a still-online player inspector is teleported back).
 
 Destructive console actions run directly when the command's own syntax already includes a `confirm` token (for example `/ui warp delete all confirm`); console/RCON is treated as a trusted sender and does not use the player pending-confirmation map.
 
-Genuinely personal features stay player-only and answer with error `004`: personal dialogs and menus (auth login/2FA/logout/password change, notes, admin menu, share/ask-position dialogs, mod-report input), held-item edits (`item durability`, `item nbt`, `unlock`), own display toggles (`bossbar`, `scoreboard`, `showspeed`, `pingsound`, `radview`), self actions (`suicide`, `space`, `advancement`, `vote`, `askpos`), `check`/`uncheck`, `turret`, `wirelessbind`, and the membership half of `/ui clan`.
+Genuinely personal features stay player-only and answer with error `004`: personal dialogs and menus (auth login/2FA/logout/password change, notes, admin menu, share/ask-position dialogs, mod-report input), held-item editors that need the sender's own inventory (`unlock`), own display toggles (`bossbar`, `scoreboard`, `showspeed`, `pingsound`, `radview`), self actions (`suicide`, `space`, `advancement`, `vote`, `askpos`), `turret`, and the membership half of `/ui clan`. `item durability`, `item nbt`, `check`/`uncheck` and `wirelessbind` now have console forms (see above).
 
 ## Permissions
 

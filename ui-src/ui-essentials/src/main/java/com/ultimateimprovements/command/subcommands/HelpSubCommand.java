@@ -231,8 +231,8 @@ public class HelpSubCommand implements SubCommand {
                 .u("durability raw multiply|divide <value>", "scale without unbreakable/unbreaking gates")
                 .u("nbt <…>", "edit item data components (name, lore, equipment, food, …)")
                 .u("view <player> [slot]", "print the full item data: name, enchants, components, PDC tags and NBT")
-                .sub("durability", "[raw] multiply|divide <value>", "scale the held item's durability")
-                .sub("nbt", "<…>", "edit item data components / NBT")
+                .sub("durability", "[player] [raw] multiply|divide <value>", "scale a player's held item durability (console must name the player)")
+                .sub("nbt", "[player] <…>", "edit a player's main-hand item data components / NBT (console must name the player)")
                 .sub("view", "<player> [slot]", "read-only full item data viewer")
                 .perm("ui.command.item", "ui.command.item.durability", "ui.command.item.nbt", "ui.command.item.view");
         cmd("ctplog", "Creative-tab (CT) packet logger")
@@ -427,8 +427,8 @@ public class HelpSubCommand implements SubCommand {
                 .sub("on-temp", "-t <time>", "enable for a time")
                 .sub("off-temp", "-t <time>", "disable for a time")
                 .sub("list", "", "show the list with pending timers");
-        cmd("check", "Anti-cheat check on a player").u("<player>", "freezes and flags for a moderator");
-        cmd("uncheck", "End an anti-cheat check").u("<player>", "");
+        cmd("check", "Anti-cheat check on a player").u("<player>", "freezes and flags for a moderator (console acts as the inspector)");
+        cmd("uncheck", "End an anti-cheat check").u("<player>", "console must name the checked player");
         cmd("anticheat", "Anti-cheat stats").u("[player]", "")
                 .perm("ui.command.anticheat", "ui.anticheat.notify");
         cmd("sudo", "Sudo mode (dangerous)").u("", "execute as console after confirm");
@@ -521,8 +521,8 @@ public class HelpSubCommand implements SubCommand {
                 .u("<player> <text|on|off>", "the same for another player (ui.scoreboardnick.others; console must name one)");
         cmd("pingsound", "Toggle the chat ping sound").u("<on|off>", "");
         cmd("wirelessbind", "Wireless redstone bind mode and link status")
-                .u("<on|off>", "default: off")
-                .u("status", "list the devices connected to the block you look at, with disconnect buttons");
+                .u("[player] <on|off>", "default: off; console must name the player")
+                .u("[player] status", "list the devices connected to the block the player looks at, with disconnect buttons");
         cmd("craftrecipe", "Free-craft any recipe (admin)")
                 .u("<namespace:key|item>", "result goes to your inventory, no resources; asks which recipe when the item has several")
                 .u("<namespace:key|item> <player>", "console: put the result into a named player's inventory");

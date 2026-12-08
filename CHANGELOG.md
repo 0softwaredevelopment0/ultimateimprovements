@@ -3,6 +3,30 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.30.0-alpha.1] - 2026-12-08
+
+### Added
+- **Console/RCON forms for held-item editors, the anti-cheat check and
+  wireless binding.** These commands no longer reject non-player senders:
+  - `/ui item durability [player] [raw] multiply|divide <value>` and
+    `/ui item nbt [player] <subcommand> ...` operate on the named player's
+    main-hand item (online inventory or offline `.dat` snapshot). A player
+    sender without a nickname still edits their own item.
+  - `/ui check <player>` can be run from console: console becomes the
+    inspector (the suspect is frozen and sees "Console" as the inspector, but
+    nobody is teleported). `/ui uncheck <player>` ends any check by suspect
+    name; a still-online player inspector is teleported back to their original
+    location as usual.
+  - `/ui wirelessbind [player] on|off|status` applies to the named player's
+    binding state and `status` ray-traces devices from that player's eyes.
+    Console actions skip the player reach/dimension restrictions; clickable
+    status buttons carry the nickname so they keep addressing the same player.
+- New `UI-World.toml` message `wireless_redstone.player_not_found` (RU + EN)
+  and `wireless_redstone.usage` now shows the optional `[player]` token.
+
+`/ui unlock` and the remaining self-only display toggles are still player-only
+and answer with error `004`.
+
 ## [1.29.0-alpha.1] - 2026-12-08
 
 ### Added
