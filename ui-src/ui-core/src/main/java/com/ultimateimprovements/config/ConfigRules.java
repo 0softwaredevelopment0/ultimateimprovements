@@ -461,7 +461,9 @@ final class ConfigRules {
             bool("elytra_wear.ignore_creative"),
 
             bool("death_logger.enabled"),
-            bool("death_logger.log_to_console"),
+            stringEnum("death_logger.target", "console", "admins", "both"),
+            notBlank("death_logger.receive_permission", 128),
+            bool("death_logger.log_to_file"),
 
             integer("power.vanilla_confirm_seconds", 1, 3600,
                     "Сколько секунд консоль может подтвердить ванильные /stop или /restart повторным вводом"),

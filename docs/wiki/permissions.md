@@ -20,6 +20,7 @@ UltimateImprovements registers permission nodes in code. The full inventory belo
 | \`ui.creative.bypass\` | Creative item validation bypass |
 | \`ui.ctplog.receive\` | Receive creative-tab packet logs (target admins/both; OP by default) |
 | \`ui.cmdlog.receive\` | Receive player command logs (target admins/both; OP by default) |
+| \`ui.deathlog.receive\` | Receive watched-player death logs (target admins/both; OP by default) |
 | \`ui.sculk.hazards.bypass\` | Sculk hazard bypass (explicit grant rule applies; see below) |
 
 A wildcard is not a universal bypass for every subsystem. Some security features intentionally require an explicit exact permission node rather than relying on \`*\`, \`ui.*\` or OP status.
@@ -123,6 +124,19 @@ The current core source contains 243 permission-string declarations representing
 - `ui.command.cmdlog.status`
 - `ui.command.cmdlog.target`
 - `ui.command.cmdlog.toggle`
+- `ui.command.deathlog`
+- `ui.command.deathlog.add`
+- `ui.command.deathlog.add.all`
+- `ui.command.deathlog.add.other`
+- `ui.command.deathlog.add.self`
+- `ui.command.deathlog.list`
+- `ui.command.deathlog.remove`
+- `ui.command.deathlog.remove.all`
+- `ui.command.deathlog.remove.other`
+- `ui.command.deathlog.remove.self`
+- `ui.command.deathlog.status`
+- `ui.command.deathlog.target`
+- `ui.command.deathlog.toggle`
 - `ui.command.codepane`
 - `ui.command.codepane.key`
 - `ui.command.codepane.key.add`
@@ -303,6 +317,7 @@ The current core source contains 243 permission-string declarations representing
 - `ui.cmdlog.receive`
 - `ui.creative.bypass`
 - `ui.ctplog.receive`
+- `ui.deathlog.receive`
 - `ui.enchant.aoe.bypass`
 - `ui.fireball.use`
 - `ui.gmprotect.bypass`

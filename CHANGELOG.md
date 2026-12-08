@@ -3,6 +3,25 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.27.0-alpha.1] - 2026-12-08
+
+### Added
+- **Watched-player death logger with the full logger feature set.** `DeathLogger`
+  is no longer a config-only debug switch: `/ui deathlog` (or `/ui log death …`)
+  now has `on|off`, `status`, `list [page]`, `target <console|admins|both>`,
+  `add <all|player>` and `remove <all|player>` like the creative-tab and command
+  loggers. Only deaths of watched players are recorded. Each record is emitted
+  to the configured target (`console` by default, holders of
+  `ui.deathlog.receive` for `admins`/`both`) as a `[DEATH]` line with the death
+  message, cause, final damage, fall distance, world, coordinates and attacker;
+  `deaths.log` still receives the technical line when
+  `death_logger.log_to_file` is on. The config section gained `target`,
+  `receive_permission` and `log_to_file`, and the runtime switch starts off with
+  an empty watch list. New `ui.command.deathlog.*` and `ui.deathlog.receive`
+  permissions (OP by default). `log_to_console` is obsolete — use `target`.
+- **`/ui log` gained the `death` subcommand** alongside `ctp` and `cmd`, with
+  tab-completion and the same permission checks as the direct command.
+
 ## [1.26.0-alpha.1] - 2026-12-08
 
 ### Added

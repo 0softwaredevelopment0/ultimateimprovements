@@ -183,13 +183,22 @@ triggers = []
 # Default: 8
 danger_threshold = 8
 
-# Death logger: records player deaths and optionally mirrors them to the console.
+# Watched-player death logger section (/ui deathlog, also /ui log death).
 [death_logger]
-# Master switch (true = feature on).
-# Default: false
-enabled = false
+# Master switch (true = feature on). When off, every /ui deathlog action answers
+# with error 018 (module disabled).
 # Default: true
-log_to_console = true
+enabled = true
+# Default destination: console, admins or both. The runtime /ui deathlog target
+# command can change this without editing the file.
+# Default: "console"
+target = "console"
+# Permission that receives death log lines when the target is admins or both.
+# Default: "ui.deathlog.receive"
+receive_permission = "ui.deathlog.receive"
+# Append each watched death to deaths.log in the shared family folder.
+# Default: true
+log_to_file = true
 
 # Full family uninstall (/ui uninstall) — removes every UI-*.jar from plugins/.
 # The command is always registered; while enabled = false it answers with

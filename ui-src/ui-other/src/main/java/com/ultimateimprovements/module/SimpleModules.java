@@ -269,11 +269,16 @@ public final class SimpleModules {
                 ItemDurabilityUtil.reloadConfig();
             }
         });
-        // DeathLogger — records every player death to deaths.log + console (debug; off by default)
+        // DeathLogger — /ui deathlog (watched-player death logger, off at runtime by default)
         mm.register(new SimpleModule("DeathLogger", "mechanics/features/death_logger", false) {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
                 com.ultimateimprovements.listener.DeathLogger.init((Main) plugin);
+            }
+
+            @Override
+            protected void onDisable(JavaPlugin plugin) {
+                com.ultimateimprovements.listener.DeathLogger.shutdown();
             }
 
             @Override
