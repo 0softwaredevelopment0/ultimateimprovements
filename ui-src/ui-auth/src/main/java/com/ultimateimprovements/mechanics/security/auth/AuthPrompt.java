@@ -17,11 +17,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * Why this exists: the auth dialog is a Minecraft Custom Screen. The client
  * closes it on its own ({@link AuthDialogScreen} uses {@code DialogAction.CLOSE}
  * so there is no «Waiting for server» screen), and it <b>never tells the server</b>
- * about it. So whenever the dialog closes without a follow-up open — a wrong
- * password during the rate-limit lock, a submit while the account is locked,
- * a client that dropped the screen — the player ends up frozen with every action
- * blocked and no window to type the password in. The only way out used to be
- * a reconnect, and nothing told the player that.
+ * about it. So whenever the dialog closes without a follow-up open — a rejected
+ * submission (wrong password, rate-limit lock, generic auth error), a client that
+ * dropped the screen — the player ends up frozen with every action blocked and no
+ * window to type the password in. The only way out used to be a reconnect, and
+ * nothing told the player that.
  * <p>
  * This class closes that hole:
  * <ul>
@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *       the screen (throttled) and sends a prefixed hint about reconnecting when the
  *       window does not appear;</li>
  *   <li>{@link #openLater(Player, long)} — re-opens the screen after a delay, used for
- *       error paths (wrong password, rate-limit lock expiration);</li>
+ *       error paths (wrong password, rate-limit rejection, generic auth errors);</li>
  *   <li>{@link #sendJoinHint(Player)} — the prefixed hint shown right after joining.</li>
  * </ul>
  * Detection of «is the screen on the client's display»: a dialog opened with

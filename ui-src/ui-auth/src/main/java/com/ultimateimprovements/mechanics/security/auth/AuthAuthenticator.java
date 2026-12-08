@@ -318,10 +318,12 @@ public class AuthAuthenticator {
         }
 
         if (!rateLimiter.checkCooldown(player)) {
-            // The client already closed the dialog on submit, and the attempt was
-            // rejected — nothing would ever re-open the screen, leaving the player
-            // frozen with every action blocked. Re-open it when the lock expires.
-            AuthPrompt.openLater(player, rateLimiter.getRemainingMs(player) + 500L);
+            // The client already closed the dialog on submit and the attempt was
+            // rejected. Re-open the screen right away (the "wait N seconds" message
+            // is already in chat) instead of leaving the player frozen with no
+            // window until the lock expires — a closed window also lets the client
+            // act on its own and is the state an abuser would want.
+            sendChatPromptAfterError(player);
             return;
         }
         // Serialize verifications per account/IP. The cooldown is applied only after

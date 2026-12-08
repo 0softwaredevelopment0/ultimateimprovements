@@ -73,8 +73,8 @@ public class AuthRateLimiter {
 
     /**
      * Remaining lock time in milliseconds ({@code 0} when the attempt is allowed now).
-     * Used to re-open the auth dialog exactly when the lock expires — the client has
-     * already closed the dialog by the time the attempt is rejected.
+     * Used to report how long the player must wait; the auth dialog itself is re-opened
+     * immediately on rejection so the window never disappears.
      */
     public long getRemainingMs(Player player) {
         long now = System.currentTimeMillis();
