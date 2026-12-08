@@ -4,7 +4,7 @@ plugins {
 
 // Root build.gradle — shared config for all subprojects
 group = 'com.ultimateimprovements'
-version = '1.30.4-alpha.1'
+version = '1.30.5-alpha.1'
 
 subprojects {
     apply plugin: 'java-library'

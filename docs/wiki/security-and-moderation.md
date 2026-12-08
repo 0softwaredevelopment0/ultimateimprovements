@@ -19,7 +19,7 @@ Documented features include:
 
 ### Password handling
 
-Password length does not meaningfully affect login cost: Argon2id's fixed memory and pass parameters dominate the hash, and the extra input is only a few bytes. The default 64-character limit is plenty for passphrases. Do not raise the maximum "for security" — a larger maximum does not make passwords safer, only more awkward to type; deliberate values up to 1024 are accepted by the config validator.
+Password length does not meaningfully affect login cost: Argon2id's fixed memory and pass parameters dominate the hash, and the extra input is only a few bytes. The default 64-character limit is plenty for passphrases. Do not raise the maximum "for security" — a larger maximum does not make passwords safer, only more awkward to type. The policy is read only from `[auth.password]` (`min_length`, default 8; `max_length`, default 64); the config validator accepts values up to 1024, and that value is also the dialog field limit. The old flat `auth.min_password_length`/`auth.max_password_length` aliases were removed and are cleaned from existing configs on load.
 
 Player registration, password change and login use the plugin dialog flow. Do not use chat, public command arguments or external logs to transmit a player's password.
 
