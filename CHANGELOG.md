@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.30.5-alpha.2] - 2026-12-09
+
+### Fixed
+- **A rate-limited password submission no longer leaves the player without
+  an auth window.** When a submit was rejected with "wait N seconds", the
+  dialog had already been closed by the client and was only re-sent after the
+  lock expired, so the player stayed frozen with no window for up to the
+  whole lockout. It is now re-opened right after the rejection, on the same
+  cadence as a wrong password, keeping the player in front of the screen
+  instead of in a closed-window state.
+
 ## [1.30.5-alpha.1] - 2026-12-08
 
 ### Changed
