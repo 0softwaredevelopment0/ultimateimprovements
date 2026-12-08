@@ -263,11 +263,32 @@ public class HelpSubCommand implements SubCommand {
                         "ui.command.cmdlog.add.self", "ui.command.cmdlog.add.other",
                         "ui.command.cmdlog.add.all", "ui.command.cmdlog.remove.self",
                         "ui.command.cmdlog.remove.other", "ui.command.cmdlog.remove.all");
+        cmd("deathlog", "Watched-player death logger")
+                .u("on|off", "runtime switch (starts off; the config switch is separate)")
+                .u("status", "current target, watch list size and death statistics")
+                .u("list [page]", "players whose deaths are currently recorded")
+                .u("target <console|admins|both>", "where recorded deaths are delivered")
+                .u("add <all|player>", "add to the watch list")
+                .u("remove <all|player>", "remove from the watch list")
+                .sub("on", "", "enable the runtime logger")
+                .sub("off", "", "disable the runtime logger")
+                .sub("status", "", "show target and statistics")
+                .sub("list", "[page]", "show the current watch list")
+                .sub("target", "<console|admins|both>", "set the log destination")
+                .sub("add", "<all|player>", "add a player (or all online players)")
+                .sub("remove", "<all|player>", "remove a player (or clear the list)")
+                .perm("ui.command.deathlog", "ui.command.deathlog.toggle", "ui.command.deathlog.status",
+                        "ui.command.deathlog.list", "ui.command.deathlog.target",
+                        "ui.command.deathlog.add.self", "ui.command.deathlog.add.other",
+                        "ui.command.deathlog.add.all", "ui.command.deathlog.remove.self",
+                        "ui.command.deathlog.remove.other", "ui.command.deathlog.remove.all");
         cmd("log", "Unified logger entry point")
                 .u("ctp <on|off|status|list|target|add|remove>", "creative-tab packet logger (same as /ui ctplog)")
                 .u("cmd <on|off|status|list|target|add|remove>", "player command logger (same as /ui cmdlog)")
+                .u("death <on|off|status|list|target|add|remove>", "watched-player death logger (same as /ui deathlog)")
                 .sub("ctp", "<…>", "creative-tab packet logger")
-                .sub("cmd", "<…>", "player command logger");
+                .sub("cmd", "<…>", "player command logger")
+                .sub("death", "<…>", "watched-player death logger");
         cmd("unlock", "Unlockables")
                 .u("book", "unlock the book crafting")
                 .u("sign", "unlock the sign crafting");

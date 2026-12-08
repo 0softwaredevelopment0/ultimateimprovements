@@ -130,8 +130,15 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui cmdlog target <console\|admins\|both>\` | Where recorded commands are delivered |
 | \`/ui cmdlog add <all\|player>\` | Add a player (or all online players) to the watch list |
 | \`/ui cmdlog remove <all\|player>\` | Remove a player / clear the watch list |
+| \`/ui deathlog <on\|off>\` | Runtime on/off switch for watched-player death logging (starts off) |
+| \`/ui deathlog status\` | Target, watch-list size, death count and last death |
+| \`/ui deathlog list [page]\` | Players whose deaths are currently recorded |
+| \`/ui deathlog target <console\|admins\|both>\` | Where recorded deaths are delivered |
+| \`/ui deathlog add <all\|player>\` | Add a player (or all online players) to the watch list |
+| \`/ui deathlog remove <all\|player>\` | Remove a player / clear the watch list |
 | \`/ui log ctp <…>\` | Unified logger entry point for the creative-tab packet logger (same as \`/ui ctplog\`) |
 | \`/ui log cmd <…>\` | Unified logger entry point for the player command logger (same as \`/ui cmdlog\`) |
+| \`/ui log death <…>\` | Unified logger entry point for the watched-player death logger (same as \`/ui deathlog\`) |
 | \`/ui pdc ...\` | Inspect/edit item PersistentDataContainer |
 | \`/ui advancement start <woodcutter\|teleport>\` | Start a timed challenge |
 | \`/ui advancement stop\` | Stop the active challenge |
@@ -164,6 +171,10 @@ Every record is written to the configured target (\`console\` by default, \`admi
 ### Player command logging
 
 \`/ui cmdlog\` records every command typed by a watched player and has the same control surface as \`/ui ctplog\` (or use \`/ui log cmd …\`): \`on|off\`, \`status\`, \`list\`, \`target\`, \`add\` and \`remove\`. The config-side master switch is \`features.command_log.enabled\` in \`UI-Other.toml\` (on by default; when off every action answers with error \`018\`); the in-game switch is persisted in the database and survives restarts (off on a fresh install). Each watched command is delivered to the configured target (\`console\` by default, \`admins\` for holders of \`ui.cmdlog.receive\` — OP by default — or \`both\`) as \`[CMD] <player> uses /<command>\`. For \`/ui\` commands a failed dispatch adds the real outcome line ("but don't have permission" or "with error: …").
+
+### Death logging
+
+\`/ui deathlog\` (or \`/ui log death …\`) records the deaths of watched players with the same control surface as the other loggers: \`on|off\`, \`status\`, \`list\`, \`target\`, \`add\` and \`remove\`. The config-side master switch is \`death_logger.enabled\` in \`UI-Other.toml\` (on by default in the bundled template; when off every action answers with error \`018\`); the in-game switch starts off and the watch list starts empty. Each watched death is delivered to the configured target (\`console\` by default, \`admins\` for holders of \`ui.deathlog.receive\` — OP by default — or \`both\`) as a \`[DEATH]\` line with the death message, cause, final damage, fall distance, world, coordinates and attacker. When \`death_logger.log_to_file\` is on, the technical record is also appended to \`deaths.log\` in the shared family folder.
 
 ## Economy, chat and displays
 

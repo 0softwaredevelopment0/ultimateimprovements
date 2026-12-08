@@ -238,6 +238,34 @@ public final class Permissions {
     public static final String CMD_CMDLOG_REMOVE_ALL = "ui.command.cmdlog.remove.all";
     /** Receive command log lines when the target is admins/both (default: OP). */
     public static final String CMDLOG_RECEIVE = "ui.cmdlog.receive";
+    /** /ui deathlog — watched-player death logger (main command). */
+    public static final String CMD_DEATHLOG = "ui.command.deathlog";
+    /** /ui deathlog on|off — runtime logger switch. */
+    public static final String CMD_DEATHLOG_TOGGLE = "ui.command.deathlog.toggle";
+    /** /ui deathlog status — state, target and statistics. */
+    public static final String CMD_DEATHLOG_STATUS = "ui.command.deathlog.status";
+    /** /ui deathlog list — show the current watch list. */
+    public static final String CMD_DEATHLOG_LIST = "ui.command.deathlog.list";
+    /** /ui deathlog target — console|admins|both. */
+    public static final String CMD_DEATHLOG_TARGET = "ui.command.deathlog.target";
+    /** /ui deathlog add — watch-list add (umbrella). */
+    public static final String CMD_DEATHLOG_ADD = "ui.command.deathlog.add";
+    /** /ui deathlog add <self>. */
+    public static final String CMD_DEATHLOG_ADD_SELF = "ui.command.deathlog.add.self";
+    /** /ui deathlog add <other-player>. */
+    public static final String CMD_DEATHLOG_ADD_OTHER = "ui.command.deathlog.add.other";
+    /** /ui deathlog add all. */
+    public static final String CMD_DEATHLOG_ADD_ALL = "ui.command.deathlog.add.all";
+    /** /ui deathlog remove — watch-list remove (umbrella). */
+    public static final String CMD_DEATHLOG_REMOVE = "ui.command.deathlog.remove";
+    /** /ui deathlog remove <self>. */
+    public static final String CMD_DEATHLOG_REMOVE_SELF = "ui.command.deathlog.remove.self";
+    /** /ui deathlog remove <other-player>. */
+    public static final String CMD_DEATHLOG_REMOVE_OTHER = "ui.command.deathlog.remove.other";
+    /** /ui deathlog remove all. */
+    public static final String CMD_DEATHLOG_REMOVE_ALL = "ui.command.deathlog.remove.all";
+    /** Receive death log lines when the target is admins/both (default: OP). */
+    public static final String DEATHLOG_RECEIVE = "ui.deathlog.receive";
     /** /ui cmdblock — command-block control tool (umbrella node, OP by default). */
     public static final String CMD_CMDBLOCK = "ui.command.cmdblock";
     /** /ui cmdblock list — show active command blocks with clickable coordinates. */
@@ -638,6 +666,20 @@ public final class Permissions {
                 new Permission(CMD_CMDLOG_REMOVE_OTHER, "Stop watching another player's commands (/ui cmdlog remove <player>)", PermissionDefault.OP),
                 new Permission(CMD_CMDLOG_REMOVE_ALL, "Clear the command logger watch list (/ui cmdlog remove all)", PermissionDefault.OP),
                 new Permission(CMDLOG_RECEIVE, "Receive command logs when the target is admins or both", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG, "Use the watched-player death logger (/ui deathlog … or /ui log death …)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_TOGGLE, "Switch the death logger on/off at runtime (/ui deathlog on|off)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_STATUS, "Show death logger state and statistics (/ui deathlog status)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_LIST, "Show the death logger watch list (/ui deathlog list)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_TARGET, "Choose where death logs go (/ui deathlog target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_ADD, "Add players to the death logger watch list (/ui deathlog add)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_ADD_SELF, "Watch your own deaths (/ui deathlog add <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_ADD_OTHER, "Watch another player's deaths (/ui deathlog add <player>)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_ADD_ALL, "Watch every online player's deaths (/ui deathlog add all)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_REMOVE, "Remove players from the death logger watch list (/ui deathlog remove)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_REMOVE_SELF, "Stop watching your own deaths (/ui deathlog remove <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_REMOVE_OTHER, "Stop watching another player's deaths (/ui deathlog remove <player>)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_REMOVE_ALL, "Clear the death logger watch list (/ui deathlog remove all)", PermissionDefault.OP),
+                new Permission(DEATHLOG_RECEIVE, "Receive death logs when the target is admins or both", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK, "Use the command-block control tool (/ui cmdblock)", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK_LIST, "List active command blocks (/ui cmdblock list)", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK_STATUS, "Show command-block breaker and pending-deletion status (/ui cmdblock status)", PermissionDefault.OP),

@@ -82,7 +82,8 @@ public class PluginReloadCommand implements CommandExecutor, TabCompleter {
         registry.register(new ChatChannelSubcommand());
         registry.register(new CmdLogSubcommand()); // /ui cmdlog — player command logger
         registry.register(new CtplogSubcommand()); // /ui ctplog — creative-tab packet logger
-        registry.register(new LogSubcommand()); // /ui log ctp|cmd — unified logger entry point
+        registry.register(new DeathLogSubcommand()); // /ui deathlog — watched-player death logger
+        registry.register(new LogSubcommand()); // /ui log ctp|cmd|death — unified logger entry point
         registry.register(new ScoreboardNickSubcommand()); // /ui scoreboardnick — protected scoreboard nickname
         registry.register(LegacySubCommandAdapter.of("showcraft",
                 (s, a) -> ShowCraftCommand.execute(s, a),

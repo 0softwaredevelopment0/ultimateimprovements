@@ -13,6 +13,7 @@ import java.util.Locale;
  * <pre>
  *   /ui log ctp &lt;…&gt;   — creative-tab packet logger (same as /ui ctplog)
  *   /ui log cmd &lt;…&gt;   — player command logger (same as /ui cmdlog)
+ *   /ui log death &lt;…&gt; — watched-player death logger (same as /ui deathlog)
  * </pre>
  *
  * <p>This is a router only: every action checks the permission nodes of the
@@ -22,10 +23,11 @@ import java.util.Locale;
  */
 public final class LogSubcommand implements SubCommand {
 
-    private static final List<String> LOGGERS = List.of("ctp", "cmd");
+    private static final List<String> LOGGERS = List.of("ctp", "cmd", "death");
 
     private final CtplogSubcommand ctplog = new CtplogSubcommand();
     private final CmdLogSubcommand cmdlog = new CmdLogSubcommand();
+    private final DeathLogSubcommand deathlog = new DeathLogSubcommand();
 
     @Override
     public String getName() {
@@ -68,15 +70,18 @@ public final class LogSubcommand implements SubCommand {
         return switch (raw.toLowerCase(Locale.ROOT)) {
             case "ctp", "ct", "ctplog" -> ctplog;
             case "cmd", "command", "cmdlog" -> cmdlog;
+            case "death", "deaths", "deathlog" -> deathlog;
             default -> null;
         };
     }
 
     private static void sendUsage(CommandSender sender) {
-        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui log <ctp|cmd> <…></white>"));
+        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui log <ctp|cmd|death> <…></white>"));
         sender.sendMessage(MessageUtil.parse("<gray>  /ui log ctp <on|off|status|list|target|add|remove></gray>"
                 + " <dark_gray>—</dark_gray> <gray>creative-tab packet logger</gray>"));
         sender.sendMessage(MessageUtil.parse("<gray>  /ui log cmd <on|off|status|list|target|add|remove></gray>"
                 + " <dark_gray>—</dark_gray> <gray>player command logger</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log death <on|off|status|list|target|add|remove></gray>"
+                + " <dark_gray>—</dark_gray> <gray>watched-player death logger</gray>"));
     }
 }
