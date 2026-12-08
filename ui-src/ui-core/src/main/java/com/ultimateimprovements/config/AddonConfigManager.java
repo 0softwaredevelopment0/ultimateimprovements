@@ -722,27 +722,38 @@ public final class AddonConfigManager {
             "<red>❌ Использование: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>";
 
     /**
-     * Raises an untouched password maximum of 32 to the new 64 default.
-     * <p>
-     * {@link #repairFromBundle} only fills MISSING keys, so an installation
-     * created before 1.30.3 keeps {@code max_length = 32} forever — and the auth
-     * dialog then silently stops accepting input at 32 characters because it
-     * passes this value to the vanilla {@code TextInput.max_length}. Both the
-     * current {@code [auth.password].max_length} and its deprecated flat alias
-     * are upgraded; any value other than the old default is left alone.
+     * Normalizes the auth password-length config to one source of truth:
+     * <ul>
+     *   <li>raises an untouched {@code max_length = 32} (the pre-1.30.3 default)
+     *       to the current 64 default;</li>
+     *   <li>drops the deprecated flat aliases {@code auth.min_password_length}
+     *       and {@code auth.max_password_length} — {@code [auth.password]} is
+     *       the only place the policy is read from now.</li>
+     * </ul>
+     * Without this, an existing install keeps {@code max_length = 32} forever
+     * (repair only fills missing keys) and the auth dialog silently stops
+     * accepting input at 32 characters, because the value is forwarded to the
+     * vanilla {@code TextInput.max_length}.
      */
     private static int upgradeAuthPasswordLength(YamlConfiguration view) {
-        int upgraded = raiseUntouchedPasswordLength(view, "auth.password.max_length")
-                + raiseUntouchedPasswordLength(view, "auth.max_password_length");
-        if (upgraded > 0) {
-            ConsoleLogger.info("[Config/UI-Auth] password max length: raised the untouched 32 default to 64");
-        }
+        int upgraded = raiseUntouchedPasswordLength(view, "auth.password.max_length");
+        upgraded += dropLegacyAuthPasswordKey(view, "auth.min_password_length");
+        upgraded += dropLegacyAuthPasswordKey(view, "auth.max_password_length");
         return upgraded;
     }
 
     private static int raiseUntouchedPasswordLength(YamlConfiguration view, String path) {
         if (!view.isSet(path) || view.getInt(path, -1) != 32) return 0;
         view.set(path, 64);
+        ConsoleLogger.info("[Config/UI-Auth] password max length: raised the untouched 32 default to 64");
+        return 1;
+    }
+
+    private static int dropLegacyAuthPasswordKey(YamlConfiguration view, String path) {
+        if (!view.isSet(path)) return 0;
+        view.set(path, null);
+        ConsoleLogger.info("[Config/UI-Auth] removed deprecated " + path
+                + " (use auth.password.min_length/max_length)");
         return 1;
     }
 

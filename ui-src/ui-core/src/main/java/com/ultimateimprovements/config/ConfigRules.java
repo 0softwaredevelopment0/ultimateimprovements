@@ -403,8 +403,6 @@ final class ConfigRules {
             dbl("hazmat.full_suit_bonus", 0, 1),
 
             bool("auth.enabled"),
-            integer("auth.min_password_length", 1, 1024, "Мин. длина пароля"),
-            integer("auth.max_password_length", 1, 1024, "Макс. длина пароля"),
             integer("auth.session_duration_minutes", 0, Integer.MAX_VALUE),
             bool("auth.check_ip.enabled"),
             integer("auth.login_timeout_seconds", 1, 3600),

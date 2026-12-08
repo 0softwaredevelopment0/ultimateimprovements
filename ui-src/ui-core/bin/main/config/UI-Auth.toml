@@ -6,15 +6,6 @@
 # Master switch (true = feature on).
 # Default: true
 enabled = true
-# Minimum value.
-# DEPRECATED — use [auth.password].min_length below; kept for old configs.
-# Default: 8
-min_password_length = 8
-# Maximum value.
-# Deprecated alias of [auth.password].max_length. Don't raise it "for security":
-# a larger maximum adds no protection and only makes the dialog field unwieldy.
-# Default: 64
-max_password_length = 64
 # Duration.
 # Default: 60
 session_duration_minutes = 60

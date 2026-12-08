@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.30.5-alpha.1] - 2026-12-08
+
+### Changed
+- **`[auth.password]` is now the only source for the password length policy.**
+  Removed the deprecated flat `auth.min_password_length`/`auth.max_password_length`
+  keys from `UI-Auth.toml`, `AuthConfig` and the config validator; existing
+  configs have them deleted on load (logged once). `min_length` defaults to 8
+  and `max_length` to 64, both configurable up to 1024, and the configured
+  maximum is exactly the auth/sudo dialog field limit. An untouched
+  `max_length = 32` is still raised to 64 once.
+
 ## [1.30.4-alpha.1] - 2026-12-08
 
 ### Fixed

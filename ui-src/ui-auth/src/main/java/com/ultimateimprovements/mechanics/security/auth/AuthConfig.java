@@ -66,11 +66,11 @@ public class AuthConfig {
     }
 
     public static int getMinPasswordLength() {
-        return passwordInt("min_length", "auth.min_password_length", 8);
+        return getInt("auth.password.min_length", 8);
     }
 
     public static int getMaxPasswordLength() {
-        return passwordInt("max_length", "auth.max_password_length", 64);
+        return getInt("auth.password.max_length", 64);
     }
 
     public static int getLoginTimeoutSeconds() {
@@ -167,22 +167,6 @@ public class AuthConfig {
             "qwertyuiop", "abc123", "letmein", "welcome", "admin",
             "root", "iloveyou", "monkey", "dragon", "football",
             "master", "sunshine", "princess", "minecraft", "minecraft123");
-
-    /**
-     * Reads a length from {@code auth.password.<key>}, falling back to the legacy
-     * {@code auth.min_password_length}/{@code auth.max_password_length} keys so old
-     * configs keep working without manual migration.
-     */
-    private static int passwordInt(String key, String legacyKey, int def) {
-        try {
-            if (Main.getInstance().getConfig().isSet("auth.password." + key)) {
-                return getInt("auth.password." + key, def);
-            }
-        } catch (Exception ignored) {
-            // fall through to the legacy key
-        }
-        return getInt(legacyKey, def);
-    }
 
     // =========================
     // GITHUB 2FA
