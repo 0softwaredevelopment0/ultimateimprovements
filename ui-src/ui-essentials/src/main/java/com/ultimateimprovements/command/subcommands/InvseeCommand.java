@@ -150,6 +150,56 @@ public final class InvseeCommand {
     }
 
     // =========================
+    // TEXT RENDERING FOR CONSOLE/RCON
+    // =========================
+    /** Prints an online player's inventory as text (GUI substitute for non-player senders). */
+    public static void printInventory(CommandSender sender, Player target) {
+        printHeader(sender, target.getName() + "'s inventory");
+        PlayerInventory inv = target.getInventory();
+        printStack(sender, "Helmet", inv.getHelmet());
+        printStack(sender, "Chestplate", inv.getChestplate());
+        printStack(sender, "Leggings", inv.getLeggings());
+        printStack(sender, "Boots", inv.getBoots());
+        printStack(sender, "Main hand", inv.getItemInMainHand());
+        printStack(sender, "Off hand", inv.getItemInOffHand());
+        printSlots(sender, inv.getStorageContents(), 36);
+        printHeader(sender, "end");
+    }
+
+    /** Prints an online player's ender chest as text. */
+    public static void printEnderChest(CommandSender sender, Player target) {
+        printHeader(sender, target.getName() + "'s ender chest");
+        printSlots(sender, target.getEnderChest().getContents(), 27);
+        printHeader(sender, "end");
+    }
+
+    private static void printSlots(CommandSender sender, ItemStack[] contents, int size) {
+        boolean any = false;
+        for (int i = 0; i < Math.min(size, contents.length); i++) {
+            ItemStack item = contents[i];
+            if (item == null || item.getType() == Material.AIR) continue;
+            any = true;
+            printStack(sender, "Slot " + i, item);
+        }
+        if (!any) {
+            sender.sendMessage(MessageUtil.parse("  <dark_gray>(empty)</dark_gray>"));
+        }
+    }
+
+    private static void printStack(CommandSender sender, String label, ItemStack item) {
+        if (item == null || item.getType() == Material.AIR) return;
+        sender.sendMessage(MessageUtil.parse(
+                "  <gray>" + label + ":</gray> <white>" + item.getType().name()
+                        + "</white> <yellow>x" + item.getAmount() + "</yellow>"));
+    }
+
+    private static void printHeader(CommandSender sender, String title) {
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+        sender.sendMessage(MessageUtil.parse("<gold>  ✦ </gold><white>" + title + "</white>"));
+        sender.sendMessage(MessageUtil.parse("<gold>═══════════════════════════════════</gold>"));
+    }
+
+    // =========================
     // BUILD INVSEE GUI
     // =========================
     private static void openInvseeGUI(Player viewer, Player target) {

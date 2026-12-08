@@ -6,6 +6,7 @@ import com.ultimateimprovements.command.GetPosDialogScreen;
 import com.ultimateimprovements.command.SubCommand;
 import com.ultimateimprovements.util.MessageUtil;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
@@ -37,8 +38,21 @@ public final class GetPosSubcommand implements SubCommand {
             CommandErrors.noPermission(sender, PERMISSION);
             return true;
         }
+
+        // /ui getpos <player> — direct lookup (also the console form).
+        if (args.length >= 2) {
+            Player target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) {
+                sender.sendMessage(MessageUtil.parse("<red>❌ Player</red> <yellow>" + args[1] + "</yellow> <red>not found or not online!</red>"));
+                return true;
+            }
+            showPosition(sender, target);
+            return true;
+        }
+
         if (!(sender instanceof Player player)) {
             CommandErrors.playerOnly(sender);
+            sender.sendMessage(MessageUtil.parse("<gray>Console form: </gray><white>/ui getpos <player></white>"));
             return true;
         }
 

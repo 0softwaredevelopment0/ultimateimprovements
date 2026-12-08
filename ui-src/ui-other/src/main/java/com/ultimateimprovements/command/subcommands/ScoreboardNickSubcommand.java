@@ -59,71 +59,90 @@ public final class ScoreboardNickSubcommand implements SubCommand {
 
     @Override
     public boolean execute(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            CommandErrors.playerOnly(sender);
-            return true;
-        }
-        if (!player.hasPermission(Permissions.CMD_SCOREBOARDNICK)) {
-            CommandErrors.noPermission(player, Permissions.CMD_SCOREBOARDNICK);
+        if (!sender.hasPermission(Permissions.CMD_SCOREBOARDNICK)) {
+            CommandErrors.noPermission(sender, Permissions.CMD_SCOREBOARDNICK);
             return true;
         }
         if (!ScoreboardNickValidator.featureEnabled()) {
-            CommandErrors.moduleDisabled(player, "scoreboard.nick.enabled");
+            CommandErrors.moduleDisabled(sender, "scoreboard.nick.enabled");
             return true;
         }
 
-        // /ui scoreboardnick <player> <text|on|off> — admin form. The first
-        // argument is treated as a target only when it is an exactly matching
-        // online player (quote a nickname that starts with a player name).
-        Player target = player;
-        int firstArg = 1;
-        if (args.length >= 3) {
-            Player other = Bukkit.getPlayerExact(args[1]);
-            if (other != null && !other.getUniqueId().equals(player.getUniqueId())) {
-                if (!player.hasPermission(Permissions.SCOREBOARDNICK_OTHERS)) {
-                    CommandErrors.noPermission(player, Permissions.SCOREBOARDNICK_OTHERS);
-                    return true;
+        Player actor = sender instanceof Player p ? p : null;
+        Player target;
+        int firstArg;
+
+        if (actor != null) {
+            // /ui scoreboardnick <player> <text|on|off> — admin form. The first
+            // argument is treated as a target only when it is an exactly matching
+            // online player (quote a nickname that starts with a player name).
+            target = actor;
+            firstArg = 1;
+            if (args.length >= 3) {
+                Player other = Bukkit.getPlayerExact(args[1]);
+                if (other != null && !other.getUniqueId().equals(actor.getUniqueId())) {
+                    if (!sender.hasPermission(Permissions.SCOREBOARDNICK_OTHERS)) {
+                        CommandErrors.noPermission(sender, Permissions.SCOREBOARDNICK_OTHERS);
+                        return true;
+                    }
+                    target = other;
+                    firstArg = 2;
                 }
-                target = other;
-                firstArg = 2;
             }
+        } else {
+            // Console form: /ui scoreboardnick <player> [<text>|on|off]
+            if (args.length < 2) {
+                CommandErrors.playerOnly(sender);
+                sender.sendMessage(MessageUtil.parse("<gray>Console form: </gray><white>/ui scoreboardnick <player> [<text>|on|off]</white>"));
+                return true;
+            }
+            target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) {
+                sender.sendMessage(MessageUtil.parse("<red>❌ Player</red> <yellow>" + args[1] + "</yellow> <red>not found or not online!</red>"));
+                return true;
+            }
+            if (!sender.hasPermission(Permissions.SCOREBOARDNICK_OTHERS)) {
+                CommandErrors.noPermission(sender, Permissions.SCOREBOARDNICK_OTHERS);
+                return true;
+            }
+            firstArg = 2;
         }
 
         String typed = joinFrom(args, firstArg);
         if (typed.isEmpty()) {
-            showState(player, target);
+            showState(sender, target);
             return true;
         }
 
         boolean quoted = typed.length() >= 2 && typed.startsWith("\"") && typed.endsWith("\"");
         String value = quoted ? typed.substring(1, typed.length() - 1).trim() : typed;
         if (value.isEmpty()) {
-            player.sendMessage(MessageUtil.parse(message("usage",
-                    "<red>❌ Usage: </red><white>/ui scoreboardnick \"<text>\" | <on|off></white>"), player));
+            sender.sendMessage(MessageUtil.parse(message("usage",
+                    "<red>❌ Usage: </red><white>/ui scoreboardnick \"<text>\" | <on|off></white>"), actor));
             return true;
         }
 
         if (!quoted && value.equalsIgnoreCase("off")) {
-            switchNick(player, target, false);
+            switchNick(sender, target, false);
             return true;
         }
         if (!quoted && value.equalsIgnoreCase("on")) {
-            switchNick(player, target, true);
+            switchNick(sender, target, true);
             return true;
         }
 
         ScoreboardNickValidator.Validation validation = ScoreboardNickValidator.validate(target, value);
         if (!validation.ok()) {
-            CommandErrors.custom(player, validation.errorCode(), validation.errorMessage());
+            CommandErrors.custom(sender, validation.errorCode(), validation.errorMessage());
             return true;
         }
 
         String raw = validation.nick().raw();
         PlayerSettingsDB.setScoreboardNick(target.getUniqueId(), raw);
-        player.sendMessage(MessageUtil.parse(message("set",
+        sender.sendMessage(MessageUtil.parse(message("set",
                 "<green>✔</green> <white>Scoreboard nickname for</white> <yellow>%player%</yellow><white>:</white> %nick%")
                 .replace("%player%", target.getName())
-                .replace("%nick%", raw), player));
+                .replace("%nick%", raw), actor));
         return true;
     }
 
@@ -136,7 +155,7 @@ public final class ScoreboardNickSubcommand implements SubCommand {
         List<String> suggestions = new ArrayList<>();
         suggestions.add("on");
         suggestions.add("off");
-        if (sender instanceof Player player && player.hasPermission(Permissions.SCOREBOARDNICK_OTHERS)) {
+        if (sender.hasPermission(Permissions.SCOREBOARDNICK_OTHERS)) {
             for (Player online : Bukkit.getOnlinePlayers()) {
                 suggestions.add(online.getName());
             }
@@ -150,7 +169,7 @@ public final class ScoreboardNickSubcommand implements SubCommand {
     // ═══════════ INTERNALS ═══════════
 
     /** Switches the stored nickname on/off without touching the stored text. */
-    private static void switchNick(Player actor, Player target, boolean enabled) {
+    private static void switchNick(CommandSender actor, Player target, boolean enabled) {
         if (!actor.hasPermission(Permissions.SCOREBOARDNICK_TOGGLE)) {
             CommandErrors.noPermission(actor, Permissions.SCOREBOARDNICK_TOGGLE);
             return;
@@ -159,7 +178,7 @@ public final class ScoreboardNickSubcommand implements SubCommand {
         if (stored == null || stored.isBlank()) {
             actor.sendMessage(MessageUtil.parse(message("no_nick",
                     "<red>❌</red> <white>No scoreboard nickname saved for</white> <yellow>%player%</yellow> <white>yet</white>")
-                    .replace("%player%", target.getName()), actor));
+                    .replace("%player%", target.getName()), actor instanceof Player p ? p : null));
             return;
         }
         PlayerSettingsDB.setScoreboardNickEnabled(target.getUniqueId(), enabled);
@@ -170,16 +189,17 @@ public final class ScoreboardNickSubcommand implements SubCommand {
                         "<red>❌</red> <white>Scoreboard nickname for</white> <yellow>%player%</yellow><white>:</white> <red>OFF</red> <gray>(the real name is shown)</gray>");
         actor.sendMessage(MessageUtil.parse(text
                 .replace("%player%", target.getName())
-                .replace("%nick%", stored), actor));
+                .replace("%nick%", stored), actor instanceof Player p ? p : null));
     }
 
     /** Shows the current nickname and its state (used without arguments). */
-    private static void showState(Player viewer, Player target) {
+    private static void showState(CommandSender viewer, Player target) {
+        Player context = viewer instanceof Player p ? p : null;
         String stored = PlayerSettingsDB.getScoreboardNick(target.getUniqueId());
         if (stored == null || stored.isBlank()) {
             viewer.sendMessage(MessageUtil.parse(message("current_none",
                     "<gray>Scoreboard nickname of</gray> <yellow>%player%</yellow><gray>:</gray> <white>not set</white> <gray>(the real name is shown)</gray>")
-                    .replace("%player%", target.getName()), viewer));
+                    .replace("%player%", target.getName()), context));
             return;
         }
         boolean on = PlayerSettingsDB.isScoreboardNickEnabled(target.getUniqueId());
@@ -191,7 +211,7 @@ public final class ScoreboardNickSubcommand implements SubCommand {
                 .replace("%player%", target.getName())
                 .replace("%state%", state)
                 .replace("%length%", String.valueOf(ScoreboardNickValidator.visibleLength(stored)))
-                .replace("%nick%", stored), viewer));
+                .replace("%nick%", stored), context));
     }
 
     /** Joins args[start..] with spaces (quotes are kept, they are stripped later). */

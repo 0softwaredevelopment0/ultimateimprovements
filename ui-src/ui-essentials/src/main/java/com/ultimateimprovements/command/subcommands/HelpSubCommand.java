@@ -102,6 +102,7 @@ public class HelpSubCommand implements SubCommand {
                 .u("chgpass [player] [new]", "password reset: dialog for players, arguments for the console");
         cmd("changedimmension", "Teleport between dimensions (menu)")
                 .u("", "opens the dimension picker menu")
+                .u("<world> [player]", "text form; console must name the player")
                 .perm("ui.command.changedimmension");
         cmd("dont_run_this_command", "Get the impossible achievement (don't run it!)")
                 .u("", "seriously, don't");
@@ -127,32 +128,42 @@ public class HelpSubCommand implements SubCommand {
                 .u("list [player]", "list your homes, or another player's homes (permission)")
                 .u("delete <name>", "delete one of your homes")
                 .u("delete <player> <name> [confirm]", "delete another player's home (permission + confirmation)")
+                .u("teleport <player> [name]", "console: teleport a player to their home")
+                .u("set <player> [name]", "console: save a home at that player's location")
                 .sub("sethome", "", "set your home point")
                 .sub("delhome", "", "delete your home point")
                 .sub("listhomes", "", "list your homes")
                 .sub("list", "[player]", "list your homes or another player's homes")
-                .sub("delete", "<name>|<player> <name>", "delete your home, or another player's home with confirmation");
+                .sub("delete", "<name>|<player> <name>", "delete your home, or another player's home with confirmation")
+                .sub("teleport", "[player] [name]", "teleport yourself, or a named player from console")
+                .sub("set", "[player] [name]", "save your home, or a named player's location from console");
         cmd("sethome", "Set your home point").u("", "one home per player");
         cmd("delhome", "Delete your home point").u("", "");
         cmd("listhomes", "List your homes").u("", "");
         cmd("warp", "Named shared warp points (MiniMessage names)")
                 .u("create \"<name>\"", "create/update your warp at your position")
+                .u("create \"<name>\" <world> <x> <y> <z> [confirm]", "console: create a warp at explicit coordinates")
                 .u("delete <name|all> [own] [confirm]", "delete a warp or mass-delete (confirmation)")
                 .u("rename <name> \"<new name>\" [confirm]", "rename a warp")
                 .u("teleport <name> [confirm]", "teleport to a warp (confirmation when unsafe)")
+                .u("teleport <name> <player> [confirm]", "console: teleport a player to a warp")
                 .u("info <name>", "show owner, world, coordinates and safety")
                 .u("list", "list warps (O = yours, X = someone else's)")
                 .sub("create", "\"<name>\"", "create/update your warp")
                 .sub("delete", "<name|all>", "delete a warp or mass-delete")
                 .sub("rename", "<name> \"<new name>\"", "rename a warp")
-                .sub("teleport", "<name>", "teleport to a warp")
+                .sub("teleport", "<name> [player]", "teleport to a warp")
                 .sub("info", "<name>", "show warp info")
                 .sub("list", "", "list warps");
-        cmd("spawn", "Teleport to spawn").u("", "warps you to the server spawn");
+        cmd("spawn", "Teleport to spawn")
+                .u("", "warps you to the server spawn")
+                .u("teleport [player]", "console: teleport a named player to spawn")
+                .u("set [player] [confirm]", "console: set spawn from a named player's location")
+                .u("delete", "remove the server spawn point");
         cmd("setspawn", "Set the server spawn").u("", "spawn = your current position");
-        cmd("rtp", "Random teleport").u("", "random safe location in the wild");
-        cmd("near", "Find nearby players").u("[radius]", "lists players within the radius");
-        cmd("getpos", "Get a player's coordinates").u("<player>", "");
+        cmd("rtp", "Random teleport").u("", "random safe location in the wild (console: /ui rtp <player>)");
+        cmd("near", "Find nearby players").u("[radius]", "lists players within the radius (console: /ui near <player> [radius])");
+        cmd("getpos", "Get a player's coordinates").u("<player>", "prints the world and coordinates (dialog without an argument for players)");
         cmd("uuid", "Get a player's UUID").u("[player]", "defaults to yourself");
         cmd("askpos", "Request a player's coordinates")
                 .u("<player>", "sends a dialog; the player decides to share or not");
@@ -451,7 +462,14 @@ public class HelpSubCommand implements SubCommand {
         cmd("stresstest", "Server benchmark (real load)")
                 .u("start <type> <power>", "type: entity|block|chunk|selector, power: minimal..max")
                 .u("stop", "stop the run and print the report");
-        cmd("protection", "Protection block admin ops").u("", "admin utilities");
+        cmd("protection", "Protection block admin ops")
+                .u("give <player> [amount]", "")
+                .u("list", "")
+                .u("info <x> <y> <z>", "player: target block or coords")
+                .u("info <world> <x> <y> <z>", "console: target a block by world + coords")
+                .u("delete <x> <y> <z>", "player: target block or coords")
+                .u("delete <world> <x> <y> <z>", "console: delete by world + coords")
+                .u("reload", "");
         cmd("plugin", "Plugin management (other plugins)")
                 .u("status <name>", "full plugin info (API, load, depends, libraries)")
                 .u("enable <name>", "enable a plugin (confirmed)")
@@ -479,7 +497,7 @@ public class HelpSubCommand implements SubCommand {
         cmd("report", "Report a player").u("<player> <reason>", "");
         cmd("reports", "List reports").u("[page]", "");
         cmd("modreport", "Moderate reports").u("<id> accept|decline", "");
-        cmd("repstatus", "Report status").u("<id>", "");
+        cmd("repstatus", "Report status").u("[player]", "your active report, or a player's report (ui.command.reports)");
         cmd("money", "Economy management")
                 .u("give <player> <amount>", "")
                 .u("take <player> <amount>", "")
@@ -500,13 +518,14 @@ public class HelpSubCommand implements SubCommand {
         cmd("scoreboardnick", "Set your protected scoreboard nickname")
                 .u("\"<text>\"", "MiniMessage allowed, shown via %player_scoreboard_nick%")
                 .u("on|off", "switch the stored nickname on or off")
-                .u("<player> <text|on|off>", "the same for another player (ui.scoreboardnick.others)");
+                .u("<player> <text|on|off>", "the same for another player (ui.scoreboardnick.others; console must name one)");
         cmd("pingsound", "Toggle the chat ping sound").u("<on|off>", "");
         cmd("wirelessbind", "Wireless redstone bind mode and link status")
                 .u("<on|off>", "default: off")
                 .u("status", "list the devices connected to the block you look at, with disconnect buttons");
         cmd("craftrecipe", "Free-craft any recipe (admin)")
-                .u("<namespace:key|item>", "result goes to your inventory, no resources; asks which recipe when the item has several");
+                .u("<namespace:key|item>", "result goes to your inventory, no resources; asks which recipe when the item has several")
+                .u("<namespace:key|item> <player>", "console: put the result into a named player's inventory");
         cmd("radview", "Admin radiation view").u("on|off", "overrides the dosimeter readout, marks it with *");
 
         // ── World / structures ──

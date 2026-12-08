@@ -3,6 +3,34 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.29.0-alpha.1] - 2026-12-08
+
+### Added
+- **Broad console/RCON support across the command tree.** Commands that used to
+  reject non-player senders now take the acting player as an argument or render
+  text instead of opening a GUI/dialog:
+  - homes: `/ui home teleport <player> [name]`, `/ui home set <player> [name]`,
+    `/ui home list <player>` and `/ui home delete <player> <name>` (console skips
+    the pending-confirmation step and deletes directly);
+  - warps: `/ui warp create "<name>" <world> <x> <y> <z> [confirm]`,
+    `/ui warp delete|rename|info|list`, and
+    `/ui warp teleport <name> <player> [confirm]`; console-created warps are
+    owned by "Console" and managed with the `.other` nodes;
+  - spawn: `/ui spawn teleport <player>`, `/ui spawn set <player> [confirm]`,
+    `/ui spawn delete`;
+  - `getpos <player>`, `near <player> [radius]`, `invsee`/`endersee` (text dump
+    of online inventories and offline snapshots), `repstatus [player]`,
+    `scoreboardnick <player> <text|on|off>`, `changedimmension <world> [player]`,
+    `craftrecipe <recipe|item> <player>`, `protection info|delete <world> <x> <y> <z>`,
+    and `/ui clan clanlist [page]` / `/ui clan claninfo <clan>`.
+- New `UI-Essentials.toml` messages for the console paths
+  (`usage_create_console`, `world_not_found_create`, `usage_teleport_console`,
+  `player_not_found`, `teleport_other_success`, `home.save_notify_target`,
+  `home.teleported_by_staff`, RU + EN).
+
+Personal dialogs, held-item editors, self-only display toggles and membership
+actions remain player-only and still answer with error `004`.
+
 ## [1.28.0-alpha.1] - 2026-12-08
 
 ### Changed

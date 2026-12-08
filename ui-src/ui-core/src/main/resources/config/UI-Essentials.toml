@@ -442,12 +442,16 @@ save_info_coords = "<gray>Координаты:</gray> <white>%x% / %y% / %z%</w
 save_info_used = "<gray>Использовано:</gray> <white>%used%<gray>/%max%</gray></white>"
 # Default: <red>❌ Ошибка сохранения дома!</red>
 save_error = "<red>❌ Ошибка сохранения дома!</red>"
+# Default: <green>✔</green> <white>Дом</white> <yellow>%name%</yellow> <white>сохранён у вас персоналом.</white>
+save_notify_target = "<green>✔</green> <white>Персонал сохранил дом</white> <yellow>%name%</yellow> <white>на вашей позиции.</white>"
 # Default: <yellow>ℹ</yellow> <white>Дом</white> <yellow>%name%</yellow> <white>не найден.</white>
 not_found = "<yellow>ℹ</yellow> <white>Дом</white> <yellow>%name%</yellow> <white>не найден.</white>"
 # Default: <gray> Используйте </gray><white>/ui sethome %name%</white><gray> чтобы сохранить.</gray>
 not_found_hint = "<gray> Используйте </gray><white>/ui home set %name%</white><gray> чтобы сохранить.</gray>"
 # Default: <green>✔</green> <white>Дом</white> <yellow>%name%</yellow> <white>удалён.</white>
 delete_success = "<green>✔</green> <white>Дом</white> <yellow>%name%</yellow> <white>удалён.</white>"
+# Default: <green>✔</green> <white>Вас телепортировало к дому</white> <yellow>%name%</yellow><white> персоналом.</white>
+teleported_by_staff = "<green>✔</green> <white>Персонал телепортировал вас к дому</white> <yellow>%name%</yellow><white>.</white>"
 # Default: <red>❌ Ошибка удаления дома!</red>
 delete_error = "<red>❌ Ошибка удаления дома!</red>"
 # Default: <red>❌ Дом</red> <yellow>%name%</yellow> <red>не найден!</red>
@@ -507,10 +511,14 @@ other_list_title = "<gold>  ✦ </gold><white>Дома игрока </white><yel
 disabled = "<red>❌ Система варпов отключена на этом сервере.</red>"
 usage = "<red>❌ Использование: </red><white>/ui warp <create|delete|rename|teleport|info|list></white>"
 usage_create = "<red>❌ Использование: </red><white>/ui warp create \"<название>\"</white>"
+usage_create_console = "<red>❌ Использование консоли: </red><white>/ui warp create \"<название>\" <мир> <x> <y> <z> [confirm]</white>"
+world_not_found_create = "<red>❌ Мир</red> <yellow>%world%</yellow> <red>не найден или не загружен!</red>"
 usage_delete = "<red>❌ Использование: </red><white>/ui warp delete <название|all> [confirm]</white>"
 usage_delete_all = "<red>❌ Использование: </red><white>/ui warp delete all [own] [confirm]</white>"
 usage_rename = "<red>❌ Использование: </red><white>/ui warp rename <название> \"<новое название>\"</white>"
 usage_teleport = "<red>❌ Использование: </red><white>/ui warp teleport <название></white>"
+usage_teleport_console = "<red>❌ Использование консоли: </red><white>/ui warp teleport <название> <игрок> [confirm]</white>"
+player_not_found = "<red>❌ Игрок</red> <yellow>%player%</yellow> <red>не найден или не в сети!</red>"
 usage_info = "<red>❌ Использование: </red><white>/ui warp info <название></white>"
 name_empty = "<red>❌ Название варпа не может быть пустым!</red>"
 name_length_error = "<red>❌ Название варпа должно быть от %min% до %max% символов!</red>"
@@ -544,6 +552,7 @@ rename_confirm_hint = "<gray>Выполните </gray><white>%command%</white><
 rename_success = "<green>✔</green> <white>Варп</white> %old% <white>переименован в</white> %new%<white>.</white>"
 rename_other_success = "<green>✔</green> <white>Варп</white> %old% <white>игрока</white> <yellow>%owner%</yellow> <white>переименован в</white> %new%<white>.</white>"
 teleport_success = "<green>✔</green> <white>Телепортация к варпу</white> %name%<white>.</white>"
+teleport_other_success = "<green>✔</green> <white>Игрок</white> <yellow>%player%</yellow> <white>телепортирован к варпу</white> %name%<white>.</white>"
 teleport_legit_hint = "<yellow>⚠</yellow> <gray>Система варпов в режиме </gray><yellow>legit</yellow><gray> — телепортация недоступна. Доберитесь вручную.</gray>"
 teleport_unsafe_title = "<gold>⚠</gold> <white>Варп</white> %name% <white>отмечен как небезопасный:</white>"
 teleport_unsafe_reason = "  <gray>•</gray> %reason%"
@@ -894,12 +903,16 @@ save_info_coords = "<gray>Coordinates:</gray> <white>%x% / %y% / %z%</white>"
 save_info_used = "<gray>Used:</gray> <white>%used%<gray>/%max%</gray></white>"
 # Default: <red>❌ Error saving home!</red>
 save_error = "<red>❌ Error saving home!</red>"
+# Default: <green>✔</green> <white>A home</white> <yellow>%name%</yellow> <white>was saved at your location by staff.</white>
+save_notify_target = "<green>✔</green> <white>A home</white> <yellow>%name%</yellow> <white>was saved at your location by staff.</white>"
 # Default: <yellow>ℹ</yellow> <white>Home</white> <yellow>%name%</yellow> <white>not found.</white>
 not_found = "<yellow>ℹ</yellow> <white>Home</white> <yellow>%name%</yellow> <white>not found.</white>"
 # Default: <gray> Use </gray><white>/ui sethome %name%</white><gray> to save it.</gray>
 not_found_hint = "<gray> Use </gray><white>/ui home set %name%</white><gray> to save it.</gray>"
 # Default: <green>✔</green> <white>Home</white> <yellow>%name%</yellow> <white>deleted.</white>
 delete_success = "<green>✔</green> <white>Home</white> <yellow>%name%</yellow> <white>deleted.</white>"
+# Default: <green>✔</green> <white>You were teleported to your home</white> <yellow>%name%</yellow><white> by staff.</white>
+teleported_by_staff = "<green>✔</green> <white>You were teleported to your home</white> <yellow>%name%</yellow><white> by staff.</white>"
 # Default: <red>❌ Error deleting home!</red>
 delete_error = "<red>❌ Error deleting home!</red>"
 # Default: <red>❌ Home</red> <yellow>%name%</yellow> <red>not found!</red>
@@ -959,10 +972,14 @@ other_list_title = "<gold>  ✦ </gold><white>Player's Homes </white><yellow>%pl
 disabled = "<red>❌ The warp system is disabled on this server.</red>"
 usage = "<red>❌ Usage: </red><white>/ui warp <create|delete|rename|teleport|info|list></white>"
 usage_create = "<red>❌ Usage: </red><white>/ui warp create \"<name>\"</white>"
+usage_create_console = "<red>❌ Console usage: </red><white>/ui warp create \"<name>\" <world> <x> <y> <z> [confirm]</white>"
+world_not_found_create = "<red>❌ World</red> <yellow>%world%</yellow> <red>not found or not loaded!</red>"
 usage_delete = "<red>❌ Usage: </red><white>/ui warp delete <name|all> [confirm]</white>"
 usage_delete_all = "<red>❌ Usage: </red><white>/ui warp delete all [own] [confirm]</white>"
 usage_rename = "<red>❌ Usage: </red><white>/ui warp rename <name> \"<new name>\"</white>"
 usage_teleport = "<red>❌ Usage: </red><white>/ui warp teleport <name></white>"
+usage_teleport_console = "<red>❌ Console usage: </red><white>/ui warp teleport <name> <player> [confirm]</white>"
+player_not_found = "<red>❌ Player</red> <yellow>%player%</yellow> <red>not found or not online!</red>"
 usage_info = "<red>❌ Usage: </red><white>/ui warp info <name></white>"
 name_empty = "<red>❌ Warp name cannot be empty!</red>"
 name_length_error = "<red>❌ Warp name must be between %min% and %max% characters!</red>"
@@ -996,6 +1013,7 @@ rename_confirm_hint = "<gray>Run </gray><white>%command%</white><gray> within %s
 rename_success = "<green>✔</green> <white>Warp</white> %old% <white>renamed to</white> %new%<white>.</white>"
 rename_other_success = "<green>✔</green> <white>Warp</white> %old% <white>of</white> <yellow>%owner%</yellow> <white>renamed to</white> %new%<white>.</white>"
 teleport_success = "<green>✔</green> <white>Teleported to warp</white> %name%<white>.</white>"
+teleport_other_success = "<green>✔</green> <white>Teleported</white> <yellow>%player%</yellow> <white>to warp</white> %name%<white>.</white>"
 teleport_legit_hint = "<yellow>⚠</yellow> <gray>The warp system is in </gray><yellow>legit</yellow> <gray>mode — no teleport. Travel manually.</gray>"
 teleport_unsafe_title = "<gold>⚠</gold> <white>Warp</white> %name% <white>is marked unsafe:</white>"
 teleport_unsafe_reason = "  <gray>•</gray> %reason%"

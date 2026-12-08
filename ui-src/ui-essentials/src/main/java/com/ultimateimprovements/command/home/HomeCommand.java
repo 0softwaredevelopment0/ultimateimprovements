@@ -82,8 +82,14 @@ public final class HomeCommand {
             case "set" -> executeSetHomeGroup(sender, subArgs);
             case "delete", "del", "remove" -> executeDelHomeGroup(sender, subArgs);
             case "list" -> executeListHomes(sender, tail(subArgs));
-            // Legacy shape: /ui home <name>
-            default -> executeGetHome(sender, subArgs);
+            // Legacy shape: /ui home <name> — the player's own home only.
+            default -> {
+                if (!(sender instanceof Player player)) {
+                    CommandErrors.playerOnly(sender);
+                    yield true;
+                }
+                yield executeGetHome(sender, player, subArgs[0]);
+            }
         };
     }
 
@@ -92,42 +98,69 @@ public final class HomeCommand {
     // ============================================================
 
     /** /ui home — use the "home" entry, the only saved home, or list them all. */
-    private static boolean executeDefaultHome(CommandSender sender) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.player_only", "<red>❌ Only players can use this command!</red>")));
-            return true;
-        }
+    private static boolean executeDefaultHome(CommandSender sender, Player player) {
         String name = resolveDefaultHome(player.getUniqueId());
         if (name != null) {
-            return executeGetHome(sender, new String[]{name});
+            return executeGetHome(sender, player, name);
         }
         if (HomeDatabase.listHomes(player.getUniqueId()).isEmpty()) {
-            return sendNoHomes(player);
+            return sendNoHomes(sender);
         }
         return executeListHomes(sender, new String[0]);
     }
 
-    /** /ui home teleport [name] */
+    /** /ui home teleport [name] — console: /ui home teleport &lt;player&gt; [name]. */
     private static boolean executeTeleportHome(CommandSender sender, String[] subArgs) {
-        if (subArgs.length >= 2) {
-            return executeGetHome(sender, new String[]{subArgs[1]});
+        if (sender instanceof Player player) {
+            if (subArgs.length >= 2) {
+                return executeGetHome(sender, player, subArgs[1]);
+            }
+            return executeDefaultHome(sender, player);
         }
-        return executeDefaultHome(sender);
+
+        if (subArgs.length < 2) {
+            CommandErrors.playerOnly(sender);
+            sender.sendMessage(MessageUtil.parse("<gray>Console form: </gray><white>/ui home teleport <player> [name]</white>"));
+            return true;
+        }
+        Player target = Bukkit.getPlayerExact(subArgs[1]);
+        if (target == null) {
+            sender.sendMessage(MessageUtil.parse("<red>❌ Player</red> <yellow>" + subArgs[1] + "</yellow> <red>not found or not online!</red>"));
+            return true;
+        }
+        String name = subArgs.length >= 3 ? subArgs[2] : resolveDefaultHome(target.getUniqueId());
+        if (name == null) {
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.no_homes_player",
+                            "<yellow>ℹ</yellow> <white>Player</white> <yellow>%player%</yellow> <white>has no saved homes.</white>")
+                    .replace("%player%", target.getName())));
+            return true;
+        }
+        return executeGetHome(sender, target, name);
     }
 
-    /** /ui home set [name] — the name defaults to "home". */
+    /** /ui home set [name] — console: /ui home set &lt;player&gt; [name]. */
     private static boolean executeSetHomeGroup(CommandSender sender, String[] subArgs) {
-        String name = subArgs.length >= 2 ? subArgs[1] : "home";
-        return executeSetHome(sender, new String[]{name});
+        if (sender instanceof Player player) {
+            String name = subArgs.length >= 2 ? subArgs[1] : "home";
+            return executeSetHome(sender, player, name);
+        }
+
+        if (subArgs.length < 2) {
+            CommandErrors.playerOnly(sender);
+            sender.sendMessage(MessageUtil.parse("<gray>Console form: </gray><white>/ui home set <player> [name]</white>"));
+            return true;
+        }
+        Player target = Bukkit.getPlayerExact(subArgs[1]);
+        if (target == null) {
+            sender.sendMessage(MessageUtil.parse("<red>❌ Player</red> <yellow>" + subArgs[1] + "</yellow> <red>not found or not online!</red>"));
+            return true;
+        }
+        String name = subArgs.length >= 3 ? subArgs[2] : "home";
+        return executeSetHome(sender, target, name);
     }
 
     /** /ui home delete [name] — falls back to the only/default home. */
     private static boolean executeDelHomeGroup(CommandSender sender, String[] subArgs) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.player_only", "<red>❌ Only players can use this command!</red>")));
-            return true;
-        }
-
         boolean confirm = subArgs.length > 1
                 && subArgs[subArgs.length - 1].equalsIgnoreCase("confirm");
         int end = confirm ? subArgs.length - 1 : subArgs.length;
@@ -135,7 +168,12 @@ public final class HomeCommand {
 
         // /ui home delete <player> <name> [confirm] — another player's home.
         if (count >= 2) {
-            return executeDeleteOtherHome(player, subArgs[1], subArgs[2], confirm);
+            return executeDeleteOtherHome(sender, subArgs[1], subArgs[2], confirm);
+        }
+
+        if (!(sender instanceof Player player)) {
+            CommandErrors.playerOnly(sender);
+            return true;
         }
 
         String name;
@@ -292,26 +330,23 @@ public final class HomeCommand {
     // ============================================================
     // SETHOME
     // ============================================================
-    private static boolean executeSetHome(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.player_only", "<red>❌ Only players can use this command!</red>")));
-            return true;
-        }
-        if (!player.hasPermission("ui.command.sethome")) {
-            CommandErrors.noPermission(player, "ui.command.sethome");
-            return true;
-        }
-        if (args.length < 1) {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.usage_sethome", "<red>❌ Usage: </red><white>/ui sethome <name></white>")));
+    private static boolean executeSetHome(CommandSender sender, Player player, String name) {
+        if (!sender.hasPermission("ui.command.sethome")) {
+            CommandErrors.noPermission(sender, "ui.command.sethome");
             return true;
         }
 
-        String homeName = args[0].trim();
+        String homeName = name.trim();
+        if (homeName.isEmpty()) {
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.usage_sethome", "<red>❌ Usage: </red><white>/ui sethome <name></white>")));
+            return true;
+        }
+
         int nameMin = getNameMin();
         int nameMax = getNameMax();
         if (homeName.length() < nameMin || homeName.length() > nameMax) {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.name_length_error", "<red>❌ Home name must be between %min% and %max% characters!</red>").replace("%min%", String.valueOf(nameMin)).replace("%max%", String.valueOf(nameMax))));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.name_current_length", "<gray> Current length: </gray><white>%length%</white><gray> characters.</gray>").replace("%length%", String.valueOf(homeName.length()))));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.name_length_error", "<red>❌ Home name must be between %min% and %max% characters!</red>").replace("%min%", String.valueOf(nameMin)).replace("%max%", String.valueOf(nameMax))));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.name_current_length", "<gray> Current length: </gray><white>%length%</white><gray> characters.</gray>").replace("%length%", String.valueOf(homeName.length()))));
             return true;
         }
 
@@ -319,24 +354,29 @@ public final class HomeCommand {
 
         int maxHomes = HomeDatabase.getMaxHomes();
         if (!HomeDatabase.homeExists(uuid, homeName) && HomeDatabase.countHomes(uuid) >= maxHomes) {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.limit_reached", "<red>❌ You have reached the limit of</red> <yellow>%max%</yellow> <red>home points!</red>").replace("%max%", String.valueOf(maxHomes))));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.limit_hint", "<gray> Use </gray><white>/ui delhome <name></white><gray> to remove unwanted ones.</gray>")));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.limit_reached", "<red>❌ You have reached the limit of</red> <yellow>%max%</yellow> <red>home points!</red>").replace("%max%", String.valueOf(maxHomes))));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.limit_hint", "<gray> Use </gray><white>/ui delhome <name></white><gray> to remove unwanted ones.</gray>")));
             return true;
         }
 
         Location loc = player.getLocation();
 
         if (HomeDatabase.saveHome(uuid, homeName, loc)) {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.save_success", "<green>✔</green> <white>Home</white> <yellow>%name%</yellow> <white>saved!</white>").replace("%name%", homeName)));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.save_info_world", "<gray>World:</gray> <white>%world%</white>").replace("%world%", loc.getWorld().getName())));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.save_info_coords", "<gray>Coordinates:</gray> <white>%x% / %y% / %z%</white>")
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.save_success", "<green>✔</green> <white>Home</white> <yellow>%name%</yellow> <white>saved!</white>").replace("%name%", homeName)));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.save_info_world", "<gray>World:</gray> <white>%world%</white>").replace("%world%", loc.getWorld().getName())));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.save_info_coords", "<gray>Coordinates:</gray> <white>%x% / %y% / %z%</white>")
                     .replace("%x%", String.format("%.1f", loc.getX()))
                     .replace("%y%", String.format("%.1f", loc.getY()))
                     .replace("%z%", String.format("%.1f", loc.getZ()))));
             int used = HomeDatabase.countHomes(uuid);
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.save_info_used", "<gray>Used:</gray> <white>%used%<gray>/%max%</gray></white>").replace("%used%", String.valueOf(used)).replace("%max%", String.valueOf(HomeDatabase.getMaxHomes()))));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.save_info_used", "<gray>Used:</gray> <white>%used%<gray>/%max%</gray></white>").replace("%used%", String.valueOf(used)).replace("%max%", String.valueOf(HomeDatabase.getMaxHomes()))));
+            if (!sender.equals(player)) {
+                player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.save_notify_target",
+                                "<green>✔</green> <white>A home</white> <yellow>%name%</yellow> <white>was saved at your location by staff.</white>")
+                        .replace("%name%", homeName)));
+            }
         } else {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.save_error", "<red>❌ Error saving home!</red>")));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.save_error", "<red>❌ Error saving home!</red>")));
         }
         return true;
     }
@@ -344,27 +384,19 @@ public final class HomeCommand {
     // ============================================================
     // HOME
     // ============================================================
-    private static boolean executeGetHome(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.player_only", "<red>❌ Only players can use this command!</red>")));
-            return true;
-        }
-        if (!player.hasPermission("ui.command.home")) {
-            CommandErrors.noPermission(player, "ui.command.home");
-            return true;
-        }
-        if (args.length < 1) {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.usage_home", "<red>❌ Usage: </red><white>/ui home <name></white>")));
+    private static boolean executeGetHome(CommandSender sender, Player player, String homeNameArg) {
+        if (!sender.hasPermission("ui.command.home")) {
+            CommandErrors.noPermission(sender, "ui.command.home");
             return true;
         }
 
-        String homeName = args[0].trim();
+        String homeName = homeNameArg.trim();
         UUID uuid = player.getUniqueId();
         HomeDatabase.HomeData homeEntry = HomeDatabase.getHome(uuid, homeName);
 
         if (homeEntry == null) {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.not_found", "<yellow>ℹ</yellow> <white>Home</white> <yellow>%name%</yellow> <white>not found.</white>").replace("%name%", homeName)));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.not_found_hint", "<gray> Use </gray><white>/ui sethome %name%</white><gray> to save it.</gray>").replace("%name%", homeName)));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.not_found", "<yellow>ℹ</yellow> <white>Home</white> <yellow>%name%</yellow> <white>not found.</white>").replace("%name%", homeName)));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.not_found_hint", "<gray> Use </gray><white>/ui sethome %name%</white><gray> to save it.</gray>").replace("%name%", homeName)));
             return true;
         }
 
@@ -372,25 +404,30 @@ public final class HomeCommand {
 
         if (mode.equalsIgnoreCase("standard")) {
             // Teleport to home
-            World world = player.getServer().getWorld(homeEntry.world());
+            World world = sender.getServer().getWorld(homeEntry.world());
             if (world == null) {
-                player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.world_not_found", "<red>❌ World</red> <yellow>%world%</yellow> <red>not found!</red>").replace("%world%", homeEntry.world())));
+                sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.world_not_found", "<red>❌ World</red> <yellow>%world%</yellow> <red>not found!</red>").replace("%world%", homeEntry.world())));
                 return true;
             }
             Location homeLoc = new Location(world, homeEntry.x(), homeEntry.y(), homeEntry.z(), homeEntry.yaw(), homeEntry.pitch());
             player.teleport(homeLoc);
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.teleported", "<green>✔</green> <white>Teleported to home</white> <yellow>%name%</yellow><white>!</white>").replace("%name%", homeName)));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.teleported", "<green>✔</green> <white>Teleported to home</white> <yellow>%name%</yellow><white>!</white>").replace("%name%", homeName)));
+            if (!sender.equals(player)) {
+                player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.teleported_by_staff",
+                                "<green>✔</green> <white>You were teleported to your home</white> <yellow>%name%</yellow><white> by staff.</white>")
+                        .replace("%name%", homeName)));
+            }
         } else {
             // Legit mode — show coordinates
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_header", "<gold>═══════════════════════════════════</gold>")));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_name", "<gold>  ✦ </gold><white>Home: </white><yellow>%name%</yellow>").replace("%name%", homeEntry.homeName())));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_header", "<gold>═══════════════════════════════════</gold>")));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_world", "<gray>World: </gray><white>%world%</white>").replace("%world%", homeEntry.world())));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_x", "<gray>X: </gray><white>%x%</white>").replace("%x%", String.format("%.1f", homeEntry.x()))));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_y", "<gray>Y: </gray><white>%y%</white>").replace("%y%", String.format("%.1f", homeEntry.y()))));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_z", "<gray>Z: </gray><white>%z%</white>").replace("%z%", String.format("%.1f", homeEntry.z()))));
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_header", "<gold>═══════════════════════════════════</gold>")));
-            player.sendMessage(MessageUtil.parse("<yellow>⚠</yellow> <gray>Home is in </gray><yellow>legit</yellow> <gray>mode — no teleport. Travel manually.</gray>"));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_header", "<gold>═══════════════════════════════════</gold>")));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_name", "<gold>  ✦ </gold><white>Home: </white><yellow>%name%</yellow>").replace("%name%", homeEntry.homeName())));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_header", "<gold>═══════════════════════════════════</gold>")));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_world", "<gray>World: </gray><white>%world%</white>").replace("%world%", homeEntry.world())));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_x", "<gray>X: </gray><white>%x%</white>").replace("%x%", String.format("%.1f", homeEntry.x()))));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_y", "<gray>Y: </gray><white>%y%</white>").replace("%y%", String.format("%.1f", homeEntry.y()))));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_z", "<gray>Z: </gray><white>%z%</white>").replace("%z%", String.format("%.1f", homeEntry.z()))));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_header", "<gold>═══════════════════════════════════</gold>")));
+            sender.sendMessage(MessageUtil.parse("<yellow>⚠</yellow> <gray>Home is in </gray><yellow>legit</yellow> <gray>mode — no teleport. Travel manually.</gray>"));
         }
         return true;
     }
@@ -431,18 +468,23 @@ public final class HomeCommand {
     // LISTHOMES
     // ============================================================
     private static boolean executeListHomes(CommandSender sender, String[] args) {
+        // /ui home list <player> — another player's homes; console must name one.
+        if (args.length >= 1) {
+            if (!(sender instanceof Player player) || !args[0].equalsIgnoreCase(player.getName())) {
+                if (!sender.hasPermission("ui.command.listhomes")) {
+                    CommandErrors.noPermission(sender, "ui.command.listhomes");
+                    return true;
+                }
+                return executeListOtherHomes(sender, args[0]);
+            }
+        }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.player_only", "<red>❌ Only players can use this command!</red>")));
+            CommandErrors.playerOnly(sender);
             return true;
         }
         if (!player.hasPermission("ui.command.listhomes")) {
             CommandErrors.noPermission(player, "ui.command.listhomes");
             return true;
-        }
-
-        // /ui home list <player> — another player's homes (own name means self).
-        if (args.length >= 1 && !args[0].equalsIgnoreCase(player.getName())) {
-            return executeListOtherHomes(player, args[0]);
         }
 
         UUID uuid = player.getUniqueId();
@@ -483,7 +525,7 @@ public final class HomeCommand {
     // ============================================================
     // LIST ANOTHER PLAYER'S HOMES — /ui home list <player>
     // ============================================================
-    private static boolean executeListOtherHomes(Player sender, String playerName) {
+    private static boolean executeListOtherHomes(CommandSender sender, String playerName) {
         if (!sender.hasPermission(Permissions.CMD_HOME_LIST_OTHER)) {
             CommandErrors.noPermission(sender, Permissions.CMD_HOME_LIST_OTHER);
             return true;
@@ -533,7 +575,7 @@ public final class HomeCommand {
     // ============================================================
     // DELETE ANOTHER PLAYER'S HOME — /ui home delete <player> <name> [confirm]
     // ============================================================
-    private static boolean executeDeleteOtherHome(Player sender, String playerName, String homeName, boolean confirm) {
+    private static boolean executeDeleteOtherHome(CommandSender sender, String playerName, String homeName, boolean confirm) {
         if (!sender.hasPermission(Permissions.CMD_HOME_DELETE_OTHER)) {
             CommandErrors.noPermission(sender, Permissions.CMD_HOME_DELETE_OTHER);
             return true;
@@ -550,9 +592,10 @@ public final class HomeCommand {
             return true;
         }
 
+        Player player = sender instanceof Player p ? p : null;
         String command = "/ui home delete " + targetName + " " + homeName + " confirm";
-        if (!confirm) {
-            PENDING.put(sender.getUniqueId(), pending("delete_other", targetUuid, homeName));
+        if (player != null && !confirm) {
+            PENDING.put(player.getUniqueId(), pending("delete_other", targetUuid, homeName));
             sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_header", "<gold>═══════════════════════════════════</gold>")));
             sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.delete_other_warning",
                             "<gold>⚠</gold> <white>Home</white> <yellow>%name%</yellow> <white>belongs to</white> <yellow>%player%</yellow><white>; deleting it cannot be undone.</white>")
@@ -566,7 +609,8 @@ public final class HomeCommand {
             return true;
         }
 
-        if (!consumePending(sender, "delete_other", targetUuid, homeName)) return true;
+        // Console/RCON is trusted: it runs directly, without the player confirmation step.
+        if (player != null && !consumePending(player, "delete_other", targetUuid, homeName)) return true;
 
         if (HomeDatabase.deleteHome(target.getUniqueId(), homeName)) {
             ConsoleLogger.info("[Homes] " + sender.getName() + " deleted home '" + homeName

@@ -137,11 +137,8 @@ public final class ProtectionSubcommand {
     }
 
     private static boolean handleInfo(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            CommandErrors.playerOnly(sender);
-            return true;
-        }
-        if (args.length < 3) {
+        Player player = sender instanceof Player p ? p : null;
+        if (player != null && args.length < 3) {
             // Self — look at block at crosshair target
             ProtectionBlock target = targetBlockLookingAt(player);
             if (target == null) {
@@ -149,25 +146,36 @@ public final class ProtectionSubcommand {
                         "<red>❌ Aim at a protection block or specify coords.</red>")));
                 return true;
             }
-            sendBlockInfo(player, target);
+            sendBlockInfo(sender, target);
             return true;
         }
-        // Try coords
+
+        // Coords: player form is <x> <y> <z>; console has no world, so it is <world> <x> <y> <z>.
         try {
-            int x = Integer.parseInt(args[2]);
-            int y = Integer.parseInt(args[3]);
-            int z = Integer.parseInt(args[4]);
+            int base = player != null ? 2 : 2;
+            String worldName = player != null ? player.getWorld().getName() : args[base];
+            int offset = player != null ? 0 : 1;
+            int x = Integer.parseInt(args[base + offset]);
+            int y = Integer.parseInt(args[base + offset + 1]);
+            int z = Integer.parseInt(args[base + offset + 2]);
+            org.bukkit.World world = Bukkit.getWorld(worldName);
+            if (world == null) {
+                sender.sendMessage(MessageUtil.parse(msg("world_not_found",
+                        "<red>❌ World not found: </red><yellow>%world%</yellow>",
+                        "%world%", worldName)));
+                return true;
+            }
             ProtectionBlock target = ProtectionManager.getInstance()
-                    .getBlockAt(new Location(player.getWorld(), x, y, z));
+                    .getBlockAt(new Location(world, x, y, z));
             if (target == null) {
-                player.sendMessage(MessageUtil.parse(msg("no_block_at_coords",
+                sender.sendMessage(MessageUtil.parse(msg("no_block_at_coords",
                         "<red>❌ No protection block at those coords.</red>")));
                 return true;
             }
-            sendBlockInfo(player, target);
+            sendBlockInfo(sender, target);
             return true;
         } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
-            player.sendMessage(MessageUtil.parse(msg("invalid_coords",
+            sender.sendMessage(MessageUtil.parse(msg("invalid_coords",
                     "<red>❌ Invalid coords.</red>")));
             return true;
         }
@@ -184,47 +192,48 @@ public final class ProtectionSubcommand {
         return null;
     }
 
-    private static void sendBlockInfo(Player player, ProtectionBlock b) {
-        player.sendMessage(MessageUtil.parse(msg("info_header", "<gold>✦ <white>Блок защиты")));
-        player.sendMessage(MessageUtil.parse(msg("info_id",
+    private static void sendBlockInfo(CommandSender sender, ProtectionBlock b) {
+        sender.sendMessage(MessageUtil.parse(msg("info_header", "<gold>✦ <white>Блок защиты")));
+        sender.sendMessage(MessageUtil.parse(msg("info_id",
                 " <gray>ID: <white>%id%", "%id%", b.getId().toString())));
-        player.sendMessage(MessageUtil.parse(msg("info_coords",
+        sender.sendMessage(MessageUtil.parse(msg("info_coords",
                 " <gray>Координаты: <white>%world% %x% %y% %z%",
                 "%world%", b.getWorld().getName(),
                 "%x%", String.valueOf(b.getX()),
                 "%y%", String.valueOf(b.getY()),
                 "%z%", String.valueOf(b.getZ()))));
-        player.sendMessage(MessageUtil.parse(msg("info_status",
+        sender.sendMessage(MessageUtil.parse(msg("info_status",
                 " <gray>Статус: %status%",
                 "%status%", b.isEnabled()
                         ? msg("status_on", "<green>[ON]")
                         : msg("status_off", "<red>[OFF]"))));
-        player.sendMessage(MessageUtil.parse(msg("info_radius",
+        sender.sendMessage(MessageUtil.parse(msg("info_radius",
                 " <gray>Радиус: <white>%radius%/%max%",
                 "%radius%", String.valueOf(b.getRadius()),
                 "%max%", String.valueOf(ProtectionConfig.getMaxRadius()))));
-        player.sendMessage(MessageUtil.parse(msg("info_integrity",
+        sender.sendMessage(MessageUtil.parse(msg("info_integrity",
                 " <gray>Целостность: <white>%integrity%",
                 "%integrity%", String.format("%.1f%%", b.getIntegrity()))));
-        player.sendMessage(MessageUtil.parse(msg("info_points",
+        sender.sendMessage(MessageUtil.parse(msg("info_points",
                 " <gray>Очки: <white>%points%", "%points%", ProtectionFormat.points(b.getPoints()))));
-        player.sendMessage(MessageUtil.parse(msg("info_whitelist",
+        sender.sendMessage(MessageUtil.parse(msg("info_whitelist",
                 " <gray>Whitelist (size): <white>%size%",
                 "%size%", String.valueOf(b.getWhitelist().size()))));
-        player.sendMessage(MessageUtil.parse(msg("info_next_radius",
+        sender.sendMessage(MessageUtil.parse(msg("info_next_radius",
                 " <gray>След. upgrade radius: <white>%cost% очков",
                 "%cost%", String.valueOf(b.getRadiusUpgradeCost()))));
-        player.sendMessage(MessageUtil.parse(msg("info_next_repair",
+        sender.sendMessage(MessageUtil.parse(msg("info_next_repair",
                 " <gray>След. repair: <white>%cost% очков",
                 "%cost%", String.valueOf(b.getRepairCost()))));
     }
 
     private static boolean handleDelete(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) {
-            CommandErrors.playerOnly(sender);
-            return true;
-        }
-        if (args.length < 3) {
+        Player player = sender instanceof Player p ? p : null;
+        int base = 2;
+        int offset = player != null ? 0 : 1;
+        String worldName = null;
+
+        if (player != null && args.length < 3) {
             ProtectionBlock target = targetBlockLookingAt(player);
             if (target == null) {
                 player.sendMessage(MessageUtil.parse(msg("no_target",
@@ -232,28 +241,41 @@ public final class ProtectionSubcommand {
                 return true;
             }
             ProtectionManager.getInstance().destroyBlock(target, true);
-            player.sendMessage(MessageUtil.parse(msg("deleted",
+            sender.sendMessage(MessageUtil.parse(msg("deleted",
                     "<yellow>Блок защиты удалён.</yellow>")));
             return true;
         }
-        // Coord delete
+
+        // Coord delete: player <x> <y> <z>, console <world> <x> <y> <z>.
         try {
-            int x = Integer.parseInt(args[2]);
-            int y = Integer.parseInt(args[3]);
-            int z = Integer.parseInt(args[4]);
+            if (player != null) {
+                worldName = player.getWorld().getName();
+            } else {
+                worldName = args[base];
+            }
+            int x = Integer.parseInt(args[base + offset]);
+            int y = Integer.parseInt(args[base + offset + 1]);
+            int z = Integer.parseInt(args[base + offset + 2]);
+            org.bukkit.World world = Bukkit.getWorld(worldName);
+            if (world == null) {
+                sender.sendMessage(MessageUtil.parse(msg("world_not_found",
+                        "<red>❌ World not found: </red><yellow>%world%</yellow>",
+                        "%world%", worldName)));
+                return true;
+            }
             ProtectionBlock target = ProtectionManager.getInstance()
-                    .getBlockAt(new Location(player.getWorld(), x, y, z));
+                    .getBlockAt(new Location(world, x, y, z));
             if (target == null) {
-                player.sendMessage(MessageUtil.parse(msg("no_block_at_coords",
+                sender.sendMessage(MessageUtil.parse(msg("no_block_at_coords",
                         "<red>❌ No protection block at those coords.</red>")));
                 return true;
             }
             ProtectionManager.getInstance().destroyBlock(target, true);
-            player.sendMessage(MessageUtil.parse(msg("deleted",
+            sender.sendMessage(MessageUtil.parse(msg("deleted",
                     "<yellow>Блок защиты удалён.</yellow>")));
             return true;
         } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
-            player.sendMessage(MessageUtil.parse(msg("invalid_coords",
+            sender.sendMessage(MessageUtil.parse(msg("invalid_coords",
                     "<red>❌ Invalid coords.</red>")));
             return true;
         }

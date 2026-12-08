@@ -33,6 +33,7 @@ The suite documents:
 
 - personal homes: **/ui home teleport [name]**, **/ui home set [name]**, **/ui home delete [name]**, **/ui listhomes** (**/ui sethome** and **/ui delhome** remain aliases; a bare **/ui home** only prints usage);
 - other players' homes: **/ui home list &lt;player&gt;** requires **ui.command.home.list.other** and prints a warning before the list; **/ui home delete &lt;player&gt; &lt;name&gt;** requires **ui.command.home.delete.other** and must be confirmed with **confirm** within the configured timeout;
+- console home administration: **/ui home teleport &lt;player&gt; [name]** and **/ui home set &lt;player&gt; [name]** act on the named player's body/location; console deletion of another player's home runs directly without the pending-confirmation step;
 - server spawn: **/ui spawn teleport**, **/ui spawn set**, **/ui spawn delete** (**/ui setspawn** remains an alias; delete is OP-only; a bare **/ui spawn** only prints usage);
 - random teleport: **/ui rtp**;
 - dimension/world menu: **/ui changedimmension**;
