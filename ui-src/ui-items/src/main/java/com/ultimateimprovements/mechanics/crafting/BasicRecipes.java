@@ -363,6 +363,13 @@ public final class BasicRecipes {
         mace.setIngredient('R', Material.BREEZE_ROD);
         register(mace);
 
+        // ── Minecart ──
+
+        ShapedRecipe minecart = vanillaShaped("minecart", Material.MINECART, 1,
+                "   ", "I I", "III");
+        minecart.setIngredient('I', Material.IRON_BLOCK);
+        register(minecart);
+
         // ── Projectiles ──
 
         // Replaces the vanilla fire-charge recipe (blaze powder + coal + gunpowder).
