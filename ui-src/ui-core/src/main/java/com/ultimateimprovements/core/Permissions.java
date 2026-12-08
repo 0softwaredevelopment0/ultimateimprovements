@@ -54,8 +54,10 @@ public final class Permissions {
     public static final String CMD_SETHOME = "ui.command.sethome";
     public static final String CMD_DELHOME = "ui.command.delhome";
     public static final String CMD_LISTHOMES = "ui.command.listhomes";
-    public static final String CMD_OPHOMELS = "ui.command.ophomels";
-    public static final String CMD_OPDELHOME = "ui.command.opdelhome";
+    /** /ui home list <player> — list another player's homes (prints a warning). */
+    public static final String CMD_HOME_LIST_OTHER = "ui.command.home.list.other";
+    /** /ui home delete <player> <name> — delete another player's home (with confirmation). */
+    public static final String CMD_HOME_DELETE_OTHER = "ui.command.home.delete.other";
     /** /ui warp — umbrella node for the warp command tree. */
     public static final String CMD_WARP = "ui.command.warp";
     /** /ui warp create — create your own warps. */
@@ -540,8 +542,8 @@ public final class Permissions {
                 new Permission(CMD_SETHOME, "Set your home", PermissionDefault.FALSE),
                 new Permission(CMD_DELHOME, "Delete your home", PermissionDefault.FALSE),
                 new Permission(CMD_LISTHOMES, "List your homes", PermissionDefault.FALSE),
-                new Permission(CMD_OPHOMELS, "List other players' homes", PermissionDefault.FALSE),
-                new Permission(CMD_OPDELHOME, "Delete other players' homes", PermissionDefault.FALSE),
+                new Permission(CMD_HOME_LIST_OTHER, "List other players' homes (/ui home list <player>, with a warning)", PermissionDefault.FALSE),
+                new Permission(CMD_HOME_DELETE_OTHER, "Delete other players' homes (/ui home delete <player> <name>, with confirmation)", PermissionDefault.FALSE),
                 new Permission(CMD_WARP, "Use the /ui warp command tree", PermissionDefault.TRUE),
                 new Permission(CMD_WARP_CREATE, "Create and update your own warps (/ui warp create)", PermissionDefault.TRUE),
                 new Permission(CMD_WARP_CREATE_OTHER, "Override a warp owned by another player (/ui warp create, with confirmation)", PermissionDefault.FALSE),

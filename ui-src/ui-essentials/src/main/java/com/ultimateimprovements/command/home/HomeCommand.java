@@ -5,6 +5,7 @@ import com.ultimateimprovements.command.CommandErrors;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.config.MessagesManager;
+import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -17,7 +18,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * HomeCommand — handles home point commands:
@@ -25,12 +28,27 @@ import java.util.UUID;
  * /ui home &lt;name&gt;
  * /ui delhome &lt;name&gt;
  * /ui listhomes
- * /ui ophomels &lt;player&gt;
- * /ui opdelhome &lt;player&gt; &lt;name&gt;
+ * /ui home list [player]
+ * /ui home delete &lt;name&gt;
+ * /ui home delete &lt;player&gt; &lt;name&gt; [confirm]
+ *
+ * <p>Other players' homes are reachable through the same {@code list}/{@code delete}
+ * branches as your own: a player argument switches to the other-player path, which is
+ * gated by its own permission. Listing somebody else's homes prints a warning first;
+ * deleting one requires a trailing {@code confirm} token within the configured timeout.
  */
 public final class HomeCommand {
 
+    private static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
+
+    private record Pending(String action, String targetUuid, String homeName, long expiresAt) {}
+
     private HomeCommand() {}
+
+    /** Clears pending confirmations (called on reload). */
+    public static void reset() {
+        PENDING.clear();
+    }
 
     private static int getNameMin() {
         return Main.getInstance().getConfig().getInt("home.name_min_length", 1);
@@ -49,8 +67,6 @@ public final class HomeCommand {
             case "sethome" -> prepend("set", args);
             case "delhome" -> prepend("delete", args);
             case "listhomes" -> prepend("list", args);
-            case "ophomels" -> prepend("ophomels", args);
-            case "opdelhome" -> prepend("opdelhome", args);
             default -> tail(args);
         };
 
@@ -66,8 +82,6 @@ public final class HomeCommand {
             case "set" -> executeSetHomeGroup(sender, subArgs);
             case "delete", "del", "remove" -> executeDelHomeGroup(sender, subArgs);
             case "list" -> executeListHomes(sender, tail(subArgs));
-            case "ophomels" -> executeOpHomeLs(sender, tail(subArgs));
-            case "opdelhome" -> executeOpDelHome(sender, tail(subArgs));
             // Legacy shape: /ui home <name>
             default -> executeGetHome(sender, subArgs);
         };
@@ -114,8 +128,18 @@ public final class HomeCommand {
             return true;
         }
 
+        boolean confirm = subArgs.length > 1
+                && subArgs[subArgs.length - 1].equalsIgnoreCase("confirm");
+        int end = confirm ? subArgs.length - 1 : subArgs.length;
+        int count = end - 1; // tokens after "delete"
+
+        // /ui home delete <player> <name> [confirm] — another player's home.
+        if (count >= 2) {
+            return executeDeleteOtherHome(player, subArgs[1], subArgs[2], confirm);
+        }
+
         String name;
-        if (subArgs.length >= 2) {
+        if (count == 1) {
             name = subArgs[1];
         } else {
             name = resolveDefaultHome(player.getUniqueId());
@@ -178,8 +202,6 @@ public final class HomeCommand {
             return args.length == 2 ? matching(homeNames, args[1]) : List.of();
         }
         if (root.equals("listhomes")) return List.of();
-        if (root.equals("ophomels")) return tabCompleteOpHomeLs(sender, tail(args));
-        if (root.equals("opdelhome")) return tabCompleteOpDelHome(sender, tail(args));
 
         // /ui home <subcommand|name>
         if (args.length == 2) {
@@ -201,17 +223,59 @@ public final class HomeCommand {
             return options;
         }
 
-        // /ui home teleport|set|delete <name>
+        // /ui home teleport|set <name>
+        // /ui home delete <name> — own homes, plus player names when allowed
+        // /ui home list <player> — other players when allowed
         if (args.length == 3) {
             String sub = args[1].toLowerCase(Locale.ROOT);
-            if (sub.equals("teleport") || sub.equals("tp")
-                    || sub.equals("set")
-                    || sub.equals("delete") || sub.equals("del") || sub.equals("remove")) {
+            if (sub.equals("teleport") || sub.equals("tp") || sub.equals("set")) {
                 return matching(homeNames, args[2]);
+            }
+            if (sub.equals("delete") || sub.equals("del") || sub.equals("remove")) {
+                List<String> options = new ArrayList<>(matching(homeNames, args[2]));
+                for (String online : matchingOnlinePlayers(player, args[2], Permissions.CMD_HOME_DELETE_OTHER)) {
+                    if (!options.contains(online)) options.add(online);
+                }
+                return options;
+            }
+            if (sub.equals("list")) {
+                return matchingOnlinePlayers(player, args[2], Permissions.CMD_HOME_LIST_OTHER);
+            }
+        }
+
+        // /ui home delete <player> <name> [confirm]
+        if (args.length == 4) {
+            String sub = args[1].toLowerCase(Locale.ROOT);
+            if (sub.equals("delete") || sub.equals("del") || sub.equals("remove")) {
+                Player target = Bukkit.getPlayerExact(args[2]);
+                if (target != null && !target.getUniqueId().equals(player.getUniqueId())) {
+                    return matching(HomeDatabase.getHomeNames(target.getUniqueId()), args[3]);
+                }
+            }
+        }
+
+        // /ui home delete <player> <name> confirm
+        if (args.length == 5) {
+            String sub = args[1].toLowerCase(Locale.ROOT);
+            if ((sub.equals("delete") || sub.equals("del") || sub.equals("remove"))
+                    && "confirm".startsWith(args[4].toLowerCase(Locale.ROOT))) {
+                return List.of("confirm");
             }
         }
 
         return List.of();
+    }
+
+    private static List<String> matchingOnlinePlayers(Player player, String prefix, String permission) {
+        if (!player.hasPermission(permission)) return List.of();
+        List<String> out = new ArrayList<>();
+        String lower = prefix.toLowerCase(Locale.ROOT);
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (online.getName() != null && online.getName().toLowerCase(Locale.ROOT).startsWith(lower)) {
+                out.add(online.getName());
+            }
+        }
+        return out;
     }
 
     private static List<String> matching(List<String> names, String prefix) {
@@ -376,6 +440,11 @@ public final class HomeCommand {
             return true;
         }
 
+        // /ui home list <player> — another player's homes (own name means self).
+        if (args.length >= 1 && !args[0].equalsIgnoreCase(player.getName())) {
+            return executeListOtherHomes(player, args[0]);
+        }
+
         UUID uuid = player.getUniqueId();
         List<HomeDatabase.HomeData> homes = HomeDatabase.listHomes(uuid);
 
@@ -412,31 +481,33 @@ public final class HomeCommand {
     }
 
     // ============================================================
-    // OPHOMELS — operator: list of a player's homes
+    // LIST ANOTHER PLAYER'S HOMES — /ui home list <player>
     // ============================================================
-    private static boolean executeOpHomeLs(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("ui.command.ophomels")) {
-            CommandErrors.noPermission(sender, "ui.command.ophomels");
-            return true;
-        }
-        if (args.length < 1) {
-            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.usage_ophomels", "<red>❌ Usage: </red><white>/ui ophomels <player></white>")));
+    private static boolean executeListOtherHomes(Player sender, String playerName) {
+        if (!sender.hasPermission(Permissions.CMD_HOME_LIST_OTHER)) {
+            CommandErrors.noPermission(sender, Permissions.CMD_HOME_LIST_OTHER);
             return true;
         }
 
-        @SuppressWarnings("deprecation")
-        OfflinePlayer target = Bukkit.getOfflinePlayer(args[0]);
-
+        OfflinePlayer target = resolvePlayer(playerName);
+        String targetName = displayName(target, playerName);
         List<HomeDatabase.HomeData> homes = HomeDatabase.listHomes(target.getUniqueId());
 
         if (homes.isEmpty()) {
-            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.no_homes_player", "<yellow>ℹ</yellow> <white>Player</white> <yellow>%player%</yellow> <white>has no saved homes.</white>").replace("%player%", target.getName())));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.no_homes_player", "<yellow>ℹ</yellow> <white>Player</white> <yellow>%player%</yellow> <white>has no saved homes.</white>")
+                    .replace("%player%", targetName)));
             return true;
         }
 
+        ConsoleLogger.info("[Homes] " + sender.getName() + " listed the homes of " + targetName);
+
+        // Explicit warning: this is not the sender's own home list.
+        sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.list_other_warning",
+                        "<yellow>⚠</yellow> <white>You are viewing the homes of</white> <yellow>%player%</yellow><white> — this is another player's home list.</white>")
+                .replace("%player%", targetName)));
         sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_header", "<gold>═══════════════════════════════════</gold>")));
-        sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.op_list_title", "<gold>  ✦ </gold><white>Player's Homes </white><yellow>%player%</yellow> <gray>(%count%)</gray>")
-                .replace("%player%", target.getName())
+        sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.other_list_title", "<gold>  ✦ </gold><white>Player's Homes </white><yellow>%player%</yellow> <gray>(%count%)</gray>")
+                .replace("%player%", targetName)
                 .replace("%count%", String.valueOf(homes.size()))));
         sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_header", "<gold>═══════════════════════════════════</gold>")));
 
@@ -460,35 +531,49 @@ public final class HomeCommand {
     }
 
     // ============================================================
-    // OPDELHOME — operator: delete a player's home
+    // DELETE ANOTHER PLAYER'S HOME — /ui home delete <player> <name> [confirm]
     // ============================================================
-    private static boolean executeOpDelHome(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("ui.command.opdelhome")) {
-            CommandErrors.noPermission(sender, "ui.command.opdelhome");
-            return true;
-        }
-        if (args.length < 2) {
-            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.usage_opdelhome", "<red>❌ Usage: </red><white>/ui opdelhome <player> <home_name></white>")));
+    private static boolean executeDeleteOtherHome(Player sender, String playerName, String homeName, boolean confirm) {
+        if (!sender.hasPermission(Permissions.CMD_HOME_DELETE_OTHER)) {
+            CommandErrors.noPermission(sender, Permissions.CMD_HOME_DELETE_OTHER);
             return true;
         }
 
-        String targetName = args[0];
-        String homeName = args[1].trim();
-
-        @SuppressWarnings("deprecation")
-        OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
+        OfflinePlayer target = resolvePlayer(playerName);
+        String targetName = displayName(target, playerName);
+        String targetUuid = target.getUniqueId().toString();
 
         if (!HomeDatabase.homeExists(target.getUniqueId(), homeName)) {
             sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.not_found_player", "<red>❌ Player</red> <yellow>%player%</yellow><red> has no home</red> <yellow>%name%</yellow><red>!</red>")
-                    .replace("%player%", target.getName())
+                    .replace("%player%", targetName)
                     .replace("%name%", homeName)));
             return true;
         }
 
+        String command = "/ui home delete " + targetName + " " + homeName + " confirm";
+        if (!confirm) {
+            PENDING.put(sender.getUniqueId(), pending("delete_other", targetUuid, homeName));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_header", "<gold>═══════════════════════════════════</gold>")));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.delete_other_warning",
+                            "<gold>⚠</gold> <white>Home</white> <yellow>%name%</yellow> <white>belongs to</white> <yellow>%player%</yellow><white>; deleting it cannot be undone.</white>")
+                    .replace("%name%", homeName)
+                    .replace("%player%", targetName)));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.delete_other_hint",
+                            "<gray>Run </gray><white>%command%</white><gray> within %seconds%s to delete it.</gray>")
+                    .replace("%command%", command)
+                    .replace("%seconds%", String.valueOf(confirmTimeoutSeconds()))));
+            sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.info_header", "<gold>═══════════════════════════════════</gold>")));
+            return true;
+        }
+
+        if (!consumePending(sender, "delete_other", targetUuid, homeName)) return true;
+
         if (HomeDatabase.deleteHome(target.getUniqueId(), homeName)) {
+            ConsoleLogger.info("[Homes] " + sender.getName() + " deleted home '" + homeName
+                    + "' of " + targetName + " (" + targetUuid + ")");
             sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.delete_op_success", "<green>✔</green> <white>Home</white> <yellow>%name%</yellow> <white>of player</white> <yellow>%player%</yellow> <white>deleted.</white>")
                     .replace("%name%", homeName)
-                    .replace("%player%", target.getName())));
+                    .replace("%player%", targetName)));
         } else {
             sender.sendMessage(MessageUtil.parse(MessagesManager.getString("home.delete_error", "<red>❌ Error deleting home!</red>")));
         }
@@ -496,47 +581,38 @@ public final class HomeCommand {
     }
 
     // ============================================================
-    // TAB COMPLETE HELPERS
+    // CONFIRMATION AND PLAYER LOOKUP HELPERS
     // ============================================================
-    private static List<String> tabCompleteOpHomeLs(CommandSender sender, String[] args) {
-        if (args.length == 1) {
-            List<String> out = new ArrayList<>();
-            String prefix = args[0].toLowerCase(Locale.ROOT);
-            for (Player p : Bukkit.getOnlinePlayers()) {
-                if (p.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
-                    out.add(p.getName());
-                }
-            }
-            return out;
-        }
-        return List.of();
+    @SuppressWarnings("deprecation")
+    private static OfflinePlayer resolvePlayer(String name) {
+        return Bukkit.getOfflinePlayer(name);
     }
 
-    private static List<String> tabCompleteOpDelHome(CommandSender sender, String[] args) {
-        List<String> out = new ArrayList<>();
+    private static String displayName(OfflinePlayer player, String fallback) {
+        String name = player.getName();
+        return name == null || name.isBlank() ? fallback : name;
+    }
 
-        if (args.length == 1) {
-            String prefix = args[0].toLowerCase(Locale.ROOT);
-            for (Player p : Bukkit.getOnlinePlayers()) {
-                if (p.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
-                    out.add(p.getName());
-                }
-            }
-            return out;
-        }
+    private static Pending pending(String action, String targetUuid, String homeName) {
+        return new Pending(action, targetUuid, homeName,
+                System.currentTimeMillis() + confirmTimeoutSeconds() * 1000L);
+    }
 
-        if (args.length == 2) {
-            @SuppressWarnings("deprecation")
-            OfflinePlayer target = Bukkit.getOfflinePlayer(args[0]);
-            String prefix = args[1].toLowerCase(Locale.ROOT);
-            for (String name : HomeDatabase.getHomeNames(target.getUniqueId())) {
-                if (name.toLowerCase(Locale.ROOT).startsWith(prefix)) {
-                    out.add(name);
-                }
-            }
-            return out;
-        }
+    private static boolean consumePending(Player player, String action, String targetUuid, String homeName) {
+        Pending pending = PENDING.remove(player.getUniqueId());
+        if (validPending(pending, action, targetUuid, homeName)) return true;
+        player.sendMessage(MessageUtil.parse(MessagesManager.getString("home.confirm_expired",
+                "<red>⌛ Confirmation expired or no pending action. Run the command again.</red>")));
+        return false;
+    }
 
-        return List.of();
+    private static boolean validPending(Pending pending, String action, String targetUuid, String homeName) {
+        if (pending == null || pending.expiresAt() < System.currentTimeMillis()) return false;
+        if (!pending.action().equals(action)) return false;
+        return targetUuid.equals(pending.targetUuid()) && homeName.equalsIgnoreCase(pending.homeName());
+    }
+
+    private static int confirmTimeoutSeconds() {
+        return Math.max(1, Main.getInstance().getConfig().getInt("home.confirm_timeout_seconds", 30));
     }
 }

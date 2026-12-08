@@ -409,20 +409,16 @@ no_permission_delhome = "<red>❌ У вас нет прав для удален�
 no_permission_listhomes = "<red>❌ У вас нет прав для просмотра списка домов!</red>"
 # Permission node.
 # Default: <red>❌ У вас нет прав для просмотра домов других игроков!</red>
-no_permission_ophomels = "<red>❌ У вас нет прав для просмотра домов других игроков!</red>"
+no_permission_list_other = "<red>❌ У вас нет прав для просмотра домов других игроков!</red>"
 # Permission node.
 # Default: <red>❌ У вас нет прав для удаления домов других игроков!</red>
-no_permission_opdelhome = "<red>❌ У вас нет прав для удаления домов других игроков!</red>"
+no_permission_delete_other = "<red>❌ У вас нет прав для удаления домов других игроков!</red>"
 # Default: <red>❌ Использование: </red><white>/ui home set <название></white>
 usage_sethome = "<red>❌ Использование: </red><white>/ui home set <название></white>"
 # Default: <red>❌ Использование: </red><white>/ui home teleport <название></white>
 usage_home = "<red>❌ Использование: </red><white>/ui home teleport <название></white>"
 # Default: <red>❌ Использование: </red><white>/ui home delete <название></white>
 usage_delhome = "<red>❌ Использование: </red><white>/ui home delete <название></white>"
-# Default: <red>❌ Использование: </red><white>/ui ophomels <игрок></white>
-usage_ophomels = "<red>❌ Использование: </red><white>/ui ophomels <игрок></white>"
-# Default: <red>❌ Использование: </red><white>/ui opdelhome <игрок> <название_дома></white>
-usage_opdelhome = "<red>❌ Использование: </red><white>/ui opdelhome <игрок> <название_дома></white>"
 # Length.
 # Default: <red>❌ Название дома должно быть от %min% до %max% символов!</red>
 name_length_error = "<red>❌ Название дома должно быть от %min% до %max% символов!</red>"
@@ -462,8 +458,16 @@ no_homes = "<yellow>ℹ</yellow> <white>У вас нет сохранённых 
 no_homes_hint = "<gray> Используйте </gray><white>/ui home set <название></white><gray> чтобы сохранить.</gray>"
 # Default: <yellow>ℹ</yellow> <white>У игрока</white> <yellow>%player%</yellow> <white>нет сохранённых домов.</white>
 no_homes_player = "<yellow>ℹ</yellow> <white>У игрока</white> <yellow>%player%</yellow> <white>нет сохранённых домов.</white>"
+# Default: <yellow>⚠</yellow> <white>Вы просматриваете дома игрока</white> <yellow>%player%</yellow><white> — это не ваш список домов.</white>
+list_other_warning = "<yellow>⚠</yellow> <white>Вы просматриваете дома игрока</white> <yellow>%player%</yellow><white> — это не ваш список домов.</white>"
 # Default: <red>❌ У игрока</red> <yellow>%player%</yellow><red> нет дома</red> <yellow>%name%</yellow><red>!</red>
 not_found_player = "<red>❌ У игрока</red> <yellow>%player%</yellow><red> нет дома</red> <yellow>%name%</yellow><red>!</red>"
+# Default: <gold>⚠</gold> <white>Дом</white> <yellow>%name%</yellow> <white>принадлежит игроку</white> <yellow>%player%</yellow><white>; удаление нельзя отменить.</white>
+delete_other_warning = "<gold>⚠</gold> <white>Дом</white> <yellow>%name%</yellow> <white>принадлежит игроку</white> <yellow>%player%</yellow><white>; удаление нельзя отменить.</white>"
+# Default: <gray>Выполните </gray><white>%command%</white><gray> в течение %seconds% сек, чтобы удалить его.</gray>
+delete_other_hint = "<gray>Выполните </gray><white>%command%</white><gray> в течение %seconds% сек, чтобы удалить его.</gray>"
+# Default: <red>⌛ Подтверждение истекло или нет ожидающего действия. Выполните команду снова.</red>
+confirm_expired = "<red>⌛ Подтверждение истекло или нет ожидающего действия. Выполните команду снова.</red>"
 # Default: <green>✔</green> <white>Дом</white> <yellow>%name%</yellow> <white>игрока</white> <yellow>%player%</yellow> <white>удалён.</white>
 delete_op_success = "<green>✔</green> <white>Дом</white> <yellow>%name%</yellow> <white>игрока</white> <yellow>%player%</yellow> <white>удалён.</white>"
 # Default: <gold>═══════════════════════════════════</gold>
@@ -495,7 +499,7 @@ list_entry_coords = "<gray>│ </gray><gray>X: </gray><white>%x%</white> <gray>Y
 list_entry_sep = "<gray>│</gray>"
 # Title text (MiniMessage).
 # Default: <gold>  ✦ </gold><white>Дома игрока </white><yellow>%player%</yellow> <gray>(%count%)</gray>
-op_list_title = "<gold>  ✦ </gold><white>Дома игрока </white><yellow>%player%</yellow> <gray>(%count%)</gray>"
+other_list_title = "<gold>  ✦ </gold><white>Дома игрока </white><yellow>%player%</yellow> <gray>(%count%)</gray>"
 
 # warp section.
 # Placeholders: %name%, %new%, %old%, %owner%, %world%, %x%, %y%, %z%, %coords%, %count%, %total%, %own%, %command%, %seconds%, %min%, %max%, %length%, %reasons%, %reason%, %blocks%
@@ -857,20 +861,16 @@ no_permission_delhome = "<red>❌ You don't have permission to delete home point
 no_permission_listhomes = "<red>❌ You don't have permission to view the home list!</red>"
 # Permission node.
 # Default: <red>❌ You don't have permission to view other players' homes!</red>
-no_permission_ophomels = "<red>❌ You don't have permission to view other players' homes!</red>"
+no_permission_list_other = "<red>❌ You don't have permission to view other players' homes!</red>"
 # Permission node.
 # Default: <red>❌ You don't have permission to delete other players' homes!</red>
-no_permission_opdelhome = "<red>❌ You don't have permission to delete other players' homes!</red>"
+no_permission_delete_other = "<red>❌ You don't have permission to delete other players' homes!</red>"
 # Default: <red>❌ Usage: </red><white>/ui home set <name></white>
 usage_sethome = "<red>❌ Usage: </red><white>/ui home set <name></white>"
 # Default: <red>❌ Usage: </red><white>/ui home teleport <name></white>
 usage_home = "<red>❌ Usage: </red><white>/ui home teleport <name></white>"
 # Default: <red>❌ Usage: </red><white>/ui home delete <name></white>
 usage_delhome = "<red>❌ Usage: </red><white>/ui home delete <name></white>"
-# Default: <red>❌ Usage: </red><white>/ui ophomels <player></white>
-usage_ophomels = "<red>❌ Usage: </red><white>/ui ophomels <player></white>"
-# Default: <red>❌ Usage: </red><white>/ui opdelhome <player> <home_name></white>
-usage_opdelhome = "<red>❌ Usage: </red><white>/ui opdelhome <player> <home_name></white>"
 # Length.
 # Default: <red>❌ Home name must be between %min% and %max% characters!</red>
 name_length_error = "<red>❌ Home name must be between %min% and %max% characters!</red>"
@@ -910,8 +910,16 @@ no_homes = "<yellow>ℹ</yellow> <white>You have no saved home points.</white>"
 no_homes_hint = "<gray> Use </gray><white>/ui home set <name></white><gray> to save one.</gray>"
 # Default: <yellow>ℹ</yellow> <white>Player</white> <yellow>%player%</yellow> <white>has no saved homes.</white>
 no_homes_player = "<yellow>ℹ</yellow> <white>Player</white> <yellow>%player%</yellow> <white>has no saved homes.</white>"
+# Default: <yellow>⚠</yellow> <white>You are viewing the homes of</white> <yellow>%player%</yellow><white> — this is another player's home list.</white>
+list_other_warning = "<yellow>⚠</yellow> <white>You are viewing the homes of</white> <yellow>%player%</yellow><white> — this is another player's home list.</white>"
 # Default: <red>❌ Player</red> <yellow>%player%</yellow><red> has no home</red> <yellow>%name%</yellow><red>!</red>
 not_found_player = "<red>❌ Player</red> <yellow>%player%</yellow><red> has no home</red> <yellow>%name%</yellow><red>!</red>"
+# Default: <gold>⚠</gold> <white>Home</white> <yellow>%name%</yellow> <white>belongs to</white> <yellow>%player%</yellow><white>; deleting it cannot be undone.</white>
+delete_other_warning = "<gold>⚠</gold> <white>Home</white> <yellow>%name%</yellow> <white>belongs to</white> <yellow>%player%</yellow><white>; deleting it cannot be undone.</white>"
+# Default: <gray>Run </gray><white>%command%</white><gray> within %seconds%s to delete it.</gray>
+delete_other_hint = "<gray>Run </gray><white>%command%</white><gray> within %seconds%s to delete it.</gray>"
+# Default: <red>⌛ Confirmation expired or no pending action. Run the command again.</red>
+confirm_expired = "<red>⌛ Confirmation expired or no pending action. Run the command again.</red>"
 # Default: <green>✔</green> <white>Home</white> <yellow>%name%</yellow> <white>of player</white> <yellow>%player%</yello…
 delete_op_success = "<green>✔</green> <white>Home</white> <yellow>%name%</yellow> <white>of player</white> <yellow>%player%</yellow> <white>deleted.</white>"
 # Default: <gold>═══════════════════════════════════</gold>
@@ -943,7 +951,7 @@ list_entry_coords = "<gray>│ </gray><gray>X: </gray><white>%x%</white> <gray>Y
 list_entry_sep = "<gray>│</gray>"
 # Title text (MiniMessage).
 # Default: <gold>  ✦ </gold><white>Player's Homes </white><yellow>%player%</yellow> <gray>(%count%)</gray>
-op_list_title = "<gold>  ✦ </gold><white>Player's Homes </white><yellow>%player%</yellow> <gray>(%count%)</gray>"
+other_list_title = "<gold>  ✦ </gold><white>Player's Homes </white><yellow>%player%</yellow> <gray>(%count%)</gray>"
 
 # warp section.
 # Placeholders: %name%, %new%, %old%, %owner%, %world%, %x%, %y%, %z%, %coords%, %count%, %total%, %own%, %command%, %seconds%, %min%, %max%, %length%, %reasons%, %reason%, %blocks%

@@ -182,6 +182,8 @@ The current core source contains 243 permission-string declarations representing
 - `ui.command.heal`
 - `ui.command.help`
 - `ui.command.home`
+- `ui.command.home.delete.other`
+- `ui.command.home.list.other`
 - `ui.command.inv.edit`
 - `ui.command.invsee`
 - `ui.command.item`
@@ -224,8 +226,6 @@ The current core source contains 243 permission-string declarations representing
 - `ui.command.notes`
 - `ui.command.op`
 - `ui.command.opblacklist`
-- `ui.command.opdelhome`
-- `ui.command.ophomels`
 - `ui.command.oplist`
 - `ui.command.opliststatus`
 - `ui.command.opliststatus.other`
