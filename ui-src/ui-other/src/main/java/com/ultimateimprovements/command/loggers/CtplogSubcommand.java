@@ -1,4 +1,4 @@
-package com.ultimateimprovements.command.subcommands;
+package com.ultimateimprovements.command.loggers;
 
 import com.ultimateimprovements.command.CommandErrors;
 import com.ultimateimprovements.command.SubCommand;
@@ -16,15 +16,16 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /ui ctplog — creative-tab (CT) packet logger control.
+ * Handler for the creative-tab (CT) packet logger, reachable only as
+ * {@code /ui log ctp …}.
  *
  * <pre>
- *   /ui ctplog &lt;on|off&gt;                    — runtime switch (starts off)
- *   /ui ctplog status                      — target and statistics
- *   /ui ctplog list [page]                 — players currently watched
- *   /ui ctplog target &lt;console|admins|both&gt;
- *   /ui ctplog add &lt;all|player&gt;
- *   /ui ctplog remove &lt;all|player&gt;
+ *   /ui log ctp &lt;on|off&gt;                    — runtime switch (starts off)
+ *   /ui log ctp status                      — target and statistics
+ *   /ui log ctp list [page]                 — players currently watched
+ *   /ui log ctp target &lt;console|admins|both&gt;
+ *   /ui log ctp add &lt;all|player&gt;
+ *   /ui log ctp remove &lt;all|player&gt;
  * </pre>
  *
  * <p>When the feature is disabled in {@code UI-Other.toml}
@@ -175,7 +176,7 @@ public final class CtplogSubcommand implements SubCommand {
             return true;
         }
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui ctplog target <console|admins|both></white>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log ctp target <console|admins|both></white>"));
             return true;
         }
         Target parsed = Target.parse(args[2]);
@@ -193,7 +194,7 @@ public final class CtplogSubcommand implements SubCommand {
     private static boolean change(CommandSender sender, CreativeTabLogManager manager,
                                   String[] args, boolean add) {
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui ctplog "
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log ctp "
                     + (add ? "add" : "remove") + " <all|player></white>"));
             return true;
         }
@@ -259,12 +260,12 @@ public final class CtplogSubcommand implements SubCommand {
     }
 
     private static void sendUsage(CommandSender sender) {
-        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui ctplog <on|off|status|list|target|add|remove></white>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui ctplog on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (starts off)</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui ctplog status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui ctplog list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui ctplog target <console|admins|both></gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui ctplog add|remove <all|player></gray>"));
+        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui log ctp <on|off|status|list|target|add|remove></white>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log ctp on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (starts off)</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log ctp status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log ctp list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log ctp target <console|admins|both></gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log ctp add|remove <all|player></gray>"));
     }
 
     private static int parsePage(String raw, int pages) {

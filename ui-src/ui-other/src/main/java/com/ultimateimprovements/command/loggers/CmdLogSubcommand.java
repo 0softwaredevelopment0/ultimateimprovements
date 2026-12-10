@@ -1,4 +1,4 @@
-package com.ultimateimprovements.command.subcommands;
+package com.ultimateimprovements.command.loggers;
 
 import com.ultimateimprovements.chat.CmdLogger;
 import com.ultimateimprovements.chat.CmdLogger.ChangeResult;
@@ -16,16 +16,16 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /ui cmdlog — player command logger control (also reachable as
- * {@code /ui log cmd …}).
+ * Handler for the player command logger, reachable only as
+ * {@code /ui log cmd …}.
  *
  * <pre>
- *   /ui cmdlog &lt;on|off&gt;                    — runtime switch (persisted)
- *   /ui cmdlog status                      — target and statistics
- *   /ui cmdlog list [page]                 — players currently watched
- *   /ui cmdlog target &lt;console|admins|both&gt;
- *   /ui cmdlog add &lt;all|player&gt;
- *   /ui cmdlog remove &lt;all|player&gt;
+ *   /ui log cmd &lt;on|off&gt;                    — runtime switch (persisted)
+ *   /ui log cmd status                      — target and statistics
+ *   /ui log cmd list [page]                 — players currently watched
+ *   /ui log cmd target &lt;console|admins|both&gt;
+ *   /ui log cmd add &lt;all|player&gt;
+ *   /ui log cmd remove &lt;all|player&gt;
  * </pre>
  *
  * <p>When the feature is disabled in {@code UI-Other.toml}
@@ -173,7 +173,7 @@ public final class CmdLogSubcommand implements SubCommand {
             return true;
         }
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui cmdlog target <console|admins|both></white>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log cmd target <console|admins|both></white>"));
             return true;
         }
         Target parsed = Target.parse(args[2]);
@@ -191,7 +191,7 @@ public final class CmdLogSubcommand implements SubCommand {
     private static boolean change(CommandSender sender, CmdLogger manager,
                                   String[] args, boolean add) {
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui cmdlog "
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log cmd "
                     + (add ? "add" : "remove") + " <all|player></white>"));
             return true;
         }
@@ -250,12 +250,12 @@ public final class CmdLogSubcommand implements SubCommand {
     // =========================
 
     private static void sendUsage(CommandSender sender) {
-        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui cmdlog <on|off|status|list|target|add|remove></white>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui cmdlog on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (persisted)</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui cmdlog status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui cmdlog list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui cmdlog target <console|admins|both></gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui cmdlog add|remove <all|player></gray>"));
+        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui log cmd <on|off|status|list|target|add|remove></white>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log cmd on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (persisted)</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log cmd status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log cmd list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log cmd target <console|admins|both></gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log cmd add|remove <all|player></gray>"));
     }
 
     private static int parsePage(String raw, int pages) {

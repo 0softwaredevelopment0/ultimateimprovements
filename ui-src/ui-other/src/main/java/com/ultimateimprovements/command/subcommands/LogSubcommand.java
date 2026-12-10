@@ -1,6 +1,9 @@
 package com.ultimateimprovements.command.subcommands;
 
 import com.ultimateimprovements.command.SubCommand;
+import com.ultimateimprovements.command.loggers.CmdLogSubcommand;
+import com.ultimateimprovements.command.loggers.CtplogSubcommand;
+import com.ultimateimprovements.command.loggers.DeathLogSubcommand;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.command.CommandSender;
 
@@ -11,15 +14,15 @@ import java.util.Locale;
  * /ui log — unified entry point for the runtime loggers.
  *
  * <pre>
- *   /ui log ctp &lt;…&gt;   — creative-tab packet logger (same as /ui ctplog)
- *   /ui log cmd &lt;…&gt;   — player command logger (same as /ui cmdlog)
- *   /ui log death &lt;…&gt; — watched-player death logger (same as /ui deathlog)
+ *   /ui log ctp &lt;…&gt;   — creative-tab packet logger
+ *   /ui log cmd &lt;…&gt;   — player command logger
+ *   /ui log death &lt;…&gt; — watched-player death logger
  * </pre>
  *
  * <p>This is a router only: every action checks the permission nodes of the
  * selected logger, so no extra {@code ui.command.log} gate is involved. The
- * legacy {@code /ui ctplog} and {@code /ui cmdlog} entry points keep working
- * unchanged.</p>
+ * loggers no longer have standalone {@code /ui ctplog}, {@code /ui cmdlog} or
+ * {@code /ui deathlog} entry points.</p>
  */
 public final class LogSubcommand implements SubCommand {
 
@@ -68,9 +71,9 @@ public final class LogSubcommand implements SubCommand {
 
     private SubCommand resolve(String raw) {
         return switch (raw.toLowerCase(Locale.ROOT)) {
-            case "ctp", "ct", "ctplog" -> ctplog;
-            case "cmd", "command", "cmdlog" -> cmdlog;
-            case "death", "deaths", "deathlog" -> deathlog;
+            case "ctp", "ct" -> ctplog;
+            case "cmd", "command" -> cmdlog;
+            case "death", "deaths" -> deathlog;
             default -> null;
         };
     }

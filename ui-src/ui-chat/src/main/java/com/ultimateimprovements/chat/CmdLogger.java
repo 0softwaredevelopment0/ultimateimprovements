@@ -27,11 +27,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * CmdLogger — records the commands of watched players ({@code /ui cmdlog …},
- * or {@code /ui log cmd …}).
+ * CmdLogger — records the commands of watched players ({@code /ui log cmd …}).
  *
  * <p>Mirrors the feature set of the creative-tab packet logger
- * ({@code /ui ctplog}): runtime on/off switch, watch list, delivery target
+ * ({@code /ui log ctp}): runtime on/off switch, watch list, delivery target
  * (console, permission holders or both) and statistics. The watched player,
  * the target and the module master switch are described below.</p>
  *
@@ -444,14 +443,14 @@ public final class CmdLogger implements Listener {
         return cmd.isEmpty() ? null : cmd;
     }
 
-    /** True for {@code /ui cmdlog …} and {@code /ui log …} (plus the long alias). */
+    /** True for {@code /ui log …} (plus the long root alias). */
     private static boolean isOwnToggle(String command) {
         String[] parts = command.split("\\s+");
         String root = parts[0].toLowerCase(Locale.ROOT);
         if (!root.equals("ui") && !root.equals("ultimateimprovements")) return false;
         if (parts.length < 2) return false;
         String sub = parts[1].toLowerCase(Locale.ROOT);
-        return sub.equals("cmdlog") || sub.equals("log");
+        return sub.equals("log");
     }
 
 }

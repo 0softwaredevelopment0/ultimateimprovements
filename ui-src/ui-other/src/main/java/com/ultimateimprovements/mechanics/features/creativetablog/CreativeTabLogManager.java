@@ -34,7 +34,7 @@ import java.util.UUID;
  *
  * <p>Every {@link InventoryCreativeEvent} is the server-side representation of a
  * creative-mode slot packet ({@code ServerboundSetCreativeModeSlotPacket}). When
- * the runtime logger is switched on ({@code /ui ctplog on}) and the acting
+ * the runtime logger is switched on ({@code /ui log ctp on}) and the acting
  * player is on the watch list, the event is written to the configured target
  * (console, permission holders, or both) together with an SNBT diff of the
  * item before and after the packet.</p>

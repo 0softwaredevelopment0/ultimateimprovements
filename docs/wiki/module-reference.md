@@ -116,10 +116,10 @@ The names below are taken from the current addon registrars and module classes. 
 | `Sunburn`, `Lightning`, `Magnet` | Environmental effects and attraction mechanics. |
 | `BlockDmg`, `BoostedCobweb`, `TerracotaSpeed` | Block damage and movement/block interaction mechanics. |
 | `Integrity` | Item integrity/durability support. |
-| `DeathLogger` | Records watched players' deaths to `deaths.log` and the configured target (`/ui deathlog`, `/ui log death`). |
+| `DeathLogger` | Records watched players' deaths to `deaths.log` and the configured target (`/ui log death`). |
 | `EnderChest`, `GlassBreak`, `ContainerTrigger` | Selected block/container interactions. |
 | `CreativeItemValidator` | Validates creative-mode item data. |
-| `CreativeTabLog` | Records watched players' creative-tab (slot) packets with a compact SNBT diff (`/ui ctplog`). |
+| `CreativeTabLog` | Records watched players' creative-tab (slot) packets with a compact SNBT diff (`/ui log ctp`). |
 | `Kits` | Kit data and kit dialogs/commands. |
 | `MOTD`, `AutoBroadcast` | Server MOTD and automated broadcast features. |
 | `StructureIntegrity` | Structure integrity behavior. |
@@ -177,7 +177,7 @@ The names below are taken from the current addon registrars and module classes. 
 
 | Addon | Modules / roles |
 |---|---|
-| UI-Chat | `ChatManager`/`ChatFilterManager` — channels, formatting, pings; `CmdLogger` — player command logger (`/ui cmdlog`, `/ui log cmd`). |
+| UI-Chat | `ChatManager`/`ChatFilterManager` — channels, formatting, pings; `CmdLogger` — player command logger (`/ui log cmd`). |
 | UI-Admin | `Economy` — economy service and integrations. |
 | UI-Player | `ArmorEffects`, `ArmorTrimEffects`, `Attributes`, `JoinInvulnerableReset`, `ModeProtect`, `ShieldSlowness`, `Vanish`, `Leash`, `ElytraWear`. |
 | UI-Protection | `ProtectionBlock` — claim/protection block and its GUI; `VoidProtection` — void rescue. |
