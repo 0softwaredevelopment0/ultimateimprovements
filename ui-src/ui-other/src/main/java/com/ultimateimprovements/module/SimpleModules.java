@@ -269,7 +269,7 @@ public final class SimpleModules {
                 ItemDurabilityUtil.reloadConfig();
             }
         });
-        // DeathLogger — /ui deathlog (watched-player death logger, off at runtime by default)
+        // DeathLogger — /ui log death (watched-player death logger, off at runtime by default)
         mm.register(new SimpleModule("DeathLogger", "mechanics/features/death_logger", false) {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
@@ -336,7 +336,7 @@ public final class SimpleModules {
             }
         });
 
-        // CreativeTabLog — /ui ctplog (creative-tab packet logging, off at runtime by default)
+        // CreativeTabLog — /ui log ctp (creative-tab packet logging, off at runtime by default)
         mm.register(new PluginModule("CreativeTabLog", "mechanics/features/creativetablog", false) {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {

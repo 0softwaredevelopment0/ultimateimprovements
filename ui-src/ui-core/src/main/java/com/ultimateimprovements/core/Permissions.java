@@ -212,59 +212,59 @@ public final class Permissions {
     public static final String CMD_CHECK = "ui.command.check";
     public static final String CMD_ANTICHEAT = "ui.command.anticheat";
     public static final String CMD_PROTECTION = "ui.command.protection";
-    /** /ui cmdlog — player command logger (main command). */
+    /** /ui log cmd — player command logger (main command). */
     public static final String CMD_CMDLOG = "ui.command.cmdlog";
-    /** /ui cmdlog on|off — runtime logger switch. */
+    /** /ui log cmd on|off — runtime logger switch. */
     public static final String CMD_CMDLOG_TOGGLE = "ui.command.cmdlog.toggle";
-    /** /ui cmdlog status — state, target and statistics. */
+    /** /ui log cmd status — state, target and statistics. */
     public static final String CMD_CMDLOG_STATUS = "ui.command.cmdlog.status";
-    /** /ui cmdlog list — show the current watch list. */
+    /** /ui log cmd list — show the current watch list. */
     public static final String CMD_CMDLOG_LIST = "ui.command.cmdlog.list";
-    /** /ui cmdlog target — console|admins|both. */
+    /** /ui log cmd target — console|admins|both. */
     public static final String CMD_CMDLOG_TARGET = "ui.command.cmdlog.target";
-    /** /ui cmdlog add — watch-list add (umbrella). */
+    /** /ui log cmd add — watch-list add (umbrella). */
     public static final String CMD_CMDLOG_ADD = "ui.command.cmdlog.add";
-    /** /ui cmdlog add <self>. */
+    /** /ui log cmd add <self>. */
     public static final String CMD_CMDLOG_ADD_SELF = "ui.command.cmdlog.add.self";
-    /** /ui cmdlog add <other-player>. */
+    /** /ui log cmd add <other-player>. */
     public static final String CMD_CMDLOG_ADD_OTHER = "ui.command.cmdlog.add.other";
-    /** /ui cmdlog add all. */
+    /** /ui log cmd add all. */
     public static final String CMD_CMDLOG_ADD_ALL = "ui.command.cmdlog.add.all";
-    /** /ui cmdlog remove — watch-list remove (umbrella). */
+    /** /ui log cmd remove — watch-list remove (umbrella). */
     public static final String CMD_CMDLOG_REMOVE = "ui.command.cmdlog.remove";
-    /** /ui cmdlog remove <self>. */
+    /** /ui log cmd remove <self>. */
     public static final String CMD_CMDLOG_REMOVE_SELF = "ui.command.cmdlog.remove.self";
-    /** /ui cmdlog remove <other-player>. */
+    /** /ui log cmd remove <other-player>. */
     public static final String CMD_CMDLOG_REMOVE_OTHER = "ui.command.cmdlog.remove.other";
-    /** /ui cmdlog remove all. */
+    /** /ui log cmd remove all. */
     public static final String CMD_CMDLOG_REMOVE_ALL = "ui.command.cmdlog.remove.all";
     /** Receive command log lines when the target is admins/both (default: OP). */
     public static final String CMDLOG_RECEIVE = "ui.cmdlog.receive";
-    /** /ui deathlog — watched-player death logger (main command). */
+    /** /ui log death — watched-player death logger (main command). */
     public static final String CMD_DEATHLOG = "ui.command.deathlog";
-    /** /ui deathlog on|off — runtime logger switch. */
+    /** /ui log death on|off — runtime logger switch. */
     public static final String CMD_DEATHLOG_TOGGLE = "ui.command.deathlog.toggle";
-    /** /ui deathlog status — state, target and statistics. */
+    /** /ui log death status — state, target and statistics. */
     public static final String CMD_DEATHLOG_STATUS = "ui.command.deathlog.status";
-    /** /ui deathlog list — show the current watch list. */
+    /** /ui log death list — show the current watch list. */
     public static final String CMD_DEATHLOG_LIST = "ui.command.deathlog.list";
-    /** /ui deathlog target — console|admins|both. */
+    /** /ui log death target — console|admins|both. */
     public static final String CMD_DEATHLOG_TARGET = "ui.command.deathlog.target";
-    /** /ui deathlog add — watch-list add (umbrella). */
+    /** /ui log death add — watch-list add (umbrella). */
     public static final String CMD_DEATHLOG_ADD = "ui.command.deathlog.add";
-    /** /ui deathlog add <self>. */
+    /** /ui log death add <self>. */
     public static final String CMD_DEATHLOG_ADD_SELF = "ui.command.deathlog.add.self";
-    /** /ui deathlog add <other-player>. */
+    /** /ui log death add <other-player>. */
     public static final String CMD_DEATHLOG_ADD_OTHER = "ui.command.deathlog.add.other";
-    /** /ui deathlog add all. */
+    /** /ui log death add all. */
     public static final String CMD_DEATHLOG_ADD_ALL = "ui.command.deathlog.add.all";
-    /** /ui deathlog remove — watch-list remove (umbrella). */
+    /** /ui log death remove — watch-list remove (umbrella). */
     public static final String CMD_DEATHLOG_REMOVE = "ui.command.deathlog.remove";
-    /** /ui deathlog remove <self>. */
+    /** /ui log death remove <self>. */
     public static final String CMD_DEATHLOG_REMOVE_SELF = "ui.command.deathlog.remove.self";
-    /** /ui deathlog remove <other-player>. */
+    /** /ui log death remove <other-player>. */
     public static final String CMD_DEATHLOG_REMOVE_OTHER = "ui.command.deathlog.remove.other";
-    /** /ui deathlog remove all. */
+    /** /ui log death remove all. */
     public static final String CMD_DEATHLOG_REMOVE_ALL = "ui.command.deathlog.remove.all";
     /** Receive death log lines when the target is admins/both (default: OP). */
     public static final String DEATHLOG_RECEIVE = "ui.deathlog.receive";
@@ -280,31 +280,31 @@ public final class Permissions {
     public static final String CMD_CMDBLOCK_DELETE_ONE = "ui.command.cmdblock.delete.one";
     /** /ui cmdblock delete all — delete every active command block (with confirmation). */
     public static final String CMD_CMDBLOCK_DELETE_ALL = "ui.command.cmdblock.delete.all";
-    /** /ui ctplog — creative-tab packet logger (main command). */
+    /** /ui log ctp — creative-tab packet logger (main command). */
     public static final String CMD_CTPLOG = "ui.command.ctplog";
-    /** /ui ctplog on|off — runtime logger switch. */
+    /** /ui log ctp on|off — runtime logger switch. */
     public static final String CMD_CTPLOG_TOGGLE = "ui.command.ctplog.toggle";
-    /** /ui ctplog status — state, target and statistics. */
+    /** /ui log ctp status — state, target and statistics. */
     public static final String CMD_CTPLOG_STATUS = "ui.command.ctplog.status";
-    /** /ui ctplog list — show the current watch list. */
+    /** /ui log ctp list — show the current watch list. */
     public static final String CMD_CTPLOG_LIST = "ui.command.ctplog.list";
-    /** /ui ctplog target — console|admins|both. */
+    /** /ui log ctp target — console|admins|both. */
     public static final String CMD_CTPLOG_TARGET = "ui.command.ctplog.target";
-    /** /ui ctplog add — watch-list add (umbrella). */
+    /** /ui log ctp add — watch-list add (umbrella). */
     public static final String CMD_CTPLOG_ADD = "ui.command.ctplog.add";
-    /** /ui ctplog add <self>. */
+    /** /ui log ctp add <self>. */
     public static final String CMD_CTPLOG_ADD_SELF = "ui.command.ctplog.add.self";
-    /** /ui ctplog add <other-player>. */
+    /** /ui log ctp add <other-player>. */
     public static final String CMD_CTPLOG_ADD_OTHER = "ui.command.ctplog.add.other";
-    /** /ui ctplog add all. */
+    /** /ui log ctp add all. */
     public static final String CMD_CTPLOG_ADD_ALL = "ui.command.ctplog.add.all";
-    /** /ui ctplog remove — watch-list remove (umbrella). */
+    /** /ui log ctp remove — watch-list remove (umbrella). */
     public static final String CMD_CTPLOG_REMOVE = "ui.command.ctplog.remove";
-    /** /ui ctplog remove <self>. */
+    /** /ui log ctp remove <self>. */
     public static final String CMD_CTPLOG_REMOVE_SELF = "ui.command.ctplog.remove.self";
-    /** /ui ctplog remove <other-player>. */
+    /** /ui log ctp remove <other-player>. */
     public static final String CMD_CTPLOG_REMOVE_OTHER = "ui.command.ctplog.remove.other";
-    /** /ui ctplog remove all. */
+    /** /ui log ctp remove all. */
     public static final String CMD_CTPLOG_REMOVE_ALL = "ui.command.ctplog.remove.all";
     /** Receive CT packet log lines when the target is admins/both (default: OP). */
     public static final String CTPLOG_RECEIVE = "ui.ctplog.receive";
@@ -654,33 +654,33 @@ public final class Permissions {
                 new Permission(CMD_CHECK, "Check players", PermissionDefault.FALSE),
                 new Permission(CMD_ANTICHEAT, "View anti-cheat statistics (/ui anticheat)", PermissionDefault.FALSE),
                 new Permission(CMD_PROTECTION, "Manage protection blocks", PermissionDefault.FALSE),
-                new Permission(CMD_CMDLOG, "Use the player command logger (/ui cmdlog … or /ui log cmd …)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_TOGGLE, "Switch the command logger on/off at runtime (/ui cmdlog on|off)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_STATUS, "Show command logger state and statistics (/ui cmdlog status)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_LIST, "Show the command logger watch list (/ui cmdlog list)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_TARGET, "Choose where command logs go (/ui cmdlog target console|admins|both)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_ADD, "Add players to the command logger watch list (/ui cmdlog add)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_ADD_SELF, "Watch your own commands (/ui cmdlog add <yourself>)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_ADD_OTHER, "Watch another player's commands (/ui cmdlog add <player>)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_ADD_ALL, "Watch every online player's commands (/ui cmdlog add all)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_REMOVE, "Remove players from the command logger watch list (/ui cmdlog remove)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_REMOVE_SELF, "Stop watching your own commands (/ui cmdlog remove <yourself>)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_REMOVE_OTHER, "Stop watching another player's commands (/ui cmdlog remove <player>)", PermissionDefault.OP),
-                new Permission(CMD_CMDLOG_REMOVE_ALL, "Clear the command logger watch list (/ui cmdlog remove all)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG, "Use the player command logger (/ui log cmd …)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_TOGGLE, "Switch the command logger on/off at runtime (/ui log cmd on|off)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_STATUS, "Show command logger state and statistics (/ui log cmd status)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_LIST, "Show the command logger watch list (/ui log cmd list)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_TARGET, "Choose where command logs go (/ui log cmd target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_ADD, "Add players to the command logger watch list (/ui log cmd add)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_ADD_SELF, "Watch your own commands (/ui log cmd add <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_ADD_OTHER, "Watch another player's commands (/ui log cmd add <player>)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_ADD_ALL, "Watch every online player's commands (/ui log cmd add all)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_REMOVE, "Remove players from the command logger watch list (/ui log cmd remove)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_REMOVE_SELF, "Stop watching your own commands (/ui log cmd remove <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_REMOVE_OTHER, "Stop watching another player's commands (/ui log cmd remove <player>)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_REMOVE_ALL, "Clear the command logger watch list (/ui log cmd remove all)", PermissionDefault.OP),
                 new Permission(CMDLOG_RECEIVE, "Receive command logs when the target is admins or both", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG, "Use the watched-player death logger (/ui deathlog … or /ui log death …)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_TOGGLE, "Switch the death logger on/off at runtime (/ui deathlog on|off)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_STATUS, "Show death logger state and statistics (/ui deathlog status)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_LIST, "Show the death logger watch list (/ui deathlog list)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_TARGET, "Choose where death logs go (/ui deathlog target console|admins|both)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_ADD, "Add players to the death logger watch list (/ui deathlog add)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_ADD_SELF, "Watch your own deaths (/ui deathlog add <yourself>)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_ADD_OTHER, "Watch another player's deaths (/ui deathlog add <player>)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_ADD_ALL, "Watch every online player's deaths (/ui deathlog add all)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_REMOVE, "Remove players from the death logger watch list (/ui deathlog remove)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_REMOVE_SELF, "Stop watching your own deaths (/ui deathlog remove <yourself>)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_REMOVE_OTHER, "Stop watching another player's deaths (/ui deathlog remove <player>)", PermissionDefault.OP),
-                new Permission(CMD_DEATHLOG_REMOVE_ALL, "Clear the death logger watch list (/ui deathlog remove all)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG, "Use the watched-player death logger (/ui log death …)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_TOGGLE, "Switch the death logger on/off at runtime (/ui log death on|off)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_STATUS, "Show death logger state and statistics (/ui log death status)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_LIST, "Show the death logger watch list (/ui log death list)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_TARGET, "Choose where death logs go (/ui log death target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_ADD, "Add players to the death logger watch list (/ui log death add)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_ADD_SELF, "Watch your own deaths (/ui log death add <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_ADD_OTHER, "Watch another player's deaths (/ui log death add <player>)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_ADD_ALL, "Watch every online player's deaths (/ui log death add all)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_REMOVE, "Remove players from the death logger watch list (/ui log death remove)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_REMOVE_SELF, "Stop watching your own deaths (/ui log death remove <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_REMOVE_OTHER, "Stop watching another player's deaths (/ui log death remove <player>)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_REMOVE_ALL, "Clear the death logger watch list (/ui log death remove all)", PermissionDefault.OP),
                 new Permission(DEATHLOG_RECEIVE, "Receive death logs when the target is admins or both", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK, "Use the command-block control tool (/ui cmdblock)", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK_LIST, "List active command blocks (/ui cmdblock list)", PermissionDefault.OP),
@@ -688,19 +688,19 @@ public final class Permissions {
                 new Permission(CMD_CMDBLOCK_BREAKER, "Turn the command-block breaker on/off, now or on a timer (/ui cmdblock breaker)", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK_DELETE_ONE, "Delete one command block from the active list (/ui cmdblock delete #N)", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK_DELETE_ALL, "Delete every active command block, with confirmation (/ui cmdblock delete all)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG, "Use the creative-tab packet logger (/ui ctplog …)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_TOGGLE, "Switch the creative-tab packet logger on/off at runtime (/ui ctplog on|off)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_STATUS, "Show creative-tab packet logger state and statistics (/ui ctplog status)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_LIST, "Show the creative-tab packet logger watch list (/ui ctplog list)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_TARGET, "Choose where creative-tab packet logs go (/ui ctplog target console|admins|both)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_ADD, "Add players to the creative-tab packet logger watch list (/ui ctplog add)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_ADD_SELF, "Watch your own creative-tab packets (/ui ctplog add <yourself>)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_ADD_OTHER, "Watch another player's creative-tab packets (/ui ctplog add <player>)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_ADD_ALL, "Watch every online player's creative-tab packets (/ui ctplog add all)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_REMOVE, "Remove players from the creative-tab packet logger watch list (/ui ctplog remove)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_REMOVE_SELF, "Stop watching your own creative-tab packets (/ui ctplog remove <yourself>)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_REMOVE_OTHER, "Stop watching another player's creative-tab packets (/ui ctplog remove <player>)", PermissionDefault.OP),
-                new Permission(CMD_CTPLOG_REMOVE_ALL, "Clear the creative-tab packet logger watch list (/ui ctplog remove all)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG, "Use the creative-tab packet logger (/ui log ctp …)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_TOGGLE, "Switch the creative-tab packet logger on/off at runtime (/ui log ctp on|off)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_STATUS, "Show creative-tab packet logger state and statistics (/ui log ctp status)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_LIST, "Show the creative-tab packet logger watch list (/ui log ctp list)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_TARGET, "Choose where creative-tab packet logs go (/ui log ctp target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_ADD, "Add players to the creative-tab packet logger watch list (/ui log ctp add)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_ADD_SELF, "Watch your own creative-tab packets (/ui log ctp add <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_ADD_OTHER, "Watch another player's creative-tab packets (/ui log ctp add <player>)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_ADD_ALL, "Watch every online player's creative-tab packets (/ui log ctp add all)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_REMOVE, "Remove players from the creative-tab packet logger watch list (/ui log ctp remove)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_REMOVE_SELF, "Stop watching your own creative-tab packets (/ui log ctp remove <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_REMOVE_OTHER, "Stop watching another player's creative-tab packets (/ui log ctp remove <player>)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_REMOVE_ALL, "Clear the creative-tab packet logger watch list (/ui log ctp remove all)", PermissionDefault.OP),
                 new Permission(CTPLOG_RECEIVE, "Receive creative-tab packet logs when the target is admins or both", PermissionDefault.OP),
                 new Permission(CMD_MENU, "Open the admin menu", PermissionDefault.FALSE),
                 new Permission(CMD_REPORT, "Report a player", PermissionDefault.FALSE),

@@ -1085,7 +1085,7 @@ public class DatabaseInit {
         }
 
         // =========================
-        // 📋 CMD LOG — /ui cmdlog <on/off> toggle (persist across restarts)
+        // 📋 CMD LOG — /ui log cmd <on/off> toggle (persist across restarts)
         // =========================
         st.execute("""
             CREATE TABLE IF NOT EXISTS cmdlog_meta (

@@ -1,4 +1,4 @@
-package com.ultimateimprovements.command.subcommands;
+package com.ultimateimprovements.command.loggers;
 
 import com.ultimateimprovements.command.CommandErrors;
 import com.ultimateimprovements.command.SubCommand;
@@ -16,16 +16,16 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /ui deathlog — watched-player death logger control (also reachable as
- * {@code /ui log death …}).
+ * Handler for the watched-player death logger, reachable only as
+ * {@code /ui log death …}.
  *
  * <pre>
- *   /ui deathlog &lt;on|off&gt;                    — runtime switch (starts off)
- *   /ui deathlog status                      — target and statistics
- *   /ui deathlog list [page]                 — players currently watched
- *   /ui deathlog target &lt;console|admins|both&gt;
- *   /ui deathlog add &lt;all|player&gt;
- *   /ui deathlog remove &lt;all|player&gt;
+ *   /ui log death &lt;on|off&gt;                    — runtime switch (starts off)
+ *   /ui log death status                      — target and statistics
+ *   /ui log death list [page]                 — players currently watched
+ *   /ui log death target &lt;console|admins|both&gt;
+ *   /ui log death add &lt;all|player&gt;
+ *   /ui log death remove &lt;all|player&gt;
  * </pre>
  *
  * <p>When the feature is disabled in {@code UI-Other.toml}
@@ -173,7 +173,7 @@ public final class DeathLogSubcommand implements SubCommand {
             return true;
         }
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui deathlog target <console|admins|both></white>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log death target <console|admins|both></white>"));
             return true;
         }
         Target parsed = Target.parse(args[2]);
@@ -191,7 +191,7 @@ public final class DeathLogSubcommand implements SubCommand {
     private static boolean change(CommandSender sender, DeathLogger manager,
                                   String[] args, boolean add) {
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui deathlog "
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log death "
                     + (add ? "add" : "remove") + " <all|player></white>"));
             return true;
         }
@@ -250,12 +250,12 @@ public final class DeathLogSubcommand implements SubCommand {
     // =========================
 
     private static void sendUsage(CommandSender sender) {
-        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui deathlog <on|off|status|list|target|add|remove></white>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui deathlog on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (starts off)</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui deathlog status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui deathlog list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui deathlog target <console|admins|both></gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui deathlog add|remove <all|player></gray>"));
+        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui log death <on|off|status|list|target|add|remove></white>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log death on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (starts off)</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log death status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log death list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log death target <console|admins|both></gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui log death add|remove <all|player></gray>"));
     }
 
     private static int parsePage(String raw, int pages) {

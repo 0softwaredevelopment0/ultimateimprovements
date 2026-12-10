@@ -114,11 +114,11 @@ max_enchantments = 40
 
 # creative tab (CT) packet logger section.
 [features.creative_tab_log]
-# Master switch (true = feature on). When off, every /ui ctplog action answers
+# Master switch (true = feature on). When off, every /ui log ctp action answers
 # with error 014.
 # Default: true
 enabled = true
-# Default destination: console, admins or both. The runtime /ui ctplog target
+# Default destination: console, admins or both. The runtime /ui log ctp target
 # command can change this without editing the file.
 # Default: "console"
 target = "console"
@@ -126,13 +126,13 @@ target = "console"
 # Default: "ui.ctplog.receive"
 receive_permission = "ui.ctplog.receive"
 
-# player command logger section (/ui cmdlog, also /ui log cmd).
+# player command logger section (/ui log cmd).
 [features.command_log]
-# Master switch (true = feature on). When off, every /ui cmdlog action answers
+# Master switch (true = feature on). When off, every /ui log cmd action answers
 # with error 018 (module disabled).
 # Default: true
 enabled = true
-# Default destination: console, admins or both. The runtime /ui cmdlog target
+# Default destination: console, admins or both. The runtime /ui log cmd target
 # command can change this without editing the file.
 # Default: "console"
 target = "console"
@@ -183,13 +183,13 @@ triggers = []
 # Default: 8
 danger_threshold = 8
 
-# Watched-player death logger section (/ui deathlog, also /ui log death).
+# Watched-player death logger section (/ui log death).
 [death_logger]
-# Master switch (true = feature on). When off, every /ui deathlog action answers
+# Master switch (true = feature on). When off, every /ui log death action answers
 # with error 018 (module disabled).
 # Default: true
 enabled = true
-# Default destination: console, admins or both. The runtime /ui deathlog target
+# Default destination: console, admins or both. The runtime /ui log death target
 # command can change this without editing the file.
 # Default: "console"
 target = "console"

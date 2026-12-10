@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.30.6-beta.1] - 2026-12-10
+
+### Changed
+- **Removed the standalone logger aliases `/ui ctplog`, `/ui cmdlog` and
+  `/ui deathlog`.** All three loggers are still available through the unified
+  `/ui log ctp|cmd|death <action>` entry point; the handlers moved out of the
+  auto-scanned subcommand package, so the old names are no longer registered.
+  Permission nodes keep their existing names (`ui.command.ctplog`,
+  `ui.command.cmdlog`, `ui.command.deathlog`).
+
 ## [1.30.5-beta.1] - 2026-12-09
 
 ### Fixed
