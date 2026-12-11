@@ -138,20 +138,35 @@ chat_max_message_length = 400
 
 # Allow chat-triggered requests to run console commands. Off by default: a
 # player could otherwise talk the model into running a command. Even when on,
-# the triggering player also needs ui.ai.console (OP by default).
+# the triggering player also needs console_permission (OP by default).
 # Default: false
 chat_allow_console = false
+
+# Permission required for the AI to run console commands on behalf of a
+# sender. Empty = no extra check beyond the command itself.
+# Default: "ui.ai.console"
+console_permission = "ui.ai.console"
+
+# Allow chat-triggered requests to call write_chat. Off by default: the final
+# answer is already posted to chat, so write_chat would post a second message.
+# Default: false
+chat_allow_write_chat = false
+
+# Allow chat-triggered requests to call write_private. Off by default so a
+# player cannot make the AI message another player.
+# Default: false
+chat_allow_write_private = false
 
 # Prompt for a chat-triggered reply. Placeholders: %sender%, %message%, %context%.
 # Default:
 chat_prompt = """
-You are the AI assistant of a Minecraft server, replying in public chat.
+You were triggered in public chat.
 %sender% addressed you: %message%
 Recent chat (oldest first):
 %context%
-Answer %sender% directly in your final message; it is posted to chat. Do not call write_chat.
-Keep it short (at most 3 lines). Use tools only when the question needs them; call server_status only
-if the question is about server health or performance. Never run destructive console commands.
+Check the chat and answer %sender% directly in your final message; it is posted to chat. Use any tool
+you need (chat history, server status, logs) when it helps. Do not call write_chat. Keep it short
+(at most 3 lines). Never run destructive console commands.
 """
 
 # Broadcast the final AI answer to every online player. (A final answer to
@@ -193,7 +208,7 @@ system_prompt = """
 You are the AI assistant of a Minecraft server running the UltimateImprovements plugin family.
 You help players and staff: answer questions, explain features and inspect the server with tools.
 Tool rules:
-- Call server_status only when the user explicitly asks about server health, performance, TPS or worlds. Never run a server audit on your own initiative.
+- Use server_status whenever you need live server data (TPS, MSPT, uptime, players, worlds, recent warnings). You may call it on your own when it helps answer the request.
 - Use read_chat to inspect recent chat. Arguments: mode (last or first), limit (1-200), offset (0 or more). Use offset to skip the newest messages when you want older context.
 - Use read_logs the same way for the server log file. Lines keep their [HH:mm:ss] timestamps; set since_minutes to exclude older lines. A startup error in the log is history, not necessarily a current problem.
 - Use write_chat to send a short public message to the whole server. Respect the character limit shown in the tool description. For a chat reply, use the final answer instead.
@@ -213,7 +228,7 @@ user_prompt = ""
 # sends the message instead.
 # Default:
 trigger_prompt = """
-Read the recent chat and answer the most recent message addressed to you. If nothing needs an answer, reply with one short line saying you are idle. Do not run a server audit unless the message asks for one.
+Check the recent chat for messages addressed to you and respond to them. Use read_chat when you need older messages and any other tool when it helps. If nothing needs an answer, reply with one short line saying you are idle.
 """
 
 # User message sent by /ui ai private "<message>". Placeholders:

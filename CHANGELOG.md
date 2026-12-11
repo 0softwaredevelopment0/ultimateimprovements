@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.32.0-alpha.3] - 2026-12-11
+
+### Changed
+- **Tools are described as "use when needed", not "don't use unless asked".**
+  `server_status` may be called whenever live data helps answer a request, and
+  the trigger prompts tell the assistant to check the chat for messages
+  addressed to it and respond, using any tool that helps.
+- **All chat anti-abuse switches are config-driven.** Added
+  `ai.chat_allow_write_chat`, `ai.chat_allow_write_private` (both off by
+  default) and `ai.console_permission` (default `ui.ai.console`). The console
+  gate is no longer hard-coded to a permission node, and chat-triggered
+  requests can use `write_chat` / `write_private` only when the matching
+  switch is on.
+
 ## [1.32.0-alpha.2] - 2026-12-11
 
 ### Added
