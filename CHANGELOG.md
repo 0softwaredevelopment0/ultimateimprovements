@@ -3,6 +3,28 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.32.0-alpha.5] - 2026-12-12
+
+### Fixed
+- **Chat triggers now actually fire with UI-Chat installed.** UI-Chat cancels
+  `AsyncChatEvent` at `LOWEST` and re-broadcasts accepted messages itself, so
+  the AI's `MONITOR` listener never saw them. UI-Chat now reports every
+  accepted line to UI-AI through a new `CoreHooks.ChatMessageSink`, which also
+  restores `read_chat` history for triggers like `mcai respond test`. The old
+  listener stays as a fallback when the custom chat is disabled.
+
+### Changed
+- **The assistant chooses public/private/both per task.** A public chat trigger
+  answers publicly and `/ui ai private` answers privately by default; the new
+  `reply` tool lets the model pick `public`, `private` or `both` when the user
+  asks for it (for example `tps me and global`). The channel rules are built
+  into UI-AI, so an older `UI-AI.toml` gets them too.
+- **No more duplicate answers.** Once `reply` has delivered the answer, the
+  final model message is no longer posted again. `write_chat` and
+  `write_private` were replaced by `reply`; `ai.chat_allow_write_chat` and
+  `ai.chat_allow_write_private` were removed. `ai.write_chat_limit` and
+  `ai.write_private_limit` now cap `reply` text.
+
 ## [1.32.0-alpha.4] - 2026-12-11
 
 ### Changed

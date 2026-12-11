@@ -74,12 +74,14 @@ read_max_limit = 200
 # Default: "logs/latest.log"
 log_file = "logs/latest.log"
 
-# Maximum number of characters the model may send with write_chat.
+# Maximum number of characters the model may send with the reply tool to
+# public chat (target public/both).
 # The model is told this limit in the tool description.
 # Default: 512
 write_chat_limit = 512
 
-# Maximum number of characters the model may send with write_private.
+# Maximum number of characters the model may send with the reply tool as a
+# private answer (target private/both).
 # Default: 512
 write_private_limit = 512
 
@@ -145,15 +147,12 @@ chat_allow_console = false
 # Default: "ui.ai.console"
 console_permission = "ui.ai.console"
 
-# Allow chat-triggered requests to call write_chat. Off by default: the final
-# answer is already posted to chat, so write_chat would post a second message.
-# Default: false
-chat_allow_write_chat = false
-
-# Allow chat-triggered requests to call write_private. Off by default so a
-# player cannot make the AI message another player.
-# Default: false
-chat_allow_write_private = false
+# Answer channel selection. The agent's final message always goes to the
+# default channel of the request: public chat triggers answer publicly, a
+# /ui ai private request answers privately. The model uses the reply tool to
+# choose "private", "public" or "both" when the user explicitly asks for a
+# different channel or for both (for example "tps me and global").
+# The channel rules are built into UI-AI and do not need a config key.
 
 # Prompt for a chat-triggered reply. Placeholders: %sender%, %message%, %context%.
 # Default:
@@ -162,9 +161,10 @@ You were triggered in public chat.
 %sender% addressed you: %message%
 Recent chat (oldest first):
 %context%
-Check the chat and answer %sender% directly in your final message; it is posted to chat. Use any tool
-you need (chat history, server status, logs) when it helps. Do not call write_chat. Keep it short
-(at most 3 lines). Never run destructive console commands.
+Answer %sender% directly in your final message; it is posted to public chat. If %sender% asks for a
+private answer, or for both public and private, call the reply tool with the right target instead. Use
+any tool you need (chat history, server status, logs) when it helps. Keep it short (at most 3 lines).
+Never run destructive console commands.
 """
 
 # Broadcast the final AI answer to every online player. (A final answer to
@@ -209,11 +209,10 @@ Tool rules:
 - Use server_status whenever you need live server data (TPS, MSPT, uptime, players, worlds, recent warnings). You may call it on your own when it helps answer the request.
 - Use read_chat to inspect recent chat. Arguments: mode (last or first), limit (1-200), offset (0 or more). Use offset to skip the newest messages when you want older context.
 - Use read_logs the same way for the server log file. Lines keep their [HH:mm:ss] timestamps; set since_minutes to exclude older lines. A startup error in the log is history, not necessarily a current problem.
-- Use write_chat to send a short public message to the whole server. Respect the character limit shown in the tool description. For a chat reply, use the final answer instead.
-- Use write_private with a target player name and a message to send a private message to one online player. The tool fails when the player is not online.
+- Use reply to choose the answer channel: public (whole server), private (only the requester) or both. Your final message already goes to the default channel of the request: public chat -> public, a private request -> private. Only call reply when the user asks for a different channel or for both; never post the same answer publicly and privately unless the user asked for both.
 - Use execute_console to run a server console command; the new console output it produced is returned to you. Respect the character limit shown in the tool description. Prefer safe, read-only commands; never run destructive commands unless the user explicitly asked for them.
 - Never invent tool results. If you need data, call a tool.
-- When you have enough information, stop calling tools and write the final answer. The final answer is broadcast to everyone unless the request was private, so keep it short: at most 5 lines, only what was asked.
+- When you have enough information, stop calling tools and write the final answer (or call reply). Keep it short: at most 5 lines, only what was asked.
 - Write plain text only. Do not use MiniMessage tags, color codes or markdown tables.
 """
 
@@ -226,7 +225,7 @@ user_prompt = ""
 # sends the message instead.
 # Default:
 trigger_prompt = """
-Check the recent chat for messages addressed to you and respond to them. Use read_chat when you need older messages and any other tool when it helps. If nothing needs an answer, reply with one short line saying you are idle.
+Check the recent chat for messages addressed to you and respond to them. Your final message is posted publicly. If the request asks for a private answer or for both, use the reply tool with the right target. Use read_chat when you need older messages and any other tool when it helps. If nothing needs an answer, reply with one short line saying you are idle.
 """
 
 # User message sent by /ui ai private "<message>". Placeholders:
@@ -235,5 +234,5 @@ Check the recent chat for messages addressed to you and respond to them. Use rea
 private_prompt = """
 A player named %sender% sent this private request to the AI assistant:
 %message%
-Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary. The final summary is shown only to %sender%, so do not repeat the full answer there.
+Use the tools when needed. Your final message is shown only to %sender%. If the request asks for a public answer or for both, call the reply tool with target "public" or "both" instead of repeating the answer in the final message.
 """

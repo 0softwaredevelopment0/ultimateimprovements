@@ -2,6 +2,7 @@ package com.ultimateimprovements.chat;
 
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.core.api.CheckBridge;
+import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.config.MessagesManager;
 
 import com.ultimateimprovements.punish.PunishmentManager;
@@ -475,15 +476,23 @@ public class ChatManager implements Listener {
             return;
         }
 
+        // The message passed every check and will be delivered. Report it to
+        // the core bridge: this handler cancels AsyncChatEvent and broadcasts
+        // manually, so a normal Bukkit listener can no longer observe the
+        // message. UI-AI uses this hook for its chat history and trigger words.
+        //
         // PRIVATE channel renders with the same style as /msg
         // (sender sees "You » target", receiver sees "sender » You").
         if (channel == ChatChannel.PRIVATE) {
+            CoreHooks.onChatMessage(player, messageText, true);
             sendPrivateStyled(player, messageText);
             event.setCancelled(true);
             return;
         }
 
         if (format == null || format.isEmpty()) return;
+
+        CoreHooks.onChatMessage(player, messageText, false);
 
         // Build message component.
         //

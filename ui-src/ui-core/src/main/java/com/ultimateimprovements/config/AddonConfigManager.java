@@ -524,8 +524,42 @@ public final class AddonConfigManager {
      *
      * @return number of upgraded values
      */
+    /**
+     * UI-AI trigger list upgrade. Alpha.1 shipped {@code ["ai", "дипсик"]};
+     * alpha.4 replaced it with the English whole-word trigger list. Repair only
+     * fills missing keys, so untouched installations would keep the old list and
+     * never answer {@code mcai}, {@code agent}, ... The old two-entry list is
+     * upgraded as-is; a customised list is left alone. The two chat write
+     * switches were removed in 1.32.0-alpha.5 and are dropped from the file.
+     *
+     * @return number of upgraded values
+     */
+    private static int upgradeAiSettings(YamlConfiguration view) {
+        int upgraded = 0;
+
+        List<String> triggers = view.getStringList("ai.chat_triggers");
+        if (triggers != null && triggers.size() == 2
+                && "ai".equalsIgnoreCase(triggers.get(0).strip())
+                && "дипсик".equalsIgnoreCase(triggers.get(1).strip())) {
+            view.set("ai.chat_triggers", new ArrayList<>(List.of(
+                    "ai", "agent", "assistant", "chatai", "minecraftai", "mcai")));
+            upgraded++;
+            ConsoleLogger.info("[Config/UI-AI] Upgraded ai.chat_triggers to the English whole-word list");
+        }
+
+        for (String key : new String[]{"ai.chat_allow_write_chat", "ai.chat_allow_write_private"}) {
+            if (view.isSet(key)) {
+                view.set(key, null);
+                upgraded++;
+                ConsoleLogger.info("[Config/UI-AI] Removed obsolete " + key + " (replaced by the reply tool)");
+            }
+        }
+        return upgraded;
+    }
+
     private static int upgradeExistingValues(String addon, YamlConfiguration view) {
         if ("UI-Chat".equals(addon)) return upgradeChatFormatColors(view);
+        if ("UI-AI".equals(addon)) return upgradeAiSettings(view);
         if ("UI-Player".equals(addon)) return upgradeAttributeUnits(view);
         if ("UI-MBS".equals(addon)) return upgradeMeltdownCountdowns(view);
         if ("UI-Guard".equals(addon)) return upgradeGuardCommandLists(view);
