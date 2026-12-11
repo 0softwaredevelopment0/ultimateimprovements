@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.core.Permissions;
+import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 
@@ -67,11 +68,25 @@ public final class AiService {
               since_minutes to drop old lines. A startup error in the log is history, not necessarily a current problem.
             - Use execute_console to run a command; its new console output is returned to you. Never run destructive
               commands unless the user explicitly asked for them.
-            - Use write_chat to talk publicly and write_private to message one player. For a chat reply, write the
-              answer as your final message instead of calling write_chat.
+            - Use reply to choose the answer channel: public (whole server), private (only the requester) or both.
+              Your final message already goes to the default channel of the request: public chat -> public,
+              a private request -> private. Only call reply when the user asks for a different channel or for
+              both; never post the same answer publicly and privately unless the user asked for both.
             - Never invent tool results. If you need data, call a tool.
-            - When you have enough information, stop calling tools and write the final answer. Keep it short:
-              at most 5 lines, only what was asked. Plain text only, no MiniMessage tags or markdown.
+            - When you have enough information, stop calling tools and write the final answer (or call reply).
+              Keep it short: at most 5 lines, only what was asked. Plain text only, no MiniMessage tags or markdown.
+            """;
+
+    private static final String REPLY_RULES = """
+            Reply channel rules for this request:
+            - Your final message is delivered to the default channel: %default%.
+            - Use the reply tool only when the user explicitly asks for a different channel or for more than one
+              channel. Targets: "public" = the whole server, "private" = only the requester, "both" = whole server
+              plus a private copy to the requester.
+            - Never send the same answer to both channels unless the user asked for both (for example
+              "tps me and global" means target "both"; "send it privately" means target "private").
+            - After a successful reply call, do not repeat the answer in your final message; a short status line is
+              enough (it is not posted anywhere).
             """;
 
     private static final String DEFAULT_CHAT_PROMPT = """
@@ -79,15 +94,17 @@ public final class AiService {
             %sender% addressed you: %message%
             Recent chat (oldest first):
             %context%
-            Check the chat and answer %sender% directly in your final message; it is posted to chat. Use any tool
-            you need (chat history, server status, logs) when it helps. Do not call write_chat. Keep it short
-            (at most 3 lines). Never run destructive console commands.
+            Answer %sender% directly in your final message; it is posted to public chat. If %sender% asks for a
+            private answer, or for both public and private, call the reply tool with the right target instead. Use
+            any tool you need (chat history, server status, logs) when it helps. Keep it short (at most 3 lines).
+            Never run destructive console commands.
             """;
 
     private static final String DEFAULT_TRIGGER_PROMPT = """
-            Check the recent chat for messages addressed to you and respond to them. Use read_chat when you need
-            older messages and any other tool when it helps. If nothing needs an answer, reply with one short line
-            saying you are idle.
+            Check the recent chat for messages addressed to you and respond to them. Your final message is posted
+            publicly. If the request asks for a private answer or for both, use the reply tool with the right target.
+            Use read_chat when you need older messages and any other tool when it helps. If nothing needs an answer,
+            reply with one short line saying you are idle.
             """;
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -134,8 +151,9 @@ public final class AiService {
     private static String userPrompt = "";
     private static String triggerPrompt = DEFAULT_TRIGGER_PROMPT;
     private static String privatePrompt = "A player named %sender% sent this private request to the AI assistant:\n%message%\n"
-            + "Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary. "
-            + "The final summary is shown only to %sender%, so do not repeat the full answer there.";
+            + "Use the tools when needed. Your final message is shown only to %sender%. If the request asks for a "
+            + "public answer or for both, call the reply tool with target \"public\" or \"both\" instead of repeating "
+            + "the answer in the final message.";
 
     private static boolean chatEnabled = true;
     private static List<String> chatTriggers = new ArrayList<>(
@@ -146,8 +164,6 @@ public final class AiService {
     private static int chatContextLines = 10;
     private static int chatMaxMessageLength = 400;
     private static boolean chatAllowConsole = false;
-    private static boolean chatAllowWriteChat = false;
-    private static boolean chatAllowWritePrivate = false;
     private static String consolePermission = "ui.ai.console";
     private static String chatPrompt = DEFAULT_CHAT_PROMPT;
     private static final Map<java.util.UUID, Long> CHAT_COOLDOWN = new ConcurrentHashMap<>();
@@ -167,6 +183,9 @@ public final class AiService {
         loadConfig();
         AiChatHistory.setCapacity(chatHistorySize);
         owner.getServer().getPluginManager().registerEvents(new AiChatListener(), owner);
+        // UI-Chat cancels AsyncChatEvent and re-broadcasts accepted lines, so it
+        // reports them through this bridge instead of a Bukkit listener.
+        CoreHooks.setChatMessageSink(AiService::onAcceptedChat);
 
         if (!enabled) {
             ConsoleLogger.info("[AI] Disabled in UI-AI.toml.");
@@ -192,6 +211,7 @@ public final class AiService {
             breakerTask.cancel();
             breakerTask = null;
         }
+        CoreHooks.setChatMessageSink(null);
         RUNNING.set(false);
         DUPLICATE_CALLS.clear();
         plugin = null;
@@ -235,7 +255,9 @@ public final class AiService {
         triggerPrompt = cfg.getString("ai.trigger_prompt", DEFAULT_TRIGGER_PROMPT);
         privatePrompt = cfg.getString("ai.private_prompt",
                 "A player named %sender% sent this private request to the AI assistant:\n%message%\n"
-                        + "Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary.");
+                        + "Use the tools when needed. Your final message is shown only to %sender%. If the request asks "
+                        + "for a public answer or for both, call the reply tool with target \"public\" or \"both\" "
+                        + "instead of repeating the answer in the final message.");
         chatEnabled = cfg.getBoolean("ai.chat_enabled", true);
         List<String> configuredTriggers = cfg.getStringList("ai.chat_triggers");
         if (configuredTriggers != null && !configuredTriggers.isEmpty()) {
@@ -247,8 +269,6 @@ public final class AiService {
         chatContextLines = Math.max(0, cfg.getInt("ai.chat_context_lines", 10));
         chatMaxMessageLength = Math.max(1, cfg.getInt("ai.chat_max_message_length", 400));
         chatAllowConsole = cfg.getBoolean("ai.chat_allow_console", false);
-        chatAllowWriteChat = cfg.getBoolean("ai.chat_allow_write_chat", false);
-        chatAllowWritePrivate = cfg.getBoolean("ai.chat_allow_write_private", false);
         consolePermission = cfg.getString("ai.console_permission", "ui.ai.console");
         chatPrompt = cfg.getString("ai.chat_prompt", DEFAULT_CHAT_PROMPT);
         CHAT_COOLDOWN.clear();
@@ -327,14 +347,25 @@ public final class AiService {
     // ========================================================================
 
     /**
+     * Sink installed in {@link CoreHooks}. UI-Chat reports every accepted chat
+     * line here because it cancels {@code AsyncChatEvent} before re-broadcasting
+     * the message itself. Private player-to-player lines never address the AI,
+     * so only normal channels feed the history and the trigger words.
+     */
+    static void onAcceptedChat(Player player, String message, boolean privateChat) {
+        if (privateChat) return;
+        AiChatHistory.add(player.getName(), message);
+        onChatMessage(player, message);
+    }
+
+    /**
      * Entry point for {@link AiChatListener}: replies when a public chat message
      * addresses one of the configured trigger words. Abuse guards run before any
      * API call: permission, message length, per-player cooldown and a global
      * requests-per-minute cap. Console commands stay disabled unless the player
      * has {@code ui.ai.console} and {@code ai.chat_allow_console} is on.
      */
-    public static void onChatMessage(Player player, String message) {
-        if (player == null || message == null) return;
+    public static void onChatMessage(Player player, String message) {        if (player == null || message == null) return;
         if (!chatEnabled || !enabled || breaker) return;
         if (message.length() > chatMaxMessageLength) return;
         if (!isChatTrigger(message)) return;
@@ -381,6 +412,13 @@ public final class AiService {
         return prompt.replace("%context%", recentChatLines(chatContextLines))
                 .replace("%sender%", sender)
                 .replace("%message%", message);
+    }
+
+    /** Hard-coded channel rules so an older UI-AI.toml still gets the fix. */
+    private static String replyRules(boolean defaultPublic) {
+        return REPLY_RULES.replace("%default%", defaultPublic
+                ? "public chat (the whole server sees the answer)"
+                : "private (only the requester sees the answer)");
     }
 
     private static String recentChatLines(int count) {
@@ -619,16 +657,17 @@ public final class AiService {
     // AGENT LOOP
     // ========================================================================
 
-    private static void startAgent(CommandSender sender, String userContent, boolean publicAnswer,
+    private static void startAgent(CommandSender sender, String userContent, boolean defaultPublic,
                                    boolean allowConsole, boolean chatReply) {
         if (plugin == null || !plugin.isEnabled()) {
             RUNNING.set(false);
             return;
         }
+        AgentRun run = new AgentRun(sender, allowConsole, chatReply, defaultPublic);
         try {
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 try {
-                    runAgent(sender, userContent, publicAnswer, allowConsole, chatReply);
+                    runAgent(run, userContent);
                 } catch (AiException e) {
                     sendError(sender, e.getMessage());
                 } catch (Exception e) {
@@ -643,12 +682,12 @@ public final class AiService {
         }
     }
 
-    private static void runAgent(CommandSender sender, String userContent, boolean publicAnswer,
-                                 boolean allowConsole, boolean chatReply) throws Exception {
+    private static void runAgent(AgentRun run, String userContent) throws Exception {
         DUPLICATE_CALLS.clear();
 
         JsonArray messages = new JsonArray();
         messages.add(message("system", systemPrompt == null ? DEFAULT_SYSTEM_PROMPT : systemPrompt));
+        messages.add(message("system", replyRules(run.defaultPublic)));
         if (userPrompt != null && !userPrompt.isBlank()) {
             messages.add(message("user", userPrompt));
         }
@@ -690,7 +729,7 @@ public final class AiService {
 
                     String result;
                     try {
-                        result = executeTool(name, arguments, allowConsole, chatReply);
+                        result = executeTool(name, arguments, run);
                     } catch (Exception e) {
                         result = "Error while running " + name + ": "
                                 + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
@@ -705,7 +744,7 @@ public final class AiService {
             if (content == null || content.isBlank()) {
                 throw new AiException("AI returned an empty final answer.");
             }
-            deliverFinal(sender, content, publicAnswer);
+            deliverFinal(run, content);
             return;
         }
 
@@ -820,10 +859,15 @@ public final class AiService {
                         property("mode", "string", "last or first", "last", "first"),
                         property("limit", "integer", "How many lines to return (1-" + readMaxLimit + ")"),
                         property("offset", "integer", "How many lines to skip from the selected end"))));
-        tools.add(function("write_chat",
-                "Send a public chat message to the whole server. Maximum " + writeChatLimit
-                        + " characters. The assistant prefix is added automatically.",
-                props(propertyRequired("text", "string", "Message text (max " + writeChatLimit + " characters)"))));
+        tools.add(function("reply",
+                "Send the answer to a chosen channel. Use this only when the user asks for a channel different from "
+                        + "the default or for more than one channel. target: \"public\" = the whole server, "
+                        + "\"private\" = only the requester, \"both\" = the whole server plus a private copy to the "
+                        + "requester. After a successful call, do not repeat the answer in the final message.",
+                props(
+                        propertyRequired("target", "string", "public, private or both", "public", "private", "both"),
+                        propertyRequired("text", "string",
+                                "Answer text (max " + finalAnswerLimit + " characters)"))));
         tools.add(function("read_logs",
                 "Read the server log file. Flags: -m last|first (default last), -l <1-" + readMaxLimit
                         + "> (default " + readDefaultLimit + "), -o <offset> (default 0). "
@@ -840,13 +884,6 @@ public final class AiService {
                         + "it produced. Maximum " + executeConsoleLimit + " characters. Prefer safe, read-only commands.",
                 props(propertyRequired("command", "string",
                         "Console command (max " + executeConsoleLimit + " characters)"))));
-        tools.add(function("write_private",
-                "Send a private message to one online player. Flag: -t <player> (required). Maximum "
-                        + writePrivateLimit + " characters. Fails when the player is not online.",
-                props(
-                        propertyRequired("target", "string", "Exact online player name"),
-                        propertyRequired("message", "string",
-                                "Private message (max " + writePrivateLimit + " characters)"))));
         return tools;
     }
 
@@ -901,24 +938,23 @@ public final class AiService {
         return property;
     }
 
-    private static String executeTool(String name, JsonObject args, boolean allowConsole, boolean chatReply)
+    private static JsonObject propertyRequired(String name, String type, String description, String... enumValues) {
+        JsonObject property = property(name, type, description, enumValues);
+        property.addProperty("__required", true);
+        return property;
+    }
+
+    private static String executeTool(String name, JsonObject args, AgentRun run)
             throws Exception {
-        if (chatReply && "write_chat".equals(name) && !chatAllowWriteChat) {
-            return "Error: write_chat is disabled for chat-triggered requests. Answer with your final message instead.";
-        }
-        if (chatReply && "write_private".equals(name) && !chatAllowWritePrivate) {
-            return "Error: write_private is disabled for chat-triggered requests. Answer with your final message instead.";
-        }
-        if ("execute_console".equals(name) && !allowConsole) {
+        if ("execute_console".equals(name) && !run.allowConsole) {
             return "Error: console commands are disabled for this request. Answer from your own knowledge or other tools.";
         }
         return switch (name) {
             case "server_status" -> serverStatusTool();
             case "read_chat" -> readChatTool(args);
-            case "write_chat" -> writeChatTool(args);
+            case "reply" -> replyTool(args, run);
             case "read_logs" -> readLogsTool(args);
             case "execute_console" -> executeConsoleTool(args);
-            case "write_private" -> writePrivateTool(args);
             default -> "Error: unknown tool '" + name + "'.";
         };
     }
@@ -931,18 +967,44 @@ public final class AiService {
         return result.isEmpty() ? "(no chat messages in the selected range)" : result;
     }
 
-    private static String writeChatTool(JsonObject args) throws Exception {
+    /**
+     * Delivers the answer to the channel the model selected. The default
+     * channel is handled by {@link #deliverFinal}; this tool exists for the
+     * explicit "private", "public" and "both" requests.
+     */
+    private static String replyTool(JsonObject args, AgentRun run) throws Exception {
+        String target = stringOr(args, "target", "").strip().toLowerCase(Locale.ROOT);
         String text = stringOr(args, "text", "");
+        if (target.isEmpty()) return "Error: target is required (public, private or both).";
         if (text == null || text.isBlank()) return "Error: text is required.";
-        boolean truncated = text.length() > writeChatLimit;
-        String message = truncated ? text.substring(0, writeChatLimit) : text;
-        callSync(() -> {
-            broadcastPublic(message);
-            return null;
-        });
-        AiChatHistory.addAssistant(message);
-        return "Public message sent to chat (max " + writeChatLimit + " characters)"
-                + (truncated ? "; the text was truncated." : ".");
+
+        String answer = capFinalAnswer(text);
+        boolean toPublic = target.equals("public") || target.equals("both");
+        boolean toPrivate = target.equals("private") || target.equals("both");
+        if (!toPublic && !toPrivate) {
+            return "Error: invalid target '" + target + "'. Use public, private or both.";
+        }
+
+        int limit = toPublic ? writeChatLimit : writePrivateLimit;
+        boolean truncated = answer.length() > limit;
+        if (truncated) answer = answer.substring(0, limit).strip();
+
+        final String finalAnswer = answer;
+        if (toPublic) {
+            callSync(() -> {
+                broadcastPublic(finalAnswer);
+                return null;
+            });
+            AiChatHistory.addAssistant(finalAnswer);
+        }
+        if (toPrivate) {
+            sendPrivateAnswer(run.sender, finalAnswer);
+        }
+        run.replied = true;
+
+        String channels = toPublic && toPrivate ? "public chat and privately to the requester"
+                : toPublic ? "public chat" : "the requester privately";
+        return "Answer sent to " + channels + "." + (truncated ? " The text was truncated." : "");
     }
 
     private static String readLogsTool(JsonObject args) {
@@ -1154,26 +1216,21 @@ public final class AiService {
         return line.length() <= max ? line : line.substring(0, max) + "...";
     }
 
-    private static String writePrivateTool(JsonObject args) throws Exception {
-        String target = stringOr(args, "target", "");
-        String message = stringOr(args, "message", "");
-        if (target == null || target.isBlank()) return "Error: target is required.";
-        if (message == null || message.isBlank()) return "Error: message is required.";
-        boolean truncated = message.length() > writePrivateLimit;
-        String finalMessage = truncated ? message.substring(0, writePrivateLimit) : message;
-
-        Player player = Bukkit.getPlayerExact(target);
-        if (player == null) {
-            return "Error: player '" + target + "' is not online.";
-        }
-        final String playerName = player.getName();
+    /** Sends a private answer to the requester only (player or console). */
+    private static void sendPrivateAnswer(CommandSender sender, String text) throws Exception {
+        if (sender == null) return;
+        String targetName = sender.getName();
+        String formatted = MessageUtil.PREFIX
+                + (privatePrefix == null ? "" : privatePrefix.replace("%target%", targetName))
+                + escapeMiniMessage(text);
+        net.kyori.adventure.text.Component component = MessageUtil.parse(formatted);
         callSync(() -> {
-            String prefix = privatePrefix == null ? "" : privatePrefix.replace("%target%", playerName);
-            player.sendMessage(MessageUtil.parse(MessageUtil.PREFIX + prefix + escapeMiniMessage(finalMessage)));
+            sender.sendMessage(component);
+            if (broadcastConsole && !(sender instanceof ConsoleCommandSender)) {
+                Bukkit.getConsoleSender().sendMessage(component);
+            }
             return null;
         });
-        return "Private message sent to " + playerName + " (max " + writePrivateLimit + " characters)"
-                + (truncated ? "; the text was truncated." : ".");
     }
 
     private static String slice(List<String> all, String mode, int limit, int offset) {
@@ -1202,18 +1259,27 @@ public final class AiService {
     // OUTPUT
     // ========================================================================
 
-    private static void deliverFinal(CommandSender sender, String text, boolean publicAnswer) {
+    private static void deliverFinal(AgentRun run, String text) {
         String capped = capFinalAnswer(text);
+        if (run.replied) {
+            // The reply tool already delivered the answer to the chosen channel.
+            // Do not post it a second time.
+            ConsoleLogger.info("[AI] final note (not posted): "
+                    + truncateLine(capped.replace('\n', ' ').replace('\r', ' '), 300));
+            return;
+        }
+        String privateText = MessageUtil.PREFIX
+                + (privatePrefix == null ? "" : privatePrefix.replace("%target%",
+                        run.sender == null ? "Console" : run.sender.getName()))
+                + escapeMiniMessage(capped);
         Runnable task = () -> {
-            String formatted = MessageUtil.PREFIX + (aiPrefix == null ? "" : aiPrefix)
-                    + escapeMiniMessage(capped);
-            net.kyori.adventure.text.Component component = MessageUtil.parse(formatted);
-            if (publicAnswer) {
-                broadcastPublic(component);
+            if (run.defaultPublic) {
+                broadcastPublic(MessageUtil.parse(MessageUtil.PREFIX
+                        + (aiPrefix == null ? "" : aiPrefix) + escapeMiniMessage(capped)));
                 AiChatHistory.addAssistant(capped);
             } else {
-                if (sender != null) sender.sendMessage(component);
-                if (broadcastConsole) Bukkit.getConsoleSender().sendMessage(component);
+                if (run.sender != null) run.sender.sendMessage(MessageUtil.parse(privateText));
+                if (broadcastConsole) Bukkit.getConsoleSender().sendMessage(MessageUtil.parse(privateText));
             }
         };
         if (Bukkit.isPrimaryThread()) task.run();
@@ -1367,6 +1433,22 @@ public final class AiService {
 
     private static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    /** Per-request state shared by the agent loop and the tools. */
+    private static final class AgentRun {
+        final CommandSender sender;
+        final boolean allowConsole;
+        final boolean chatReply;
+        final boolean defaultPublic;
+        boolean replied;
+
+        AgentRun(CommandSender sender, boolean allowConsole, boolean chatReply, boolean defaultPublic) {
+            this.sender = sender;
+            this.allowConsole = allowConsole;
+            this.chatReply = chatReply;
+            this.defaultPublic = defaultPublic;
+        }
     }
 
     /** Internal exception carrying a user-facing error reason. */

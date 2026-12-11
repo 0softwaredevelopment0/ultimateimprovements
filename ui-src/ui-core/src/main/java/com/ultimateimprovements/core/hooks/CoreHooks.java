@@ -96,6 +96,39 @@ public final class CoreHooks {
         if (player != null) vanishToggle.accept(player);
     }
 
+    // ── Accepted chat messages (installed by UI-AI) ──────────────────────
+
+    /**
+     * Receives chat lines that passed every game-side check. UI-Chat cancels
+     * {@code AsyncChatEvent} and re-broadcasts the message itself, so a normal
+     * Bukkit listener never sees an accepted line. UI-Chat reports it here
+     * instead; UI-AI installs the sink for its chat history and chat triggers.
+     */
+    public interface ChatMessageSink {
+        /**
+         * @param player      the sender
+         * @param message     the plain-text message
+         * @param privateChat true when the message went to the private channel
+         *                    (player-to-player, not a public broadcast)
+         */
+        void onChatMessage(Player player, String message, boolean privateChat);
+    }
+
+    private static volatile ChatMessageSink chatMessageSink;
+
+    /** Installed by UI-AI at startup, cleared on its shutdown. */
+    public static void setChatMessageSink(ChatMessageSink sink) {
+        chatMessageSink = sink;
+    }
+
+    /** Reports one accepted chat line (no-op when UI-AI is absent). */
+    public static void onChatMessage(Player player, String message, boolean privateChat) {
+        ChatMessageSink sink = chatMessageSink;
+        if (sink != null && player != null && message != null) {
+            sink.onChatMessage(player, message, privateChat);
+        }
+    }
+
     // ── Block-break counters (timed challenges) ──────────────────────────
 
     /** Installed by the world/challenge addon. */
