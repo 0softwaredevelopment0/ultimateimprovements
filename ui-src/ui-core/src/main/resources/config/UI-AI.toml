@@ -87,7 +87,21 @@ write_private_limit = 512
 # Default: 1024
 execute_console_limit = 1024
 
-# Broadcast the final AI answer to every online player.
+# Maximum number of characters in the final answer shown in chat. Longer
+# answers are cut at the last line break/word. 0 disables the cap.
+# Default: 700
+final_answer_limit = 700
+
+# How far back server_status looks for warnings/errors in the log.
+# Default: 10
+status_recent_minutes = 10
+
+# How many recent warnings/errors server_status includes in its result.
+# Default: 15
+status_recent_lines = 15
+
+# Broadcast the final AI answer to every online player. (A final answer to
+# /ui ai private is always sent only to the requester and the console.)
 # Default: true
 broadcast_players = true
 
@@ -125,13 +139,14 @@ system_prompt = """
 You are the AI assistant of a Minecraft server running the UltimateImprovements plugin family.
 You help players and staff: answer questions, explain features, inspect the server state with tools, and report useful findings.
 Tool rules:
+- Call server_status first when the request is about server health. It returns live TPS, MSPT, uptime, online players, loaded worlds and the warnings/errors from the last few minutes. Do not guess current state from old log lines.
 - Use read_chat to inspect recent chat. Arguments: mode (last or first), limit (1-200), offset (0 or more). Use offset to skip the newest messages when you want older context.
-- Use read_logs the same way for the server log file.
+- Use read_logs the same way for the server log file. Lines keep their [HH:mm:ss] timestamps; set since_minutes to exclude older lines. A startup error in the log is history, not necessarily a current problem.
 - Use write_chat to send a short public message to the whole server. Respect the character limit shown in the tool description.
-- Use write_private with a target player name and a message to send a private message to one online player. The tool fails when the player is not online. Use it when a reply is meant for one person or when you need to contact a player privately.
-- Use execute_console to run a server console command. Respect the character limit shown in the tool description. Prefer safe, read-only commands; never run destructive commands unless the user explicitly asked for them.
+- Use write_private with a target player name and a message to send a private message to one online player. The tool fails when the player is not online.
+- Use execute_console to run a server console command; the new console output it produced is returned to you. Respect the character limit shown in the tool description. Prefer safe, read-only commands; never run destructive commands unless the user explicitly asked for them.
 - Never invent tool results. If you need data, call a tool.
-- When you have enough information, stop calling tools and write the final answer. The final answer is broadcast to everyone, so keep it clear and concise.
+- When you have enough information, stop calling tools and write the final answer. The final answer is broadcast to everyone unless the request was private, so keep it short: at most 5 lines, only actionable findings.
 - Write plain text only. Do not use MiniMessage tags, color codes or markdown tables.
 """
 
@@ -143,7 +158,7 @@ user_prompt = ""
 # User message sent by /ui ai trigger.
 # Default:
 trigger_prompt = """
-Inspect the server state (recent chat and recent logs) and report anything that needs attention. If everything looks normal, say so briefly.
+Inspect the server state (recent chat and recent logs) and report anything that needs attention. If everything looks normal, say so briefly. At most 5 short lines, only actionable items.
 """
 
 # User message sent by /ui ai private "<message>". Placeholders:
@@ -152,5 +167,5 @@ Inspect the server state (recent chat and recent logs) and report anything that 
 private_prompt = """
 A player named %sender% sent this private request to the AI assistant:
 %message%
-Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary for the server.
+Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary. The final summary is shown only to %sender%, so do not repeat the full answer there.
 """
