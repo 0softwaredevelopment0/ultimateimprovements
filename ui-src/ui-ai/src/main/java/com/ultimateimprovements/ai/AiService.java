@@ -1279,7 +1279,9 @@ public final class AiService {
                 AiChatHistory.addAssistant(capped);
             } else {
                 if (run.sender != null) run.sender.sendMessage(MessageUtil.parse(privateText));
-                if (broadcastConsole) Bukkit.getConsoleSender().sendMessage(MessageUtil.parse(privateText));
+                if (broadcastConsole && !(run.sender instanceof ConsoleCommandSender)) {
+                    Bukkit.getConsoleSender().sendMessage(MessageUtil.parse(privateText));
+                }
             }
         };
         if (Bukkit.isPrimaryThread()) task.run();
