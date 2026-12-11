@@ -61,8 +61,8 @@ public final class AiService {
             You are the AI assistant of a Minecraft server running the UltimateImprovements plugin family.
             You help players and staff by answering questions, explaining features and inspecting the server with tools.
             Tool rules:
-            - Call server_status only when the user explicitly asks about server health, performance, TPS or worlds.
-              Never run a server audit on your own initiative.
+            - Use server_status whenever you need live server data (TPS, MSPT, uptime, players, worlds, recent
+              warnings). You may call it on your own when it helps answer the request.
             - Use read_chat to inspect recent chat and read_logs for the log. Both keep their timestamps; use
               since_minutes to drop old lines. A startup error in the log is history, not necessarily a current problem.
             - Use execute_console to run a command; its new console output is returned to you. Never run destructive
@@ -75,18 +75,19 @@ public final class AiService {
             """;
 
     private static final String DEFAULT_CHAT_PROMPT = """
-            You are the AI assistant of a Minecraft server, replying in public chat.
+            You were triggered in public chat.
             %sender% addressed you: %message%
             Recent chat (oldest first):
             %context%
-            Answer %sender% directly in your final message; it is posted to chat. Do not call write_chat.
-            Keep it short (at most 3 lines). Use tools only when the question needs them; call server_status only
-            if the question is about server health or performance. Never run destructive console commands.
+            Check the chat and answer %sender% directly in your final message; it is posted to chat. Use any tool
+            you need (chat history, server status, logs) when it helps. Do not call write_chat. Keep it short
+            (at most 3 lines). Never run destructive console commands.
             """;
 
     private static final String DEFAULT_TRIGGER_PROMPT = """
-            Read the recent chat and answer the most recent message addressed to you. If nothing needs an answer,
-            reply with one short line saying you are idle. Do not run a server audit unless the message asks for one.
+            Check the recent chat for messages addressed to you and respond to them. Use read_chat when you need
+            older messages and any other tool when it helps. If nothing needs an answer, reply with one short line
+            saying you are idle.
             """;
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -144,6 +145,9 @@ public final class AiService {
     private static int chatContextLines = 10;
     private static int chatMaxMessageLength = 400;
     private static boolean chatAllowConsole = false;
+    private static boolean chatAllowWriteChat = false;
+    private static boolean chatAllowWritePrivate = false;
+    private static String consolePermission = "ui.ai.console";
     private static String chatPrompt = DEFAULT_CHAT_PROMPT;
     private static final Map<java.util.UUID, Long> CHAT_COOLDOWN = new ConcurrentHashMap<>();
 
@@ -242,6 +246,9 @@ public final class AiService {
         chatContextLines = Math.max(0, cfg.getInt("ai.chat_context_lines", 10));
         chatMaxMessageLength = Math.max(1, cfg.getInt("ai.chat_max_message_length", 400));
         chatAllowConsole = cfg.getBoolean("ai.chat_allow_console", false);
+        chatAllowWriteChat = cfg.getBoolean("ai.chat_allow_write_chat", false);
+        chatAllowWritePrivate = cfg.getBoolean("ai.chat_allow_write_private", false);
+        consolePermission = cfg.getString("ai.console_permission", "ui.ai.console");
         chatPrompt = cfg.getString("ai.chat_prompt", DEFAULT_CHAT_PROMPT);
         CHAT_COOLDOWN.clear();
         synchronized (CHAT_LOCK) {
@@ -286,7 +293,7 @@ public final class AiService {
         } else {
             prompt = sender.getName() + " asked: " + message;
         }
-        startAgent(sender, prompt, true, sender.hasPermission(Permissions.CMD_AI_CONSOLE), false);
+        startAgent(sender, prompt, true, canUseConsole(sender), false);
         return true;
     }
 
@@ -310,7 +317,7 @@ public final class AiService {
                 ? "%message%"
                 : privatePrompt;
         prompt = prompt.replace("%sender%", sender.getName()).replace("%message%", message);
-        startAgent(sender, prompt, false, sender.hasPermission(Permissions.CMD_AI_CONSOLE), false);
+        startAgent(sender, prompt, false, canUseConsole(sender), false);
         return true;
     }
 
@@ -344,7 +351,7 @@ public final class AiService {
         CHAT_COOLDOWN.put(player.getUniqueId(), now);
         rememberChatRequest(now);
 
-        boolean allowConsole = chatAllowConsole && player.hasPermission(Permissions.CMD_AI_CONSOLE);
+        boolean allowConsole = chatAllowConsole && canUseConsole(player);
         startAgent(player, buildChatPrompt(player.getName(), message), true, allowConsole, true);
     }
 
@@ -425,6 +432,13 @@ public final class AiService {
         if (sender.hasPermission(node)) return true;
         sendError(sender, "You do not have permission: " + node);
         return false;
+    }
+
+    /** Console tool gate; the node is configurable via {@code ai.console_permission}. */
+    private static boolean canUseConsole(CommandSender sender) {
+        if (sender == null) return false;
+        return consolePermission == null || consolePermission.isBlank()
+                || sender.hasPermission(consolePermission);
     }
 
     // ========================================================================
@@ -787,8 +801,8 @@ public final class AiService {
         tools.add(function("server_status",
                 "Return live server state: TPS (1m/5m/15m), average tick time (MSPT), uptime, online players, "
                         + "loaded worlds with player counts, and warnings/errors from the last "
-                        + statusRecentMinutes + " minutes. Call this only when the user asks about server "
-                        + "health or performance, not on your own initiative.",
+                        + statusRecentMinutes + " minutes. Use it whenever live server data helps answer the "
+                        + "request.",
                 props()));
         tools.add(function("read_chat",
                 "Read recent public chat. Flags: -m last|first (default last), -l <1-" + readMaxLimit
@@ -882,11 +896,11 @@ public final class AiService {
 
     private static String executeTool(String name, JsonObject args, boolean allowConsole, boolean chatReply)
             throws Exception {
-        if (chatReply && ("execute_console".equals(name)
-                || "write_chat".equals(name)
-                || "write_private".equals(name))) {
-            return "Error: " + name + " is disabled for chat-triggered requests. "
-                    + "Answer with your final message instead.";
+        if (chatReply && "write_chat".equals(name) && !chatAllowWriteChat) {
+            return "Error: write_chat is disabled for chat-triggered requests. Answer with your final message instead.";
+        }
+        if (chatReply && "write_private".equals(name) && !chatAllowWritePrivate) {
+            return "Error: write_private is disabled for chat-triggered requests. Answer with your final message instead.";
         }
         if ("execute_console".equals(name) && !allowConsole) {
             return "Error: console commands are disabled for this request. Answer from your own knowledge or other tools.";
