@@ -67,7 +67,7 @@ Do not assume that a visible buffer or counter survives a restart. Consult the f
 3. Wait for the Java process to exit.
 4. Back up the entire plugins/UltimateImprovements/ folder.
 5. Back up the server's world folders and player data separately.
-6. Save the exact set of 21 UI JARs used with that data backup.
+6. Save the exact set of 22 UI JARs used with that data backup.
 7. Store the backup off-host and verify that it can be read.
 
 Backing up the full shared folder captures the database, TOML configs, logs and loose addon files. Backing up only database.db may omit recent WAL transactions if the server is still open.

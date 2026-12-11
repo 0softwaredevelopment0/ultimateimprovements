@@ -21,6 +21,7 @@ UltimateImprovements registers permission nodes in code. The full inventory belo
 | \`ui.ctplog.receive\` | Receive creative-tab packet logs (target admins/both; OP by default) |
 | \`ui.cmdlog.receive\` | Receive player command logs (target admins/both; OP by default) |
 | \`ui.deathlog.receive\` | Receive watched-player death logs (target admins/both; OP by default) |
+| \`ui.ai.errors\` | Receive AI error messages (OP by default) |
 | \`ui.sculk.hazards.bypass\` | Sculk hazard bypass (explicit grant rule applies; see below) |
 
 A wildcard is not a universal bypass for every subsystem. Some security features intentionally require an explicit exact permission node rather than relying on \`*\`, \`ui.*\` or OP status.
@@ -60,10 +61,11 @@ Some command families have child permissions. Examples from source include punis
 
 ## Complete permission constant inventory
 
-The current core source contains 243 permission-string declarations representing 243 distinct node values. The following list contains those unique nodes. Treat it as a spelling reference; code paths and default permission registration determine actual access.
+The current core source defines the following unique permission node values. Treat it as a spelling reference; code paths and default permission registration determine actual access.
 
 - `ui`
 - `ui.*`
+- `ui.ai.errors`
 - `ui.alerts`
 - `ui.anticheat.bypass`
 - `ui.anticheat.notify`
@@ -81,6 +83,10 @@ The current core source contains 243 permission-string declarations representing
 - `ui.chat.filter.bypass`
 - `ui.command.*`
 - `ui.command.addons`
+- `ui.command.ai`
+- `ui.command.ai.breaker`
+- `ui.command.ai.private`
+- `ui.command.ai.trigger`
 - `ui.command.anticheat`
 - `ui.command.askpos`
 - `ui.command.auth`

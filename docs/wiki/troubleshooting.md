@@ -8,7 +8,7 @@ Check:
 
 1. Server is Paper 26.3+ or a compatible fork.
 2. Java runtime is 26+.
-3. All 21 JARs are from the same release.
+3. All 22 JARs are from the same release.
 4. The JARs were not downloaded from an untrusted or incomplete archive.
 5. Each plugin's paper-plugin.yml dependency requirements are satisfied.
 

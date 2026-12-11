@@ -1,0 +1,962 @@
+package com.ultimateimprovements.ai;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.core.Permissions;
+import com.ultimateimprovements.util.ConsoleLogger;
+import com.ultimateimprovements.util.MessageUtil;
+
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.io.File;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Core of the AI assistant: configuration, the agent loop, the five tools and
+ * the public/private chat output.
+ * <p>
+ * All network and tool work runs asynchronously. Anything that touches the
+ * Bukkit API (chat broadcast, console command dispatch) is moved back to the
+ * main server thread through {@link org.bukkit.scheduler.BukkitScheduler#callSyncMethod}.
+ */
+public final class AiService {
+
+    private static final String DEFAULT_SYSTEM_PROMPT = """
+            You are the AI assistant of a Minecraft server running the UltimateImprovements plugin family.
+            You help players and staff by answering questions, explaining features and inspecting the server with tools.
+            Use read_chat and read_logs to inspect recent data, write_chat to talk publicly, write_private to message one player, and execute_console to run a console command.
+            Never invent tool results. When you have enough information, stop calling tools and write a concise plain-text final answer.
+            """;
+
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(15))
+            .build();
+
+    private static final Pattern TIME = Pattern.compile("^(\\d+)([smhd])$");
+    private static final AtomicBoolean RUNNING = new AtomicBoolean(false);
+    private static final Map<String, Integer> DUPLICATE_CALLS = new ConcurrentHashMap<>();
+
+    private static UIAi plugin;
+
+    private static boolean enabled = true;
+    private static boolean breaker = true;
+    private static String apiUrl = "https://api.deepseek.com/chat/completions";
+    private static String apiKey = "";
+    private static String model = "deepseek-chat";
+    private static double temperature = 0.7;
+    private static int maxTokens = 900;
+    private static int timeoutSec = 60;
+    private static int maxToolIterations = 8;
+    private static int repeatedToolLimit = 3;
+    private static int chatHistorySize = 500;
+    private static int readDefaultLimit = 50;
+    private static int readMaxLimit = 200;
+    private static String logFile = "logs/latest.log";
+    private static int writeChatLimit = 512;
+    private static int writePrivateLimit = 512;
+    private static int executeConsoleLimit = 1024;
+    private static boolean broadcastPlayers = true;
+    private static boolean broadcastConsole = true;
+    private static String responsePermission = "";
+    private static String errorPermission = "ui.ai.errors";
+    private static boolean errorsToConsole = true;
+    private static String aiPrefix = "<dark_gray>[<aqua>AI<dark_gray>]<white> ";
+    private static String privatePrefix = "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>]<white> ";
+    private static String systemPrompt = DEFAULT_SYSTEM_PROMPT;
+    private static String userPrompt = "";
+    private static String triggerPrompt = "Inspect the server state and report anything that needs attention.";
+    private static String privatePrompt = "A player named %sender% sent this private request to the AI assistant:\n%message%\n"
+            + "Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary.";
+
+    private static BukkitTask breakerTask;
+    private static long breakerTaskAt;
+    private static boolean breakerTaskTarget;
+
+    private AiService() {}
+
+    // ========================================================================
+    // LIFECYCLE
+    // ========================================================================
+
+    public static void init(UIAi owner) {
+        plugin = owner;
+        loadConfig();
+        AiChatHistory.setCapacity(chatHistorySize);
+        owner.getServer().getPluginManager().registerEvents(new AiChatListener(), owner);
+
+        if (!enabled) {
+            ConsoleLogger.info("[AI] Disabled in UI-AI.toml.");
+            return;
+        }
+        if (breaker) {
+            ConsoleLogger.warn("[AI] Breaker is ON (default) — the AI assistant is offline. "
+                    + "Run /ui ai breaker off to enable it.");
+        }
+        if (apiKey == null || apiKey.isBlank()) {
+            ConsoleLogger.warn("[AI] API key is not set in UI-AI.toml — the AI assistant cannot answer.");
+            return;
+        }
+        if (apiUrl == null || apiUrl.isBlank()) {
+            ConsoleLogger.warn("[AI] api_url is empty in UI-AI.toml — the AI assistant cannot answer.");
+            return;
+        }
+        checkConnectivity();
+    }
+
+    public static void shutdown() {
+        if (breakerTask != null) {
+            breakerTask.cancel();
+            breakerTask = null;
+        }
+        RUNNING.set(false);
+        DUPLICATE_CALLS.clear();
+        plugin = null;
+    }
+
+    public static void loadConfig() {
+        Main main = Main.getInstance();
+        if (main == null) return;
+        FileConfiguration cfg = main.getConfig();
+
+        enabled = cfg.getBoolean("ai.enabled", true);
+        breaker = cfg.getBoolean("ai.breaker", true);
+        apiUrl = cfg.getString("ai.api_url", "https://api.deepseek.com/chat/completions");
+        apiKey = cfg.getString("ai.api_key", "");
+        model = cfg.getString("ai.model", "deepseek-chat");
+        temperature = clamp(cfg.getDouble("ai.temperature", 0.7), 0.0, 2.0);
+        maxTokens = Math.max(1, cfg.getInt("ai.max_tokens", 900));
+        timeoutSec = Math.max(1, cfg.getInt("ai.timeout_sec", 60));
+        maxToolIterations = Math.max(1, cfg.getInt("ai.max_tool_iterations", 8));
+        repeatedToolLimit = Math.max(1, cfg.getInt("ai.repeated_tool_limit", 3));
+        chatHistorySize = Math.max(1, cfg.getInt("ai.chat_history_size", 500));
+        readDefaultLimit = Math.max(1, cfg.getInt("ai.read_default_limit", 50));
+        readMaxLimit = Math.max(readDefaultLimit, cfg.getInt("ai.read_max_limit", 200));
+        logFile = cfg.getString("ai.log_file", "logs/latest.log");
+        writeChatLimit = Math.max(1, cfg.getInt("ai.write_chat_limit", 512));
+        writePrivateLimit = Math.max(1, cfg.getInt("ai.write_private_limit", 512));
+        executeConsoleLimit = Math.max(1, cfg.getInt("ai.execute_console_limit", 1024));
+        broadcastPlayers = cfg.getBoolean("ai.broadcast_players", true);
+        broadcastConsole = cfg.getBoolean("ai.broadcast_console", true);
+        responsePermission = cfg.getString("ai.response_permission", "");
+        errorPermission = cfg.getString("ai.error_permission", "ui.ai.errors");
+        errorsToConsole = cfg.getBoolean("ai.errors_to_console", true);
+        aiPrefix = cfg.getString("ai.prefix", "<dark_gray>[<aqua>AI<dark_gray>]<white> ");
+        privatePrefix = cfg.getString("ai.private_prefix",
+                "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>]<white> ");
+        systemPrompt = cfg.getString("ai.system_prompt", DEFAULT_SYSTEM_PROMPT);
+        userPrompt = cfg.getString("ai.user_prompt", "");
+        triggerPrompt = cfg.getString("ai.trigger_prompt",
+                "Inspect the server state and report anything that needs attention.");
+        privatePrompt = cfg.getString("ai.private_prompt",
+                "A player named %sender% sent this private request to the AI assistant:\n%message%\n"
+                        + "Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary.");
+    }
+
+    // ========================================================================
+    // COMMANDS
+    // ========================================================================
+
+    public static boolean handleCommand(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            usage(sender);
+            return true;
+        }
+        return switch (args[1].toLowerCase(Locale.ROOT)) {
+            case "trigger" -> triggerCommand(sender);
+            case "private" -> privateCommand(sender, args);
+            case "breaker" -> breakerCommand(sender, args);
+            default -> {
+                usage(sender);
+                yield true;
+            }
+        };
+    }
+
+    private static boolean triggerCommand(CommandSender sender) {
+        if (!requirePermission(sender, Permissions.CMD_AI_TRIGGER)) return true;
+        if (!canStart(sender)) return true;
+        startAgent(sender, triggerPrompt == null || triggerPrompt.isBlank()
+                ? "Inspect the server state and report anything that needs attention."
+                : triggerPrompt);
+        return true;
+    }
+
+    private static boolean privateCommand(CommandSender sender, String[] args) {
+        if (!requirePermission(sender, Permissions.CMD_AI_PRIVATE)) return true;
+        if (args.length < 3) {
+            sendInfo(sender, "<red>Usage:</red> <white>/ui ai private <message></white>");
+            return true;
+        }
+        String message = String.join(" ", Arrays.copyOfRange(args, 2, args.length)).trim();
+        if (message.length() >= 2 && message.startsWith("\"") && message.endsWith("\"")) {
+            message = message.substring(1, message.length() - 1).trim();
+        }
+        if (message.isEmpty()) {
+            sendInfo(sender, "<red>Usage:</red> <white>/ui ai private <message></white>");
+            return true;
+        }
+        if (!canStart(sender)) return true;
+
+        String prompt = privatePrompt == null || privatePrompt.isBlank()
+                ? "%message%"
+                : privatePrompt;
+        prompt = prompt.replace("%sender%", sender.getName()).replace("%message%", message);
+        startAgent(sender, prompt);
+        return true;
+    }
+
+    private static boolean canStart(CommandSender sender) {
+        if (!enabled) {
+            sendError(sender, "The AI feature is disabled in UI-AI.toml.");
+            return false;
+        }
+        if (breaker) {
+            sendError(sender, "The AI is offline: the breaker is ON. Use /ui ai breaker off to enable it.");
+            return false;
+        }
+        if (apiKey == null || apiKey.isBlank()) {
+            sendError(sender, "The AI API key is not set in UI-AI.toml.");
+            return false;
+        }
+        if (apiUrl == null || apiUrl.isBlank()) {
+            sendError(sender, "The AI api_url is not set in UI-AI.toml.");
+            return false;
+        }
+        if (!RUNNING.compareAndSet(false, true)) {
+            sendError(sender, "Another AI request is already running. Please wait for it to finish.");
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean requirePermission(CommandSender sender, String node) {
+        if (sender.hasPermission(node)) return true;
+        sendError(sender, "You do not have permission: " + node);
+        return false;
+    }
+
+    // ========================================================================
+    // BREAKER
+    // ========================================================================
+
+    private static boolean breakerCommand(CommandSender sender, String[] args) {
+        if (!requirePermission(sender, Permissions.CMD_AI_BREAKER)) return true;
+        if (args.length < 3) {
+            sendInfo(sender, "<red>Usage:</red> <white>/ui ai breaker <status|on|off|on-temp|off-temp> [-t <time>]</white>");
+            return true;
+        }
+
+        String action = args[2].toLowerCase(Locale.ROOT);
+        if (action.equals("status")) {
+            showBreakerStatus(sender);
+            return true;
+        }
+
+        boolean targetState;
+        boolean temp;
+        switch (action) {
+            case "on" -> {
+                targetState = true;
+                temp = false;
+            }
+            case "off" -> {
+                targetState = false;
+                temp = false;
+            }
+            case "on-temp" -> {
+                targetState = true;
+                temp = true;
+            }
+            case "off-temp" -> {
+                targetState = false;
+                temp = true;
+            }
+            default -> {
+                sendInfo(sender, "<red>Usage:</red> <white>/ui ai breaker <status|on|off|on-temp|off-temp> [-t <time>]</white>");
+                return true;
+            }
+        }
+
+        long delayMs;
+        try {
+            delayMs = parseTimeFlag(args, 3);
+        } catch (IllegalArgumentException e) {
+            sendError(sender, e.getMessage());
+            return true;
+        }
+
+        if (temp && delayMs <= 0) {
+            sendError(sender, "The " + action + " action requires a time: -t <30s|5m|2h|1d>.");
+            return true;
+        }
+
+        cancelBreakerTask();
+
+        if (temp) {
+            applyBreaker(targetState);
+            scheduleBreaker(!targetState, delayMs);
+            sendInfo(sender, "<green>Breaker is now <white>" + stateName(targetState)
+                    + "</white> for <yellow>" + formatDuration(delayMs) + "</yellow>."
+                    + (targetState ? " <gray>AI is offline." : " <gray>AI is online."));
+            return true;
+        }
+
+        if (delayMs > 0) {
+            scheduleBreaker(targetState, delayMs);
+            sendInfo(sender, "<green>Breaker will turn <white>" + stateName(targetState)
+                    + "</white> in <yellow>" + formatDuration(delayMs) + "</yellow>.");
+            return true;
+        }
+
+        applyBreaker(targetState);
+        sendInfo(sender, "<green>Breaker is now <white>" + stateName(targetState) + "</white>."
+                + (targetState ? " <gray>AI is offline." : " <gray>AI is online."));
+        return true;
+    }
+
+    private static void showBreakerStatus(CommandSender sender) {
+        sendInfo(sender, "<gray>AI breaker: " + (breaker
+                ? "<red>ON</red> <gray>(AI offline)"
+                : "<green>OFF</green> <gray>(AI online)") + "</gray>.");
+        if (breakerTask != null && !breakerTask.isCancelled()) {
+            long left = Math.max(0, breakerTaskAt - System.currentTimeMillis());
+            sendInfo(sender, "<gray>Pending switch: <white>" + stateName(breakerTaskTarget)
+                    + "</white> in <yellow>" + formatDuration(left) + "</yellow>.");
+        }
+        sendInfo(sender, "<gray>Feature: <white>" + (enabled ? "enabled" : "disabled")
+                + "</white>, API key: <white>" + (apiKey == null || apiKey.isBlank() ? "not set" : "set")
+                + "</white>, API URL: <white>" + (apiUrl == null || apiUrl.isBlank() ? "not set" : "set")
+                + "</white>.");
+    }
+
+    private static void applyBreaker(boolean on) {
+        breaker = on;
+        Main main = Main.getInstance();
+        if (main != null) {
+            main.getConfig().set("ai.breaker", on);
+            try {
+                main.saveConfig();
+            } catch (Exception e) {
+                ConsoleLogger.warn("[AI] Could not save ai.breaker: " + e.getMessage());
+            }
+        }
+        if (plugin != null) {
+            ConsoleLogger.info("[AI] Breaker " + (on ? "ON (AI offline)" : "OFF (AI online)") + ".");
+        }
+    }
+
+    private static void scheduleBreaker(boolean target, long delayMs) {
+        breakerTaskAt = System.currentTimeMillis() + delayMs;
+        breakerTaskTarget = target;
+        long ticks = Math.max(1, (delayMs + 49) / 50);
+        breakerTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            breakerTask = null;
+            applyBreaker(target);
+        }, ticks);
+    }
+
+    private static void cancelBreakerTask() {
+        if (breakerTask != null) {
+            breakerTask.cancel();
+            breakerTask = null;
+        }
+    }
+
+    private static String stateName(boolean on) {
+        return on ? "ON" : "OFF";
+    }
+
+    /** Parses {@code -t <time>}; returns 0 when the flag is absent. */
+    private static long parseTimeFlag(String[] args, int from) {
+        for (int i = from; i < args.length; i++) {
+            if (!args[i].equalsIgnoreCase("-t")) continue;
+            if (i + 1 >= args.length) {
+                throw new IllegalArgumentException("Missing value after -t. Use 30s, 5m, 2h or 1d.");
+            }
+            Matcher matcher = TIME.matcher(args[i + 1].toLowerCase(Locale.ROOT));
+            if (!matcher.matches()) {
+                throw new IllegalArgumentException("Invalid time: " + args[i + 1] + ". Use 30s, 5m, 2h or 1d.");
+            }
+            long amount;
+            try {
+                amount = Long.parseLong(matcher.group(1));
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Invalid time: " + args[i + 1]);
+            }
+            long multiplier = switch (matcher.group(2)) {
+                case "s" -> 1_000L;
+                case "m" -> 60_000L;
+                case "h" -> 3_600_000L;
+                default -> 86_400_000L;
+            };
+            return Math.max(1, amount * multiplier);
+        }
+        return 0;
+    }
+
+    private static String formatDuration(long ms) {
+        long seconds = Math.max(0, ms / 1000);
+        if (seconds >= 86_400) return (seconds / 86_400) + "d";
+        if (seconds >= 3_600) return (seconds / 3_600) + "h";
+        if (seconds >= 60) return (seconds / 60) + "m";
+        return seconds + "s";
+    }
+
+    // ========================================================================
+    // AGENT LOOP
+    // ========================================================================
+
+    private static void startAgent(CommandSender sender, String userContent) {
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            try {
+                runAgent(sender, userContent);
+            } catch (AiException e) {
+                sendError(sender, e.getMessage());
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                sendError(sender, "AI request failed: " + message);
+            } finally {
+                RUNNING.set(false);
+            }
+        });
+    }
+
+    private static void runAgent(CommandSender sender, String userContent) throws Exception {
+        DUPLICATE_CALLS.clear();
+
+        JsonArray messages = new JsonArray();
+        messages.add(message("system", systemPrompt == null ? DEFAULT_SYSTEM_PROMPT : systemPrompt));
+        if (userPrompt != null && !userPrompt.isBlank()) {
+            messages.add(message("user", userPrompt));
+        }
+        messages.add(message("user", userContent));
+
+        for (int turn = 0; turn < maxToolIterations; turn++) {
+            JsonObject assistant = callApi(messages);
+            JsonArray toolCalls = assistant.has("tool_calls") && assistant.get("tool_calls").isJsonArray()
+                    ? assistant.getAsJsonArray("tool_calls")
+                    : null;
+
+            if (toolCalls != null && !toolCalls.isEmpty()) {
+                messages.add(assistant);
+                for (JsonElement element : toolCalls) {
+                    if (!element.isJsonObject()) continue;
+                    JsonObject call = element.getAsJsonObject();
+                    String id = stringOr(call, "id", "call_" + System.nanoTime());
+                    JsonObject function = call.has("function") && call.get("function").isJsonObject()
+                            ? call.getAsJsonObject("function") : new JsonObject();
+                    String name = stringOr(function, "name", "");
+                    String rawArgs = stringOr(function, "arguments", "{}");
+
+                    JsonObject arguments = new JsonObject();
+                    if (rawArgs != null && !rawArgs.isBlank()) {
+                        try {
+                            JsonElement parsed = JsonParser.parseString(rawArgs);
+                            if (parsed.isJsonObject()) arguments = parsed.getAsJsonObject();
+                        } catch (Exception ignored) {
+                            // Keep an empty object: the tool will answer with a usage error.
+                        }
+                    }
+
+                    String key = name + "|" + arguments;
+                    int count = DUPLICATE_CALLS.merge(key, 1, Integer::sum);
+                    if (count >= repeatedToolLimit) {
+                        throw new AiException("AI stopped: the same tool call was requested "
+                                + count + " times (" + name + "). Reason: possible tool loop.");
+                    }
+
+                    String result;
+                    try {
+                        result = executeTool(name, arguments);
+                    } catch (Exception e) {
+                        result = "Error while running " + name + ": "
+                                + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+                    }
+                    messages.add(toolMessage(id, capToolResult(result)));
+                }
+                continue;
+            }
+
+            String content = assistant.has("content") && !assistant.get("content").isJsonNull()
+                    ? assistant.get("content").getAsString() : "";
+            if (content == null || content.isBlank()) {
+                throw new AiException("AI returned an empty final answer.");
+            }
+            broadcastFinal(content);
+            return;
+        }
+
+        throw new AiException("AI stopped: too many tool iterations (" + maxToolIterations + ").");
+    }
+
+    private static JsonObject callApi(JsonArray messages) throws Exception {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new AiException("The AI API key is not set.");
+        }
+        if (apiUrl == null || apiUrl.isBlank()) {
+            throw new AiException("The AI api_url is not set.");
+        }
+
+        JsonObject body = new JsonObject();
+        body.addProperty("model", model == null || model.isBlank() ? "deepseek-chat" : model);
+        body.add("messages", messages);
+        body.add("tools", buildTools());
+        body.addProperty("tool_choice", "auto");
+        body.addProperty("temperature", temperature);
+        body.addProperty("max_tokens", maxTokens);
+        body.addProperty("stream", false);
+
+        HttpRequest request;
+        try {
+            request = HttpRequest.newBuilder(URI.create(apiUrl))
+                    .timeout(Duration.ofSeconds(timeoutSec))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + apiKey)
+                    .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
+                    .build();
+        } catch (IllegalArgumentException e) {
+            throw new AiException("Invalid AI api_url: " + apiUrl);
+        }
+
+        HttpResponse<String> response = HTTP.send(request,
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        String responseBody = response.body() == null ? "" : response.body();
+
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new AiException("AI API HTTP " + response.statusCode() + apiErrorDetail(responseBody));
+        }
+
+        JsonObject json;
+        try {
+            json = JsonParser.parseString(responseBody).getAsJsonObject();
+        } catch (Exception e) {
+            throw new AiException("AI API returned invalid JSON.");
+        }
+        if (json.has("error")) {
+            throw new AiException("AI API error" + apiErrorDetail(responseBody));
+        }
+        if (!json.has("choices") || !json.get("choices").isJsonArray()
+                || json.getAsJsonArray("choices").isEmpty()) {
+            throw new AiException("AI API returned no choices.");
+        }
+        JsonElement first = json.getAsJsonArray("choices").get(0);
+        if (!first.isJsonObject() || !first.getAsJsonObject().has("message")
+                || !first.getAsJsonObject().get("message").isJsonObject()) {
+            throw new AiException("AI API returned a malformed choice.");
+        }
+        return first.getAsJsonObject().getAsJsonObject("message");
+    }
+
+    private static String apiErrorDetail(String body) {
+        try {
+            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
+            if (json.has("error") && json.get("error").isJsonObject()) {
+                JsonObject error = json.getAsJsonObject("error");
+                String message = stringOr(error, "message", "");
+                if (message != null && !message.isBlank()) return ": " + message;
+            }
+        } catch (Exception ignored) {
+            // fall through
+        }
+        return "";
+    }
+
+    private static JsonObject message(String role, String content) {
+        JsonObject obj = new JsonObject();
+        obj.addProperty("role", role);
+        obj.addProperty("content", content == null ? "" : content);
+        return obj;
+    }
+
+    private static JsonObject toolMessage(String id, String content) {
+        JsonObject obj = new JsonObject();
+        obj.addProperty("role", "tool");
+        obj.addProperty("tool_call_id", id);
+        obj.addProperty("content", content == null ? "" : content);
+        return obj;
+    }
+
+    // ========================================================================
+    // TOOLS
+    // ========================================================================
+
+    private static JsonArray buildTools() {
+        JsonArray tools = new JsonArray();
+        tools.add(function("read_chat",
+                "Read recent public chat. Flags: -m last|first (default last), -l <1-" + readMaxLimit
+                        + "> (default " + readDefaultLimit + "), -o <offset> (default 0). "
+                        + "Mode last reads from the newest message; offset skips the newest messages. "
+                        + "Mode first reads from the oldest message.",
+                props(
+                        property("mode", "string", "last or first", "last", "first"),
+                        property("limit", "integer", "How many lines to return (1-" + readMaxLimit + ")"),
+                        property("offset", "integer", "How many lines to skip from the selected end"))));
+        tools.add(function("write_chat",
+                "Send a public chat message to the whole server. Maximum " + writeChatLimit
+                        + " characters. The assistant prefix is added automatically.",
+                props(propertyRequired("text", "string", "Message text (max " + writeChatLimit + " characters)"))));
+        tools.add(function("read_logs",
+                "Read the server log file. Flags: -m last|first (default last), -l <1-" + readMaxLimit
+                        + "> (default " + readDefaultLimit + "), -o <offset> (default 0). "
+                        + "The behavior is the same as read_chat.",
+                props(
+                        property("mode", "string", "last or first", "last", "first"),
+                        property("limit", "integer", "How many lines to return (1-" + readMaxLimit + ")"),
+                        property("offset", "integer", "How many lines to skip from the selected end"))));
+        tools.add(function("execute_console",
+                "Run a command in the server console (without the leading slash). Maximum "
+                        + executeConsoleLimit + " characters. Prefer safe commands.",
+                props(propertyRequired("command", "string",
+                        "Console command (max " + executeConsoleLimit + " characters)"))));
+        tools.add(function("write_private",
+                "Send a private message to one online player. Flag: -t <player> (required). Maximum "
+                        + writePrivateLimit + " characters. Fails when the player is not online.",
+                props(
+                        propertyRequired("target", "string", "Exact online player name"),
+                        propertyRequired("message", "string",
+                                "Private message (max " + writePrivateLimit + " characters)"))));
+        return tools;
+    }
+
+    private static JsonObject function(String name, String description, JsonObject properties) {
+        JsonObject function = new JsonObject();
+        function.addProperty("name", name);
+        function.addProperty("description", description);
+        JsonObject parameters = new JsonObject();
+        parameters.addProperty("type", "object");
+        parameters.add("properties", properties);
+        JsonArray required = new JsonArray();
+        for (Map.Entry<String, JsonElement> entry : properties.entrySet()) {
+            if (entry.getValue().isJsonObject()
+                    && entry.getValue().getAsJsonObject().has("__required")) {
+                required.add(entry.getKey());
+                entry.getValue().getAsJsonObject().remove("__required");
+            }
+        }
+        parameters.add("required", required);
+        function.add("parameters", parameters);
+        JsonObject wrapper = new JsonObject();
+        wrapper.addProperty("type", "function");
+        wrapper.add("function", function);
+        return wrapper;
+    }
+
+    private static JsonObject props(JsonObject... entries) {
+        JsonObject out = new JsonObject();
+        for (JsonObject entry : entries) {
+            String name = entry.has("__name") ? entry.remove("__name").getAsString() : "";
+            if (!name.isEmpty()) out.add(name, entry);
+        }
+        return out;
+    }
+
+    private static JsonObject property(String name, String type, String description, String... enumValues) {
+        JsonObject property = new JsonObject();
+        property.addProperty("__name", name);
+        property.addProperty("type", type);
+        property.addProperty("description", description);
+        if (enumValues != null && enumValues.length > 0) {
+            JsonArray values = new JsonArray();
+            for (String value : enumValues) values.add(value);
+            property.add("enum", values);
+        }
+        return property;
+    }
+
+    private static JsonObject propertyRequired(String name, String type, String description) {
+        JsonObject property = property(name, type, description);
+        property.addProperty("__required", true);
+        return property;
+    }
+
+    private static String executeTool(String name, JsonObject args) throws Exception {
+        return switch (name) {
+            case "read_chat" -> readChatTool(args);
+            case "write_chat" -> writeChatTool(args);
+            case "read_logs" -> readLogsTool(args);
+            case "execute_console" -> executeConsoleTool(args);
+            case "write_private" -> writePrivateTool(args);
+            default -> "Error: unknown tool '" + name + "'.";
+        };
+    }
+
+    private static String readChatTool(JsonObject args) {
+        String mode = stringOr(args, "mode", "last").toLowerCase(Locale.ROOT);
+        int limit = clamp(argInt(args, "limit", readDefaultLimit), 1, readMaxLimit);
+        int offset = Math.max(0, argInt(args, "offset", 0));
+        String result = slice(AiChatHistory.snapshot(), mode, limit, offset);
+        return result.isEmpty() ? "(no chat messages in the selected range)" : result;
+    }
+
+    private static String writeChatTool(JsonObject args) throws Exception {
+        String text = stringOr(args, "text", "");
+        if (text == null || text.isBlank()) return "Error: text is required.";
+        boolean truncated = text.length() > writeChatLimit;
+        String message = truncated ? text.substring(0, writeChatLimit) : text;
+        callSync(() -> {
+            broadcastPublic(message);
+            return null;
+        });
+        AiChatHistory.addAssistant(message);
+        return "Public message sent to chat (max " + writeChatLimit + " characters)"
+                + (truncated ? "; the text was truncated." : ".");
+    }
+
+    private static String readLogsTool(JsonObject args) {
+        File file = new File(logFile == null || logFile.isBlank() ? "logs/latest.log" : logFile);
+        if (!file.isAbsolute()) {
+            file = new File(System.getProperty("user.dir", "."), file.getPath());
+        }
+        if (!file.isFile()) {
+            return "Error: server log file not found: " + file.getPath();
+        }
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "Error: could not read the server log: " + e.getMessage();
+        }
+        String mode = stringOr(args, "mode", "last").toLowerCase(Locale.ROOT);
+        int limit = clamp(argInt(args, "limit", readDefaultLimit), 1, readMaxLimit);
+        int offset = Math.max(0, argInt(args, "offset", 0));
+        String result = slice(lines, mode, limit, offset);
+        return result.isEmpty() ? "(no log lines in the selected range)" : result;
+    }
+
+    private static String executeConsoleTool(JsonObject args) throws Exception {
+        String command = stringOr(args, "command", "");
+        if (command == null || command.isBlank()) return "Error: command is required.";
+        String finalCommand = command.startsWith("/") ? command.substring(1) : command;
+        if (finalCommand.length() > executeConsoleLimit) {
+            return "Error: the command is " + finalCommand.length() + " characters, but the limit is "
+                    + executeConsoleLimit + ". Send a shorter command.";
+        }
+        Boolean result = callSync(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), finalCommand));
+        return "Console command dispatched (result: " + result + ").";
+    }
+
+    private static String writePrivateTool(JsonObject args) throws Exception {
+        String target = stringOr(args, "target", "");
+        String message = stringOr(args, "message", "");
+        if (target == null || target.isBlank()) return "Error: target is required.";
+        if (message == null || message.isBlank()) return "Error: message is required.";
+        boolean truncated = message.length() > writePrivateLimit;
+        String finalMessage = truncated ? message.substring(0, writePrivateLimit) : message;
+
+        Player player = Bukkit.getPlayerExact(target);
+        if (player == null) {
+            return "Error: player '" + target + "' is not online.";
+        }
+        final String playerName = player.getName();
+        callSync(() -> {
+            String prefix = privatePrefix == null ? "" : privatePrefix.replace("%target%", playerName);
+            player.sendMessage(MessageUtil.parse(MessageUtil.PREFIX + prefix + escapeMiniMessage(finalMessage)));
+            return null;
+        });
+        return "Private message sent to " + playerName + " (max " + writePrivateLimit + " characters)"
+                + (truncated ? "; the text was truncated." : ".");
+    }
+
+    private static String slice(List<String> all, String mode, int limit, int offset) {
+        if (all == null || all.isEmpty()) return "";
+        int size = all.size();
+        int start;
+        int end;
+        if ("first".equals(mode)) {
+            start = Math.min(offset, size);
+            end = Math.min(size, start + limit);
+        } else {
+            end = Math.max(0, size - offset);
+            start = Math.max(0, end - limit);
+        }
+        if (start >= end) return "";
+        return String.join("\n", all.subList(start, end));
+    }
+
+    private static String capToolResult(String result) {
+        if (result == null) return "";
+        int max = 12_000;
+        return result.length() <= max ? result : result.substring(0, max) + "\n... (truncated)";
+    }
+
+    // ========================================================================
+    // OUTPUT
+    // ========================================================================
+
+    private static void broadcastFinal(String text) {
+        Runnable task = () -> {
+            broadcastPublic(text);
+            AiChatHistory.addAssistant(text);
+        };
+        if (Bukkit.isPrimaryThread()) task.run();
+        else Bukkit.getScheduler().runTask(plugin, task);
+    }
+
+    /** Must run on the main thread. */
+    private static void broadcastPublic(String text) {
+        String formatted = MessageUtil.PREFIX + (aiPrefix == null ? "" : aiPrefix)
+                + escapeMiniMessage(text);
+        net.kyori.adventure.text.Component component = MessageUtil.parse(formatted);
+        if (broadcastPlayers) {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (responsePermission == null || responsePermission.isBlank()
+                        || player.hasPermission(responsePermission)) {
+                    player.sendMessage(component);
+                }
+            }
+        }
+        if (broadcastConsole) {
+            Bukkit.getConsoleSender().sendMessage(component);
+        }
+    }
+
+    private static void sendInfo(CommandSender sender, String miniMessage) {
+        if (sender != null) {
+            sender.sendMessage(MessageUtil.parse(MessageUtil.PREFIX
+                    + (aiPrefix == null ? "" : aiPrefix) + miniMessage));
+        }
+    }
+
+    private static void sendError(CommandSender sender, String message) {
+        if (message == null || message.isBlank()) message = "Unknown AI error.";
+        String formatted = MessageUtil.PREFIX + (aiPrefix == null ? "" : aiPrefix)
+                + "<red>" + escapeMiniMessage(message) + "</red>";
+        Runnable task = () -> {
+            if (sender != null) {
+                sender.sendMessage(MessageUtil.parse(formatted));
+            }
+            if (errorsToConsole && !(sender instanceof ConsoleCommandSender)) {
+                Bukkit.getConsoleSender().sendMessage(MessageUtil.parse(formatted));
+            }
+            if (errorPermission != null && !errorPermission.isBlank()) {
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    if (player == sender) continue;
+                    if (player.hasPermission(errorPermission)) {
+                        player.sendMessage(MessageUtil.parse(formatted));
+                    }
+                }
+            }
+        };
+        if (Bukkit.isPrimaryThread()) task.run();
+        else Bukkit.getScheduler().runTask(plugin, task);
+    }
+
+    private static void usage(CommandSender sender) {
+        sendInfo(sender, "<gray>Usage:</gray>\n"
+                + "<white>/ui ai trigger</white> <gray>— inspect the server</gray>\n"
+                + "<white>/ui ai private <message></white> <gray>— send a private request</gray>\n"
+                + "<white>/ui ai breaker <status|on|off|on-temp|off-temp> [-t <time>]</white>");
+    }
+
+    // ========================================================================
+    // HELPERS
+    // ========================================================================
+
+    private static void checkConnectivity() {
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            try {
+                HttpRequest request = HttpRequest.newBuilder(URI.create(apiUrl))
+                        .timeout(Duration.ofSeconds(Math.min(15, timeoutSec)))
+                        .header("Authorization", "Bearer " + apiKey)
+                        .GET()
+                        .build();
+                HttpResponse<Void> response = HTTP.send(request, HttpResponse.BodyHandlers.discarding());
+                int status = response.statusCode();
+                if (status == 401 || status == 403) {
+                    ConsoleLogger.warn("[AI] API is reachable but rejected the key (HTTP " + status
+                            + ") — check ai.api_key.");
+                } else if (status == 404) {
+                    ConsoleLogger.warn("[AI] API is reachable but the endpoint returned HTTP 404 — check ai.api_url.");
+                } else {
+                    ConsoleLogger.info("[AI] API is reachable (HTTP " + status + ").");
+                }
+            } catch (Exception e) {
+                ConsoleLogger.warn("[AI] Could not connect to the AI API at " + apiUrl
+                        + " — " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+            }
+        });
+    }
+
+    private static <T> T callSync(Callable<T> callable) throws Exception {
+        if (Bukkit.isPrimaryThread()) return callable.call();
+        Future<T> future = Bukkit.getScheduler().callSyncMethod(plugin, callable);
+        try {
+            return future.get(Math.max(10, timeoutSec + 5), TimeUnit.SECONDS);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof Exception exception) throw exception;
+            if (cause instanceof Error error) throw error;
+            throw e;
+        }
+    }
+
+    /** Escapes MiniMessage syntax so model text is always rendered literally. */
+    private static String escapeMiniMessage(String text) {
+        if (text == null) return "";
+        return text.replace("\\", "\\\\")
+                .replace("<", "\\<")
+                .replace(">", "\\>")
+                .replace("\u00A7", "");
+    }
+
+    private static String stringOr(JsonObject object, String key, String fallback) {
+        if (object == null || !object.has(key) || object.get(key).isJsonNull()) return fallback;
+        try {
+            return object.get(key).getAsString();
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private static int argInt(JsonObject object, String key, int fallback) {
+        if (object == null || !object.has(key) || object.get(key).isJsonNull()) return fallback;
+        try {
+            return object.get(key).getAsInt();
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    /** Internal exception carrying a user-facing error reason. */
+    private static final class AiException extends Exception {
+        AiException(String message) {
+            super(message);
+        }
+    }
+}

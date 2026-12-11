@@ -24,6 +24,23 @@ All primary commands use the \`/ui\` root (also available as \`/ultimateimprovem
 
 Module mutations are restricted to operators or senders with the literal \`*\` permission. Essential modules cannot be disabled. Module toggles are runtime actions; they do not edit TOML settings or save a persistent enabled/disabled preference. Use [Runtime module reference](module-reference.md) for path matching, module groups and datapack gates.
 
+## AI assistant
+
+The AI feature lives in the separate **UI-AI** addon and is configured in \`UI-AI.toml\`. It uses an OpenAI-compatible chat-completions endpoint (DeepSeek by default). The kill switch is **ON by default**, which means the AI is offline until an administrator runs \`/ui ai breaker off\`.
+
+| Command | Purpose |
+|---|---|
+| \`/ui ai trigger\` | Ask the assistant to inspect recent chat and logs and report anything that needs attention |
+| \`/ui ai private <message>\` | Send a private request from the command sender to the assistant |
+| \`/ui ai breaker status\` | Show the kill switch, the pending timed change and whether the API key/URL are set |
+| \`/ui ai breaker on\|off\` | Turn the AI offline/online immediately |
+| \`/ui ai breaker on-temp\|off-temp -t <time>\` | Apply the switch for a duration (for example \`10m\`) |
+| \`/ui ai breaker on\|off -t <time>\` | Apply the switch after a delay |
+
+The agent can call five tools: \`read_chat\`, \`write_chat\`, \`read_logs\`, \`execute_console\` and \`write_private\`. The final answer is broadcast to online players and the console according to \`ai.broadcast_players\`/\`ai.broadcast_console\`; \`ai.response_permission\` can restrict which players receive it. Errors go to the sender, the console and holders of \`ai.error_permission\` (default \`ui.ai.errors\`).
+
+The public output format is \`<plugin prefix> <ai prefix> <message>\`; \`write_private\` uses the separate \`ai.private_prefix\` with \`%target%\`. All prompts and messages are English-only and stored as multi-line values in \`UI-AI.toml\`. Command permissions are \`ui.command.ai.trigger\`, \`ui.command.ai.private\` and \`ui.command.ai.breaker\`.
+
 Config regeneration/reset requires the relevant permission, the config-command feature gate and a confirmation step. See [Configuration](configuration.md).
 
 ## Plugin management

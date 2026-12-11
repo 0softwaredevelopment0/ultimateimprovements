@@ -14,7 +14,7 @@ Welcome to the documentation for **UltimateImprovements**, a modular gameplay, a
 | Server API | Paper 26.3+ (compatible forks may work; verify against the release) |
 | Java | 26+ |
 | Build system | Gradle multi-project build |
-| Runtime layout | UI-Core + 20 addon JARs |
+| Runtime layout | UI-Core + 21 addon JARs |
 | Database | One shared SQLite database |
 | Configuration | Per-addon TOML files |
 | License | GNU AGPL v3 |
@@ -46,7 +46,7 @@ Welcome to the documentation for **UltimateImprovements**, a modular gameplay, a
 
 ## Important terminology
 
-The repository contains **21 Gradle plugin projects/JARs**: UI-Core and 20 addons. The configuration catalog has additional logical TOML files, including \`UI-Advancements.toml\` and \`UI-Enchantments.toml\`. Those two are configuration namespaces, not additional plugin JARs. See [Architecture](architecture.md) and [Configuration](configuration.md).
+The repository contains **22 Gradle plugin projects/JARs**: UI-Core and 21 addons. The configuration catalog has additional logical TOML files, including \`UI-Advancements.toml\` and \`UI-Enchantments.toml\`. Those two are configuration namespaces, not additional plugin JARs. See [Architecture](architecture.md) and [Configuration](configuration.md).
 
 The suite has two levels of modularity:
 
