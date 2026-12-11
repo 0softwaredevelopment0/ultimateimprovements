@@ -138,7 +138,8 @@ public final class AiService {
             + "The final summary is shown only to %sender%, so do not repeat the full answer there.";
 
     private static boolean chatEnabled = true;
-    private static List<String> chatTriggers = new ArrayList<>(List.of("ai", "дипсик"));
+    private static List<String> chatTriggers = new ArrayList<>(
+            List.of("ai", "agent", "assistant", "chatai", "minecraftai", "mcai"));
     private static String chatPermission = "ui.ai.chat";
     private static int chatCooldownSec = 10;
     private static int chatMaxPerMinute = 6;
@@ -356,15 +357,21 @@ public final class AiService {
     }
 
     private static boolean isChatTrigger(String message) {
-        String text = message.strip().toLowerCase(Locale.ROOT);
+        String text = message.toLowerCase(Locale.ROOT);
         for (String raw : chatTriggers) {
             if (raw == null) continue;
             String trigger = raw.strip().toLowerCase(Locale.ROOT);
             if (trigger.isEmpty()) continue;
-            if (text.startsWith("@" + trigger)) return true;
-            if (!text.startsWith(trigger)) continue;
-            if (text.length() == trigger.length()) return true;
-            if (!Character.isLetterOrDigit(text.charAt(trigger.length()))) return true;
+            int from = 0;
+            while (true) {
+                int index = text.indexOf(trigger, from);
+                if (index < 0) break;
+                int end = index + trigger.length();
+                boolean leftOk = index == 0 || !Character.isLetterOrDigit(text.charAt(index - 1));
+                boolean rightOk = end == text.length() || !Character.isLetterOrDigit(text.charAt(end));
+                if (leftOk && rightOk) return true;
+                from = index + 1;
+            }
         }
         return false;
     }

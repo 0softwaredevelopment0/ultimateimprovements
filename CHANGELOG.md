@@ -3,6 +3,14 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.32.0-alpha.4] - 2026-12-11
+
+### Changed
+- **Chat triggers match whole words anywhere in a message.** `test ai test`
+  triggers, `@agent` triggers, `testaitest` does not. The default trigger list
+  is now `["ai", "agent", "assistant", "chatai", "minecraftai", "mcai"]`
+  (was `["ai", "дипсик"]`).
+
 ## [1.32.0-alpha.3] - 2026-12-11
 
 ### Changed

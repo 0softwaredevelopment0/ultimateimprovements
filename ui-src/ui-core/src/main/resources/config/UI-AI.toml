@@ -101,18 +101,16 @@ status_recent_minutes = 10
 status_recent_lines = 15
 
 # ── Chat trigger ────────────────────────────────────────────────────
-# Public chat is scanned for trigger words. A message that starts with a
-# trigger (for example "ai how do I ...") starts one AI reply. Commands and
-# private messages are never scanned.
+# Public chat is scanned for trigger words. A message triggers when a trigger
+# appears as a whole word anywhere in it: "ai how do I ...", "test ai test" and
+# "@agent" trigger, "testaitest" does not. Commands and private messages are
+# never scanned.
 # Default: true
 chat_enabled = true
 
-# Trigger words, case-insensitive. A message triggers when it starts with the
-# word followed by a non-letter (space, comma, punctuation, "!") or with
-# "@word". Any word placed here must be a real word, not a substring, so "ai"
-# does not match "airplane".
-# Default: ["ai", "дипсик"]
-chat_triggers = ["ai", "дипсик"]
+# Trigger words, case-insensitive, matched as whole words.
+# Default: ["ai", "agent", "assistant", "chatai", "minecraftai", "mcai"]
+chat_triggers = ["ai", "agent", "assistant", "chatai", "minecraftai", "mcai"]
 
 # Permission required to trigger the AI from chat. Empty = everyone.
 # The node ui.ai.chat is registered by UI-Core and granted by default.
