@@ -30,14 +30,17 @@ The AI feature lives in the separate **UI-AI** addon and is configured in \`UI-A
 
 | Command | Purpose |
 |---|---|
-| \`/ui ai trigger\` | Ask the assistant to inspect recent chat and logs and report anything that needs attention |
+| \`/ui ai trigger\` | Answer the latest chat message addressed to the assistant (no server audit unless asked) |
+| \`/ui ai trigger <message>\` | Ask the assistant a question; the answer is public |
 | \`/ui ai private <message>\` | Send a private request from the command sender to the assistant |
 | \`/ui ai breaker status\` | Show the kill switch, the pending timed change and whether the API key/URL are set |
 | \`/ui ai breaker on\|off\` | Turn the AI offline/online immediately |
 | \`/ui ai breaker on-temp\|off-temp -t <time>\` | Apply the switch for a duration (for example \`10m\`) |
 | \`/ui ai breaker on\|off -t <time>\` | Apply the switch after a delay |
 
-The agent can call five tools: \`read_chat\`, \`write_chat\`, \`read_logs\`, \`execute_console\` and \`write_private\`. The final answer is broadcast to online players and the console according to \`ai.broadcast_players\`/\`ai.broadcast_console\`; \`ai.response_permission\` can restrict which players receive it. Errors go to the sender, the console and holders of \`ai.error_permission\` (default \`ui.ai.errors\`).
+The assistant also answers public chat without a command: every accepted chat message is scanned for the configured trigger words (\`ai.chat_triggers\`, default \`["ai", "дипсик"]\`). A message that starts with a trigger (for example \`ai how do I craft a beacon?\`) starts one reply; a trigger must be followed by a non-letter, so \`airplane\` does not match \`ai\`. Abuse guards are \`ai.chat_permission\` (default \`ui.ai.chat\`, granted by default), the per-player \`ai.chat_cooldown_sec\` (10 s), the global \`ai.chat_max_per_minute\` (6), \`ai.chat_max_message_length\` (400) and one request at a time. Chat-triggered requests cannot run console commands or use \`write_chat\`/\`write_private\` unless \`ai.chat_allow_console\` is on and the player also has \`ui.ai.console\` (OP by default); their answer is a normal public chat reply.
+
+The agent can call six tools: \`server_status\` (live TPS/MSPT, uptime, players, worlds and recent warnings/errors — only when asked about server health), \`read_chat\`, \`write_chat\`, \`read_logs\`, \`execute_console\` and \`write_private\`. The final answer is broadcast to online players and the console according to \`ai.broadcast_players\`/\`ai.broadcast_console\`; \`ai.response_permission\` can restrict which players receive it. A final answer to \`/ui ai private\` goes only to the requester and the console. Errors go to the sender, the console and holders of \`ai.error_permission\` (default \`ui.ai.errors\`).
 
 The public output format is \`<plugin prefix> <ai prefix> <message>\`; \`write_private\` uses the separate \`ai.private_prefix\` with \`%target%\`. All prompts and messages are English-only and stored as multi-line values in \`UI-AI.toml\`. Command permissions are \`ui.command.ai.trigger\`, \`ui.command.ai.private\` and \`ui.command.ai.breaker\`.
 

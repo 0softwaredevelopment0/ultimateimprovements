@@ -43,8 +43,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Core of the AI assistant: configuration, the agent loop, the five tools and
- * the public/private chat output.
+ * Core of the AI assistant: configuration, the agent loop, the tools and the
+ * public/private chat output.
+ * <p>
+ * Requests come from {@code /ui ai trigger|private} and from public chat: the
+ * chat listener calls {@link #onChatMessage(Player, String)} for every accepted
+ * message and a message that starts with a configured trigger word starts one
+ * reply, subject to permission, cooldown and rate limits.
  * <p>
  * All network and tool work runs asynchronously. Anything that touches the
  * Bukkit API (chat broadcast, console command dispatch) is moved back to the
@@ -56,17 +61,32 @@ public final class AiService {
             You are the AI assistant of a Minecraft server running the UltimateImprovements plugin family.
             You help players and staff by answering questions, explaining features and inspecting the server with tools.
             Tool rules:
-            - Call server_status first when the request is about server health. It returns live TPS, MSPT, uptime,
-              online players, loaded worlds and the warnings/errors from the last few minutes. Do not guess state
-              from old log lines.
+            - Call server_status only when the user explicitly asks about server health, performance, TPS or worlds.
+              Never run a server audit on your own initiative.
             - Use read_chat to inspect recent chat and read_logs for the log. Both keep their timestamps; use
               since_minutes to drop old lines. A startup error in the log is history, not necessarily a current problem.
             - Use execute_console to run a command; its new console output is returned to you. Never run destructive
               commands unless the user explicitly asked for them.
-            - Use write_chat to talk publicly and write_private to message one player.
+            - Use write_chat to talk publicly and write_private to message one player. For a chat reply, write the
+              answer as your final message instead of calling write_chat.
             - Never invent tool results. If you need data, call a tool.
             - When you have enough information, stop calling tools and write the final answer. Keep it short:
-              at most 5 lines, only actionable findings. Plain text only, no MiniMessage tags or markdown.
+              at most 5 lines, only what was asked. Plain text only, no MiniMessage tags or markdown.
+            """;
+
+    private static final String DEFAULT_CHAT_PROMPT = """
+            You are the AI assistant of a Minecraft server, replying in public chat.
+            %sender% addressed you: %message%
+            Recent chat (oldest first):
+            %context%
+            Answer %sender% directly in your final message; it is posted to chat. Do not call write_chat.
+            Keep it short (at most 3 lines). Use tools only when the question needs them; call server_status only
+            if the question is about server health or performance. Never run destructive console commands.
+            """;
+
+    private static final String DEFAULT_TRIGGER_PROMPT = """
+            Read the recent chat and answer the most recent message addressed to you. If nothing needs an answer,
+            reply with one short line saying you are idle. Do not run a server audit unless the message asks for one.
             """;
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -75,6 +95,8 @@ public final class AiService {
 
     private static final Pattern TIME = Pattern.compile("^(\\d+)([smhd])$");
     private static final Pattern LOG_TIME = Pattern.compile("^\\[(\\d{2}:\\d{2}:\\d{2})\\]");
+    private static final Object CHAT_LOCK = new Object();
+    private static final java.util.Deque<Long> CHAT_REQUESTS = new java.util.ArrayDeque<>();
     private static final AtomicBoolean RUNNING = new AtomicBoolean(false);
     private static final Map<String, Integer> DUPLICATE_CALLS = new ConcurrentHashMap<>();
 
@@ -109,11 +131,21 @@ public final class AiService {
     private static String privatePrefix = "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>]<white> ";
     private static String systemPrompt = DEFAULT_SYSTEM_PROMPT;
     private static String userPrompt = "";
-    private static String triggerPrompt = "Inspect the server state (recent chat and recent logs) and report anything "
-            + "that needs attention. If everything looks normal, say so briefly. At most 5 short lines, only actionable items.";
+    private static String triggerPrompt = DEFAULT_TRIGGER_PROMPT;
     private static String privatePrompt = "A player named %sender% sent this private request to the AI assistant:\n%message%\n"
             + "Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary. "
             + "The final summary is shown only to %sender%, so do not repeat the full answer there.";
+
+    private static boolean chatEnabled = true;
+    private static List<String> chatTriggers = new ArrayList<>(List.of("ai", "дипсик"));
+    private static String chatPermission = "ui.ai.chat";
+    private static int chatCooldownSec = 10;
+    private static int chatMaxPerMinute = 6;
+    private static int chatContextLines = 10;
+    private static int chatMaxMessageLength = 400;
+    private static boolean chatAllowConsole = false;
+    private static String chatPrompt = DEFAULT_CHAT_PROMPT;
+    private static final Map<java.util.UUID, Long> CHAT_COOLDOWN = new ConcurrentHashMap<>();
 
     private static BukkitTask breakerTask;
     private static long breakerTaskAt;
@@ -195,11 +227,26 @@ public final class AiService {
                 "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>]<white> ");
         systemPrompt = cfg.getString("ai.system_prompt", DEFAULT_SYSTEM_PROMPT);
         userPrompt = cfg.getString("ai.user_prompt", "");
-        triggerPrompt = cfg.getString("ai.trigger_prompt",
-                "Inspect the server state and report anything that needs attention.");
+        triggerPrompt = cfg.getString("ai.trigger_prompt", DEFAULT_TRIGGER_PROMPT);
         privatePrompt = cfg.getString("ai.private_prompt",
                 "A player named %sender% sent this private request to the AI assistant:\n%message%\n"
                         + "Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary.");
+        chatEnabled = cfg.getBoolean("ai.chat_enabled", true);
+        List<String> configuredTriggers = cfg.getStringList("ai.chat_triggers");
+        if (configuredTriggers != null && !configuredTriggers.isEmpty()) {
+            chatTriggers = new ArrayList<>(configuredTriggers);
+        }
+        chatPermission = cfg.getString("ai.chat_permission", "ui.ai.chat");
+        chatCooldownSec = Math.max(0, cfg.getInt("ai.chat_cooldown_sec", 10));
+        chatMaxPerMinute = Math.max(0, cfg.getInt("ai.chat_max_per_minute", 6));
+        chatContextLines = Math.max(0, cfg.getInt("ai.chat_context_lines", 10));
+        chatMaxMessageLength = Math.max(1, cfg.getInt("ai.chat_max_message_length", 400));
+        chatAllowConsole = cfg.getBoolean("ai.chat_allow_console", false);
+        chatPrompt = cfg.getString("ai.chat_prompt", DEFAULT_CHAT_PROMPT);
+        CHAT_COOLDOWN.clear();
+        synchronized (CHAT_LOCK) {
+            CHAT_REQUESTS.clear();
+        }
     }
 
     // ========================================================================
@@ -212,7 +259,7 @@ public final class AiService {
             return true;
         }
         return switch (args[1].toLowerCase(Locale.ROOT)) {
-            case "trigger" -> triggerCommand(sender);
+            case "trigger" -> triggerCommand(sender, args);
             case "private" -> privateCommand(sender, args);
             case "breaker" -> breakerCommand(sender, args);
             default -> {
@@ -222,12 +269,24 @@ public final class AiService {
         };
     }
 
-    private static boolean triggerCommand(CommandSender sender) {
+    private static boolean triggerCommand(CommandSender sender, String[] args) {
         if (!requirePermission(sender, Permissions.CMD_AI_TRIGGER)) return true;
         if (!canStart(sender)) return true;
-        startAgent(sender, triggerPrompt == null || triggerPrompt.isBlank()
-                ? "Inspect the server state and report anything that needs attention."
-                : triggerPrompt, true);
+        String message = args.length > 2
+                ? String.join(" ", Arrays.copyOfRange(args, 2, args.length)).trim()
+                : "";
+        if (message.length() >= 2 && message.startsWith("\"") && message.endsWith("\"")) {
+            message = message.substring(1, message.length() - 1).trim();
+        }
+        String prompt;
+        if (message.isEmpty()) {
+            prompt = triggerPrompt == null || triggerPrompt.isBlank()
+                    ? DEFAULT_TRIGGER_PROMPT
+                    : triggerPrompt;
+        } else {
+            prompt = sender.getName() + " asked: " + message;
+        }
+        startAgent(sender, prompt, true, sender.hasPermission(Permissions.CMD_AI_CONSOLE), false);
         return true;
     }
 
@@ -251,8 +310,91 @@ public final class AiService {
                 ? "%message%"
                 : privatePrompt;
         prompt = prompt.replace("%sender%", sender.getName()).replace("%message%", message);
-        startAgent(sender, prompt, false);
+        startAgent(sender, prompt, false, sender.hasPermission(Permissions.CMD_AI_CONSOLE), false);
         return true;
+    }
+
+    // ========================================================================
+    // CHAT TRIGGER
+    // ========================================================================
+
+    /**
+     * Entry point for {@link AiChatListener}: replies when a public chat message
+     * addresses one of the configured trigger words. Abuse guards run before any
+     * API call: permission, message length, per-player cooldown and a global
+     * requests-per-minute cap. Console commands stay disabled unless the player
+     * has {@code ui.ai.console} and {@code ai.chat_allow_console} is on.
+     */
+    public static void onChatMessage(Player player, String message) {
+        if (player == null || message == null) return;
+        if (!chatEnabled || !enabled || breaker) return;
+        if (message.length() > chatMaxMessageLength) return;
+        if (!isChatTrigger(message)) return;
+        if (chatPermission != null && !chatPermission.isBlank()
+                && !player.hasPermission(chatPermission)) return;
+
+        long now = System.currentTimeMillis();
+        if (chatCooldownSec > 0) {
+            Long last = CHAT_COOLDOWN.get(player.getUniqueId());
+            if (last != null && now - last < chatCooldownSec * 1000L) return;
+        }
+        if (!allowChatRequest(now)) return;
+        if (!RUNNING.compareAndSet(false, true)) return;
+
+        CHAT_COOLDOWN.put(player.getUniqueId(), now);
+        rememberChatRequest(now);
+
+        boolean allowConsole = chatAllowConsole && player.hasPermission(Permissions.CMD_AI_CONSOLE);
+        startAgent(player, buildChatPrompt(player.getName(), message), true, allowConsole, true);
+    }
+
+    private static boolean isChatTrigger(String message) {
+        String text = message.strip().toLowerCase(Locale.ROOT);
+        for (String raw : chatTriggers) {
+            if (raw == null) continue;
+            String trigger = raw.strip().toLowerCase(Locale.ROOT);
+            if (trigger.isEmpty()) continue;
+            if (text.startsWith("@" + trigger)) return true;
+            if (!text.startsWith(trigger)) continue;
+            if (text.length() == trigger.length()) return true;
+            if (!Character.isLetterOrDigit(text.charAt(trigger.length()))) return true;
+        }
+        return false;
+    }
+
+    private static String buildChatPrompt(String sender, String message) {
+        String prompt = chatPrompt == null || chatPrompt.isBlank() ? DEFAULT_CHAT_PROMPT : chatPrompt;
+        return prompt.replace("%context%", recentChatLines(chatContextLines))
+                .replace("%sender%", sender)
+                .replace("%message%", message);
+    }
+
+    private static String recentChatLines(int count) {
+        if (count <= 0) return "(no context)";
+        List<String> all = AiChatHistory.snapshot();
+        int from = Math.max(0, all.size() - count);
+        return String.join("\n", all.subList(from, all.size()));
+    }
+
+    private static boolean allowChatRequest(long now) {
+        if (chatMaxPerMinute <= 0) return true;
+        synchronized (CHAT_LOCK) {
+            pruneChatRequests(now);
+            return CHAT_REQUESTS.size() < chatMaxPerMinute;
+        }
+    }
+
+    private static void rememberChatRequest(long now) {
+        synchronized (CHAT_LOCK) {
+            CHAT_REQUESTS.addLast(now);
+            pruneChatRequests(now);
+        }
+    }
+
+    private static void pruneChatRequests(long now) {
+        while (!CHAT_REQUESTS.isEmpty() && now - CHAT_REQUESTS.peekFirst() > 60_000L) {
+            CHAT_REQUESTS.removeFirst();
+        }
     }
 
     private static boolean canStart(CommandSender sender) {
@@ -456,22 +598,32 @@ public final class AiService {
     // AGENT LOOP
     // ========================================================================
 
-    private static void startAgent(CommandSender sender, String userContent, boolean publicAnswer) {
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try {
-                runAgent(sender, userContent, publicAnswer);
-            } catch (AiException e) {
-                sendError(sender, e.getMessage());
-            } catch (Exception e) {
-                String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-                sendError(sender, "AI request failed: " + message);
-            } finally {
-                RUNNING.set(false);
-            }
-        });
+    private static void startAgent(CommandSender sender, String userContent, boolean publicAnswer,
+                                   boolean allowConsole, boolean chatReply) {
+        if (plugin == null || !plugin.isEnabled()) {
+            RUNNING.set(false);
+            return;
+        }
+        try {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                try {
+                    runAgent(sender, userContent, publicAnswer, allowConsole, chatReply);
+                } catch (AiException e) {
+                    sendError(sender, e.getMessage());
+                } catch (Exception e) {
+                    String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    sendError(sender, "AI request failed: " + message);
+                } finally {
+                    RUNNING.set(false);
+                }
+            });
+        } catch (RuntimeException e) {
+            RUNNING.set(false);
+        }
     }
 
-    private static void runAgent(CommandSender sender, String userContent, boolean publicAnswer) throws Exception {
+    private static void runAgent(CommandSender sender, String userContent, boolean publicAnswer,
+                                 boolean allowConsole, boolean chatReply) throws Exception {
         DUPLICATE_CALLS.clear();
 
         JsonArray messages = new JsonArray();
@@ -517,7 +669,7 @@ public final class AiService {
 
                     String result;
                     try {
-                        result = executeTool(name, arguments);
+                        result = executeTool(name, arguments, allowConsole, chatReply);
                     } catch (Exception e) {
                         result = "Error while running " + name + ": "
                                 + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
@@ -635,7 +787,8 @@ public final class AiService {
         tools.add(function("server_status",
                 "Return live server state: TPS (1m/5m/15m), average tick time (MSPT), uptime, online players, "
                         + "loaded worlds with player counts, and warnings/errors from the last "
-                        + statusRecentMinutes + " minutes. Use this instead of guessing from the log.",
+                        + statusRecentMinutes + " minutes. Call this only when the user asks about server "
+                        + "health or performance, not on your own initiative.",
                 props()));
         tools.add(function("read_chat",
                 "Read recent public chat. Flags: -m last|first (default last), -l <1-" + readMaxLimit
@@ -727,7 +880,17 @@ public final class AiService {
         return property;
     }
 
-    private static String executeTool(String name, JsonObject args) throws Exception {
+    private static String executeTool(String name, JsonObject args, boolean allowConsole, boolean chatReply)
+            throws Exception {
+        if (chatReply && ("execute_console".equals(name)
+                || "write_chat".equals(name)
+                || "write_private".equals(name))) {
+            return "Error: " + name + " is disabled for chat-triggered requests. "
+                    + "Answer with your final message instead.";
+        }
+        if ("execute_console".equals(name) && !allowConsole) {
+            return "Error: console commands are disabled for this request. Answer from your own knowledge or other tools.";
+        }
         return switch (name) {
             case "server_status" -> serverStatusTool();
             case "read_chat" -> readChatTool(args);
@@ -1103,7 +1266,7 @@ public final class AiService {
 
     private static void usage(CommandSender sender) {
         sendInfo(sender, "<gray>Usage:</gray>\n"
-                + "<white>/ui ai trigger</white> <gray>— inspect the server</gray>\n"
+                + "<white>/ui ai trigger [message]</white> <gray>— answer the latest chat or a message</gray>\n"
                 + "<white>/ui ai private <message></white> <gray>— send a private request</gray>\n"
                 + "<white>/ui ai breaker <status|on|off|on-temp|off-temp> [-t <time>]</white>");
     }

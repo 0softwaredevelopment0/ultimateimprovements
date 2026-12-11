@@ -3,6 +3,31 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.32.0-alpha.2] - 2026-12-11
+
+### Added
+- **UI-AI answers public chat when addressed.** Every accepted chat message is
+  scanned for trigger words (`ai.chat_triggers`, default `["ai", "дипсик"]`); a
+  message that starts with one (`ai how do I ...`, or `@ai ...`) starts one
+  reply. Triggers must be followed by a non-letter, so `airplane` does not match
+  `ai`. The model receives the message plus `ai.chat_context_lines` of chat
+  context and replies publicly.
+- **Chat abuse guards:** `ai.chat_permission` (default `ui.ai.chat`, granted by
+  default), `ai.chat_cooldown_sec` (10 s per player), `ai.chat_max_per_minute`
+  (6 globally), `ai.chat_max_message_length` (400) and one request at a time.
+  Chat-triggered requests cannot call `execute_console`, `write_chat` or
+  `write_private`; console use additionally needs `ai.chat_allow_console` and
+  `ui.ai.console` (OP by default).
+- New permissions `ui.ai.chat` (TRUE) and `ui.ai.console` (OP).
+
+### Changed
+- **`/ui ai trigger` no longer audits the server on its own.** Without arguments
+  it answers the latest chat message addressed to the assistant; with
+  `/ui ai trigger <message>` it answers that message publicly. `server_status`
+  is now only called when the user explicitly asks about server health.
+  Console commands are available to command-triggered requests only when the
+  sender has `ui.ai.console` (OP by default).
+
 ## [1.32.0-alpha.1] - 2026-12-11
 
 ### Added

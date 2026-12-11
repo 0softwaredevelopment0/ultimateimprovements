@@ -317,7 +317,7 @@ public final class Permissions {
     // ═══════════ Commands: AI assistant ═══════════
     /** /ui ai — umbrella node for the AI assistant command tree. */
     public static final String CMD_AI = "ui.command.ai";
-    /** /ui ai trigger — ask the assistant to inspect the server and report. */
+    /** /ui ai trigger [message] — ask the assistant, or answer the latest chat. */
     public static final String CMD_AI_TRIGGER = "ui.command.ai.trigger";
     /** /ui ai private <message> — ask the assistant with a private request. */
     public static final String CMD_AI_PRIVATE = "ui.command.ai.private";
@@ -325,6 +325,10 @@ public final class Permissions {
     public static final String CMD_AI_BREAKER = "ui.command.ai.breaker";
     /** Receive AI error messages when error_permission is set in UI-AI.toml. */
     public static final String AI_ERRORS = "ui.ai.errors";
+    /** Talk to the AI from public chat by starting a message with a trigger word. */
+    public static final String AI_CHAT = "ui.ai.chat";
+    /** Allow the AI to run console commands on behalf of this sender. */
+    public static final String CMD_AI_CONSOLE = "ui.ai.console";
 
     // ═══════════ Commands: economy and system ═══════════
     public static final String CMD_MONEY = "ui.command.money";
@@ -724,6 +728,8 @@ public final class Permissions {
                 new Permission(CMD_AI_PRIVATE, "Send a private request to the AI assistant (/ui ai private <message>)", PermissionDefault.FALSE),
                 new Permission(CMD_AI_BREAKER, "Control the AI kill switch (/ui ai breaker status|on|off|on-temp|off-temp)", PermissionDefault.FALSE),
                 new Permission(AI_ERRORS, "Receive AI error messages", PermissionDefault.OP),
+                new Permission(AI_CHAT, "Talk to the AI assistant from public chat using a trigger word", PermissionDefault.TRUE),
+                new Permission(CMD_AI_CONSOLE, "Allow the AI assistant to run console commands for this sender", PermissionDefault.OP),
 
                 // ── Commands: economy and system ──
                 new Permission(CMD_MONEY, "Manage player balances", PermissionDefault.FALSE),

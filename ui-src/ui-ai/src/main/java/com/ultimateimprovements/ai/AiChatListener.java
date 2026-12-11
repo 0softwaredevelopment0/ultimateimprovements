@@ -7,10 +7,11 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 
 /**
- * Captures accepted public chat messages for the AI {@code read_chat} tool.
+ * Captures accepted public chat messages for the AI {@code read_chat} tool and
+ * starts a reply when the message addresses a configured trigger word.
  * <p>
  * {@code MONITOR} runs after the chat filter/mute checks, and the cancelled
- * check keeps blocked messages out of the history.
+ * check keeps blocked messages out of the history and out of the trigger.
  */
 public final class AiChatListener implements Listener {
 
@@ -18,5 +19,6 @@ public final class AiChatListener implements Listener {
     public void onChat(AsyncChatEvent event) {
         String text = PlainTextComponentSerializer.plainText().serialize(event.message());
         AiChatHistory.add(event.getPlayer().getName(), text);
+        AiService.onChatMessage(event.getPlayer(), text);
     }
 }

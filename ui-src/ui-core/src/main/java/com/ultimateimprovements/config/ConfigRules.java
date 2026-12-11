@@ -140,6 +140,15 @@ final class ConfigRules {
             string("ai.user_prompt", false, 200000),
             string("ai.trigger_prompt", false, 200000),
             string("ai.private_prompt", false, 200000),
+            bool("ai.chat_enabled"),
+            stringList("ai.chat_triggers"),
+            string("ai.chat_permission", false, 256),
+            integer("ai.chat_cooldown_sec", 0, 3600),
+            integer("ai.chat_max_per_minute", 0, 600),
+            integer("ai.chat_context_lines", 0, 200),
+            integer("ai.chat_max_message_length", 1, 4000),
+            bool("ai.chat_allow_console"),
+            string("ai.chat_prompt", false, 200000),
 
             // Startup chat alerts (LoadedAlertListener)
             bool("loaded_alert.enabled"),
