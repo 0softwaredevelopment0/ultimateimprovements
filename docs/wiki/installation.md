@@ -15,7 +15,7 @@ Spigot and legacy Bukkit-only servers are not supported. Do not try to install o
 1. Open the [GitHub Releases](https://github.com/0softwaredevelopment0/ultimateimprovements/releases) page.
 2. Download the distribution archive for the release, or download the individual \`UI-*-all.jar\` files.
 3. Stop the server and make a backup of the current plugin data folder.
-4. Put **all 21 JARs** (UI-Core plus the 20 addon JARs) into the server's \`plugins/\` directory.
+4. Put **all 22 JARs** (UI-Core plus the 21 addon JARs) into the server's \`plugins/\` directory.
 5. Start the server and inspect the console for plugin-load errors.
 6. Confirm that \`UI-Core\` and the addons loaded, then check \`/ui help\` and \`/ui addon list\`.
 

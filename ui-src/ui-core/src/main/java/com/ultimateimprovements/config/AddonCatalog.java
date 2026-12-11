@@ -32,6 +32,8 @@ public final class AddonCatalog {
         route("UI-Energy", "energy", "energy_crafting");
         // ── UI-Chat ──
         route("UI-Chat", "chat", "chat_ping", "chat_filter", "ojm", "auto_broadcast");
+        // ── UI-AI ──
+        route("UI-AI", "ai");
         // ── UI-Clans ──
         route("UI-Clans", "clan");
         // ── UI-Combat ──
@@ -243,7 +245,7 @@ public final class AddonCatalog {
         return List.of(
                 CORE,
                 "UI-Shared", "UI-MBS", "UI-Datapack", "UI-Advancements", "UI-Enchantments",
-                "UI-Chat", "UI-Clans",
+                "UI-Chat", "UI-AI", "UI-Clans",
                 "UI-Combat", "UI-Punish", "UI-Essentials", "UI-Energy",
                 "UI-Anticheat", "UI-Enchant", "UI-Auth", "UI-Protection", "UI-Display", "UI-Admin", "UI-Player", "UI-Guard", "UI-World", "UI-Items", "UI-Other");
     }

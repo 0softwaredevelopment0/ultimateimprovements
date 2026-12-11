@@ -3,6 +3,21 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.31.0-alpha.1] - 2026-12-11
+
+### Added
+- **UI-AI — a DeepSeek/OpenAI-compatible server assistant.** The new addon
+  registers `/ui ai trigger`, `/ui ai private <message>` and
+  `/ui ai breaker status|on|on-temp|off|off-temp [-t <time>]`. The agent can
+  call five tools: read-chat, write-chat, read-logs, execute-console and
+  write-private. Public answers are broadcast to players and the console (both
+  switchable), while errors go to the sender, the console and holders of the
+  configurable error permission. All prompts, limits, prefixes and the kill
+  switch live in the English-only `UI-AI.toml`. The breaker is ON by default
+  (AI offline) so a fresh install never contacts the API until an administrator
+  turns it off. Missing API settings and connection failures are reported in
+  the console at startup.
+
 ## [1.30.6-beta.1] - 2026-12-10
 
 ### Changed

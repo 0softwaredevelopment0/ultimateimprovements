@@ -1,0 +1,30 @@
+plugins {
+    id 'io.papermc.paperweight.userdev' version '2.0.0-beta.21'
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+
+dependencies {
+    paperweight.paperDevBundle("26.3.build.+")
+    implementation project(':ui-core')
+    // DeepSeek/OpenAI-compatible chat completions use JSON. UI-Core already
+    // shades Gson through toml4j, but UI-AI bundles its own copy so the addon
+    // also works when it is loaded without joining UI-Core's library classpath.
+    implementation 'com.google.code.gson:gson:2.14.0'
+}
+
+tasks {
+    assemble {
+        dependsOn(shadowJar)
+    }
+    shadowJar {
+        archiveBaseName.set('UI-AI')
+        archiveVersion.set(project.version.toString())
+        configurations = [project.configurations.runtimeClasspath]
+        // Do not bundle sibling UltimateImprovements plugin JARs (UI-Core, ...).
+        dependencies {
+            exclude(dependency('com.ultimateimprovements:.*:.*'))
+        }
+        // config.yml lives only in UI-Core (ui-src/ui-core/src/main/resources)
+        exclude 'config.yml'
+    }
+}

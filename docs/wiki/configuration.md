@@ -27,6 +27,7 @@ The current AddonCatalog defines the following logical files:
 | \`UI-Advancements.toml\` | Achievement master switch, per-achievement switches and thresholds |
 | \`UI-Enchantments.toml\` | Custom enchantment registry settings and level/cost values |
 | \`UI-Chat.toml\` | Chat formatting, filters, channels, pings and auto-broadcast |
+| \`UI-AI.toml\` | AI assistant API settings, breaker, tool limits, prefixes and English prompts |
 | \`UI-Clans.toml\` | Clan system |
 | \`UI-Combat.toml\` | Combat and turret settings |
 | \`UI-Punish.toml\` | Punishments, lists, moderation messages |

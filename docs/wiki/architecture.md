@@ -2,7 +2,7 @@
 
 ## The plugin family
 
-UltimateImprovements is distributed as 21 Paper plugin projects:
+UltimateImprovements is distributed as 22 Paper plugin projects:
 
 | Plugin | Primary responsibility |
 |---|---|
@@ -11,6 +11,7 @@ UltimateImprovements is distributed as 21 Paper plugin projects:
 | UI-MBS | Multiblock structure definitions, validation and structure mechanics |
 | UI-Datapack | Bundled datapack installation and bootstrap-time registry content |
 | UI-Chat | Chat formats, filters, channels and pings |
+| UI-AI | DeepSeek/OpenAI-compatible server assistant with chat, log and console tools |
 | UI-Clans | Clan features |
 | UI-Combat | Combat-related features, including turrets |
 | UI-Punish | Punishments, moderation records and related access controls |
@@ -81,12 +82,13 @@ The AddonCatalog maps a config path to its owning addon. For example:
 - \`turret.*\` → UI-Combat
 - \`sculk.*\` and \`nether_portal.*\` → UI-World
 - \`chat.*\` → UI-Chat
+- \`ai.*\` → UI-AI
 
 Longest matching sub-path overrides take precedence over a broad root. This is why a few nested \`features.*\` settings can live in a different addon file from the general \`features\` block. See [Configuration](configuration.md).
 
 ## Plugin projects and config namespaces are different lists
 
-The Gradle build has 21 plugin projects. The config catalog also defines logical config owners such as \`UI-Advancements\` and \`UI-Enchantments\`. These produce TOML files but are not separate plugin projects/JARs. Do not count them as extra addons.
+The Gradle build has 22 plugin projects. The config catalog also defines logical config owners such as \`UI-Advancements\` and \`UI-Enchantments\`. These produce TOML files but are not separate plugin projects/JARs. Do not count them as extra addons.
 
 ## Commands
 

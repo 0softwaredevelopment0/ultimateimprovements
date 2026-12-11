@@ -8,7 +8,7 @@ This page documents the runtime module system, how administrators control it, an
 
 | Concept | What it is | Example |
 |---|---|---|
-| **Addon / plugin JAR** | A Paper plugin loaded by Paper's plugin loader. UI-Core is required; the other 20 JARs provide feature domains. | `UI-World`, `UI-Energy`, `UI-Auth` |
+| **Addon / plugin JAR** | A Paper plugin loaded by Paper's plugin loader. UI-Core is required; the other 21 JARs provide feature domains. | `UI-World`, `UI-Energy`, `UI-Auth` |
 | **Runtime module** | A feature or service registered with the shared `ModuleManager`. It has a name, a hierarchy path, enabled state and an essential flag. | `SculkGrowth`, `Auth`, `PacketGuard` |
 | **Config owner** | A logical namespace that owns a TOML file. It does not necessarily map one-to-one to a plugin JAR or module. | `UI-Advancements.toml`, `UI-Enchantments.toml` |
 
@@ -191,7 +191,7 @@ The energy network, reactor and other systems are not necessarily represented by
 ## Troubleshooting module state
 
 1. Run `/ui modules list` and copy the exact module name/path.
-2. Check that the owning addon JAR is present and that all 21 JARs come from the same release.
+2. Check that the owning addon JAR is present and that all 22 JARs come from the same release.
 3. Search the startup log for `[Module:<name>]`, `[Modules]` and the owning addon's startup lines.
 4. Inspect the corresponding config owner and its master switch.
 5. For datapack-bound features, inspect `datapack.enabled`, `datapack.modules.*`, and the dedicated enchantment/advancement switches; restart after changing bootstrap-time settings.

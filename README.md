@@ -1,6 +1,6 @@
 # Ultimate Improvements
 
-**A huge collection of gameplay features for your server. For Paper 26.3+ (Java 26) — one core + 20 addon plugins**
+**A huge collection of gameplay features for your server. For Paper 26.3+ (Java 26) — one core + 21 addon plugins**
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE.md)
 [![Java](https://img.shields.io/badge/Java-26%2B-orange)](https://www.oracle.com/java/)
@@ -19,7 +19,7 @@
 [![Full Guide](https://img.shields.io/badge/GUIDE-GUIDE.md-blueviolet)](GUIDE.md)
 [![Full Wiki](https://img.shields.io/badge/WIKI-docs%2Fwiki-blue)](docs/wiki/README.md)
 
-> **Ultimate Improvements** is a big collection of everything a server needs: authentication, an energy network, a fusion reactor, radiation, custom items and enchantments, an achievement tree, turrets, protection systems — and 80+ toggleable modules on top. The collection ships as a **family of 21 plugins** (UI-Core + 20 addons) that work as one system, built on the modern Paper plugin loader.
+> **Ultimate Improvements** is a big collection of everything a server needs: authentication, an energy network, a fusion reactor, radiation, custom items and enchantments, an achievement tree, turrets, protection systems, an AI assistant — and 80+ toggleable modules on top. The collection ships as a **family of 22 plugins** (UI-Core + 21 addons) that work as one system, built on the modern Paper plugin loader.
 
 > **Full documentation:** see [GUIDE.md](GUIDE.md) — commands, items, enchantments, achievements, configuration and more.
 
@@ -34,6 +34,7 @@
 - **Anti-cheat** — freeze/check players, packet guard, redstone anti-lag, bot protection
 - **`/ui invsee` / `/ui endersee`** — view and edit player inventories **even when they're offline** (reads/writes the `.dat` file with automatic backups)
 - **Report system**, sudo mode, command-block tracker, creative item validation
+- **AI assistant** — DeepSeek/OpenAI-compatible chat assistant with server tools (`/ui ai`)
 
 ### Technology & Machinery
 - **Dark Fusion Reactor** — multi-block structure with temperature/pressure/integrity simulation, wear, meltdown
@@ -78,7 +79,7 @@ End-crystal turrets: configure via Shift+RMB, whitelist/blacklist targets, fires
 
 ## Quick Install
 
-1. **Download** the distribution archive (21 `UI-*-all.jar` files) from [Releases](https://github.com/0softwaredevelopment0/UltimateImprovements/releases)
+1. **Download** the distribution archive (22 `UI-*-all.jar` files) from [Releases](https://github.com/0softwaredevelopment0/UltimateImprovements/releases)
 2. **Drop** all of them into the `plugins/` folder
 3. **Restart** the server once — the datapack installs and enables itself before worlds load
 
@@ -88,7 +89,7 @@ End-crystal turrets: configure via Shift+RMB, whitelist/blacklist targets, fires
 
 ## Architecture
 
-The collection is a **family of 21 plugins**: `UI-Core` is the mandatory heart (database, config routing, the `/ui` command tree, shared systems), and the 20 `UI-*` addons each own a feature domain (enchantments, auth, protection, display, admin, player, guard, world, items, energy, ...). Everything runs on the Paper plugin loader (`paper-plugin.yml`, isolated classloaders, `join-classpath` dependency graph), and cross-addon calls go through a `CoreHooks` indirection layer.
+The collection is a **family of 22 plugins**: `UI-Core` is the mandatory heart (database, config routing, the `/ui` command tree, shared systems), and the 21 `UI-*` addons each own a feature domain (enchantments, auth, protection, display, admin, player, guard, world, items, energy, AI, ...). Everything runs on the Paper plugin loader (`paper-plugin.yml`, isolated classloaders, `join-classpath` dependency graph), and cross-addon calls go through a `CoreHooks` indirection layer.
 
 On top of that, every feature is a **module** that can be toggled on/off at runtime via `/ui modules`. If one module fails, the rest keep running. Essential modules (Core, Database, Auth, Crafting, Energy, Reactor, ...) are always on; the rest are optional.
 
@@ -141,7 +142,7 @@ All commands start with `/ui`. The full list is in the in-game help (`/ui help`,
 ```bash
 git clone https://github.com/0softwaredevelopment0/UltimateImprovements.git
 cd UltimateImprovements
-./gradlew distributeJars   # fast: shadow-only, all 21 jars into build/libs/
+./gradlew distributeJars   # fast: shadow-only, all 22 jars into build/libs/
 ```
 
 The built JARs will be in `build/libs/UI-<part>-<version>-all.jar`. Requires JDK 26+.

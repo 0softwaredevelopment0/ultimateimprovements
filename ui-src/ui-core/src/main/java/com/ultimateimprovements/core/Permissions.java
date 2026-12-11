@@ -314,6 +314,18 @@ public final class Permissions {
     public static final String CMD_REPSTATUS = "ui.command.repstatus";
     public static final String CMD_MODREPORT = "ui.command.modreport";
 
+    // ═══════════ Commands: AI assistant ═══════════
+    /** /ui ai — umbrella node for the AI assistant command tree. */
+    public static final String CMD_AI = "ui.command.ai";
+    /** /ui ai trigger — ask the assistant to inspect the server and report. */
+    public static final String CMD_AI_TRIGGER = "ui.command.ai.trigger";
+    /** /ui ai private <message> — ask the assistant with a private request. */
+    public static final String CMD_AI_PRIVATE = "ui.command.ai.private";
+    /** /ui ai breaker status|on|on-temp|off|off-temp — AI kill switch. */
+    public static final String CMD_AI_BREAKER = "ui.command.ai.breaker";
+    /** Receive AI error messages when error_permission is set in UI-AI.toml. */
+    public static final String AI_ERRORS = "ui.ai.errors";
+
     // ═══════════ Commands: economy and system ═══════════
     public static final String CMD_MONEY = "ui.command.money";
     public static final String CMD_AUTH = "ui.command.auth";
@@ -707,6 +719,11 @@ public final class Permissions {
                 new Permission(CMD_REPORTS, "View reports", PermissionDefault.FALSE),
                 new Permission(CMD_REPSTATUS, "Check your report status", PermissionDefault.FALSE),
                 new Permission(CMD_MODREPORT, "File a mod report", PermissionDefault.FALSE),
+                new Permission(CMD_AI, "Use the AI assistant command tree (/ui ai)", PermissionDefault.FALSE),
+                new Permission(CMD_AI_TRIGGER, "Trigger an AI server inspection (/ui ai trigger)", PermissionDefault.FALSE),
+                new Permission(CMD_AI_PRIVATE, "Send a private request to the AI assistant (/ui ai private <message>)", PermissionDefault.FALSE),
+                new Permission(CMD_AI_BREAKER, "Control the AI kill switch (/ui ai breaker status|on|off|on-temp|off-temp)", PermissionDefault.FALSE),
+                new Permission(AI_ERRORS, "Receive AI error messages", PermissionDefault.OP),
 
                 // ── Commands: economy and system ──
                 new Permission(CMD_MONEY, "Manage player balances", PermissionDefault.FALSE),

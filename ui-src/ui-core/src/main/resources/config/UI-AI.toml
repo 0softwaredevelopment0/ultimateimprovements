@@ -1,0 +1,156 @@
+# UltimateImprovements — UI-AI configuration.
+# This file holds the AI assistant settings AND its English prompts.
+# The AI feature is intentionally English-only: prompts and tool messages are
+# not translated by the messages.lang switch.
+# Every value can be edited; the file is re-read by /ui reload.
+# Missing keys are auto-repaired from the bundled defaults on startup.
+
+# ==================================================================
+# AI ASSISTANT
+# ==================================================================
+
+[ai]
+
+# Master switch for the whole AI feature.
+# When false, /ui ai still reports status but trigger/private are refused.
+# Default: true
+enabled = true
+
+# Kill switch ("breaker"). While it is ON the AI is offline and refuses
+# trigger/private requests. It is ON by default so a fresh installation does
+# not send anything to a remote API until an administrator explicitly turns it
+# off. /ui ai breaker off enables the assistant.
+# Default: true
+breaker = true
+
+# OpenAI-compatible chat-completions endpoint.
+# DeepSeek is the default provider.
+# Default: "https://api.deepseek.com/chat/completions"
+api_url = "https://api.deepseek.com/chat/completions"
+
+# API key sent as "Authorization: Bearer <key>".
+# Leave empty to keep the assistant offline; a console warning is printed.
+# Default: ""
+api_key = ""
+
+# Model name passed to the API.
+# Default: "deepseek-chat"
+model = "deepseek-chat"
+
+# Sampling temperature (0.0 = deterministic, 2.0 = very random).
+# Default: 0.7
+temperature = 0.7
+
+# Maximum tokens of one model response.
+# Default: 900
+max_tokens = 900
+
+# HTTP timeout for one API request, in seconds.
+# Default: 60
+timeout_sec = 60
+
+# Maximum number of model turns (tool-call rounds) in one request.
+# Default: 8
+max_tool_iterations = 8
+
+# Stop the loop when the SAME tool call (name + arguments) is requested this
+# many times. This prevents an agent that keeps reading the same data.
+# Default: 3
+repeated_tool_limit = 3
+
+# How many chat messages are kept in memory for the read_chat tool.
+# Default: 500
+chat_history_size = 500
+
+# Default and maximum line count returned by read_chat / read_logs when the
+# model does not specify -l.
+# Default: 50
+read_default_limit = 50
+# Default: 200
+read_max_limit = 200
+
+# Server log file read by the read_logs tool (relative to the server working
+# directory).
+# Default: "logs/latest.log"
+log_file = "logs/latest.log"
+
+# Maximum number of characters the model may send with write_chat.
+# The model is told this limit in the tool description.
+# Default: 512
+write_chat_limit = 512
+
+# Maximum number of characters the model may send with write_private.
+# Default: 512
+write_private_limit = 512
+
+# Maximum number of characters the model may send to execute_console.
+# Default: 1024
+execute_console_limit = 1024
+
+# Broadcast the final AI answer to every online player.
+# Default: true
+broadcast_players = true
+
+# Send the final AI answer to the server console.
+# Default: true
+broadcast_console = true
+
+# Optional permission required to RECEIVE the final AI answer in chat.
+# Empty means every player receives it.
+# Default: ""
+response_permission = ""
+
+# Permission required to receive AI errors (in addition to the command sender
+# and the console). The node is registered by UI-Core.
+# Default: "ui.ai.errors"
+error_permission = "ui.ai.errors"
+
+# Send AI errors to the console.
+# Default: true
+errors_to_console = true
+
+# AI prefix for public output (Minecraft MiniMessage).
+# Final format: <plugin prefix> <ai prefix> <message>
+# Default: "<dark_gray>[<aqua>AI<dark_gray>]<white> "
+prefix = "<dark_gray>[<aqua>AI<dark_gray>]<white> "
+
+# Prefix used by write_private. %target% is replaced by the player name.
+# Default: "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>]<white> "
+private_prefix = "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>]<white> "
+
+# System prompt sent with every request. It must explain the assistant's role
+# and the available tools/limits because the model has no other instructions.
+# Default:
+system_prompt = """
+You are the AI assistant of a Minecraft server running the UltimateImprovements plugin family.
+You help players and staff: answer questions, explain features, inspect the server state with tools, and report useful findings.
+Tool rules:
+- Use read_chat to inspect recent chat. Arguments: mode (last or first), limit (1-200), offset (0 or more). Use offset to skip the newest messages when you want older context.
+- Use read_logs the same way for the server log file.
+- Use write_chat to send a short public message to the whole server. Respect the character limit shown in the tool description.
+- Use write_private with a target player name and a message to send a private message to one online player. The tool fails when the player is not online. Use it when a reply is meant for one person or when you need to contact a player privately.
+- Use execute_console to run a server console command. Respect the character limit shown in the tool description. Prefer safe, read-only commands; never run destructive commands unless the user explicitly asked for them.
+- Never invent tool results. If you need data, call a tool.
+- When you have enough information, stop calling tools and write the final answer. The final answer is broadcast to everyone, so keep it clear and concise.
+- Write plain text only. Do not use MiniMessage tags, color codes or markdown tables.
+"""
+
+# Extra user prompt appended to every request as a separate user message.
+# Empty by default: nothing is sent.
+# Default: ""
+user_prompt = ""
+
+# User message sent by /ui ai trigger.
+# Default:
+trigger_prompt = """
+Inspect the server state (recent chat and recent logs) and report anything that needs attention. If everything looks normal, say so briefly.
+"""
+
+# User message sent by /ui ai private "<message>". Placeholders:
+# %sender% - the command sender name, %message% - the text after the command.
+# Default:
+private_prompt = """
+A player named %sender% sent this private request to the AI assistant:
+%message%
+Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary for the server.
+"""

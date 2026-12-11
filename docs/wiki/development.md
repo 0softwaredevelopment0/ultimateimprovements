@@ -3,7 +3,7 @@
 ## Repository layout
 
 The project is a Gradle multi-project build. The root `settings.gradle` discovers
-21 plugin projects under `ui-src/`: `ui-core` and 20 addons. The Gradle project
+22 plugin projects under `ui-src/`: `ui-core` and 21 addons. The Gradle project
 names stay flat (`:ui-core`, `:ui-chat`, ...), only their directory differs.
 
 The main source areas are:
@@ -54,7 +54,7 @@ The distribution JARs are copied into:
 
 **build/libs/UI-<Addon>-<version>-all.jar**
 
-The release family contains 21 JARs. Validate that the expected set exists before packaging a release.
+The release family contains 22 JARs. Validate that the expected set exists before packaging a release.
 
 ## Command development
 
@@ -114,7 +114,7 @@ See [Built-in placeholders](placeholders.md).
 Before merging a feature or publishing a release:
 
 - run the full Gradle build and tests;
-- build the fast JAR distribution and confirm all 21 artifacts;
+- build the fast JAR distribution and confirm all 22 artifacts;
 - inspect every generated paper-plugin.yml;
 - test on the minimum supported Paper API and the intended Java runtime;
 - test fresh install as well as upgrade from a previous supported version;
