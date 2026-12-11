@@ -3,6 +3,27 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.32.0-alpha.1] - 2026-12-11
+
+### Added
+- **UI-AI: live `server_status` tool.** Returns TPS (1m/5m/15m), average tick
+  time, uptime, online players, loaded worlds with player counts, and the
+  warnings/errors from the last 10 minutes. The assistant no longer has to
+  infer server health from old log lines, so startup errors are no longer
+  reported as current problems.
+- **UI-AI: `execute_console` now returns the command output.** After
+  dispatching, the tool waits briefly and returns the new log lines the
+  command produced instead of only `result: true`.
+- **UI-AI: `since_minutes` filter for `read_logs`**, so the model can exclude
+  old lines while keeping timestamps.
+
+### Changed
+- **UI-AI answers are length-capped** (`ai.final_answer_limit`, default 700
+  characters) and the prompts ask for at most five actionable lines, ending
+  the wall-of-text reports.
+- **`/ui ai private` final answers stay private.** They are sent only to the
+  requester (and the console) and are no longer broadcast to every player.
+
 ## [1.31.0-alpha.1] - 2026-12-11
 
 ### Added

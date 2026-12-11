@@ -10,6 +10,7 @@ import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -17,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
+import java.lang.management.ManagementFactory;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -24,6 +26,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Duration;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -52,8 +55,18 @@ public final class AiService {
     private static final String DEFAULT_SYSTEM_PROMPT = """
             You are the AI assistant of a Minecraft server running the UltimateImprovements plugin family.
             You help players and staff by answering questions, explaining features and inspecting the server with tools.
-            Use read_chat and read_logs to inspect recent data, write_chat to talk publicly, write_private to message one player, and execute_console to run a console command.
-            Never invent tool results. When you have enough information, stop calling tools and write a concise plain-text final answer.
+            Tool rules:
+            - Call server_status first when the request is about server health. It returns live TPS, MSPT, uptime,
+              online players, loaded worlds and the warnings/errors from the last few minutes. Do not guess state
+              from old log lines.
+            - Use read_chat to inspect recent chat and read_logs for the log. Both keep their timestamps; use
+              since_minutes to drop old lines. A startup error in the log is history, not necessarily a current problem.
+            - Use execute_console to run a command; its new console output is returned to you. Never run destructive
+              commands unless the user explicitly asked for them.
+            - Use write_chat to talk publicly and write_private to message one player.
+            - Never invent tool results. If you need data, call a tool.
+            - When you have enough information, stop calling tools and write the final answer. Keep it short:
+              at most 5 lines, only actionable findings. Plain text only, no MiniMessage tags or markdown.
             """;
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -61,6 +74,7 @@ public final class AiService {
             .build();
 
     private static final Pattern TIME = Pattern.compile("^(\\d+)([smhd])$");
+    private static final Pattern LOG_TIME = Pattern.compile("^\\[(\\d{2}:\\d{2}:\\d{2})\\]");
     private static final AtomicBoolean RUNNING = new AtomicBoolean(false);
     private static final Map<String, Integer> DUPLICATE_CALLS = new ConcurrentHashMap<>();
 
@@ -83,6 +97,9 @@ public final class AiService {
     private static int writeChatLimit = 512;
     private static int writePrivateLimit = 512;
     private static int executeConsoleLimit = 1024;
+    private static int finalAnswerLimit = 700;
+    private static int statusRecentMinutes = 10;
+    private static int statusRecentLines = 15;
     private static boolean broadcastPlayers = true;
     private static boolean broadcastConsole = true;
     private static String responsePermission = "";
@@ -92,9 +109,11 @@ public final class AiService {
     private static String privatePrefix = "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>]<white> ";
     private static String systemPrompt = DEFAULT_SYSTEM_PROMPT;
     private static String userPrompt = "";
-    private static String triggerPrompt = "Inspect the server state and report anything that needs attention.";
+    private static String triggerPrompt = "Inspect the server state (recent chat and recent logs) and report anything "
+            + "that needs attention. If everything looks normal, say so briefly. At most 5 short lines, only actionable items.";
     private static String privatePrompt = "A player named %sender% sent this private request to the AI assistant:\n%message%\n"
-            + "Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary.";
+            + "Use the tools when needed. If the answer is meant only for %sender%, send it with write_private, then give a short final summary. "
+            + "The final summary is shown only to %sender%, so do not repeat the full answer there.";
 
     private static BukkitTask breakerTask;
     private static long breakerTaskAt;
@@ -163,6 +182,9 @@ public final class AiService {
         writeChatLimit = Math.max(1, cfg.getInt("ai.write_chat_limit", 512));
         writePrivateLimit = Math.max(1, cfg.getInt("ai.write_private_limit", 512));
         executeConsoleLimit = Math.max(1, cfg.getInt("ai.execute_console_limit", 1024));
+        finalAnswerLimit = Math.max(0, cfg.getInt("ai.final_answer_limit", 700));
+        statusRecentMinutes = Math.max(1, cfg.getInt("ai.status_recent_minutes", 10));
+        statusRecentLines = Math.max(1, cfg.getInt("ai.status_recent_lines", 15));
         broadcastPlayers = cfg.getBoolean("ai.broadcast_players", true);
         broadcastConsole = cfg.getBoolean("ai.broadcast_console", true);
         responsePermission = cfg.getString("ai.response_permission", "");
@@ -205,7 +227,7 @@ public final class AiService {
         if (!canStart(sender)) return true;
         startAgent(sender, triggerPrompt == null || triggerPrompt.isBlank()
                 ? "Inspect the server state and report anything that needs attention."
-                : triggerPrompt);
+                : triggerPrompt, true);
         return true;
     }
 
@@ -229,7 +251,7 @@ public final class AiService {
                 ? "%message%"
                 : privatePrompt;
         prompt = prompt.replace("%sender%", sender.getName()).replace("%message%", message);
-        startAgent(sender, prompt);
+        startAgent(sender, prompt, false);
         return true;
     }
 
@@ -434,10 +456,10 @@ public final class AiService {
     // AGENT LOOP
     // ========================================================================
 
-    private static void startAgent(CommandSender sender, String userContent) {
+    private static void startAgent(CommandSender sender, String userContent, boolean publicAnswer) {
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             try {
-                runAgent(sender, userContent);
+                runAgent(sender, userContent, publicAnswer);
             } catch (AiException e) {
                 sendError(sender, e.getMessage());
             } catch (Exception e) {
@@ -449,7 +471,7 @@ public final class AiService {
         });
     }
 
-    private static void runAgent(CommandSender sender, String userContent) throws Exception {
+    private static void runAgent(CommandSender sender, String userContent, boolean publicAnswer) throws Exception {
         DUPLICATE_CALLS.clear();
 
         JsonArray messages = new JsonArray();
@@ -510,7 +532,7 @@ public final class AiService {
             if (content == null || content.isBlank()) {
                 throw new AiException("AI returned an empty final answer.");
             }
-            broadcastFinal(content);
+            deliverFinal(sender, content, publicAnswer);
             return;
         }
 
@@ -610,6 +632,11 @@ public final class AiService {
 
     private static JsonArray buildTools() {
         JsonArray tools = new JsonArray();
+        tools.add(function("server_status",
+                "Return live server state: TPS (1m/5m/15m), average tick time (MSPT), uptime, online players, "
+                        + "loaded worlds with player counts, and warnings/errors from the last "
+                        + statusRecentMinutes + " minutes. Use this instead of guessing from the log.",
+                props()));
         tools.add(function("read_chat",
                 "Read recent public chat. Flags: -m last|first (default last), -l <1-" + readMaxLimit
                         + "> (default " + readDefaultLimit + "), -o <offset> (default 0). "
@@ -626,14 +653,17 @@ public final class AiService {
         tools.add(function("read_logs",
                 "Read the server log file. Flags: -m last|first (default last), -l <1-" + readMaxLimit
                         + "> (default " + readDefaultLimit + "), -o <offset> (default 0). "
-                        + "The behavior is the same as read_chat.",
+                        + "Every line keeps its [HH:mm:ss] timestamp; use since_minutes to exclude older lines "
+                        + "such as startup errors. The line selection behavior is the same as read_chat.",
                 props(
                         property("mode", "string", "last or first", "last", "first"),
                         property("limit", "integer", "How many lines to return (1-" + readMaxLimit + ")"),
-                        property("offset", "integer", "How many lines to skip from the selected end"))));
+                        property("offset", "integer", "How many lines to skip from the selected end"),
+                        property("since_minutes", "integer",
+                                "Only return lines from the last N minutes (0 = no time filter)"))));
         tools.add(function("execute_console",
-                "Run a command in the server console (without the leading slash). Maximum "
-                        + executeConsoleLimit + " characters. Prefer safe commands.",
+                "Run a command in the server console (without the leading slash) and return the console output "
+                        + "it produced. Maximum " + executeConsoleLimit + " characters. Prefer safe, read-only commands.",
                 props(propertyRequired("command", "string",
                         "Console command (max " + executeConsoleLimit + " characters)"))));
         tools.add(function("write_private",
@@ -699,6 +729,7 @@ public final class AiService {
 
     private static String executeTool(String name, JsonObject args) throws Exception {
         return switch (name) {
+            case "server_status" -> serverStatusTool();
             case "read_chat" -> readChatTool(args);
             case "write_chat" -> writeChatTool(args);
             case "read_logs" -> readLogsTool(args);
@@ -731,18 +762,19 @@ public final class AiService {
     }
 
     private static String readLogsTool(JsonObject args) {
-        File file = new File(logFile == null || logFile.isBlank() ? "logs/latest.log" : logFile);
-        if (!file.isAbsolute()) {
-            file = new File(System.getProperty("user.dir", "."), file.getPath());
-        }
-        if (!file.isFile()) {
-            return "Error: server log file not found: " + file.getPath();
+        File file = resolveLogFile();
+        if (file == null || !file.isFile()) {
+            return "Error: server log file not found: " + (file == null ? "?" : file.getPath());
         }
         List<String> lines;
         try {
             lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
         } catch (Exception e) {
             return "Error: could not read the server log: " + e.getMessage();
+        }
+        int sinceMinutes = Math.max(0, argInt(args, "since_minutes", 0));
+        if (sinceMinutes > 0) {
+            lines = filterRecent(lines, sinceMinutes);
         }
         String mode = stringOr(args, "mode", "last").toLowerCase(Locale.ROOT);
         int limit = clamp(argInt(args, "limit", readDefaultLimit), 1, readMaxLimit);
@@ -759,8 +791,183 @@ public final class AiService {
             return "Error: the command is " + finalCommand.length() + " characters, but the limit is "
                     + executeConsoleLimit + ". Send a shorter command.";
         }
+        File log = resolveLogFile();
+        int linesBefore = countLines(log);
         Boolean result = callSync(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), finalCommand));
-        return "Console command dispatched (result: " + result + ").";
+        String output = readNewLogLines(log, linesBefore);
+        StringBuilder reply = new StringBuilder("Console command dispatched (result: ")
+                .append(result).append(").");
+        if (output.isEmpty()) {
+            reply.append("\nOutput: (no new log lines appeared; the command may be silent or log elsewhere.)");
+        } else {
+            reply.append("\nOutput:\n").append(output);
+        }
+        return reply.toString();
+    }
+
+    private static String serverStatusTool() throws Exception {
+        StringBuilder out = new StringBuilder();
+        out.append(callSync(AiService::liveStatus));
+        out.append(recentLogProblems(statusRecentMinutes, statusRecentLines));
+        return out.toString();
+    }
+
+    /** Collects live server metrics. Must run on the main thread. */
+    private static String liveStatus() {
+        StringBuilder out = new StringBuilder();
+        double[] tps = Bukkit.getTPS();
+        out.append("TPS (1m/5m/15m): ")
+                .append(twoDecimals(tps.length > 0 ? tps[0] : 20.0)).append(" / ")
+                .append(twoDecimals(tps.length > 1 ? tps[1] : 20.0)).append(" / ")
+                .append(twoDecimals(tps.length > 2 ? tps[2] : 20.0)).append('\n');
+        out.append("Average tick time: ").append(twoDecimals(Bukkit.getAverageTickTime())).append(" ms\n");
+        out.append("Uptime: ").append(formatUptime(ManagementFactory.getRuntimeMXBean().getUptime())).append('\n');
+        out.append("Players online: ").append(Bukkit.getOnlinePlayers().size())
+                .append('/').append(Bukkit.getMaxPlayers()).append('\n');
+
+        List<World> worlds = Bukkit.getWorlds();
+        out.append("Loaded worlds: ").append(worlds.size()).append('\n');
+        for (World world : worlds) {
+            out.append("  - ").append(world.getName())
+                    .append(" (").append(world.getEnvironment().name().toLowerCase(Locale.ROOT))
+                    .append("), players: ").append(world.getPlayers().size()).append('\n');
+        }
+        return out.toString();
+    }
+
+    private static String recentLogProblems(int minutes, int maxLines) {
+        File file = resolveLogFile();
+        if (file == null || !file.isFile()) {
+            return "Recent warnings/errors: (log file not found)\n";
+        }
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "Recent warnings/errors: (could not read the log: " + e.getMessage() + ")\n";
+        }
+        List<String> found = new ArrayList<>();
+        for (String line : filterRecent(lines, minutes)) {
+            if (isProblemLine(line)) found.add(truncateLine(line, 300));
+        }
+        if (found.isEmpty()) {
+            return "Recent warnings/errors (last " + minutes + " min): none.\n";
+        }
+        int shown = Math.min(maxLines, found.size());
+        StringBuilder out = new StringBuilder("Recent warnings/errors (last " + minutes + " min): ")
+                .append(found.size()).append(" found");
+        if (found.size() > shown) out.append(", showing the last ").append(shown);
+        out.append(":\n");
+        for (String line : found.subList(found.size() - shown, found.size())) {
+            out.append(line).append('\n');
+        }
+        return out.toString();
+    }
+
+    private static List<String> filterRecent(List<String> lines, int minutes) {
+        LocalTime now = LocalTime.now();
+        LocalTime cutoff = now.minusMinutes(Math.max(1, minutes));
+        boolean crossesMidnight = !cutoff.isBefore(now);
+        List<String> out = new ArrayList<>();
+        boolean current = false;
+        for (String line : lines) {
+            Matcher matcher = LOG_TIME.matcher(line);
+            if (matcher.find()) {
+                LocalTime time;
+                try {
+                    time = LocalTime.parse(matcher.group(1));
+                } catch (Exception e) {
+                    current = false;
+                    continue;
+                }
+                current = crossesMidnight
+                        ? (!time.isBefore(cutoff) || !time.isAfter(now))
+                        : (!time.isBefore(cutoff) && !time.isAfter(now));
+            }
+            // Lines without a timestamp are continuations (e.g. stack traces).
+            if (current) out.add(line);
+        }
+        return out;
+    }
+
+    private static boolean isProblemLine(String line) {
+        return line.contains("WARN]") || line.contains("[WARN]")
+                || line.contains("ERROR]") || line.contains("[ERROR]")
+                || line.contains("SEVERE]") || line.contains("[SEVERE]")
+                || line.contains("Exception") || line.contains("\tat ");
+    }
+
+    private static int countLines(File file) {
+        if (file == null || !file.isFile()) return -1;
+        try {
+            return Files.readAllLines(file.toPath(), StandardCharsets.UTF_8).size();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    /**
+     * Waits briefly for a dispatched console command to flush its output into the
+     * log, then returns only the new lines. Best effort: commands that do not
+     * write to the log produce no output here.
+     */
+    private static String readNewLogLines(File file, int before) {
+        if (file == null || before < 0) return "";
+        for (int attempt = 0; attempt < 4; attempt++) {
+            try {
+                Thread.sleep(150L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return "";
+            }
+            List<String> lines;
+            try {
+                lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                return "";
+            }
+            if (lines.size() <= before) continue;
+            List<String> useful = new ArrayList<>();
+            for (String line : lines.subList(Math.min(before, lines.size()), lines.size())) {
+                if (line.contains(" issued server command: ")) continue;
+                useful.add(line);
+            }
+            if (useful.isEmpty()) continue;
+            int from = Math.max(0, useful.size() - 40);
+            String joined = String.join("\n", useful.subList(from, useful.size()));
+            return joined.length() > 4000 ? joined.substring(joined.length() - 4000) : joined;
+        }
+        return "";
+    }
+
+    private static File resolveLogFile() {
+        File file = new File(logFile == null || logFile.isBlank() ? "logs/latest.log" : logFile);
+        if (!file.isAbsolute()) {
+            file = new File(System.getProperty("user.dir", "."), file.getPath());
+        }
+        return file;
+    }
+
+    private static String twoDecimals(double value) {
+        return String.format(Locale.ROOT, "%.2f", value);
+    }
+
+    private static String formatUptime(long millis) {
+        long seconds = Math.max(0, millis / 1000);
+        long days = seconds / 86_400;
+        long hours = (seconds % 86_400) / 3_600;
+        long minutes = (seconds % 3_600) / 60;
+        long secs = seconds % 60;
+        StringBuilder out = new StringBuilder();
+        if (days > 0) out.append(days).append("d ");
+        if (days > 0 || hours > 0) out.append(hours).append("h ");
+        out.append(minutes).append("m ").append(secs).append("s");
+        return out.toString();
+    }
+
+    private static String truncateLine(String line, int max) {
+        if (line == null) return "";
+        return line.length() <= max ? line : line.substring(0, max) + "...";
     }
 
     private static String writePrivateTool(JsonObject args) throws Exception {
@@ -811,20 +1018,45 @@ public final class AiService {
     // OUTPUT
     // ========================================================================
 
-    private static void broadcastFinal(String text) {
+    private static void deliverFinal(CommandSender sender, String text, boolean publicAnswer) {
+        String capped = capFinalAnswer(text);
         Runnable task = () -> {
-            broadcastPublic(text);
-            AiChatHistory.addAssistant(text);
+            String formatted = MessageUtil.PREFIX + (aiPrefix == null ? "" : aiPrefix)
+                    + escapeMiniMessage(capped);
+            net.kyori.adventure.text.Component component = MessageUtil.parse(formatted);
+            if (publicAnswer) {
+                broadcastPublic(component);
+                AiChatHistory.addAssistant(capped);
+            } else {
+                if (sender != null) sender.sendMessage(component);
+                if (broadcastConsole) Bukkit.getConsoleSender().sendMessage(component);
+            }
         };
         if (Bukkit.isPrimaryThread()) task.run();
         else Bukkit.getScheduler().runTask(plugin, task);
     }
 
+    /** Keeps the final answer within the configured character budget. */
+    private static String capFinalAnswer(String text) {
+        if (text == null) return "";
+        String trimmed = text.strip();
+        if (finalAnswerLimit <= 0 || trimmed.length() <= finalAnswerLimit) return trimmed;
+        int cut = trimmed.lastIndexOf('\n', finalAnswerLimit);
+        if (cut < finalAnswerLimit / 2) cut = finalAnswerLimit;
+        String head = trimmed.substring(0, Math.min(cut, trimmed.length())).strip();
+        int lastSpace = head.lastIndexOf(' ');
+        if (lastSpace > head.length() - 40) head = head.substring(0, lastSpace);
+        return head + "...";
+    }
+
     /** Must run on the main thread. */
     private static void broadcastPublic(String text) {
-        String formatted = MessageUtil.PREFIX + (aiPrefix == null ? "" : aiPrefix)
-                + escapeMiniMessage(text);
-        net.kyori.adventure.text.Component component = MessageUtil.parse(formatted);
+        broadcastPublic(MessageUtil.parse(MessageUtil.PREFIX + (aiPrefix == null ? "" : aiPrefix)
+                + escapeMiniMessage(text)));
+    }
+
+    /** Must run on the main thread. */
+    private static void broadcastPublic(net.kyori.adventure.text.Component component) {
         if (broadcastPlayers) {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 if (responsePermission == null || responsePermission.isBlank()
