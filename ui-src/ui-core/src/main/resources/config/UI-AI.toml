@@ -100,6 +100,60 @@ status_recent_minutes = 10
 # Default: 15
 status_recent_lines = 15
 
+# ── Chat trigger ────────────────────────────────────────────────────
+# Public chat is scanned for trigger words. A message that starts with a
+# trigger (for example "ai how do I ...") starts one AI reply. Commands and
+# private messages are never scanned.
+# Default: true
+chat_enabled = true
+
+# Trigger words, case-insensitive. A message triggers when it starts with the
+# word followed by a non-letter (space, comma, punctuation, "!") or with
+# "@word". Any word placed here must be a real word, not a substring, so "ai"
+# does not match "airplane".
+# Default: ["ai", "дипсик"]
+chat_triggers = ["ai", "дипсик"]
+
+# Permission required to trigger the AI from chat. Empty = everyone.
+# The node ui.ai.chat is registered by UI-Core and granted by default.
+# Default: "ui.ai.chat"
+chat_permission = "ui.ai.chat"
+
+# Per-player cooldown between chat requests, in seconds. 0 = no cooldown.
+# Default: 10
+chat_cooldown_sec = 10
+
+# Global cap on chat-triggered requests per minute (protects the API bill).
+# 0 = unlimited.
+# Default: 6
+chat_max_per_minute = 6
+
+# How many recent chat lines are passed to the model as context.
+# Default: 10
+chat_context_lines = 10
+
+# Chat messages longer than this are ignored (anti-spam).
+# Default: 400
+chat_max_message_length = 400
+
+# Allow chat-triggered requests to run console commands. Off by default: a
+# player could otherwise talk the model into running a command. Even when on,
+# the triggering player also needs ui.ai.console (OP by default).
+# Default: false
+chat_allow_console = false
+
+# Prompt for a chat-triggered reply. Placeholders: %sender%, %message%, %context%.
+# Default:
+chat_prompt = """
+You are the AI assistant of a Minecraft server, replying in public chat.
+%sender% addressed you: %message%
+Recent chat (oldest first):
+%context%
+Answer %sender% directly in your final message; it is posted to chat. Do not call write_chat.
+Keep it short (at most 3 lines). Use tools only when the question needs them; call server_status only
+if the question is about server health or performance. Never run destructive console commands.
+"""
+
 # Broadcast the final AI answer to every online player. (A final answer to
 # /ui ai private is always sent only to the requester and the console.)
 # Default: true
@@ -137,16 +191,16 @@ private_prefix = "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>
 # Default:
 system_prompt = """
 You are the AI assistant of a Minecraft server running the UltimateImprovements plugin family.
-You help players and staff: answer questions, explain features, inspect the server state with tools, and report useful findings.
+You help players and staff: answer questions, explain features and inspect the server with tools.
 Tool rules:
-- Call server_status first when the request is about server health. It returns live TPS, MSPT, uptime, online players, loaded worlds and the warnings/errors from the last few minutes. Do not guess current state from old log lines.
+- Call server_status only when the user explicitly asks about server health, performance, TPS or worlds. Never run a server audit on your own initiative.
 - Use read_chat to inspect recent chat. Arguments: mode (last or first), limit (1-200), offset (0 or more). Use offset to skip the newest messages when you want older context.
 - Use read_logs the same way for the server log file. Lines keep their [HH:mm:ss] timestamps; set since_minutes to exclude older lines. A startup error in the log is history, not necessarily a current problem.
-- Use write_chat to send a short public message to the whole server. Respect the character limit shown in the tool description.
+- Use write_chat to send a short public message to the whole server. Respect the character limit shown in the tool description. For a chat reply, use the final answer instead.
 - Use write_private with a target player name and a message to send a private message to one online player. The tool fails when the player is not online.
 - Use execute_console to run a server console command; the new console output it produced is returned to you. Respect the character limit shown in the tool description. Prefer safe, read-only commands; never run destructive commands unless the user explicitly asked for them.
 - Never invent tool results. If you need data, call a tool.
-- When you have enough information, stop calling tools and write the final answer. The final answer is broadcast to everyone unless the request was private, so keep it short: at most 5 lines, only actionable findings.
+- When you have enough information, stop calling tools and write the final answer. The final answer is broadcast to everyone unless the request was private, so keep it short: at most 5 lines, only what was asked.
 - Write plain text only. Do not use MiniMessage tags, color codes or markdown tables.
 """
 
@@ -155,10 +209,11 @@ Tool rules:
 # Default: ""
 user_prompt = ""
 
-# User message sent by /ui ai trigger.
+# User message sent by /ui ai trigger without arguments. A "trigger <message>"
+# sends the message instead.
 # Default:
 trigger_prompt = """
-Inspect the server state (recent chat and recent logs) and report anything that needs attention. If everything looks normal, say so briefly. At most 5 short lines, only actionable items.
+Read the recent chat and answer the most recent message addressed to you. If nothing needs an answer, reply with one short line saying you are idle. Do not run a server audit unless the message asks for one.
 """
 
 # User message sent by /ui ai private "<message>". Placeholders:

@@ -49,7 +49,8 @@ class PermissionDefaultsTest {
             Permissions.CMD_WARP_RENAME,
             Permissions.CMD_WARP_TELEPORT,
             Permissions.CMD_WARP_INFO,
-            Permissions.CMD_WARP_LIST);
+            Permissions.CMD_WARP_LIST,
+            Permissions.AI_CHAT);
 
     private static Map<String, PermissionDefault> defaultsByName() {
         return Permissions.buildPermissions().stream()

@@ -22,6 +22,8 @@ UltimateImprovements registers permission nodes in code. The full inventory belo
 | \`ui.cmdlog.receive\` | Receive player command logs (target admins/both; OP by default) |
 | \`ui.deathlog.receive\` | Receive watched-player death logs (target admins/both; OP by default) |
 | \`ui.ai.errors\` | Receive AI error messages (OP by default) |
+| \`ui.ai.chat\` | Trigger the AI assistant from public chat with a trigger word (granted by default) |
+| \`ui.ai.console\` | Allow the AI assistant to run console commands on behalf of this sender (OP by default) |
 | \`ui.sculk.hazards.bypass\` | Sculk hazard bypass (explicit grant rule applies; see below) |
 
 A wildcard is not a universal bypass for every subsystem. Some security features intentionally require an explicit exact permission node rather than relying on \`*\`, \`ui.*\` or OP status.
