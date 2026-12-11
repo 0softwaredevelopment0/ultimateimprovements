@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.32.0-alpha.6] - 2026-12-12
+
+### Fixed
+- **Console-issued `/ui ai private` answers are no longer printed twice.** The
+  private final answer was sent to the `ConsoleCommandSender` and then also to
+  the console broadcast target, producing two identical lines in the log. The
+  extra console copy is now skipped when the requester is the console; players
+  still get their private answer plus the usual console copy.
+
 ## [1.32.0-alpha.5] - 2026-12-12
 
 ### Fixed
