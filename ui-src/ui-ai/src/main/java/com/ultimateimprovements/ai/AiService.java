@@ -74,7 +74,29 @@ public final class AiService {
               both; never post the same answer publicly and privately unless the user asked for both.
             - Never invent tool results. If you need data, call a tool.
             - When you have enough information, stop calling tools and write the final answer (or call reply).
-              Keep it short: at most 5 lines, only what was asked. Plain text only, no MiniMessage tags or markdown.
+              Keep it short: at most 5 lines, only what was asked.
+            Message format:
+            - Your messages are rendered as Minecraft MiniMessage, both in public chat and in private answers.
+              You may use color and decoration tags such as <red>, <gold>, <aqua>, <bold>, <italic>,
+              <underlined>, <gradient:...> and <reset>. Use them sparingly so the text stays readable.
+            - Markdown is NOT supported. Never use **bold**, *italic*, `code`, tables, headings or markdown
+              links: those characters are printed literally.
+            - Click and hover tags are removed before delivery, so never use them.
+            """;
+
+    /**
+     * Format rules are also sent as a separate system message, so an older
+     * {@code UI-AI.toml} that still asks for "plain text only" gets the
+     * MiniMessage support too. Skipped when the system prompt already covers it.
+     */
+    private static final String FORMAT_RULES = """
+            Message format for every answer you send (final message and the reply tool):
+            - Messages are rendered as Minecraft MiniMessage, in public chat and in private answers alike.
+              You may use tags such as <red>, <gold>, <aqua>, <bold>, <italic>, <underlined>, <gradient:...>
+              and <reset>. Use formatting sparingly; the text must stay readable without colors.
+            - Markdown is NOT supported: **bold**, *italic*, `code`, tables, headings and markdown links are
+              printed literally. Use MiniMessage tags instead.
+            - Click and hover tags are removed before delivery, so never use them.
             """;
 
     private static final String REPLY_RULES = """
@@ -113,6 +135,8 @@ public final class AiService {
 
     private static final Pattern TIME = Pattern.compile("^(\\d+)([smhd])$");
     private static final Pattern LOG_TIME = Pattern.compile("^\\[(\\d{2}:\\d{2}:\\d{2})\\]");
+    /** Interactive MiniMessage tags dropped from model output (click events can run commands). */
+    private static final Pattern INTERACTIVE_TAGS = Pattern.compile("(?i)</?(?:click|hover)(?::[^<>]*)?>");
     private static final Object CHAT_LOCK = new Object();
     private static final java.util.Deque<Long> CHAT_REQUESTS = new java.util.ArrayDeque<>();
     private static final AtomicBoolean RUNNING = new AtomicBoolean(false);
@@ -709,8 +733,12 @@ public final class AiService {
         DUPLICATE_CALLS.clear();
 
         JsonArray messages = new JsonArray();
-        messages.add(message("system", systemPrompt == null ? DEFAULT_SYSTEM_PROMPT : systemPrompt));
+        String basePrompt = systemPrompt == null ? DEFAULT_SYSTEM_PROMPT : systemPrompt;
+        messages.add(message("system", basePrompt));
         messages.add(message("system", replyRules(run.defaultPublic)));
+        if (!basePrompt.toLowerCase(Locale.ROOT).contains("markdown is not supported")) {
+            messages.add(message("system", FORMAT_RULES));
+        }
         if (userPrompt != null && !userPrompt.isBlank()) {
             messages.add(message("user", userPrompt));
         }
@@ -894,11 +922,12 @@ public final class AiService {
                 "Send the answer to a chosen channel. Use this only when the user asks for a channel different from "
                         + "the default or for more than one channel. target: \"public\" = the whole server, "
                         + "\"private\" = only the requester, \"both\" = the whole server plus a private copy to the "
-                        + "requester. After a successful call, do not repeat the answer in the final message.",
+                        + "requester. The text is rendered as Minecraft MiniMessage (markdown is not supported). "
+                        + "After a successful call, do not repeat the answer in the final message.",
                 props(
                         propertyRequired("target", "string", "public, private or both", "public", "private", "both"),
-                        propertyRequired("text", "string",
-                                "Answer text (max " + finalAnswerLimit + " characters)"))));
+                        propertyRequired("text", "string", "Answer text in MiniMessage (max "
+                                + finalAnswerLimit + " characters)"))));
         tools.add(function("read_logs",
                 "Read the server log file. Flags: -m last|first (default last), -l <1-" + readMaxLimit
                         + "> (default " + readDefaultLimit + "), -o <offset> (default 0). "
@@ -1254,10 +1283,9 @@ public final class AiService {
     private static void sendPrivateAnswer(CommandSender sender, String text) throws Exception {
         if (sender == null) return;
         String targetName = sender.getName();
-        String formatted = MessageUtil.PREFIX
-                + (privatePrefix == null ? "" : privatePrefix.replace("%target%", targetName))
-                + escapeMiniMessage(text);
-        net.kyori.adventure.text.Component component = MessageUtil.parse(formatted);
+        net.kyori.adventure.text.Component component = MessageUtil.parse(MessageUtil.PREFIX
+                + (privatePrefix == null ? "" : privatePrefix.replace("%target%", targetName)))
+                .append(renderModelMessage(text));
         callSync(() -> {
             sender.sendMessage(component);
             if (broadcastConsole && !(sender instanceof ConsoleCommandSender)) {
@@ -1361,19 +1389,18 @@ public final class AiService {
                     + truncateLine(capped.replace('\n', ' ').replace('\r', ' '), 300));
             return;
         }
-        String privateText = MessageUtil.PREFIX
+        net.kyori.adventure.text.Component privateComponent = MessageUtil.parse(MessageUtil.PREFIX
                 + (privatePrefix == null ? "" : privatePrefix.replace("%target%",
-                        run.sender == null ? "Console" : run.sender.getName()))
-                + escapeMiniMessage(capped);
+                        run.sender == null ? "Console" : run.sender.getName())))
+                .append(renderModelMessage(capped));
         Runnable task = () -> {
             if (run.defaultPublic) {
-                broadcastPublic(MessageUtil.parse(MessageUtil.PREFIX
-                        + (aiPrefix == null ? "" : aiPrefix) + escapeMiniMessage(capped)));
+                broadcastPublic(capped);
                 AiChatHistory.addAssistant(capped);
             } else {
-                if (run.sender != null) run.sender.sendMessage(MessageUtil.parse(privateText));
+                if (run.sender != null) run.sender.sendMessage(privateComponent);
                 if (broadcastConsole && !(run.sender instanceof ConsoleCommandSender)) {
-                    Bukkit.getConsoleSender().sendMessage(MessageUtil.parse(privateText));
+                    Bukkit.getConsoleSender().sendMessage(privateComponent);
                 }
             }
         };
@@ -1396,8 +1423,8 @@ public final class AiService {
 
     /** Must run on the main thread. */
     private static void broadcastPublic(String text) {
-        broadcastPublic(MessageUtil.parse(MessageUtil.PREFIX + (aiPrefix == null ? "" : aiPrefix)
-                + escapeMiniMessage(text)));
+        broadcastPublic(MessageUtil.parse(MessageUtil.PREFIX + (aiPrefix == null ? "" : aiPrefix))
+                .append(renderModelMessage(text)));
     }
 
     /** Must run on the main thread. */
@@ -1492,6 +1519,23 @@ public final class AiService {
             if (cause instanceof Exception exception) throw exception;
             if (cause instanceof Error error) throw error;
             throw e;
+        }
+    }
+
+    /**
+     * Renders model output as MiniMessage. The model is told that MiniMessage
+     * tags work and that markdown does not, so its text is parsed as
+     * MiniMessage instead of being escaped. Interactive {@code click}/{@code hover}
+     * tags are removed first: chat text is untrusted input, and a model can be
+     * talked into emitting a clickable command. If parsing fails the text is
+     * shown literally.
+     */
+    private static net.kyori.adventure.text.Component renderModelMessage(String text) {
+        if (text == null || text.isEmpty()) return net.kyori.adventure.text.Component.empty();
+        try {
+            return MessageUtil.parse(INTERACTIVE_TAGS.matcher(text).replaceAll(""));
+        } catch (RuntimeException e) {
+            return MessageUtil.parse(escapeMiniMessage(text));
         }
     }
 
