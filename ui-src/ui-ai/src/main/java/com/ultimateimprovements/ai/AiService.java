@@ -449,14 +449,10 @@ public final class AiService {
         sendRaw(sender, "<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫");
         sendRaw(sender, "<dark_gray>┃ <gray>Feature: <white>" + (enabled ? "enabled" : "disabled")
                 + " <dark_gray>| <gray>Breaker: " + breakerText());
-        sendRaw(sender, "<dark_gray>┃ <gray>API key: <white>"
-                + (apiKey == null || apiKey.isBlank() ? "not set" : "set")
-                + " <dark_gray>| <gray>API URL: <white>"
-                + (apiUrl == null || apiUrl.isBlank() ? "not set" : "set")
-                + " <dark_gray>| <gray>Model: <white>"
-                + escapeMiniMessage(model == null || model.isBlank() ? "?" : model));
-        sendRaw(sender, "<dark_gray>┃ <gray>Endpoint: <white>"
+        sendRaw(sender, "<dark_gray>┃ <gray>API URL: <white>"
                 + escapeMiniMessage(apiUrl == null || apiUrl.isBlank() ? "not set" : apiUrl));
+        sendRaw(sender, "<dark_gray>┃ <gray>Model: <white>"
+                + escapeMiniMessage(model == null || model.isBlank() ? "?" : model));
 
         sendRaw(sender, "<dark_gray>┃");
         sendRaw(sender, "<dark_gray>┃ <gray>Global chat limit: " + globalLimitText(now));
