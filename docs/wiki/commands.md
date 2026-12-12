@@ -46,6 +46,8 @@ The final answer is broadcast to online players and the console according to \`a
 
 The public output format is \`<plugin prefix> <ai prefix> <message>\`; private answers use the separate \`ai.private_prefix\` with \`%target%\`. \`ai.write_chat_limit\` and \`ai.write_private_limit\` cap the text sent by \`reply\`. All prompts and messages are English-only and stored as multi-line values in \`UI-AI.toml\`. Command permissions are \`ui.command.ai.trigger\`, \`ui.command.ai.private\` and \`ui.command.ai.breaker\`.
 
+Thinking mode is on by default (\`ai.thinking = true\`, \`ai.thinking_effort = "low"\`). While it is enabled the API ignores \`ai.temperature\` (default \`1.0\`). The model's finished reasoning can be printed with \`ai.thinking_show_console\` (default \`true\`) and \`ai.thinking_show_players\` (default \`false\`); executed tool calls are printed with \`ai.tool_show_console\` and \`ai.tool_show_players\` (both default \`true\`). A public request prints these lines globally, \`/ui ai private\` prints them only to the requester, and both use the normal public/private AI prefixes.
+
 Config regeneration/reset requires the relevant permission, the config-command feature gate and a confirmation step. See [Configuration](configuration.md).
 
 ## Plugin management

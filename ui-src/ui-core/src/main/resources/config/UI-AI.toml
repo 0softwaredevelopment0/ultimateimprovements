@@ -42,9 +42,24 @@ api_key = ""
 # Default: "deepseek-flash"
 model = "deepseek-flash"
 
+# Thinking mode: let the model reason before it answers. When thinking mode is
+# enabled, the API ignores sampling temperature (and presence/frequency
+# penalties) — temperature is still sent for compatibility and for
+# thinking = false.
+# Default: true
+thinking = true
+
+# Reasoning effort, only used when thinking = true.
+# Accepted values: minimal, low, medium, high, xhigh, max, ultra.
+# The API maps them as: minimal -> low, low -> low, medium -> high,
+# high -> high, xhigh -> high, max -> max, ultra -> max.
+# Default: "low"
+thinking_effort = "low"
+
 # Sampling temperature (0.0 = deterministic, 2.0 = very random).
-# Default: 0.7
-temperature = 0.7
+# Ignored by the API while thinking = true; kept for thinking = false.
+# Default: 1.0
+temperature = 1.0
 
 # Maximum tokens of one model response.
 # Default: 900
@@ -189,6 +204,27 @@ broadcast_players = true
 # Send the final AI answer to the server console.
 # Default: true
 broadcast_console = true
+
+# Print the model's thinking to the console. Thinking becomes available when
+# the model finishes a reasoning pass, for example right before it calls a
+# tool. It is printed with the normal AI public prefix.
+# Default: true
+thinking_show_console = true
+
+# Print the model's thinking to players. A public request prints it globally
+# (respecting broadcast_players/response_permission); /ui ai private prints it
+# only to the requester, using the private AI prefix.
+# Default: false
+thinking_show_players = false
+
+# Print every executed tool call (name and arguments) to the console.
+# Default: true
+tool_show_console = true
+
+# Print executed tool calls to players. A public request prints them globally;
+# /ui ai private prints them only to the requester, using the private AI prefix.
+# Default: true
+tool_show_players = true
 
 # Optional permission required to RECEIVE the final AI answer in chat.
 # Empty means every player receives it.

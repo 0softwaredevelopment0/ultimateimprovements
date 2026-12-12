@@ -3,6 +3,24 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.33.0-alpha.1] - 2026-12-12
+
+### Added
+- **Thinking mode for the AI assistant.** `ai.thinking` (default `true`)
+  enables the DeepSeek reasoning pass; `ai.thinking_effort` (default `low`)
+  selects `minimal`, `low`, `medium`, `high`, `xhigh`, `max` or `ultra`.
+  Reasoning is passed back with each tool round as the API requires.
+- **Thinking and tool-call visibility.** `ai.thinking_show_console` (default
+  `true`) and `ai.thinking_show_players` (default `false`) print the model's
+  finished reasoning, while `ai.tool_show_console` / `ai.tool_show_players`
+  (both default `true`) print every executed tool with its name and arguments.
+  Public requests print globally, `/ui ai private` prints only to the requester,
+  and both use the normal public/private AI prefixes.
+
+### Changed
+- **`ai.temperature` now defaults to `1.0`** and its comment notes that the API
+  ignores it while thinking mode is enabled.
+
 ## [1.32.0-alpha.8] - 2026-12-12
 
 ### Changed
