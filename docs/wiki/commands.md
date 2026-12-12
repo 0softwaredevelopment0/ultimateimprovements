@@ -33,7 +33,7 @@ The AI feature lives in the separate **UI-AI** addon and is configured in \`UI-A
 | \`/ui ai trigger\` | Answer the latest chat message addressed to the assistant (no server audit unless asked) |
 | \`/ui ai trigger <message>\` | Ask the assistant a question; the answer is public |
 | \`/ui ai private <message>\` | Send a private request from the command sender to the assistant |
-| \`/ui ai status\` | Overview: state, API URL and model, global chat limit usage, per-player cooldown, running request, statistics and the breaker's current/pending action |
+| \`/ui ai status\` | Overview: state, API key presence (never the key), API URL and model, global chat limit usage, per-player cooldown, running request, statistics and the breaker's current/pending action |
 | \`/ui ai status list [page]\` | Paginated per-player chat cooldowns (5 per page, clickable arrows); each row shows remaining cooldown / full cooldown |
 | \`/ui ai breaker status\` | Show the kill switch, the pending timed change and whether the API key/URL are set |
 | \`/ui ai breaker on\|off\` | Turn the AI offline/online immediately |
