@@ -252,6 +252,13 @@ prefix = "<dark_gray>[<aqua>AI<dark_gray>]<white> "
 # Default: "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>]<white> "
 private_prefix = "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>]<white> "
 
+# Allow the model to use interactive MiniMessage tags (click and hover) in its
+# messages. When false they are stripped before delivery, so a reply can never
+# contain a clickable command. Disable this on servers where players would click
+# AI-generated links or commands.
+# Default: true
+allow_interactive_tags = true
+
 # System prompt sent with every request. It must explain the assistant's role
 # and the available tools/limits because the model has no other instructions.
 # Default:
@@ -267,7 +274,7 @@ Tool rules:
 - Never invent tool results. If you need data, call a tool.
 - When you have enough information, stop calling tools and write the final answer (or call reply). Keep it short: at most 5 lines, only what was asked.
 - Write your messages as Minecraft MiniMessage: color and decoration tags such as <red>, <gold>, <aqua>, <bold>, <italic>, <underlined>, <gradient:...> and <reset> are rendered in public chat and in private answers. Use them sparingly.
-- Markdown is NOT supported: **bold**, *italic*, `code`, tables, headings and markdown links are printed literally, so never use them. Click and hover tags are removed before delivery.
+- Markdown is NOT supported: **bold**, *italic*, `code`, tables, headings and markdown links are printed literally, so never use them.
 """
 
 # Extra user prompt appended to every request as a separate user message.

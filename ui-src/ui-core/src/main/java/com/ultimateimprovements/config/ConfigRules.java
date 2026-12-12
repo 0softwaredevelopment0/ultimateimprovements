@@ -143,6 +143,7 @@ final class ConfigRules {
             bool("ai.errors_to_console"),
             string("ai.prefix", false, 512),
             string("ai.private_prefix", false, 512),
+            bool("ai.allow_interactive_tags"),
             string("ai.system_prompt", false, 200000),
             string("ai.user_prompt", false, 200000),
             string("ai.trigger_prompt", false, 200000),
