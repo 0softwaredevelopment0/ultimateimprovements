@@ -3,6 +3,13 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.34.0-alpha.2] - 2026-12-12
+
+### Added
+- **`ai.allow_interactive_tags`** (default `true`) controls whether the model
+  may use MiniMessage `click`/`hover` tags. Set it to `false` to strip them
+  from every AI message, so a reply can never contain a clickable command.
+
 ## [1.34.0-alpha.1] - 2026-12-12
 
 ### Added

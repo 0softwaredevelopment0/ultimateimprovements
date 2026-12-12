@@ -81,7 +81,6 @@ public final class AiService {
               <underlined>, <gradient:...> and <reset>. Use them sparingly so the text stays readable.
             - Markdown is NOT supported. Never use **bold**, *italic*, `code`, tables, headings or markdown
               links: those characters are printed literally.
-            - Click and hover tags are removed before delivery, so never use them.
             """;
 
     /**
@@ -96,7 +95,6 @@ public final class AiService {
               and <reset>. Use formatting sparingly; the text must stay readable without colors.
             - Markdown is NOT supported: **bold**, *italic*, `code`, tables, headings and markdown links are
               printed literally. Use MiniMessage tags instead.
-            - Click and hover tags are removed before delivery, so never use them.
             """;
 
     private static final String REPLY_RULES = """
@@ -177,6 +175,7 @@ public final class AiService {
     private static boolean errorsToConsole = true;
     private static String aiPrefix = "<dark_gray>[<aqua>AI<dark_gray>]<white> ";
     private static String privatePrefix = "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>]<white> ";
+    private static boolean allowInteractiveTags = true;
     private static String systemPrompt = DEFAULT_SYSTEM_PROMPT;
     private static String userPrompt = "";
     private static String triggerPrompt = DEFAULT_TRIGGER_PROMPT;
@@ -287,6 +286,7 @@ public final class AiService {
         aiPrefix = cfg.getString("ai.prefix", "<dark_gray>[<aqua>AI<dark_gray>]<white> ");
         privatePrefix = cfg.getString("ai.private_prefix",
                 "<dark_aqua>[<aqua>AI <dark_aqua>→ <white>%target%<dark_aqua>]<white> ");
+        allowInteractiveTags = cfg.getBoolean("ai.allow_interactive_tags", true);
         systemPrompt = cfg.getString("ai.system_prompt", DEFAULT_SYSTEM_PROMPT);
         userPrompt = cfg.getString("ai.user_prompt", "");
         triggerPrompt = cfg.getString("ai.trigger_prompt", DEFAULT_TRIGGER_PROMPT);
@@ -739,6 +739,7 @@ public final class AiService {
         if (!basePrompt.toLowerCase(Locale.ROOT).contains("markdown is not supported")) {
             messages.add(message("system", FORMAT_RULES));
         }
+        messages.add(message("system", interactiveTagRules()));
         if (userPrompt != null && !userPrompt.isBlank()) {
             messages.add(message("user", userPrompt));
         }
@@ -1526,17 +1527,25 @@ public final class AiService {
      * Renders model output as MiniMessage. The model is told that MiniMessage
      * tags work and that markdown does not, so its text is parsed as
      * MiniMessage instead of being escaped. Interactive {@code click}/{@code hover}
-     * tags are removed first: chat text is untrusted input, and a model can be
-     * talked into emitting a clickable command. If parsing fails the text is
-     * shown literally.
+     * tags are stripped unless {@code ai.allow_interactive_tags} keeps them:
+     * chat text is untrusted input, and a model can be talked into emitting a
+     * clickable command. If parsing fails the text is shown literally.
      */
     private static net.kyori.adventure.text.Component renderModelMessage(String text) {
         if (text == null || text.isEmpty()) return net.kyori.adventure.text.Component.empty();
+        String safe = allowInteractiveTags ? text : INTERACTIVE_TAGS.matcher(text).replaceAll("");
         try {
-            return MessageUtil.parse(INTERACTIVE_TAGS.matcher(text).replaceAll(""));
+            return MessageUtil.parse(safe);
         } catch (RuntimeException e) {
             return MessageUtil.parse(escapeMiniMessage(text));
         }
+    }
+
+    /** Tells the model whether MiniMessage click/hover tags survive delivery. */
+    private static String interactiveTagRules() {
+        return allowInteractiveTags
+                ? "MiniMessage click and hover tags are allowed: they are rendered in your messages."
+                : "Click and hover tags are removed before delivery, so never use them.";
     }
 
     /** Escapes MiniMessage syntax so model text is always rendered literally. */
