@@ -39,7 +39,7 @@ api_url = "https://api.deepseek.com/chat/completions"
 api_key = ""
 
 # Model name passed to the API.
-# Default: "deepseek-flash"
+# Default: "deepseek-flash" for the DeepSeek provider.
 model = "deepseek-flash"
 
 # Thinking mode: let the model reason before it answers. When thinking mode is
@@ -69,8 +69,8 @@ temperature = 1.0
 max_tokens = 900
 
 # HTTP timeout for one API request, in seconds.
-# Default: 60
-timeout_sec = 60
+# Default: 30
+timeout_sec = 30
 
 # Maximum number of model turns (tool-call rounds) in one request.
 # Default: 8
@@ -87,8 +87,8 @@ chat_history_size = 500
 
 # Default and maximum line count returned by read_chat / read_logs when the
 # model does not specify -l.
-# Default: 50
-read_default_limit = 50
+# Default: 10
+read_default_limit = 10
 # Default: 200
 read_max_limit = 200
 
@@ -100,22 +100,22 @@ log_file = "logs/latest.log"
 # Maximum number of characters the model may send with the reply tool to
 # public chat (target public/both).
 # The model is told this limit in the tool description.
-# Default: 512
-write_chat_limit = 512
+# Default: 600
+write_chat_limit = 600
 
 # Maximum number of characters the model may send with the reply tool as a
 # private answer (target private/both).
-# Default: 512
-write_private_limit = 512
+# Default: 600
+write_private_limit = 600
 
 # Maximum number of characters the model may send to execute_console.
-# Default: 1024
-execute_console_limit = 1024
+# Default: 1000
+execute_console_limit = 1000
 
 # Maximum number of characters in the final answer shown in chat. Longer
 # answers are cut at the last line break/word. 0 disables the cap.
-# Default: 700
-final_answer_limit = 700
+# Default: 600
+final_answer_limit = 600
 
 # How far back server_status looks for warnings/errors in the log.
 # Default: 10
