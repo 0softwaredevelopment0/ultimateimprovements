@@ -63,6 +63,7 @@ public final class ItemsModules {
                 ChunkLoaderCraftListener.init();
                 HeavyCoreCraftListener.init();
                 PortableWorkbenchCraftListener.init();
+                WirelessBinderCraftListener.init();
                 RecipeRegistry.init();
 
                 var pm = main.getServer().getPluginManager();
@@ -88,6 +89,7 @@ public final class ItemsModules {
                 pm.registerEvents(new ChunkLoaderCraftListener(), main);
                 pm.registerEvents(new ChunkLoaderItemListener(), main);
                 pm.registerEvents(new PortableWorkbenchListener(), main);
+                pm.registerEvents(new WirelessBinderCraftListener(), main);
                 PortableWorkbenchListener.reloadConfig();
                 pm.registerEvents(new ExpSplitBottleListener(), main);
                 ConcreteBucketManager.init(main);
@@ -281,6 +283,24 @@ public final class ItemsModules {
             @Override
             protected void onReloadConfig(JavaPlugin plugin) {
                 RemoteDetonatorListener.reloadConfig();
+            }
+        });
+
+        // Wireless Redstone Binder — Shift+RMB opens the wireless bind menu
+        mm.register(new SimpleModule("WirelessBinder", "mechanics/features/wireless_binder", false) {
+            @Override
+            protected void onInit(JavaPlugin plugin) throws Exception {
+                WirelessBinderListener.init((Main) plugin);
+            }
+
+            @Override
+            protected void onReloadConfig(JavaPlugin plugin) {
+                WirelessBinderListener.reloadConfig();
+            }
+
+            @Override
+            protected void onDisable(JavaPlugin plugin) {
+                WirelessBinderListener.shutdown();
             }
         });
 

@@ -482,6 +482,9 @@ public class AdminMenuGUI implements Listener {
 
         // 30. Remote Detonator (bilingual name/lore come from the config)
         CUSTOM_ITEMS.add(com.ultimateimprovements.mechanics.features.items.RemoteDetonatorItem.createItem());
+
+        // 31. WR Binder (Wireless Redstone Binder; wooden spear base)
+        CUSTOM_ITEMS.add(com.ultimateimprovements.mechanics.features.items.WirelessBinderItem.createItem());
     }
 
     private static ItemStack createNamedItem(Material material, String name, String lore) {

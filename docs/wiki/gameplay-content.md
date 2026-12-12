@@ -29,6 +29,7 @@ Custom-item recipes are registered by the plugin and are intended to be crafted 
 | Particle accelerator components | Includes the Particle Engine, Injector, Ring and Speed Sensor components. |
 | Chunk Loader | Keeps chunks loaded and consumes an experience bottle as its fuel. |
 | Portable Workbench | Opens a crafting-table interface and has 64 charges by default; charge and presentation settings are configurable. |
+| WR Binder | Wooden-spear-based Wireless Redstone Binder. SHIFT + right-click opens a chat menu with ON/OFF/STATUS buttons; 128 durability, one point per menu opening, and it never attacks like a spear. |
 | Portable Ender Chest | Portable storage item. |
 
 Some names and values in this table are intentionally high-level. Use **/ui cilist** and the bundled item/recipe definitions for exact registry IDs, recipes, lore and values in the installed release.

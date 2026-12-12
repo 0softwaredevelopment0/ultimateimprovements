@@ -1,6 +1,7 @@
 package com.ultimateimprovements.mechanics.features.world;
 
 import com.ultimateimprovements.config.MessagesManager;
+import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.DatabaseManager;
 import com.ultimateimprovements.database.PlayerSettingsDB;
@@ -30,6 +31,8 @@ import org.bukkit.event.block.BlockRedstoneEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 import org.bukkit.craftbukkit.CraftWorld;
 import net.minecraft.server.level.ServerLevel;
@@ -688,6 +691,16 @@ public class WirelessRedstoneManager implements Listener {
         return LINKABLE_MATERIALS.contains(block.getType());
     }
 
+    /**
+     * True when the stack is the WR Binder item. Checked via the shared PDC tag
+     * so ui-world does not depend on the ui-items class.
+     */
+    private static boolean isWirelessBinder(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return false;
+        return item.getItemMeta().getPersistentDataContainer()
+                .has(Keys.WIRELESS_BINDER, PersistentDataType.BYTE);
+    }
+
     /** Human-readable device type used by status and messages. */
     public static String blockName(Block block) {
         return switch (block.getType()) {
@@ -1124,6 +1137,9 @@ public class WirelessRedstoneManager implements Listener {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         if (e.getHand() != EquipmentSlot.HAND) return;
         Player player = e.getPlayer();
+        // The WR Binder itself opens its chat menu on Shift+RMB; never treat
+        // that click as a wireless device binding click.
+        if (isWirelessBinder(player.getInventory().getItemInMainHand())) return;
         if (!player.isSneaking()) return;
         if (!PlayerSettingsDB.isWirelessBindEnabled(player.getUniqueId())) return;
 

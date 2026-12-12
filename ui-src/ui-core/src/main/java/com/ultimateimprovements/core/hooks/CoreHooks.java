@@ -410,4 +410,44 @@ public final class CoreHooks {
         BlockProtectionApi api = blockProtection;
         if (api != null && loc != null && blocks > 0) api.chargeAttempt(loc, blocks);
     }
+
+    // ── Wireless Redstone Binder access (installed by UI-Items) ──────────
+
+    /**
+     * How long one use of the WR Binder keeps {@code /ui wirelessbind} usable.
+     * The window only has to cover clicking one of the menu buttons (and the
+     * follow-up status/disconnect buttons), so it is deliberately short.
+     */
+    private static final long WIRELESS_BINDER_ACCESS_MS = 5L * 60L * 1000L;
+
+    private static final Map<UUID, Long> WIRELESS_BINDER_ACCESS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Records that {@code playerId} activated a WR Binder. Called by UI-Items
+     * when the item is used; {@code /ui wirelessbind} checks it before acting on
+     * a player who typed the command themselves.
+     */
+    public static void grantWirelessBinderAccess(UUID playerId) {
+        if (playerId != null) {
+            WIRELESS_BINDER_ACCESS.put(playerId, System.currentTimeMillis() + WIRELESS_BINDER_ACCESS_MS);
+        }
+    }
+
+    /** @return true while the player's last WR Binder activation is still valid. */
+    public static boolean hasWirelessBinderAccess(UUID playerId) {
+        if (playerId == null) return false;
+        Long until = WIRELESS_BINDER_ACCESS.get(playerId);
+        if (until == null) return false;
+        if (until < System.currentTimeMillis()) {
+            WIRELESS_BINDER_ACCESS.remove(playerId, until);
+            return false;
+        }
+        return true;
+    }
+
+    /** Drops the activation window early (player quit / module shutdown). */
+    public static void clearWirelessBinderAccess(UUID playerId) {
+        if (playerId != null) WIRELESS_BINDER_ACCESS.remove(playerId);
+    }
 }

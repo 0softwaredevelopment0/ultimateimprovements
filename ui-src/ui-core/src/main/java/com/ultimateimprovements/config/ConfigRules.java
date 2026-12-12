@@ -981,6 +981,13 @@ final class ConfigRules {
             string("remote_detonator.ignite_sound", false, 64),
             string("remote_detonator.bind_sound", false, 64),
 
+            // ── UI-Items · WR Binder ──
+            bool("wireless_binder.enabled"),
+            integer("wireless_binder.max_uses", 1, 10000,
+                    "Прочность WR Binder (одно открытие меню = одна единица)"),
+            string("wireless_binder.open_sound", false, 64),
+            string("wireless_binder.break_sound", false, 64),
+
             // ── UI-Items · portable workbench ──
             bool("portable_workbench.enabled"),
             integer("portable_workbench.max_charges", 1, 1000000,

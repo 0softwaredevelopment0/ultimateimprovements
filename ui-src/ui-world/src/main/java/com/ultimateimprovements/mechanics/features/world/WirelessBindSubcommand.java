@@ -3,6 +3,7 @@ package com.ultimateimprovements.mechanics.features.world;
 import com.ultimateimprovements.command.CommandErrors;
 import com.ultimateimprovements.command.SubCommand;
 import com.ultimateimprovements.config.MessagesManager;
+import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.database.PlayerSettingsDB;
 import com.ultimateimprovements.mechanics.features.world.WirelessRedstoneManager.BlockPos;
 import com.ultimateimprovements.util.MessageUtil;
@@ -36,6 +37,9 @@ public final class WirelessBindSubcommand implements SubCommand {
 
     /** 006 — command-specific: invalid device coordinates in an action command. */
     private static final int ERR_INVALID_COORDS = 6;
+
+    /** 007 — command-specific: the player never activated a WR Binder. */
+    private static final int ERR_BINDER_REQUIRED = 7;
 
     private static final String PERM = "ui.command.wirelessbind";
 
@@ -83,6 +87,18 @@ public final class WirelessBindSubcommand implements SubCommand {
         if (effArgs.length < 2) {
             CommandErrors.syntaxError(sender);
             sendUsage(sender);
+            return true;
+        }
+
+        // A player acting on themselves must have activated the WR Binder
+        // first: the item's chat menu grants a short access window so its
+        // buttons work, while a bare /ui wirelessbind typed in chat is refused.
+        // Console/RCON and staff acting on another player keep working.
+        if (senderPlayer != null && target.equals(senderPlayer)
+                && !CoreHooks.hasWirelessBinderAccess(target.getUniqueId())) {
+            CommandErrors.custom(sender, ERR_BINDER_REQUIRED,
+                    MessagesManager.getString("wireless_redstone.binder_required",
+                            "<red>❌ Use a <white>WR Binder</white> first — Shift+RMB opens the wireless binding menu.</red>"));
             return true;
         }
 

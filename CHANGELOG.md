@@ -3,6 +3,27 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.36.0-alpha.1] - 2026-12-13
+
+### Added
+- **WR Binder — a Wireless Redstone Binder custom item.** The wooden-spear
+  based item (`<white>WR Binder</white>`) opens a chat menu on Shift+RMB with
+  three clickable buttons that run `/ui wirelessbind on|off|status`. Every
+  spear component (piercing/kinetic weapon, attack range, stab animation,
+  weapon damage) is removed and the spear ATTACK packet is dropped while the
+  binder is held, so the item can never be used as a weapon. It has 128
+  durability, spends one point per menu opening and breaks like a tool on the
+  last point. The recipe (iron, ender pearl, redstone, redstone block) is
+  Crafter-only and the item is listed in the admin menu.
+
+### Changed
+- **`/ui wirelessbind` now requires a WR Binder activation.** A player acting
+  on themselves must have opened the binder's menu within the last five
+  minutes; typing the command without using the item is refused with error
+  `007`. Console/RCON and staff acting on another player are unchanged.
+- **Wireless binding clicks ignore the WR Binder**, so Shift+RMB with the item
+  in hand always opens the menu instead of starting a device link.
+
 ## [1.35.0-alpha.3] - 2026-12-12
 
 ### Changed

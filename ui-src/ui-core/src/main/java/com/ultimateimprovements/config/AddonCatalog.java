@@ -80,7 +80,7 @@ public final class AddonCatalog {
         route("UI-World", "wireless_redstone", "meteor", "block_friction", "sculk", "nether_portal");
         // ── UI-Items ──
         route("UI-Items", "crafting", "concrete_bucket", "netherite_upgrade", "particle_accelerator",
-                "remote_detonator", "fireball", "portable_workbench");
+                "remote_detonator", "fireball", "portable_workbench", "wireless_binder");
         // ── UI-Other (features umbrella + mechanics) ──
         route("UI-Other", "features", "death_logger", "changedimmension", "uninstall", "kits", "expsplit");
 
@@ -142,7 +142,7 @@ public final class AddonCatalog {
         routeMsg("UI-Display", "tab", "scoreboard", "bossbar");
         routeMsg("UI-Admin", "economy", "op_self", "op");
         routeMsg("UI-Player", "vanish", "elytra_wear", "sunburn");
-        routeMsg("UI-Items", "crafting", "remote_detonator", "portable_workbench");
+        routeMsg("UI-Items", "crafting", "remote_detonator", "portable_workbench", "wireless_binder");
         routeMsg("UI-Guard", "packet_guard", "bot_protection",
                 "check", "codepanel", "sudo", "maintenance", "console_lockdown",
                 "server_lockdown", "stresstest");

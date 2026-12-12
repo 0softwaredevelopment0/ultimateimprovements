@@ -63,6 +63,9 @@ public class Keys {
     public static NamespacedKey REMOTE_DETONATOR;
     public static NamespacedKey DETONATOR_TARGET;
 
+    // Wireless Redstone Binder (item tag of the wooden-spear menu item)
+    public static NamespacedKey WIRELESS_BINDER;
+
     // Totem Charge
     public static NamespacedKey TOTEM_CHARGE;
 
@@ -144,6 +147,8 @@ public class Keys {
 
         REMOTE_DETONATOR = new NamespacedKey(plugin, "is_remote_detonator");
         DETONATOR_TARGET = new NamespacedKey(plugin, "remote_detonator_target");
+
+        WIRELESS_BINDER = new NamespacedKey(plugin, "is_wireless_binder");
 
         TOTEM_CHARGE = new NamespacedKey(plugin, "totem_charge");
 
