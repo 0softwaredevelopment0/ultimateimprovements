@@ -1,0 +1,98 @@
+package com.ultimateimprovements.util;
+
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Config-friendly duration text such as {@code 30s}, {@code 5m}, {@code 2h},
+ * {@code 7d}, or a combined value like {@code 1h30m}.
+ * <p>
+ * The parser also accepts spaces between the amount and the unit and between
+ * tokens ({@code 1h 30m}), and upper-case units ({@code 5M}). Every amount must
+ * be a positive whole number; an empty, partial or unknown value yields
+ * {@code -1} so callers can fall back to their default.
+ */
+public final class DurationUtil {
+
+    private static final Pattern TOKEN =
+            Pattern.compile("(\\d+)\\s*([smhd])\\s*", Pattern.CASE_INSENSITIVE);
+
+    private DurationUtil() {}
+
+    /**
+     * Parses a duration with the {@code s}/{@code m}/{@code h}/{@code d}
+     * suffixes into milliseconds.
+     *
+     * @return milliseconds, or {@code -1} when the text is not a valid duration
+     */
+    public static long parseMillis(String raw) {
+        if (raw == null) return -1L;
+
+        String value = raw.toLowerCase(Locale.ROOT).trim();
+        if (value.isEmpty()) return -1L;
+
+        Matcher matcher = TOKEN.matcher(value);
+        long total = 0L;
+        int consumed = 0;
+        boolean found = false;
+
+        while (matcher.find()) {
+            // Reject gaps such as "5x10m" or a leading/trailing junk token.
+            if (matcher.start() != consumed) return -1L;
+            consumed = matcher.end();
+
+            long amount;
+            try {
+                amount = Long.parseLong(matcher.group(1));
+            } catch (NumberFormatException e) {
+                return -1L;
+            }
+            if (amount <= 0L) return -1L;
+
+            long unit = switch (matcher.group(2).charAt(0)) {
+                case 's' -> 1000L;
+                case 'm' -> 60_000L;
+                case 'h' -> 3_600_000L;
+                case 'd' -> 86_400_000L;
+                default -> -1L;
+            };
+            if (unit < 0L) return -1L;
+
+            try {
+                total = Math.addExact(total, Math.multiplyExact(amount, unit));
+            } catch (ArithmeticException e) {
+                return -1L;
+            }
+            found = true;
+        }
+
+        if (!found || consumed != value.length() || total <= 0L) return -1L;
+        return total;
+    }
+
+    /**
+     * Human-readable duration such as {@code 1d 2h 3m 4s}; {@code 0s} for zero
+     * or negative input. Useful for log lines and admin messages.
+     */
+    public static String format(long millis) {
+        long totalSeconds = Math.max(0L, millis) / 1000L;
+        long days = totalSeconds / 86_400L;
+        long hours = (totalSeconds % 86_400L) / 3_600L;
+        long minutes = (totalSeconds % 3_600L) / 60L;
+        long seconds = totalSeconds % 60L;
+
+        StringBuilder out = new StringBuilder();
+        appendUnit(out, days, "d");
+        appendUnit(out, hours, "h");
+        appendUnit(out, minutes, "m");
+        if (seconds > 0L) appendUnit(out, seconds, "s");
+        return out.length() == 0 ? "0s" : out.toString();
+    }
+
+    private static void appendUnit(StringBuilder out, long amount, String unit) {
+        if (amount <= 0L) return;
+        if (out.length() > 0) out.append(' ');
+        out.append(amount).append(unit);
+    }
+}

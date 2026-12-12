@@ -4,6 +4,8 @@ import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.database.PlayerSettingsDB;
+import com.ultimateimprovements.util.ConsoleLogger;
+import com.ultimateimprovements.util.DurationUtil;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.util.SoundUtil;
 import net.kyori.adventure.text.Component;
@@ -39,11 +41,14 @@ import org.bukkit.inventory.ItemStack;
  * </ul>
  * Opening the menu also grants the short command window checked by
  * {@code /ui wirelessbind}, so typing the command without ever using the item
- * is refused.
+ * is refused. The window length is {@code wireless_binder.unlock_window}
+ * (default {@code 1m}); the menu hint shown on a plain right-click can be
+ * turned off with {@code wireless_binder.show_hint}.
  */
 public final class WirelessBinderListener implements Listener {
 
     private static boolean enabled = true;
+    private static boolean showHint = true;
     private static Sound openSound = Sound.BLOCK_NOTE_BLOCK_PLING;
     private static Sound breakSound = Sound.ENTITY_ITEM_BREAK;
 
@@ -61,11 +66,29 @@ public final class WirelessBinderListener implements Listener {
         if (main == null) return;
         FileConfiguration cfg = main.getConfig();
         enabled = cfg.getBoolean("wireless_binder.enabled", true);
+        showHint = cfg.getBoolean("wireless_binder.show_hint", true);
         openSound = SoundUtil.getSound(cfg.getString("wireless_binder.open_sound"),
                 Sound.BLOCK_NOTE_BLOCK_PLING);
         breakSound = SoundUtil.getSound(cfg.getString("wireless_binder.break_sound"),
                 Sound.ENTITY_ITEM_BREAK);
+        CoreHooks.setWirelessBinderAccessWindow(readUnlockWindow(cfg));
         WirelessBinderPacketGuard.reloadConfig(main);
+    }
+
+    /**
+     * Reads {@code wireless_binder.unlock_window} (default {@code 1m}) and
+     * returns it in milliseconds. Invalid text is reported once per reload and
+     * falls back to the default so the command is never permanently locked out.
+     */
+    private static long readUnlockWindow(FileConfiguration cfg) {
+        String raw = cfg.getString("wireless_binder.unlock_window", "1m");
+        long millis = DurationUtil.parseMillis(raw);
+        if (millis < 0L) {
+            ConsoleLogger.warn("[WRBinder] Invalid unlock_window '" + raw
+                    + "' — using 1m (expected 30s, 5m, 2h, 1d or 1h30m)");
+            return CoreHooks.DEFAULT_WIRELESS_BINDER_ACCESS_MS;
+        }
+        return millis;
     }
 
     public static void shutdown() {
@@ -99,7 +122,7 @@ public final class WirelessBinderListener implements Listener {
 
         Player player = e.getPlayer();
         if (!player.isSneaking()) {
-            sendActionBar(player, "hint");
+            if (showHint) sendActionBar(player, "hint");
             return;
         }
         activate(player, item, hand);
