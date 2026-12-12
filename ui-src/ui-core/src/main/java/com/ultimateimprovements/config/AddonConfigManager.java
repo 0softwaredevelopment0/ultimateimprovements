@@ -547,6 +547,30 @@ public final class AddonConfigManager {
             ConsoleLogger.info("[Config/UI-AI] Upgraded ai.chat_triggers to the English whole-word list");
         }
 
+        // 1.32.0-alpha.7 switched the stock model to deepseek-flash and enabled
+        // console use for chat triggers (the permission gate is the real guard).
+        // A schema revision makes this a one-time upgrade: unlike a check for the
+        // old value, it does not flip a user's later chat_allow_console = false
+        // back to true on every restart.
+        int revision = view.getInt("ai.config_revision", 1);
+        if (revision < 2) {
+            String stockModel = view.getString("ai.model", null);
+            if (stockModel != null && "deepseek-chat".equalsIgnoreCase(stockModel.strip())) {
+                view.set("ai.model", "deepseek-flash");
+                ConsoleLogger.info("[Config/UI-AI] Upgraded ai.model: deepseek-chat → deepseek-flash");
+                upgraded++;
+            }
+            if (view.isSet("ai.chat_allow_console")
+                    && !view.getBoolean("ai.chat_allow_console", true)) {
+                view.set("ai.chat_allow_console", true);
+                ConsoleLogger.info("[Config/UI-AI] Enabled ai.chat_allow_console "
+                        + "(chat triggers may use console commands; ai.console_permission still applies)");
+                upgraded++;
+            }
+            view.set("ai.config_revision", 2);
+            upgraded++;
+        }
+
         for (String key : new String[]{"ai.chat_allow_write_chat", "ai.chat_allow_write_private"}) {
             if (view.isSet(key)) {
                 view.set(key, null);

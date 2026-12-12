@@ -3,6 +3,27 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.32.0-alpha.7] - 2026-12-12
+
+### Changed
+- **Prompts stay readable in `UI-AI.toml`.** Values that contain newlines are
+  now written as TOML multi-line strings (`'''` / `"""`) instead of one long
+  line with `\n` escapes. Existing files are rewritten once, and the comment
+  reader now tracks multi-line strings, so prompt text is never mistaken for a
+  key or a table header.
+- **The default model is `deepseek-flash`** (was `deepseek-chat`). Untouched
+  installations are upgraded once; a customised `ai.model` is left alone.
+- **Chat-triggered requests can run console commands by default.**
+  `ai.chat_allow_console` now defaults to `true`, so an administrator can ask
+  the AI to place blocks or run a command from chat. The real gate stays
+  `ai.console_permission` (default `ui.ai.console`, OP only), so regular
+  players still cannot run commands through the AI. Existing installations are
+  upgraded once through the new internal `ai.config_revision` key, which also
+  keeps a later manual `chat_allow_console = false` from being re-enabled.
+- **Clearer disabled-console tool error.** It now names the two possible
+  causes (chat gate off or missing permission) so the model can answer the
+  player instead of retrying.
+
 ## [1.32.0-alpha.6] - 2026-12-12
 
 ### Fixed

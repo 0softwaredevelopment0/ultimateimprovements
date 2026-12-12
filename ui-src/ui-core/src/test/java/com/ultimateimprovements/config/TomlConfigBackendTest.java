@@ -105,6 +105,27 @@ class TomlConfigBackendTest {
         }
     }
 
+    @Test
+    @DisplayName("Multi-line values are written as readable TOML multi-line strings and round-trip")
+    void multilineValuesStayReadable() throws Exception {
+        String prompt = "Line one\nLine two with \"quotes\" and a \\ backslash\n- rule: keep = this\n";
+        YamlConfiguration view = new YamlConfiguration();
+        view.set("ai.system_prompt", prompt);
+
+        File toml = tempDir.resolve("multiline.toml").toFile();
+        CommentedTomlTemplate.write(toml, TomlConfigManager.sectionToMap(view), null, null);
+
+        String raw = Files.readString(toml.toPath(), StandardCharsets.UTF_8);
+        assertTrue(raw.contains("system_prompt = '''"), raw);
+        assertTrue(raw.contains("\nLine two with"), "the prompt body must stay on its own lines:\n" + raw);
+        assertFalse(raw.contains("\\n"), "newlines must not be flattened into \\n escapes");
+        assertEquals(prompt, new Toml().read(toml).getString("ai.system_prompt"));
+
+        // A second write must produce the exact same bytes (idempotent round-trip).
+        CommentedTomlTemplate.write(toml, TomlConfigManager.sectionToMap(view), null, null);
+        assertEquals(raw, Files.readString(toml.toPath(), StandardCharsets.UTF_8));
+    }
+
     private static void flatten(Map<String, Object> map, String prefix, YamlConfiguration target) {
         for (Map.Entry<String, Object> e : map.entrySet()) {
             String path = prefix.isEmpty() ? e.getKey() : prefix + "." + e.getKey();

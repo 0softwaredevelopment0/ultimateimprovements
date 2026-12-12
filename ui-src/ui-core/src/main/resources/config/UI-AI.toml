@@ -11,6 +11,11 @@
 
 [ai]
 
+# Internal schema revision used by automatic config upgrades. Do not edit:
+# a lower value re-runs the one-time upgrades of this section.
+# Default: 1
+config_revision = 1
+
 # Master switch for the whole AI feature.
 # When false, /ui ai still reports status but trigger/private are refused.
 # Default: true
@@ -34,8 +39,8 @@ api_url = "https://api.deepseek.com/chat/completions"
 api_key = ""
 
 # Model name passed to the API.
-# Default: "deepseek-chat"
-model = "deepseek-chat"
+# Default: "deepseek-flash"
+model = "deepseek-flash"
 
 # Sampling temperature (0.0 = deterministic, 2.0 = very random).
 # Default: 0.7
@@ -136,11 +141,13 @@ chat_context_lines = 10
 # Default: 400
 chat_max_message_length = 400
 
-# Allow chat-triggered requests to run console commands. Off by default: a
-# player could otherwise talk the model into running a command. Even when on,
-# the triggering player also needs console_permission (OP by default).
-# Default: false
-chat_allow_console = false
+# Allow chat-triggered requests to run console commands. On by default so an
+# administrator can ask the AI to act (place blocks, run a command) from chat,
+# but the triggering player still needs console_permission (OP by default), so
+# regular players can never run commands through the AI. Set to false to forbid
+# console use for every chat trigger.
+# Default: true
+chat_allow_console = true
 
 # Permission required for the AI to run console commands on behalf of a
 # sender. Empty = no extra check beyond the command itself.

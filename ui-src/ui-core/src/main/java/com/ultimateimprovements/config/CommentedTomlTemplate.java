@@ -120,8 +120,13 @@ public final class CommentedTomlTemplate {
     private void consume(List<String> lines) {
         Table current = rootTable();
         List<String> pending = new ArrayList<>();
+        String multiline = null; // open """ or ''' block, null outside strings
         for (String raw : lines) {
             String line = raw.trim();
+            if (multiline != null) {
+                if (closesMultiline(line, multiline)) multiline = null;
+                continue;
+            }
             if (line.startsWith("#")) {
                 pending.add(raw.trim());
                 continue;
@@ -143,8 +148,39 @@ public final class CommentedTomlTemplate {
                 key = unquoteKey(key);
                 current.keyComments.put(key, new ArrayList<>(pending));
                 pending.clear();
+                multiline = openMultiline(line.substring(eq + 1));
             }
         }
+    }
+
+    /**
+     * Returns the delimiter of a multi-line string that starts in {@code value}
+     * and is not closed on the same line, or null when the value is a normal
+     * one-line value (or a complete multi-line string).
+     */
+    private static String openMultiline(String value) {
+        String v = value.trim();
+        for (String delim : new String[]{"\"\"\"", "'''"}) {
+            if (!v.startsWith(delim)) continue;
+            return closesMultiline(v.substring(delim.length()), delim) ? null : delim;
+        }
+        return null;
+    }
+
+    /** True when {@code text} contains an unescaped closing delimiter. */
+    private static boolean closesMultiline(String text, String delim) {
+        boolean basic = delim.charAt(0) == '"';
+        for (int i = 0; i + delim.length() <= text.length(); i++) {
+            if (basic && isEscaped(text, i)) continue;
+            if (text.startsWith(delim, i)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isEscaped(String text, int index) {
+        int backslashes = 0;
+        for (int i = index - 1; i >= 0 && text.charAt(i) == '\\'; i--) backslashes++;
+        return backslashes % 2 == 1;
     }
 
     private Table rootTable() {
@@ -343,6 +379,7 @@ public final class CommentedTomlTemplate {
     }
 
     private static String quote(String s) {
+        if (s.indexOf('\n') >= 0) return multilineQuote(s);
         StringBuilder sb = new StringBuilder("\"");
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
@@ -359,6 +396,36 @@ public final class CommentedTomlTemplate {
             }
         }
         return sb.append('"').toString();
+    }
+
+    /**
+     * Serializes a string that contains newlines as a TOML multi-line string so
+     * prompts stay readable in the config file instead of being written as one
+     * long line of {@code \n} escapes.
+     * <p>
+     * A multi-line literal string ({@code '''...'''}) is preferred: it keeps
+     * backslashes (paths, regexes) and quotes verbatim, so nothing needs escaping
+     * besides the three-quote delimiter itself. Values that contain {@code '''}
+     * or control characters other than tab/newline fall back to a regular
+     * one-line string, where {@link #quote(String)} escapes them safely.
+     * <p>
+     * The newline right after the opening delimiter is trimmed by TOML, so the
+     * value is unchanged; the closing delimiter stays on the last content line,
+     * which keeps the round-trip idempotent.
+     */
+    private static String multilineQuote(String s) {
+        if (canUseLiteral(s)) return "'''\n" + s + "'''";
+        return quote(s);
+    }
+
+    /** True when {@code s} can be written verbatim as a multi-line literal string. */
+    private static boolean canUseLiteral(String s) {
+        if (s.contains("'''")) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch < 0x20 && ch != '\n' && ch != '\t') return false;
+        }
+        return true;
     }
 
     @SuppressWarnings("unchecked")
