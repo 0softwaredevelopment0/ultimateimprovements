@@ -3,6 +3,13 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.33.0-alpha.2] - 2026-12-12
+
+### Changed
+- **Clarified `ai.thinking_effort`.** The comment now names the generic
+  aliases (`minimal`, `medium`, `xhigh`, `ultra`) and recommends `low`, `high`
+  or `max` for DeepSeek, which only has those three distinct effort levels.
+
 ## [1.33.0-alpha.1] - 2026-12-12
 
 ### Added

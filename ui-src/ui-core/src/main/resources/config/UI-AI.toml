@@ -50,9 +50,12 @@ model = "deepseek-flash"
 thinking = true
 
 # Reasoning effort, only used when thinking = true.
-# Accepted values: minimal, low, medium, high, xhigh, max, ultra.
-# The API maps them as: minimal -> low, low -> low, medium -> high,
-# high -> high, xhigh -> high, max -> max, ultra -> max.
+# The generic OpenAI-compatible scheme accepts: minimal, low, medium, high,
+# xhigh, max, ultra. It collapses them to three real levels:
+# minimal/low -> low, medium/high/xhigh -> high, max/ultra -> max.
+# DeepSeek itself really has only low, high and max — they are genuinely
+# different. For a DeepSeek endpoint prefer exactly these three; the other
+# names above are aliases that do not add extra levels.
 # Default: "low"
 thinking_effort = "low"
 
