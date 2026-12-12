@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.34.0-alpha.1] - 2026-12-12
+
+### Added
+- **MiniMessage formatting in AI messages.** The model's final answer and the
+  `reply` tool text (public chat, private answer, or both) are now rendered as
+  Minecraft MiniMessage, so replies can use colors, decorations and gradients.
+  Interactive `click`/`hover` tags are stripped before delivery, and text that
+  fails to parse falls back to the literal answer.
+- **Prompts document the message format.** The bundled `ai.system_prompt` tells
+  the model that MiniMessage is supported and that markdown is not. The format
+  rules are also sent as a separate system message when the configured prompt
+  does not mention them, so an older `UI-AI.toml` gets the same behavior.
+
 ## [1.33.0-alpha.2] - 2026-12-12
 
 ### Changed
