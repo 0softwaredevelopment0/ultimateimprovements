@@ -94,8 +94,10 @@ public class HelpSubCommand implements SubCommand {
         cmd("ai", "AI server assistant (DeepSeek/OpenAI-compatible API)")
                 .u("trigger", "ask the assistant to inspect recent chat and logs")
                 .u("private <message>", "send a private request to the assistant")
+                .u("status [list [page]]", "AI limits, per-player chat cooldowns and breaker state")
                 .u("breaker <status|on|off|on-temp|off-temp> [-t <time>]", "control the AI kill switch (ON = AI offline)")
-                .perm("ui.command.ai.trigger", "ui.command.ai.private", "ui.command.ai.breaker");
+                .perm("ui.command.ai.trigger", "ui.command.ai.private", "ui.command.ai.breaker",
+                        "ui.command.ai.status");
         cmd("auth", "Auth management")
                 .u("2fa [setup|disable]", "GitHub 2FA status and setup")
                 .u("logout", "confirm in a dialog, then the session is reset and you are kicked")
