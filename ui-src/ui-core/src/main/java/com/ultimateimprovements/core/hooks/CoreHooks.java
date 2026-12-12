@@ -414,14 +414,32 @@ public final class CoreHooks {
     // ── Wireless Redstone Binder access (installed by UI-Items) ──────────
 
     /**
-     * How long one use of the WR Binder keeps {@code /ui wirelessbind} usable.
-     * The window only has to cover clicking one of the menu buttons (and the
+     * Default window ({@code wireless_binder.unlock_window}): one minute. The
+     * window only has to cover clicking one of the menu buttons (and the
      * follow-up status/disconnect buttons), so it is deliberately short.
      */
-    private static final long WIRELESS_BINDER_ACCESS_MS = 5L * 60L * 1000L;
+    public static final long DEFAULT_WIRELESS_BINDER_ACCESS_MS = 60_000L;
+
+    /** Currently configured window, set from {@code UI-Items.toml} by UI-Items. */
+    private static volatile long wirelessBinderAccessMs = DEFAULT_WIRELESS_BINDER_ACCESS_MS;
 
     private static final Map<UUID, Long> WIRELESS_BINDER_ACCESS =
             new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Applies the configured window. Already granted windows keep the deadline
+     * they were given; the new value is used by the next activation.
+     *
+     * @param millis window length in milliseconds; non-positive resets to the default
+     */
+    public static void setWirelessBinderAccessWindow(long millis) {
+        wirelessBinderAccessMs = millis > 0L ? millis : DEFAULT_WIRELESS_BINDER_ACCESS_MS;
+    }
+
+    /** @return the configured window in milliseconds (never negative). */
+    public static long getWirelessBinderAccessWindow() {
+        return wirelessBinderAccessMs;
+    }
 
     /**
      * Records that {@code playerId} activated a WR Binder. Called by UI-Items
@@ -430,7 +448,7 @@ public final class CoreHooks {
      */
     public static void grantWirelessBinderAccess(UUID playerId) {
         if (playerId != null) {
-            WIRELESS_BINDER_ACCESS.put(playerId, System.currentTimeMillis() + WIRELESS_BINDER_ACCESS_MS);
+            WIRELESS_BINDER_ACCESS.put(playerId, System.currentTimeMillis() + wirelessBinderAccessMs);
         }
     }
 

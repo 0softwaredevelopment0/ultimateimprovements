@@ -86,6 +86,15 @@ final class ConfigRules {
                 values.length == 0 ? 0 : 64, "");
     }
 
+    /**
+     * A duration text such as {@code 30s}, {@code 5m}, {@code 2h}, {@code 1d} or
+     * a combined {@code 1h30m} (units: s, m, h, d; case-insensitive).
+     */
+    static Rule duration(String key) {
+        String regex = "(?i)(?:\\d+\\s*[smhd]\\s*)+";
+        return new Rule(key, ValueType.STRING, 0, 0, true, false, regex, 32, "");
+    }
+
     // =========================
     // VALIDATION RULES
     // =========================
@@ -983,8 +992,10 @@ final class ConfigRules {
 
             // ── UI-Items · WR Binder ──
             bool("wireless_binder.enabled"),
+            bool("wireless_binder.show_hint"),
             integer("wireless_binder.max_uses", 1, 10000,
                     "Прочность WR Binder (одно открытие меню = одна единица)"),
+            duration("wireless_binder.unlock_window"),
             string("wireless_binder.open_sound", false, 64),
             string("wireless_binder.break_sound", false, 64),
 

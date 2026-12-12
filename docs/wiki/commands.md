@@ -223,7 +223,7 @@ Every record is written to the configured target (\`console\` by default, \`admi
 | \`/ui changedimmension [world] [player]\` | Dimension teleport; players get the menu, console uses the text form |
 | \`/ui craftrecipe <recipe|item> [player]\` | Free-craft; console must name the recipient |
 | \`/ui pingsound on\|off\` | Toggle ping sound |
-| \`/ui wirelessbind [player] on\|off\` | Wireless redstone bind mode; a player acting on themselves must activate the WR Binder first (Shift+RMB opens its menu); console must name the player |
+| \`/ui wirelessbind [player] on\|off\` | Wireless redstone bind mode; a player acting on themselves must activate the WR Binder first (Shift+RMB opens its menu; window `wireless_binder.unlock_window`, default `1m`); console must name the player |
 | \`/ui wirelessbind [player] status\` | List devices linked to the block the player looks at, with per-device and disconnect-all buttons |
 
 ## Server power and restart schedule

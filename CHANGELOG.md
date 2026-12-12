@@ -3,6 +3,22 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.36.0-alpha.2] - 2026-12-13
+
+### Added
+- **Configurable WR Binder settings.** The whole item is tuned in
+  `[wireless_binder]` of `UI-Items.toml`: `enabled`, `max_uses`,
+  `unlock_window`, `show_hint`, `open_sound` and `break_sound`, each with a
+  documented default. `unlock_window` (default `1m`) accepts `s`, `m`, `h` and
+  `d` units and combined values such as `1h30m`; invalid text is logged and
+  falls back to the default. `show_hint` turns the plain right-click
+  action-bar hint off.
+
+### Changed
+- **WR Binder activation window is one minute by default** (was a hardcoded
+  five minutes) and is now configurable. The new value is applied on reload
+  to the next activation; already granted windows keep their deadline.
+
 ## [1.36.0-alpha.1] - 2026-12-13
 
 ### Added
