@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.32.0-alpha.8] - 2026-12-12
+
+### Changed
+- **Separate console switches for public and private requests.**
+  `ai.chat_allow_console` now covers both trigger-word chat and
+  `/ui ai trigger` (manual trigger), while the new `ai.private_allow_console`
+  covers `/ui ai private`. Both default to `true`; the requester still needs
+  `ai.console_permission` (`ui.ai.console`, OP only), so regular players can
+  never run commands through the AI. Previously `/ui ai trigger` and
+  `/ui ai private` ignored the chat switch entirely.
+
 ## [1.32.0-alpha.7] - 2026-12-12
 
 ### Changed

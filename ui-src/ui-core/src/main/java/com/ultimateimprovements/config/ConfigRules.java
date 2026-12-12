@@ -149,6 +149,7 @@ final class ConfigRules {
             integer("ai.chat_context_lines", 0, 200),
             integer("ai.chat_max_message_length", 1, 4000),
             bool("ai.chat_allow_console"),
+            bool("ai.private_allow_console"),
             string("ai.console_permission", false, 256),
             string("ai.chat_prompt", false, 200000),
 
