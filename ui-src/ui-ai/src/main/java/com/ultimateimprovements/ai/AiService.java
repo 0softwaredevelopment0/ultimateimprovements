@@ -164,6 +164,7 @@ public final class AiService {
     private static int chatContextLines = 10;
     private static int chatMaxMessageLength = 400;
     private static boolean chatAllowConsole = true;
+    private static boolean privateAllowConsole = true;
     private static String consolePermission = "ui.ai.console";
     private static String chatPrompt = DEFAULT_CHAT_PROMPT;
     private static final Map<java.util.UUID, Long> CHAT_COOLDOWN = new ConcurrentHashMap<>();
@@ -269,6 +270,7 @@ public final class AiService {
         chatContextLines = Math.max(0, cfg.getInt("ai.chat_context_lines", 10));
         chatMaxMessageLength = Math.max(1, cfg.getInt("ai.chat_max_message_length", 400));
         chatAllowConsole = cfg.getBoolean("ai.chat_allow_console", true);
+        privateAllowConsole = cfg.getBoolean("ai.private_allow_console", true);
         consolePermission = cfg.getString("ai.console_permission", "ui.ai.console");
         chatPrompt = cfg.getString("ai.chat_prompt", DEFAULT_CHAT_PROMPT);
         CHAT_COOLDOWN.clear();
@@ -314,7 +316,7 @@ public final class AiService {
         } else {
             prompt = sender.getName() + " asked: " + message;
         }
-        startAgent(sender, prompt, true, canUseConsole(sender), false);
+        startAgent(sender, prompt, true, allowConsole(sender, true), false);
         return true;
     }
 
@@ -338,7 +340,7 @@ public final class AiService {
                 ? "%message%"
                 : privatePrompt;
         prompt = prompt.replace("%sender%", sender.getName()).replace("%message%", message);
-        startAgent(sender, prompt, false, canUseConsole(sender), false);
+        startAgent(sender, prompt, false, allowConsole(sender, false), false);
         return true;
     }
 
@@ -383,8 +385,7 @@ public final class AiService {
         CHAT_COOLDOWN.put(player.getUniqueId(), now);
         rememberChatRequest(now);
 
-        boolean allowConsole = chatAllowConsole && canUseConsole(player);
-        startAgent(player, buildChatPrompt(player.getName(), message), true, allowConsole, true);
+        startAgent(player, buildChatPrompt(player.getName(), message), true, allowConsole(player, true), true);
     }
 
     private static boolean isChatTrigger(String message) {
@@ -484,6 +485,16 @@ public final class AiService {
         if (sender == null) return false;
         return consolePermission == null || consolePermission.isBlank()
                 || sender.hasPermission(consolePermission);
+    }
+
+    /**
+     * Console tool gate for one request kind: the matching config switch plus the
+     * permission node. {@code publicRequest} covers public chat triggers and
+     * {@code /ui ai trigger}; private requests cover {@code /ui ai private}.
+     */
+    private static boolean allowConsole(CommandSender sender, boolean publicRequest) {
+        boolean enabled = publicRequest ? chatAllowConsole : privateAllowConsole;
+        return enabled && canUseConsole(sender);
     }
 
     // ========================================================================
@@ -947,9 +958,10 @@ public final class AiService {
     private static String executeTool(String name, JsonObject args, AgentRun run)
             throws Exception {
         if ("execute_console".equals(name) && !run.allowConsole) {
-            return "Error: console commands are not available to this requester. Either ai.chat_allow_console is off "
-                    + "or the sender lacks the ai.console_permission node (" + consolePermission + "). "
-                    + "Answer from your own knowledge or other tools, and offer the command to the player.";
+            return "Error: console commands are disabled for this request. The matching switch is off "
+                    + "(ai.chat_allow_console for public chat and /ui ai trigger, ai.private_allow_console for "
+                    + "/ui ai private) or the sender lacks the ai.console_permission node (" + consolePermission
+                    + "). Answer from your own knowledge or other tools, and offer the command to the player.";
         }
         return switch (name) {
             case "server_status" -> serverStatusTool();
