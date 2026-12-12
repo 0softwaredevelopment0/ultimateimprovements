@@ -323,6 +323,8 @@ public final class Permissions {
     public static final String CMD_AI_PRIVATE = "ui.command.ai.private";
     /** /ui ai breaker status|on|on-temp|off|off-temp — AI kill switch. */
     public static final String CMD_AI_BREAKER = "ui.command.ai.breaker";
+    /** /ui ai status [list [page]] — AI limits, player cooldowns and breaker state. */
+    public static final String CMD_AI_STATUS = "ui.command.ai.status";
     /** Receive AI error messages when error_permission is set in UI-AI.toml. */
     public static final String AI_ERRORS = "ui.ai.errors";
     /** Talk to the AI from public chat by starting a message with a trigger word. */
@@ -727,6 +729,7 @@ public final class Permissions {
                 new Permission(CMD_AI_TRIGGER, "Trigger an AI server inspection (/ui ai trigger)", PermissionDefault.FALSE),
                 new Permission(CMD_AI_PRIVATE, "Send a private request to the AI assistant (/ui ai private <message>)", PermissionDefault.FALSE),
                 new Permission(CMD_AI_BREAKER, "Control the AI kill switch (/ui ai breaker status|on|off|on-temp|off-temp)", PermissionDefault.FALSE),
+                new Permission(CMD_AI_STATUS, "Inspect AI limits, player cooldowns and breaker state (/ui ai status)", PermissionDefault.FALSE),
                 new Permission(AI_ERRORS, "Receive AI error messages", PermissionDefault.OP),
                 new Permission(AI_CHAT, "Talk to the AI assistant from public chat using a trigger word", PermissionDefault.TRUE),
                 new Permission(CMD_AI_CONSOLE, "Allow the AI assistant to run console commands for this sender", PermissionDefault.OP),

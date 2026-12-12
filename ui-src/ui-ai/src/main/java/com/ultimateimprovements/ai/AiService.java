@@ -10,6 +10,11 @@ import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
@@ -40,6 +45,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -197,10 +203,23 @@ public final class AiService {
     private static String consolePermission = "ui.ai.console";
     private static String chatPrompt = DEFAULT_CHAT_PROMPT;
     private static final Map<java.util.UUID, Long> CHAT_COOLDOWN = new ConcurrentHashMap<>();
+    /** Last known name per player UUID, used by {@code /ui ai status list}. */
+    private static final Map<java.util.UUID, String> CHAT_NAMES = new ConcurrentHashMap<>();
+
+    /** Status counters shown by {@code /ui ai status}. */
+    private static final AtomicLong TOTAL_REQUESTS = new AtomicLong();
+    private static volatile long lastRequestAt;
+    private static volatile String lastRequestBy;
+    private static volatile String lastError;
+    private static volatile long lastErrorAt;
+    private static volatile String runningFor;
 
     private static BukkitTask breakerTask;
     private static long breakerTaskAt;
     private static boolean breakerTaskTarget;
+
+    /** How many player rows {@code /ui ai status list} prints per page. */
+    private static final int STATUS_LIST_PER_PAGE = 5;
 
     private AiService() {}
 
@@ -243,6 +262,7 @@ public final class AiService {
         }
         CoreHooks.setChatMessageSink(null);
         RUNNING.set(false);
+        runningFor = null;
         DUPLICATE_CALLS.clear();
         plugin = null;
     }
@@ -310,6 +330,7 @@ public final class AiService {
         consolePermission = cfg.getString("ai.console_permission", "ui.ai.console");
         chatPrompt = cfg.getString("ai.chat_prompt", DEFAULT_CHAT_PROMPT);
         CHAT_COOLDOWN.clear();
+        CHAT_NAMES.clear();
         synchronized (CHAT_LOCK) {
             CHAT_REQUESTS.clear();
         }
@@ -328,6 +349,7 @@ public final class AiService {
             case "trigger" -> triggerCommand(sender, args);
             case "private" -> privateCommand(sender, args);
             case "breaker" -> breakerCommand(sender, args);
+            case "status" -> statusCommand(sender, args);
             default -> {
                 usage(sender);
                 yield true;
@@ -381,6 +403,270 @@ public final class AiService {
     }
 
     // ========================================================================
+    // STATUS
+    // ========================================================================
+
+    private static boolean statusCommand(CommandSender sender, String[] args) {
+        if (!requirePermission(sender, Permissions.CMD_AI_STATUS)) return true;
+        String sub = args.length >= 3 ? args[2].toLowerCase(Locale.ROOT) : "";
+        if (sub.equals("list")) {
+            int page = 1;
+            if (args.length >= 4) {
+                try {
+                    page = Integer.parseInt(args[3]);
+                } catch (NumberFormatException e) {
+                    sendInfo(sender, "<red>Usage:</red> <white>/ui ai status list <page></white>");
+                    return true;
+                }
+            }
+            showStatusList(sender, page);
+            return true;
+        }
+        if (!sub.isEmpty()) {
+            sendInfo(sender, "<red>Usage:</red> <white>/ui ai status [list [page]]</white>");
+            return true;
+        }
+        showStatus(sender);
+        return true;
+    }
+
+    /** Overview card: feature state, limits, current request, statistics and breaker. */
+    private static void showStatus(CommandSender sender) {
+        long now = System.currentTimeMillis();
+        String state;
+        if (!enabled) {
+            state = "<red>DISABLED";
+        } else if (breaker) {
+            state = "<red>OFFLINE";
+        } else if (apiKey == null || apiKey.isBlank() || apiUrl == null || apiUrl.isBlank()) {
+            state = "<red>NOT CONFIGURED";
+        } else {
+            state = "<green>ONLINE";
+        }
+
+        sendRaw(sender, "<dark_gray>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
+        sendRaw(sender, "<dark_gray>┃ <gold>✦ <white>AI Status <gray>— " + state);
+        sendRaw(sender, "<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫");
+        sendRaw(sender, "<dark_gray>┃ <gray>Feature: <white>" + (enabled ? "enabled" : "disabled")
+                + " <dark_gray>| <gray>Breaker: " + breakerText());
+        sendRaw(sender, "<dark_gray>┃ <gray>API key: <white>"
+                + (apiKey == null || apiKey.isBlank() ? "not set" : "set")
+                + " <dark_gray>| <gray>API URL: <white>"
+                + (apiUrl == null || apiUrl.isBlank() ? "not set" : "set")
+                + " <dark_gray>| <gray>Model: <white>"
+                + escapeMiniMessage(model == null || model.isBlank() ? "?" : model));
+        sendRaw(sender, "<dark_gray>┃ <gray>Endpoint: <white>"
+                + escapeMiniMessage(apiUrl == null || apiUrl.isBlank() ? "not set" : apiUrl));
+
+        sendRaw(sender, "<dark_gray>┃");
+        sendRaw(sender, "<dark_gray>┃ <gray>Global chat limit: " + globalLimitText(now));
+        sendRaw(sender, "<dark_gray>┃ <gray>Per-player cooldown: <white>"
+                + cooldownText() + " <dark_gray>(" + playersOnCooldown(now) + " on cooldown)");
+
+        Component listButton = Component.text("   [Player cooldowns]")
+                .color(NamedTextColor.AQUA)
+                .clickEvent(ClickEvent.runCommand("/ui ai status list"))
+                .hoverEvent(HoverEvent.showText(MessageUtil.parse(
+                        "<gray>Browse every player's chat cooldown")));
+        sender.sendMessage(MessageUtil.parse("<dark_gray>┃").append(listButton));
+
+        String running = RUNNING.get()
+                ? "<yellow>" + escapeMiniMessage(runningFor == null ? "yes" : runningFor)
+                        + "</yellow> <dark_gray>(one request at a time)"
+                : "<gray>none";
+        sendRaw(sender, "<dark_gray>┃ <gray>Request running: " + running);
+        sendRaw(sender, "<dark_gray>┃ <gray>Limits: <white>timeout " + timeoutSec + "s"
+                + "<dark_gray>, <white>" + maxToolIterations + " tool rounds"
+                + "<dark_gray>, <white>" + maxTokens + " tokens"
+                + "<dark_gray>, <white>" + (finalAnswerLimit <= 0 ? "no" : finalAnswerLimit + "-char")
+                + " answer");
+        sendRaw(sender, "<dark_gray>┃ <gray>Chat triggers: <white>" + (chatEnabled ? "enabled" : "disabled")
+                + "<dark_gray>, console for chat: <white>" + (chatAllowConsole ? "allowed" : "denied"));
+
+        sendRaw(sender, "<dark_gray>┃");
+        sendRaw(sender, "<dark_gray>┃ <gray>Requests since start: <white>" + TOTAL_REQUESTS.get()
+                + (lastRequestAt > 0
+                        ? " <dark_gray>| <gray>last: <white>" + formatAgo(now - lastRequestAt) + " ago by "
+                                + escapeMiniMessage(lastRequestBy == null ? "?" : lastRequestBy)
+                        : ""));
+        if (lastError != null && !lastError.isBlank()) {
+            sendRaw(sender, "<dark_gray>┃ <gray>Last error: <red>"
+                    + escapeMiniMessage(truncateLine(lastError, 120))
+                    + " <dark_gray>(" + formatAgo(now - lastErrorAt) + " ago)");
+        }
+
+        sendRaw(sender, "<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫");
+        sendRaw(sender, "<dark_gray>┃ <gray>Breaker now: " + breakerText()
+                + " <dark_gray>— <gray>AI is " + (!enabled ? "disabled"
+                        : breaker ? "offline" : "online"));
+        if (breakerTask != null && !breakerTask.isCancelled()) {
+            long left = Math.max(0, breakerTaskAt - now);
+            sendRaw(sender, "<dark_gray>┃ <gray>Pending action: <white>turn " + stateName(breakerTaskTarget)
+                    + "</white> in <yellow>" + formatDuration(left) + "</yellow>"
+                    + " <dark_gray>(<white>/ui ai breaker status</white>)");
+        } else {
+            sendRaw(sender, "<dark_gray>┃ <gray>Pending action: <white>none");
+        }
+        sendRaw(sender, "<dark_gray>┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
+    }
+
+    /** Paginated per-player chat cooldowns. */
+    private static void showStatusList(CommandSender sender, int requestedPage) {
+        long now = System.currentTimeMillis();
+        List<CooldownEntry> entries = cooldownEntries(now);
+
+        int totalPages = Math.max(1, (entries.size() + STATUS_LIST_PER_PAGE - 1) / STATUS_LIST_PER_PAGE);
+        int page = Math.max(1, Math.min(requestedPage, totalPages));
+        int from = (page - 1) * STATUS_LIST_PER_PAGE;
+        int to = Math.min(from + STATUS_LIST_PER_PAGE, entries.size());
+
+        sendRaw(sender, "<dark_gray>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
+        sendRaw(sender, "<dark_gray>┃ <gold>✦ <white>AI Player Cooldowns <gray>— Page <yellow>"
+                + page + "<gray>/<yellow>" + totalPages);
+        sendRaw(sender, "<dark_gray>┃ <gray>Cooldown: <white>" + cooldownText()
+                + " <dark_gray>| <gray>Players: <white>" + entries.size());
+        sendRaw(sender, "<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫");
+
+        if (entries.isEmpty()) {
+            sendRaw(sender, "<dark_gray>┃ <gray>No players have used the AI chat yet.");
+        } else {
+            for (CooldownEntry entry : entries.subList(from, to)) {
+                long remaining = Math.max(0, entry.remainingMs());
+                String status;
+                if (chatCooldownSec <= 0) {
+                    status = "<green>ready</green> <dark_gray>(no cooldown)";
+                } else if (remaining > 0) {
+                    status = "<yellow>" + formatDuration(remaining) + "</yellow>"
+                            + " <dark_gray>/ <white>" + chatCooldownSec + "s";
+                } else {
+                    status = "<green>ready</green> <dark_gray>/ <white>" + chatCooldownSec + "s";
+                }
+                Component line = MessageUtil.parse("<dark_gray>┃ "
+                        + (entry.online() ? "<green>● " : "<dark_gray>● ")
+                        + (entry.online() ? "<white>" : "<gray>")
+                        + escapeMiniMessage(entry.name()) + "  <gray>" + status);
+                String hover = entry.online() ? "<gray>Online" : "<gray>Offline";
+                if (entry.lastRequestAt() > 0) {
+                    hover += "<dark_gray>\n<gray>Last request: <white>"
+                            + formatAgo(now - entry.lastRequestAt()) + " ago";
+                }
+                line = line.hoverEvent(HoverEvent.showText(MessageUtil.parse(hover)));
+                sender.sendMessage(line);
+            }
+        }
+
+        sendRaw(sender, "<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫");
+        Component footer = MessageUtil.parse("<dark_gray>┃  <gray>Page <yellow>" + page
+                + "<gray>/<yellow>" + totalPages + "<gray>   ");
+        footer = footer.append(page > 1
+                ? Component.text("[<]").color(NamedTextColor.YELLOW)
+                        .clickEvent(ClickEvent.runCommand("/ui ai status list " + (page - 1)))
+                        .hoverEvent(HoverEvent.showText(MessageUtil.parse("<gray>Previous page")))
+                : MessageUtil.parse("<dark_gray>[<]"));
+        footer = footer.append(MessageUtil.parse("  "));
+        footer = footer.append(page < totalPages
+                ? Component.text("[>]").color(NamedTextColor.YELLOW)
+                        .clickEvent(ClickEvent.runCommand("/ui ai status list " + (page + 1)))
+                        .hoverEvent(HoverEvent.showText(MessageUtil.parse("<gray>Next page")))
+                : MessageUtil.parse("<dark_gray>[>]"));
+        footer = footer.append(MessageUtil.parse("   <gray>Back: <white>")
+                .append(Component.text("[AI status]").color(NamedTextColor.AQUA)
+                        .clickEvent(ClickEvent.runCommand("/ui ai status"))));
+        sender.sendMessage(footer);
+        sendRaw(sender, "<dark_gray>┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
+    }
+
+    /** One player row of the cooldown list. */
+    private record CooldownEntry(String name, boolean online, long lastRequestAt, long remainingMs) {}
+
+    /**
+     * Players worth listing: everyone online who can use the AI chat plus
+     * everyone with a recorded cooldown. Sorted by remaining cooldown (longest
+     * first), then by name.
+     */
+    private static List<CooldownEntry> cooldownEntries(long now) {
+        Map<java.util.UUID, String> names = new HashMap<>();
+        Map<java.util.UUID, Boolean> online = new HashMap<>();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (chatPermission != null && !chatPermission.isBlank()
+                    && !player.hasPermission(chatPermission)) {
+                continue;
+            }
+            names.put(player.getUniqueId(), player.getName());
+            online.put(player.getUniqueId(), true);
+        }
+        for (Map.Entry<java.util.UUID, String> entry : CHAT_NAMES.entrySet()) {
+            names.putIfAbsent(entry.getKey(), entry.getValue());
+            online.putIfAbsent(entry.getKey(), false);
+        }
+
+        List<CooldownEntry> entries = new ArrayList<>();
+        for (Map.Entry<java.util.UUID, String> entry : names.entrySet()) {
+            Long last = CHAT_COOLDOWN.get(entry.getKey());
+            long lastAt = last == null ? 0 : last;
+            long remaining = 0;
+            if (chatCooldownSec > 0 && lastAt > 0) {
+                remaining = Math.max(0, chatCooldownSec * 1000L - (now - lastAt));
+            }
+            entries.add(new CooldownEntry(entry.getValue(), Boolean.TRUE.equals(online.get(entry.getKey())),
+                    lastAt, remaining));
+        }
+        entries.sort(java.util.Comparator
+                .comparingLong(CooldownEntry::remainingMs).reversed()
+                .thenComparing(CooldownEntry::name, String.CASE_INSENSITIVE_ORDER));
+        return entries;
+    }
+
+    /** Total pages of the cooldown list, for tab completion. */
+    static int statusListPages() {
+        int size = cooldownEntries(System.currentTimeMillis()).size();
+        return Math.max(1, (size + STATUS_LIST_PER_PAGE - 1) / STATUS_LIST_PER_PAGE);
+    }
+
+    private static String globalLimitText(long now) {
+        if (chatMaxPerMinute <= 0) return "<white>unlimited";
+        int used;
+        synchronized (CHAT_LOCK) {
+            pruneChatRequests(now);
+            used = CHAT_REQUESTS.size();
+        }
+        int left = Math.max(0, chatMaxPerMinute - used);
+        String color = left == 0 ? "<red>" : "<white>";
+        return color + used + "<gray>/<white>" + chatMaxPerMinute + " per minute <dark_gray>("
+                + left + " left)";
+    }
+
+    private static int playersOnCooldown(long now) {
+        if (chatCooldownSec <= 0) return 0;
+        int count = 0;
+        for (Long last : CHAT_COOLDOWN.values()) {
+            if (last != null && now - last < chatCooldownSec * 1000L) count++;
+        }
+        return count;
+    }
+
+    private static String cooldownText() {
+        return chatCooldownSec <= 0 ? "none" : chatCooldownSec + "s";
+    }
+
+    private static String breakerText() {
+        return breaker ? "<red>ON</red> <dark_gray>(AI offline)"
+                : "<green>OFF</green> <dark_gray>(AI online)";
+    }
+
+    private static String formatAgo(long ms) {
+        long seconds = Math.max(0, ms / 1000);
+        if (seconds < 60) return seconds + "s";
+        if (seconds < 3_600) return (seconds / 60) + "m";
+        if (seconds < 86_400) return (seconds / 3_600) + "h";
+        return (seconds / 86_400) + "d";
+    }
+
+    private static void sendRaw(CommandSender sender, String miniMessage) {
+        if (sender != null) sender.sendMessage(MessageUtil.parse(miniMessage));
+    }
+
+    // ========================================================================
     // CHAT TRIGGER
     // ========================================================================
 
@@ -419,6 +705,7 @@ public final class AiService {
         if (!RUNNING.compareAndSet(false, true)) return;
 
         CHAT_COOLDOWN.put(player.getUniqueId(), now);
+        CHAT_NAMES.put(player.getUniqueId(), player.getName());
         rememberChatRequest(now);
 
         startAgent(player, buildChatPrompt(player.getName(), message), true, allowConsole(player, true), true);
@@ -711,22 +998,36 @@ public final class AiService {
             return;
         }
         AgentRun run = new AgentRun(sender, allowConsole, chatReply, defaultPublic);
+        String requester = sender == null ? "Console" : sender.getName();
+        runningFor = requester;
+        TOTAL_REQUESTS.incrementAndGet();
+        lastRequestAt = System.currentTimeMillis();
+        lastRequestBy = requester;
         try {
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 try {
                     runAgent(run, userContent);
                 } catch (AiException e) {
+                    recordError(e.getMessage());
                     sendError(sender, e.getMessage());
                 } catch (Exception e) {
                     String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    recordError(message);
                     sendError(sender, "AI request failed: " + message);
                 } finally {
+                    runningFor = null;
                     RUNNING.set(false);
                 }
             });
         } catch (RuntimeException e) {
+            runningFor = null;
             RUNNING.set(false);
         }
+    }
+
+    private static void recordError(String message) {
+        lastError = message == null || message.isBlank() ? "Unknown AI error." : message;
+        lastErrorAt = System.currentTimeMillis();
     }
 
     private static void runAgent(AgentRun run, String userContent) throws Exception {
@@ -1478,6 +1779,7 @@ public final class AiService {
         sendInfo(sender, "<gray>Usage:</gray>\n"
                 + "<white>/ui ai trigger [message]</white> <gray>— answer the latest chat or a message</gray>\n"
                 + "<white>/ui ai private <message></white> <gray>— send a private request</gray>\n"
+                + "<white>/ui ai status [list [page]]</white> <gray>— limits, cooldowns and breaker state</gray>\n"
                 + "<white>/ui ai breaker <status|on|off|on-temp|off-temp> [-t <time>]</white>");
     }
 

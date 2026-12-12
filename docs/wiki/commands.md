@@ -33,6 +33,8 @@ The AI feature lives in the separate **UI-AI** addon and is configured in \`UI-A
 | \`/ui ai trigger\` | Answer the latest chat message addressed to the assistant (no server audit unless asked) |
 | \`/ui ai trigger <message>\` | Ask the assistant a question; the answer is public |
 | \`/ui ai private <message>\` | Send a private request from the command sender to the assistant |
+| \`/ui ai status\` | Overview: state, API configuration, global chat limit usage, per-player cooldown, running request, statistics and the breaker's current/pending action |
+| \`/ui ai status list [page]\` | Paginated per-player chat cooldowns (5 per page, clickable arrows); each row shows remaining cooldown / full cooldown |
 | \`/ui ai breaker status\` | Show the kill switch, the pending timed change and whether the API key/URL are set |
 | \`/ui ai breaker on\|off\` | Turn the AI offline/online immediately |
 | \`/ui ai breaker on-temp\|off-temp -t <time>\` | Apply the switch for a duration (for example \`10m\`) |
@@ -44,7 +46,7 @@ The agent can call five tools: \`server_status\` (live TPS/MSPT, uptime, players
 
 The final answer is broadcast to online players and the console according to \`ai.broadcast_players\`/\`ai.broadcast_console\`; \`ai.response_permission\` can restrict which players receive it. A private answer goes only to the requester and the console. Errors go to the sender, the console and holders of \`ai.error_permission\` (default \`ui.ai.errors\`).
 
-The public output format is \`<plugin prefix> <ai prefix> <message>\`; private answers use the separate \`ai.private_prefix\` with \`%target%\`. The model's text — the final answer and the \`reply\` tool — is rendered as MiniMessage, so it can use color and decoration tags; markdown is not supported. Interactive click/hover tags are rendered by default and stripped when \`ai.allow_interactive_tags\` is \`false\`. \`ai.write_chat_limit\` and \`ai.write_private_limit\` cap the text sent by \`reply\`. All prompts and messages are English-only and stored as multi-line values in \`UI-AI.toml\`. Command permissions are \`ui.command.ai.trigger\`, \`ui.command.ai.private\` and \`ui.command.ai.breaker\`.
+The public output format is \`<plugin prefix> <ai prefix> <message>\`; private answers use the separate \`ai.private_prefix\` with \`%target%\`. The model's text — the final answer and the \`reply\` tool — is rendered as MiniMessage, so it can use color and decoration tags; markdown is not supported. Interactive click/hover tags are rendered by default and stripped when \`ai.allow_interactive_tags\` is \`false\`. \`ai.write_chat_limit\` and \`ai.write_private_limit\` cap the text sent by \`reply\`. All prompts and messages are English-only and stored as multi-line values in \`UI-AI.toml\`. Command permissions are \`ui.command.ai.trigger\`, \`ui.command.ai.private\`, \`ui.command.ai.status\` and \`ui.command.ai.breaker\`.
 
 Thinking mode is on by default (\`ai.thinking = true\`, \`ai.thinking_effort = "low"\`). While it is enabled the API ignores \`ai.temperature\` (default \`1.0\`). The model's finished reasoning can be printed with \`ai.thinking_show_console\` (default \`true\`) and \`ai.thinking_show_players\` (default \`false\`); executed tool calls are printed with \`ai.tool_show_console\` and \`ai.tool_show_players\` (both default \`true\`). A public request prints these lines globally, \`/ui ai private\` prints them only to the requester, and both use the normal public/private AI prefixes.
 

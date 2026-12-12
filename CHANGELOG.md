@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.35.0-alpha.1] - 2026-12-12
+
+### Added
+- **`/ui ai status`** — a single card with the AI state (enabled / online /
+  offline / not configured), API key and URL presence, model and endpoint,
+  global chat limit usage (`ai.chat_max_per_minute`), per-player cooldown
+  (`ai.chat_cooldown_sec`), the currently running request, configured limits,
+  request/error statistics and the breaker's current plus pending action.
+- **`/ui ai status list [page]`** — paginated per-player chat cooldowns (5 per
+  page) with clickable previous/next arrows and a back button, like
+  `/ui help`. Each row shows the remaining cooldown and the full cooldown,
+  whether the player is online, and their last request on hover.
+- New permission `ui.command.ai.status` (granted to nobody by default).
+
 ## [1.34.0-alpha.2] - 2026-12-12
 
 ### Added
