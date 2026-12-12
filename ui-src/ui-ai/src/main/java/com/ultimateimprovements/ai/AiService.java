@@ -125,7 +125,13 @@ public final class AiService {
     private static String apiUrl = "https://api.deepseek.com/chat/completions";
     private static String apiKey = "";
     private static String model = "deepseek-flash";
-    private static double temperature = 0.7;
+    private static double temperature = 1.0;
+    private static boolean thinking = true;
+    private static String thinkingEffort = "low";
+    private static boolean thinkingShowConsole = true;
+    private static boolean thinkingShowPlayers = false;
+    private static boolean toolShowConsole = true;
+    private static boolean toolShowPlayers = true;
     private static int maxTokens = 900;
     private static int timeoutSec = 60;
     private static int maxToolIterations = 8;
@@ -228,7 +234,13 @@ public final class AiService {
         apiUrl = cfg.getString("ai.api_url", "https://api.deepseek.com/chat/completions");
         apiKey = cfg.getString("ai.api_key", "");
         model = cfg.getString("ai.model", "deepseek-flash");
-        temperature = clamp(cfg.getDouble("ai.temperature", 0.7), 0.0, 2.0);
+        temperature = clamp(cfg.getDouble("ai.temperature", 1.0), 0.0, 2.0);
+        thinking = cfg.getBoolean("ai.thinking", true);
+        thinkingEffort = normalizeEffort(cfg.getString("ai.thinking_effort", "low"));
+        thinkingShowConsole = cfg.getBoolean("ai.thinking_show_console", true);
+        thinkingShowPlayers = cfg.getBoolean("ai.thinking_show_players", false);
+        toolShowConsole = cfg.getBoolean("ai.tool_show_console", true);
+        toolShowPlayers = cfg.getBoolean("ai.tool_show_players", true);
         maxTokens = Math.max(1, cfg.getInt("ai.max_tokens", 900));
         timeoutSec = Math.max(1, cfg.getInt("ai.timeout_sec", 60));
         maxToolIterations = Math.max(1, cfg.getInt("ai.max_tool_iterations", 8));
@@ -706,6 +718,7 @@ public final class AiService {
 
         for (int turn = 0; turn < maxToolIterations; turn++) {
             JsonObject assistant = callApi(messages);
+            showThinking(run, assistant);
             JsonArray toolCalls = assistant.has("tool_calls") && assistant.get("tool_calls").isJsonArray()
                     ? assistant.getAsJsonArray("tool_calls")
                     : null;
@@ -740,6 +753,7 @@ public final class AiService {
 
                     String result;
                     try {
+                        showToolExecution(run, name, arguments);
                         result = executeTool(name, arguments, run);
                     } catch (Exception e) {
                         result = "Error while running " + name + ": "
@@ -775,6 +789,12 @@ public final class AiService {
         body.add("messages", messages);
         body.add("tools", buildTools());
         body.addProperty("tool_choice", "auto");
+        JsonObject thinkingConfig = new JsonObject();
+        thinkingConfig.addProperty("type", thinking ? "enabled" : "disabled");
+        body.add("thinking", thinkingConfig);
+        if (thinking) {
+            body.addProperty("reasoning_effort", thinkingEffort);
+        }
         body.addProperty("temperature", temperature);
         body.addProperty("max_tokens", maxTokens);
         body.addProperty("stream", false);
@@ -1273,6 +1293,65 @@ public final class AiService {
     // OUTPUT
     // ========================================================================
 
+    /**
+     * Prints the chain of thought the API returned for a finished reasoning
+     * pass. DeepSeek returns it as {@code reasoning_content} on the assistant
+     * message, so it becomes available exactly when the model stops thinking
+     * (for example right before a tool call).
+     */
+    private static void showThinking(AgentRun run, JsonObject assistant) {
+        if (!thinkingShowPlayers && !thinkingShowConsole) return;
+        String reasoning = stringOr(assistant, "reasoning_content", "");
+        if (reasoning == null || reasoning.isBlank()) return;
+        displayMeta(run, escapeMiniMessage(reasoning.strip()), thinkingShowPlayers, thinkingShowConsole);
+    }
+
+    /** Prints every executed tool call with its name and arguments. */
+    private static void showToolExecution(AgentRun run, String name, JsonObject arguments) {
+        if (!toolShowPlayers && !toolShowConsole) return;
+        String args = arguments == null || arguments.isEmpty() ? "" : arguments.toString();
+        String line = "<gray>→ <white>" + escapeMiniMessage(name) + "</white>"
+                + (args.isEmpty() ? "" : " <dark_gray>" + escapeMiniMessage(args) + "</dark_gray>");
+        displayMeta(run, line, toolShowPlayers, toolShowConsole);
+    }
+
+    /**
+     * Posts one meta line (thinking or a tool call) to the selected channels.
+     * A request with a public default channel prints globally, a private request
+     * prints only to its requester; the console copy is independent. Uses the
+     * normal public/private AI prefix. {@code miniBody} must already be safe
+     * MiniMessage (model text is escaped by the callers).
+     */
+    private static void displayMeta(AgentRun run, String miniBody,
+                                    boolean showPlayers, boolean showConsole) {
+        if (miniBody == null || miniBody.isBlank() || (!showPlayers && !showConsole)) return;
+        String prefix = run.defaultPublic
+                ? MessageUtil.PREFIX + (aiPrefix == null ? "" : aiPrefix)
+                : MessageUtil.PREFIX + (privatePrefix == null ? "" : privatePrefix.replace("%target%",
+                        run.sender == null ? "Console" : run.sender.getName()));
+        net.kyori.adventure.text.Component component = MessageUtil.parse(prefix + miniBody);
+        Runnable task = () -> {
+            if (run.defaultPublic) {
+                if (showPlayers) {
+                    for (Player player : Bukkit.getOnlinePlayers()) {
+                        if (responsePermission == null || responsePermission.isBlank()
+                                || player.hasPermission(responsePermission)) {
+                            player.sendMessage(component);
+                        }
+                    }
+                }
+                if (showConsole) Bukkit.getConsoleSender().sendMessage(component);
+            } else if (run.sender instanceof ConsoleCommandSender) {
+                if (showConsole) run.sender.sendMessage(component);
+            } else {
+                if (showPlayers && run.sender != null) run.sender.sendMessage(component);
+                if (showConsole) Bukkit.getConsoleSender().sendMessage(component);
+            }
+        };
+        if (Bukkit.isPrimaryThread()) task.run();
+        else Bukkit.getScheduler().runTask(plugin, task);
+    }
+
     private static void deliverFinal(AgentRun run, String text) {
         String capped = capFinalAnswer(text);
         if (run.replied) {
@@ -1445,6 +1524,16 @@ public final class AiService {
 
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    /** Maps {@code ai.thinking_effort} to a value the API accepts. */
+    private static String normalizeEffort(String value) {
+        if (value == null) return "low";
+        String effort = value.strip().toLowerCase(Locale.ROOT);
+        return switch (effort) {
+            case "minimal", "low", "medium", "high", "xhigh", "max", "ultra" -> effort;
+            default -> "low";
+        };
     }
 
     private static double clamp(double value, double min, double max) {
