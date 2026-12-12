@@ -3,12 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.35.0-alpha.2] - 2026-12-12
+
+### Changed
+- **`/ui ai status` never shows the API key** (not even whether it is set).
+  The card now prints only the API URL and the model name.
+
 ## [1.35.0-alpha.1] - 2026-12-12
 
 ### Added
 - **`/ui ai status`** — a single card with the AI state (enabled / online /
-  offline / not configured), API key and URL presence, model and endpoint,
-  global chat limit usage (`ai.chat_max_per_minute`), per-player cooldown
+  offline / not configured), the API URL and model, global chat limit usage
+  (`ai.chat_max_per_minute`), per-player cooldown
   (`ai.chat_cooldown_sec`), the currently running request, configured limits,
   request/error statistics and the breaker's current plus pending action.
 - **`/ui ai status list [page]`** — paginated per-player chat cooldowns (5 per
