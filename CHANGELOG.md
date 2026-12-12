@@ -3,6 +3,13 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.35.0-alpha.3] - 2026-12-12
+
+### Changed
+- **`/ui ai status` reports the API key state without printing the key.**
+  The card shows `API key: set` or `API key: not set` (plus the model and
+  API URL); the key value itself is never displayed.
+
 ## [1.35.0-alpha.2] - 2026-12-12
 
 ### Changed
