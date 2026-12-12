@@ -109,6 +109,7 @@ final class ConfigRules {
             bool("debug.startup_scans"),
 
             // AI assistant (UI-AI.toml)
+            integer("ai.config_revision", 0, 1_000_000),
             bool("ai.enabled"),
             bool("ai.breaker"),
             string("ai.api_url", false, 2048),

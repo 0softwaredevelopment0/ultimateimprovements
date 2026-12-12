@@ -124,7 +124,7 @@ public final class AiService {
     private static boolean breaker = true;
     private static String apiUrl = "https://api.deepseek.com/chat/completions";
     private static String apiKey = "";
-    private static String model = "deepseek-chat";
+    private static String model = "deepseek-flash";
     private static double temperature = 0.7;
     private static int maxTokens = 900;
     private static int timeoutSec = 60;
@@ -163,7 +163,7 @@ public final class AiService {
     private static int chatMaxPerMinute = 6;
     private static int chatContextLines = 10;
     private static int chatMaxMessageLength = 400;
-    private static boolean chatAllowConsole = false;
+    private static boolean chatAllowConsole = true;
     private static String consolePermission = "ui.ai.console";
     private static String chatPrompt = DEFAULT_CHAT_PROMPT;
     private static final Map<java.util.UUID, Long> CHAT_COOLDOWN = new ConcurrentHashMap<>();
@@ -226,7 +226,7 @@ public final class AiService {
         breaker = cfg.getBoolean("ai.breaker", true);
         apiUrl = cfg.getString("ai.api_url", "https://api.deepseek.com/chat/completions");
         apiKey = cfg.getString("ai.api_key", "");
-        model = cfg.getString("ai.model", "deepseek-chat");
+        model = cfg.getString("ai.model", "deepseek-flash");
         temperature = clamp(cfg.getDouble("ai.temperature", 0.7), 0.0, 2.0);
         maxTokens = Math.max(1, cfg.getInt("ai.max_tokens", 900));
         timeoutSec = Math.max(1, cfg.getInt("ai.timeout_sec", 60));
@@ -268,7 +268,7 @@ public final class AiService {
         chatMaxPerMinute = Math.max(0, cfg.getInt("ai.chat_max_per_minute", 6));
         chatContextLines = Math.max(0, cfg.getInt("ai.chat_context_lines", 10));
         chatMaxMessageLength = Math.max(1, cfg.getInt("ai.chat_max_message_length", 400));
-        chatAllowConsole = cfg.getBoolean("ai.chat_allow_console", false);
+        chatAllowConsole = cfg.getBoolean("ai.chat_allow_console", true);
         consolePermission = cfg.getString("ai.console_permission", "ui.ai.console");
         chatPrompt = cfg.getString("ai.chat_prompt", DEFAULT_CHAT_PROMPT);
         CHAT_COOLDOWN.clear();
@@ -760,7 +760,7 @@ public final class AiService {
         }
 
         JsonObject body = new JsonObject();
-        body.addProperty("model", model == null || model.isBlank() ? "deepseek-chat" : model);
+        body.addProperty("model", model == null || model.isBlank() ? "deepseek-flash" : model);
         body.add("messages", messages);
         body.add("tools", buildTools());
         body.addProperty("tool_choice", "auto");
@@ -947,7 +947,9 @@ public final class AiService {
     private static String executeTool(String name, JsonObject args, AgentRun run)
             throws Exception {
         if ("execute_console".equals(name) && !run.allowConsole) {
-            return "Error: console commands are disabled for this request. Answer from your own knowledge or other tools.";
+            return "Error: console commands are not available to this requester. Either ai.chat_allow_console is off "
+                    + "or the sender lacks the ai.console_permission node (" + consolePermission + "). "
+                    + "Answer from your own knowledge or other tools, and offer the command to the player.";
         }
         return switch (name) {
             case "server_status" -> serverStatusTool();
