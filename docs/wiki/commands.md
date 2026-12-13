@@ -194,7 +194,7 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 
 \`/ui log ctp\` records every creative-mode slot packet that belongs to a watched player. The feature has two separate switches: \`features.creative_tab_log.enabled\` in \`UI-Other.toml\` (on by default; when off every \`/ui log ctp\` action answers with error \`014\`) and the in-game \`/ui log ctp on|off\` switch (off by default). The watch list also starts empty.
 
-Every record is written to the configured target (\`console\` by default, \`admins\` for holders of \`ui.ctplog.receive\` — OP by default — or \`both\`) as [SNBT](https://minecraft.wiki/w/NBT_format). The log contains only a compact diff — \`new\`, \`changed\` and \`removed\` item tags — instead of the full NBT dump printed by \`/ui item view\`. Each record is a single message — the header and the whole SNBT diff never split across lines; only the diff is capped at 16,000 characters ("… (truncated)").
+Every record is written to the configured target (\`console\` by default, \`admins\` for holders of \`ui.ctplog.receive\` — OP by default — or \`both\`) as [SNBT](https://minecraft.wiki/w/NBT_format). The log contains only a compact diff — \`new\`, \`changed\` and \`removed\` item tags — instead of the full NBT dump printed by \`/ui item view\`. Each record is a single message — the header and the whole SNBT diff never split across lines; the diff is capped at `max_diff_chars` characters (`features.creative_tab_log.max_diff_chars`, default `16000`, clamped to `100`–`100000`) and a longer one ends with `… (truncated)`.
 
 ### Player command logging
 

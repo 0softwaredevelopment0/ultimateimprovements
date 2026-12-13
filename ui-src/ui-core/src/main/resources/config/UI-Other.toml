@@ -125,6 +125,13 @@ target = "console"
 # Permission that receives CT log lines when the target is admins or both.
 # Default: "ui.ctplog.receive"
 receive_permission = "ui.ctplog.receive"
+# Maximum number of characters of the SNBT diff written with one record. A
+# longer diff is cut and ends with "… (truncated)". Each record is always a
+# single message, so this only bounds its size. Values below 100 are raised
+# to 100 and values above 100000 are lowered to 100000; /ui reload applies
+# changes.
+# Default: 16000
+max_diff_chars = 16000
 
 # player command logger section (/ui log cmd).
 [features.command_log]

@@ -47,7 +47,10 @@ import java.util.UUID;
  * }</pre>
  *
  * <p>The module switch and defaults live in {@code UI-Other.toml} under
- * {@code [features.creative_tab_log]}. The runtime on/off switch is deliberately
+ * {@code [features.creative_tab_log]}: {@code enabled}, {@code target},
+ * {@code receive_permission} and {@code max_diff_chars} (the per-record SNBT
+ * cap, 16,000 by default, re-read by {@code /ui reload}). The runtime on/off
+ * switch is deliberately
  * separate: it starts <b>off</b> and is not persisted, exactly like the watch
  * list (which starts empty).</p>
  */
@@ -89,7 +92,13 @@ public final class CreativeTabLogManager implements Listener {
     private static Target configTarget = Target.CONSOLE;
     private static String receivePermission = "ui.ctplog.receive";
 
-    private static final int MAX_DIFF_CHARS = 16_000;
+    static final int DEFAULT_MAX_DIFF_CHARS = 16_000;
+    /** Bounds for a misconfigured file: below this records are useless, above this a chat packet may be too large. */
+    static final int MIN_DIFF_CHARS = 100;
+    static final int MAX_DIFF_CHARS_LIMIT = 100_000;
+
+    /** Config: cap on the SNBT diff (characters) sent with one record. */
+    private static int maxDiffChars = DEFAULT_MAX_DIFF_CHARS;
 
     // ── runtime state (not persisted; off + empty on startup) ──
     private boolean loggingOn = false;
@@ -137,6 +146,7 @@ public final class CreativeTabLogManager implements Listener {
             moduleEnabled = true;
             configTarget = Target.CONSOLE;
             receivePermission = "ui.ctplog.receive";
+            maxDiffChars = DEFAULT_MAX_DIFF_CHARS;
             ConsoleLogger.warn("[CreativeTabLog] No config section "
                     + "'features.creative_tab_log' found, using defaults");
             return;
@@ -146,6 +156,8 @@ public final class CreativeTabLogManager implements Listener {
         Target parsed = Target.parse(cfg.getString("target", "console"));
         configTarget = parsed == null ? Target.CONSOLE : parsed;
         receivePermission = cfg.getString("receive_permission", "ui.ctplog.receive");
+        maxDiffChars = clampDiffChars(
+                cfg.getInt("max_diff_chars", DEFAULT_MAX_DIFF_CHARS));
 
         CreativeTabLogManager mgr = instance;
         if (mgr != null && !mgr.targetInitialized) {
@@ -154,7 +166,13 @@ public final class CreativeTabLogManager implements Listener {
 
         ConsoleLogger.info("[CreativeTabLog] Config reloaded: enabled=" + moduleEnabled
                 + " target=" + configTarget.id()
-                + " receivePermission=" + receivePermission);
+                + " receivePermission=" + receivePermission
+                + " maxDiffChars=" + maxDiffChars);
+    }
+
+    /** Keeps a configured {@code max_diff_chars} inside the safe packet range. */
+    static int clampDiffChars(int configured) {
+        return Math.min(MAX_DIFF_CHARS_LIMIT, Math.max(MIN_DIFF_CHARS, configured));
     }
 
     public static CreativeTabLogManager getInstance() {
@@ -329,8 +347,8 @@ public final class CreativeTabLogManager implements Listener {
         boolean cancelled = event.isCancelled();
 
         String safe = diff == null || diff.isBlank() ? "(no changes)" : diff;
-        String body = safe.length() > MAX_DIFF_CHARS
-                ? safe.substring(0, MAX_DIFF_CHARS) + "… (truncated)"
+        String body = safe.length() > maxDiffChars
+                ? safe.substring(0, maxDiffChars) + "… (truncated)"
                 : safe;
 
         // One packet = one log record: the header and the SNBT diff are a
