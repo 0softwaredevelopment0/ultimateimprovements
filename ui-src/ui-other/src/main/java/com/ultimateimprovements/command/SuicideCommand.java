@@ -32,6 +32,15 @@ public class SuicideCommand {
     // Players about to die from a suicide countdown (to override the death message)
     private static final Set<UUID> suicideDeaths = new HashSet<>();
 
+    // Active bossbars, so a countdown cancelled on quit can be torn down cleanly
+    private static final HashMap<UUID, BossBar> suicideBossBars = new HashMap<>();
+
+    // Countdowns started by the player themselves (forced ones are not notified on quit)
+    private static final Set<UUID> suicideSelfInitiated = new HashSet<>();
+
+    // Players whose countdown was cancelled by leaving; notified on the next join
+    private static final Set<UUID> pendingQuitCancelNotices = new HashSet<>();
+
     public static boolean execute(Player player) {
         UUID uuid = player.getUniqueId();
         FileConfiguration cfg = Main.getInstance().getConfig();
@@ -214,6 +223,12 @@ public class SuicideCommand {
         );
         bossBar.addPlayer(player);
         bossBar.setProgress(1.0);
+        suicideBossBars.put(uuid, bossBar);
+        if (selfInitiated) {
+            suicideSelfInitiated.add(uuid);
+        } else {
+            suicideSelfInitiated.remove(uuid);
+        }
 
         // =========================
         // CHAT: initial message
@@ -252,11 +267,23 @@ public class SuicideCommand {
 
             @Override
             public void run() {
+                // Safety net: never touch a player who already left the server
+                if (!player.isOnline()) {
+                    bossBar.removeAll();
+                    suicideTasks.remove(uuid);
+                    suicideBossBars.remove(uuid);
+                    suicideSelfInitiated.remove(uuid);
+                    cancel();
+                    return;
+                }
+
                 int currentSecond = duration - (tick / 20);
 
                 if (currentSecond < 0) {
                     bossBar.removeAll();
                     suicideTasks.remove(uuid);
+                    suicideBossBars.remove(uuid);
+                    suicideSelfInitiated.remove(uuid);
                     suicideCooldowns.put(uuid, System.currentTimeMillis() + cooldownSeconds * 1000L);
 
                     player.sendMessage(MessageUtil.parse(deathMsg));
@@ -315,10 +342,51 @@ public class SuicideCommand {
     public static void cleanup(UUID uuid) {
         suicideConfirmed.remove(uuid);
         suicideDeaths.remove(uuid);
+        BossBar bossBar = suicideBossBars.remove(uuid);
+        if (bossBar != null) {
+            bossBar.removeAll();
+        }
+        suicideSelfInitiated.remove(uuid);
         BukkitRunnable task = suicideTasks.remove(uuid);
         if (task != null) {
             task.cancel();
         }
+    }
+
+    /**
+     * Cancels an active countdown because the player left the server, so the
+     * pending {@code setHealth(0)} never runs and the death is not recorded
+     * as a suicide.
+     * <p>
+     * For self-initiated countdowns the cancellation notice is queued and
+     * delivered on the next join (see {@link #consumeQuitCancelNotice(UUID)});
+     * forced countdowns are cancelled silently.
+     *
+     * @return true if a countdown was actually running and got cancelled
+     */
+    public static boolean cancelOnQuit(UUID uuid) {
+        boolean wasSelfInitiated = suicideSelfInitiated.contains(uuid);
+        boolean running = suicideTasks.containsKey(uuid);
+
+        cleanup(uuid);
+
+        if (running) {
+            if (wasSelfInitiated) {
+                pendingQuitCancelNotices.add(uuid);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Consumes the "countdown cancelled because you left" notice that was
+     * queued by {@link #cancelOnQuit(UUID)}.
+     *
+     * @return true if the player should be told their countdown was cancelled
+     */
+    public static boolean consumeQuitCancelNotice(UUID uuid) {
+        return pendingQuitCancelNotices.remove(uuid);
     }
 
     private static void playSuicideBeep(Player player, float pitch) {

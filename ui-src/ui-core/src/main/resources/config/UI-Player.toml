@@ -1071,6 +1071,8 @@ warning_confirm_hint = "<yellow>Введите</yellow> <white>/ui suicide</whit
 warning_cancel_hint = "<gray>Если передумаете — просто подождите</gray> <yellow>%timeout%</yellow> <gray>секунд и запрос истечёт.</gray>"
 # Default: <yellow>ℹ</yellow> <white>Запрос суицида отменён (истекло время).</white>
 timeout_message = "<yellow>ℹ</yellow> <white>Запрос суицида отменён (истекло время).</white>"
+# Default: <yellow>ℹ</yellow> <white>Отсчёт суицида отменён, потому что вы покинули сервер.</white>
+cancelled_on_quit = "<yellow>ℹ</yellow> <white>Отсчёт суицида отменён, потому что вы покинули сервер.</white>"
 # Default: <dark_red>☠</dark_red> <red>Отсчёт запущен!</red>
 confirmed_title = "<dark_red>☠</dark_red> <red>Отсчёт запущен!</red>"
 # Default: <red>Отменить нельзя!</red>
@@ -1134,6 +1136,8 @@ warning_cancel_hint = "<gray>If you change your mind — just wait</gray> <yello
 # Timeout.
 # Default: <yellow>ℹ</yellow> <white>Suicide request cancelled (timed out).</white>
 timeout_message = "<yellow>ℹ</yellow> <white>Suicide request cancelled (timed out).</white>"
+# Default: <yellow>ℹ</yellow> <white>Your suicide countdown was cancelled because you left the server.</white>
+cancelled_on_quit = "<yellow>ℹ</yellow> <white>Your suicide countdown was cancelled because you left the server.</white>"
 # Title text (MiniMessage).
 # Default: <dark_red>☠</dark_red> <red>Countdown started!</red>
 confirmed_title = "<dark_red>☠</dark_red> <red>Countdown started!</red>"
