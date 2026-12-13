@@ -2,6 +2,7 @@ package com.ultimateimprovements.command.subcommands;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.ultimateimprovements.command.CommandErrors;
+import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.util.Registries;
@@ -83,6 +84,7 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemRarity;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.ItemType;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.inventory.meta.trim.TrimMaterial;
@@ -106,16 +108,19 @@ import java.util.UUID;
  * <p>Works through the Paper DataComponent API, so every change is fully
  * vanilla-compatible and survives restarts / conversions.</p>
  *
- * <p>The optional target player is always the <b>last</b> argument
- * ({@code /ui item nbt lore remove 3 rizer001}); without it a player edits
- * their own main hand. Console must name the player. A quoted last token is
- * literal text, never a nickname.</p>
+ * <p>The optional target player and slot are the <b>last</b> arguments
+ * ({@code /ui item nbt lore remove 3 rizer001 offhand}); with neither, a player
+ * edits their own main hand. The nickname is followed by the slot
+ * ({@code mainhand}, {@code offhand}, {@code bothhand}, {@code cursor},
+ * {@code hotbar}, {@code armor}, {@code inventory}, {@code all}); with a
+ * nickname but no slot the named player's main hand is edited. Console must
+ * name the player. A quoted last token is literal text, never a nickname.</p>
  *
  * <pre>
  *   /ui item nbt setname "&lt;miniMessage&gt;"                     — set the display name
  *   /ui item nbt lore add [index] "&lt;line&gt;"                 — append / insert a lore line
  *   /ui item nbt lore set &lt;index&gt; "&lt;line&gt;"              — overwrite a lore line
- *   /ui item nbt lore remove &lt;index&gt; [player]              — remove a lore line
+ *   /ui item nbt lore remove &lt;index&gt; [player] [slot]      — remove a lore line
  *   /ui item nbt hide &lt;flag|all&gt;                           — hide tooltip data
  *   /ui item nbt unbreakable &lt;true|false&gt;                  — make the item unbreakable
  *   /ui item nbt repaircost &lt;value&gt;                       — set anvil repair cost
@@ -168,31 +173,42 @@ public final class ItemNbtSubcommand {
             return true;
         }
 
-        // Optional target player: /ui item nbt <subcommand> ... [player].
-        // The nickname is the LAST token; without it a player edits their own
-        // main-hand item. Console has no main hand, so there it is mandatory.
-        // A quoted last token is always literal text, never a nickname
-        // (/ui item nbt setname "rizer001" sets that name on your own item).
+        // Optional trailing arguments: /ui item nbt <subcommand> ... [player] [slot].
+        // The slot is the LAST token, the nickname the one before it; with
+        // neither a player edits their own main hand. Console has no main hand
+        // and must name the player. A quoted token is always literal text.
         Player senderPlayer = sender instanceof Player p ? p : null;
+
+        String slot = trailingSlot(args);
+        String[] effArgs = slot == null ? args : dropLast(args);
+
         Player onlineTarget = null;
         OfflinePlayer offlineTarget = null;
         String targetName = null;
-        String[] effArgs = args;
 
-        if (args.length >= 4) {
-            String candidate = args[args.length - 1];
-            if (!candidate.startsWith("\"") && !needsTrailingText(args)) {
+        int min = minArgs(effArgs);
+        if (effArgs.length > min) {
+            String candidate = effArgs[effArgs.length - 1];
+            if (!candidate.startsWith("\"")) {
                 Player online = PlayerLookup.online(candidate);
                 if (online != null) {
                     onlineTarget = online;
                     targetName = online.getName();
-                    effArgs = dropLast(args);
+                    effArgs = dropLast(effArgs);
                 } else {
                     UUID uuid = PlayerDataIO.resolveUuidByName(candidate);
                     if (uuid != null) {
                         offlineTarget = Bukkit.getOfflinePlayer(uuid);
                         targetName = candidate;
-                        effArgs = dropLast(args);
+                        effArgs = dropLast(effArgs);
+                    } else if (!isFreeText(effArgs) && looksLikeName(candidate)) {
+                        // A structured command got an extra token that looks
+                        // like a nickname: report the miss instead of silently
+                        // editing the sender. No stack trace.
+                        sender.sendMessage(MessageUtil.parse(msg("player_not_found",
+                                        "<dark_red>❌ <red>Player <white>%player%</white> not found!</red>")
+                                .replace("%player%", candidate)));
+                        return true;
                     }
                 }
             }
@@ -200,8 +216,8 @@ public final class ItemNbtSubcommand {
 
         if (onlineTarget == null && offlineTarget == null) {
             if (senderPlayer == null) {
-                sender.sendMessage(MessageUtil.parse("<red>❌ Console must name the player to edit:</red> <white>"
-                        + "/ui item nbt <subcommand> ... <player></white>"));
+                sender.sendMessage(MessageUtil.parse(msg("console_needs_player",
+                        "<dark_red>❌ <red>Console must name the player to edit:</red> <white>/ui item nbt <subcommand> ... <player> [slot]</white>")));
                 return true;
             }
             onlineTarget = senderPlayer;
@@ -212,51 +228,55 @@ public final class ItemNbtSubcommand {
             sendUsage(sender);
             return true;
         }
+        if (slot == null) slot = "mainhand";
 
         if (onlineTarget != null) {
-            ItemStack item = onlineTarget.getInventory().getItemInMainHand();
-            if (item == null || item.getType().isAir()) {
-                sender.sendMessage(MessageUtil.parse("<red>❌ " + targetName
-                        + " is not holding an item in their main hand!</red>"));
-                return true;
-            }
-            boolean handled = dispatch(sender, item, effArgs);
-            if (handled) {
-                onlineTarget.getInventory().setItemInMainHand(item);
+            try {
+                apply(sender, onlineSlots(onlineTarget, slot), effArgs, targetName, slot);
+            } catch (RuntimeException e) {
+                sender.sendMessage(MessageUtil.parse(msg("failed",
+                                "<dark_red>❌ <red>Could not edit the item:</red> <yellow>%error%</yellow>")
+                        .replace("%error%", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage())));
             }
             return true;
         }
 
-        // Offline target: edit the main-hand slot in the .dat file (backed up automatically).
+        // Offline target: edit the requested slots in the .dat file (backup
+        // created automatically). If something unexpected fails, report the
+        // configured message instead of letting an exception reach the
+        // dispatcher (which would print a stack trace).
+        if (slot.equals("cursor")) {
+            sender.sendMessage(MessageUtil.parse(msg("cursor_offline",
+                    "<dark_red>❌ <red>The cursor is not saved for offline players — pick another slot.</red>")));
+            return true;
+        }
         OfflinePlayer target = offlineTarget;
         try {
             java.io.File file = PlayerDataIO.locate(target.getUniqueId());
             if (file == null) {
-                sender.sendMessage(MessageUtil.parse("<red>❌ No player data file found for </red><yellow>"
-                        + targetName + "</yellow><red>.</red>"));
+                sender.sendMessage(MessageUtil.parse(msg("player_not_found",
+                                "<dark_red>❌ <red>Player <white>%player%</white> not found!</red>")
+                        .replace("%player%", targetName)));
                 return true;
             }
             net.minecraft.nbt.CompoundTag root = PlayerDataIO.readData(file);
-            int selected = root.contains("SelectedItemSlot") ? root.getInt("SelectedItemSlot").orElse(0) : 0;
-            if (selected < 0 || selected > 8) selected = 0;
             org.bukkit.inventory.ItemStack[] main = PlayerDataIO.readMain(root);
-            ItemStack item = main[selected];
-            if (item == null || item.getType().isAir()) {
-                sender.sendMessage(MessageUtil.parse("<red>❌ " + targetName
-                        + " is not holding an item in their main hand!</red>"));
-                return true;
-            }
-            boolean handled = dispatch(sender, item, effArgs);
-            if (handled) {
-                main[selected] = item;
+            PlayerDataIO.EquipmentSnapshot equipment = PlayerDataIO.readEquipment(root);
+
+            int changed = apply(sender, offlineSlots(slot, root, main, equipment),
+                    effArgs, targetName, slot);
+            if (changed > 0) {
                 PlayerDataIO.writeMain(root, main);
+                PlayerDataIO.writeEquipment(root, equipment);
                 PlayerDataIO.writeData(file, root);
-                sender.sendMessage(MessageUtil.parse("<gray>Written back to </gray><white>"
-                        + file.getName() + "</white><gray> (backup created).</gray>"));
+                sender.sendMessage(MessageUtil.parse(msg("written",
+                                "<gray>Written back to </gray><white>%file%</white><gray> (backup created).</gray>")
+                        .replace("%file%", file.getName())));
             }
         } catch (Exception e) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Could not edit offline player data: </red><yellow>"
-                    + e.getMessage() + "</yellow>"));
+            sender.sendMessage(MessageUtil.parse(msg("offline_failed",
+                            "<dark_red>❌ <red>Could not edit offline player data:</red> <yellow>%error%</yellow>")
+                    .replace("%error%", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage())));
         }
         return true;
     }
@@ -268,27 +288,304 @@ public final class ItemNbtSubcommand {
         return out;
     }
 
+    /** Config message from {@code messages.item_nbt.*} or the fallback. */
+    private static String msg(String key, String def) {
+        return MessagesManager.getString("item_nbt." + key, def);
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // TARGET PARSING (trailing nickname + slot)
+    // ══════════════════════════════════════════════════════════════
+
+    private static final List<String> SLOT_NAMES = List.of(
+            "mainhand", "offhand", "bothhand", "cursor", "hotbar", "armor", "inventory", "all");
+
     /**
-     * True when reading the trailing token as a nickname would leave the
-     * subcommand without its free-text argument. Those commands keep the token
-     * as literal text instead, so {@code skullowner Notch} still sets the skull
-     * owner and {@code setname rizer001} still renames the item.
+     * Returns the trailing slot token when it is not a required argument of the
+     * subcommand, otherwise {@code null}. A quoted token is never a slot.
      */
-    static boolean needsTrailingText(String[] args) {
-        int remaining = args.length - 1;
+    static String trailingSlot(String[] args) {
+        if (args.length < 2) return null;
+        String candidate = args[args.length - 1];
+        if (candidate.startsWith("\"")) return null;
+        String lower = candidate.toLowerCase(Locale.ROOT);
+        if (!SLOT_NAMES.contains(lower)) return null;
+        if (args.length <= minArgs(args)) return null;
+        return lower;
+    }
+
+    /**
+     * Minimum token count (including {@code nbt}) a subcommand needs to be
+     * complete in its shortest form. Everything beyond that can only be the
+     * optional nickname and slot.
+     */
+    static int minArgs(String[] args) {
+        if (args.length < 2) return 2;
         String sub = args[1].toLowerCase(Locale.ROOT);
         String action = args.length >= 3 ? args[2].toLowerCase(Locale.ROOT) : "";
         return switch (sub) {
-            case "setname", "skullowner", "bookauthor" -> remaining < 3;
+            case "setname", "hide", "unbreakable", "repaircost", "maxstacksize", "maxdurability",
+                 "fireresistent", "glow", "glider", "rarity", "amout", "amount", "durability",
+                 "fireworkpower", "bookauthor", "booktype", "cmdata", "itemmodel", "axltype",
+                 "ghsound", "material", "tooltipstyle", "itemname", "hidetooltip", "usecooldown",
+                 "useremainder", "canbreak", "canplaceon", "enchantable", "mapid", "mappost",
+                 "deathprotection", "jukeboxplayable", "noteblocksound", "ominousbottle",
+                 "intangibleprojectile", "skullowner" -> 3;
             case "lore" -> switch (action) {
-                case "add", "remove" -> remaining < 4;
-                case "set" -> remaining < 5;
-                default -> false;
+                case "add", "remove" -> 4;
+                case "set" -> 5;
+                default -> 3;
             };
-            case "writablebook" -> action.equals("addpage") && remaining < 4;
-            case "mapdeco" -> action.equals("remove") && remaining < 4;
+            case "equipment" -> switch (action) {
+                case "entities", "slot" -> 5;
+                case "cameraoverlay", "dispensable", "equipinteract", "equipsound" -> 4;
+                default -> 3;
+            };
+            case "food" -> switch (action) {
+                case "addeffect" -> 7;
+                case "removeeffect", "animation", "canalwayseat", "consumeparticles",
+                     "eatticks", "nutrition", "saturation", "sound" -> 4;
+                default -> 3;
+            };
+            case "banner" -> switch (action) {
+                case "add", "set" -> 6;
+                case "remove" -> 4;
+                default -> 3;
+            };
+            case "color" -> 5;
+            case "potioneffect" -> switch (action) {
+                case "add" -> 6;
+                case "remove" -> 4;
+                default -> 3;
+            };
+            case "attribute" -> switch (action) {
+                case "add" -> 7;
+                case "remove" -> 4;
+                default -> 3;
+            };
+            case "compass" -> action.equals("set") ? 7 : 3;
+            case "armortrim" -> action.equals("set") ? 5 : 3;
+            case "mapdeco" -> switch (action) {
+                case "add" -> 8;
+                case "remove" -> 4;
+                default -> 3;
+            };
+            case "writablebook" -> action.equals("addpage") ? 4 : 3;
+            case "suspiciousstew" -> switch (action) {
+                case "add" -> 5;
+                case "remove" -> 4;
+                default -> 3;
+            };
+            case "bundle", "chargedprojectiles", "container", "recipes", "repairable" ->
+                    action.equals("add") ? 4 : 3;
+            case "potdecorations" -> action.equals("clear") || action.equals("info") ? 3 : 6;
+            case "containerloot" -> action.equals("clear") ? 3 : 4;
+            case "firework" -> switch (action) {
+                case "add" -> 7;
+                case "remove" -> 4;
+                default -> 3;
+            };
+            default -> 3;
+        };
+    }
+
+    /**
+     * Subcommands whose extra trailing tokens are free text (a lore line, a
+     * name, a material list) rather than a nickname attempt.
+     */
+    static boolean isFreeText(String[] args) {        String sub = args[1].toLowerCase(Locale.ROOT);
+        String action = args.length >= 3 ? args[2].toLowerCase(Locale.ROOT) : "";
+        return switch (sub) {
+            case "setname", "skullowner", "bookauthor" -> true;
+            case "lore" -> action.equals("add") || action.equals("set");
+            case "writablebook" -> action.equals("addpage");
+            case "mapdeco" -> action.equals("remove");
+            case "canbreak", "canplaceon", "repairable" -> action.equals("add");
             default -> false;
         };
+    }
+
+    /**
+     * True when the token could be a Minecraft nickname rather than an optional
+     * argument (a number, a boolean or a namespaced key). Used only to decide
+     * whether an unresolved trailing token deserves a "player not found" reply.
+     */
+    static boolean looksLikeName(String token) {
+        if (token.length() < 3 || token.length() > 16) return false;
+        boolean letter = false;
+        for (int i = 0; i < token.length(); i++) {
+            char c = token.charAt(i);
+            if (c >= '0' && c <= '9') {
+                // digits are allowed inside a nickname
+            } else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_') {
+                letter = true;
+            } else {
+                return false;
+            }
+        }
+        if (!letter) return false;
+        String lower = token.toLowerCase(Locale.ROOT);
+        return !lower.equals("true") && !lower.equals("false");
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // SLOTS
+    // ══════════════════════════════════════════════════════════════
+
+    /** One editable item location. */
+    private record SlotHandle(String name,
+                              java.util.function.Supplier<ItemStack> getter,
+                              java.util.function.Consumer<ItemStack> setter) {
+        ItemStack get() {
+            return getter.get();
+        }
+
+        void set(ItemStack item) {
+            setter.accept(item);
+        }
+    }
+
+    private static SlotHandle arraySlot(String name, ItemStack[] array, int index) {
+        return new SlotHandle(name, () -> array[index], item -> array[index] = item);
+    }
+
+    private static SlotHandle inventorySlot(PlayerInventory inv, String name, int index) {
+        return new SlotHandle(name, () -> inv.getItem(index), item -> inv.setItem(index, item));
+    }
+
+    private static List<SlotHandle> onlineSlots(Player player, String slot) {
+        PlayerInventory inv = player.getInventory();
+        List<SlotHandle> out = new ArrayList<>();
+        switch (slot) {
+            case "mainhand" -> out.add(new SlotHandle("mainhand",
+                    inv::getItemInMainHand, inv::setItemInMainHand));
+            case "offhand" -> out.add(new SlotHandle("offhand",
+                    inv::getItemInOffHand, inv::setItemInOffHand));
+            case "bothhand" -> {
+                out.add(new SlotHandle("mainhand", inv::getItemInMainHand, inv::setItemInMainHand));
+                out.add(new SlotHandle("offhand", inv::getItemInOffHand, inv::setItemInOffHand));
+            }
+            case "cursor" -> out.add(new SlotHandle("cursor",
+                    () -> player.getOpenInventory().getCursor(),
+                    item -> player.getOpenInventory().setCursor(item)));
+            case "hotbar" -> {
+                for (int i = 0; i < 9; i++) out.add(inventorySlot(inv, "hotbar " + (i + 1), i));
+            }
+            case "armor" -> {
+                out.add(new SlotHandle("helmet", inv::getHelmet, inv::setHelmet));
+                out.add(new SlotHandle("chestplate", inv::getChestplate, inv::setChestplate));
+                out.add(new SlotHandle("leggings", inv::getLeggings, inv::setLeggings));
+                out.add(new SlotHandle("boots", inv::getBoots, inv::setBoots));
+            }
+            case "inventory" -> {
+                for (int i = 9; i < 36; i++) out.add(inventorySlot(inv, "inventory " + (i - 8), i));
+            }
+            case "all" -> {
+                out.addAll(onlineSlots(player, "offhand"));
+                out.addAll(onlineSlots(player, "armor"));
+                out.addAll(onlineSlots(player, "hotbar"));
+                out.addAll(onlineSlots(player, "inventory"));
+                out.addAll(onlineSlots(player, "cursor"));
+            }
+            default -> { /* unknown slot — callers validate first */ }
+        }
+        return out;
+    }
+
+    /**
+     * Offline counterpart of {@link #onlineSlots}: works on the loaded
+     * {@code Inventory} array and the {@code equipment} snapshot, which the
+     * caller writes back afterwards.
+     */
+    private static List<SlotHandle> offlineSlots(String slot, net.minecraft.nbt.CompoundTag root,
+                                                 ItemStack[] main, PlayerDataIO.EquipmentSnapshot equipment) {
+        List<SlotHandle> out = new ArrayList<>();
+        int selected = root.contains("SelectedItemSlot") ? root.getInt("SelectedItemSlot").orElse(0) : 0;
+        if (selected < 0 || selected > 8) selected = 0;
+        switch (slot) {
+            case "mainhand" -> out.add(arraySlot("mainhand", main, selected));
+            case "offhand" -> out.add(new SlotHandle("offhand",
+                    () -> equipment.offhand, item -> equipment.offhand = item));
+            case "bothhand" -> {
+                out.add(arraySlot("mainhand", main, selected));
+                out.add(new SlotHandle("offhand", () -> equipment.offhand, item -> equipment.offhand = item));
+            }
+            case "hotbar" -> {
+                for (int i = 0; i < 9; i++) out.add(arraySlot("hotbar " + (i + 1), main, i));
+            }
+            case "armor" -> {
+                out.add(new SlotHandle("helmet", () -> equipment.helmet, item -> equipment.helmet = item));
+                out.add(new SlotHandle("chestplate", () -> equipment.chestplate, item -> equipment.chestplate = item));
+                out.add(new SlotHandle("leggings", () -> equipment.leggings, item -> equipment.leggings = item));
+                out.add(new SlotHandle("boots", () -> equipment.boots, item -> equipment.boots = item));
+            }
+            case "inventory" -> {
+                for (int i = 9; i < 36; i++) out.add(arraySlot("inventory " + (i - 8), main, i));
+            }
+            case "all" -> {
+                out.addAll(offlineSlots("offhand", root, main, equipment));
+                out.addAll(offlineSlots("armor", root, main, equipment));
+                out.addAll(offlineSlots("hotbar", root, main, equipment));
+                out.addAll(offlineSlots("inventory", root, main, equipment));
+            }
+            default -> { /* cursor cannot be saved offline; callers report it */ }
+        }
+        return out;
+    }
+
+    /**
+     * Runs the subcommand on every non-empty slot. A single match reports its
+     * own result; several matches are buffered (duplicate lines collapsed) and
+     * followed by one summary line.
+     *
+     * @return the number of slots whose handler ran
+     */
+    private static int apply(CommandSender sender, List<SlotHandle> slots, String[] args,
+                             String targetName, String slotName) {
+        List<SlotHandle> filled = new ArrayList<>();
+        for (SlotHandle handle : slots) {
+            ItemStack item = handle.get();
+            if (item != null && !item.getType().isAir()) filled.add(handle);
+        }
+
+        if (filled.isEmpty()) {
+            sender.sendMessage(MessageUtil.parse((slots.size() <= 1
+                    ? msg("hold_item", "<dark_red>❌ <red>%player% has no item in %slot%!</red>")
+                    : msg("no_items", "<dark_red>❌ <red>No items found in %slot% of %player%.</red>"))
+                    .replace("%player%", targetName)
+                    .replace("%slot%", slotName)));
+            return 0;
+        }
+
+        if (filled.size() == 1) {
+            SlotHandle handle = filled.get(0);
+            ItemStack item = handle.get();
+            if (dispatch(sender, item, args)) {
+                handle.set(item);
+                return 1;
+            }
+            return 0;
+        }
+
+        Set<Component> feedback = new LinkedHashSet<>();
+        CommandSender buffer = Bukkit.createCommandSender(feedback::add);
+        int changed = 0;
+        for (SlotHandle handle : filled) {
+            ItemStack item = handle.get();
+            if (dispatch(buffer, item, args)) {
+                handle.set(item);
+                changed++;
+            }
+        }
+        feedback.forEach(sender::sendMessage);
+        if (changed > 0) {
+            sender.sendMessage(MessageUtil.parse(msg("applied_slots",
+                            "<green>✔</green> <white>Applied to</white> <yellow>%count%</yellow> <white>slot(s) of %player% (%slot%).</white>")
+                    .replace("%count%", Integer.toString(changed))
+                    .replace("%player%", targetName)
+                    .replace("%slot%", slotName)));
+        }
+        return changed;
     }
 
     /** Routes a subcommand to its handler. All handlers read/write {@code item}. */
@@ -3199,8 +3496,9 @@ public final class ItemNbtSubcommand {
     private static void sendUsage(CommandSender sender) {
         sender.sendMessage(MessageUtil.parse(
                 "<yellow>Usage:</yellow>\n"
-                + "<gray>/ui item nbt <subcommand> ... [player] — edits the main-hand item (default: your own)</gray>\n"
-                + "<gray>The nickname goes LAST; without it your own hand is edited. Quote a trailing word that should stay text: setname \"rizer001\"</gray>\n"
+                + "<gray>/ui item nbt <subcommand> ... [player] [slot] — edits the main-hand item (default: your own)</gray>\n"
+                + "<gray>Nickname and slot go LAST; without them your own main hand is edited. Slots: mainhand, offhand, bothhand, cursor, hotbar, armor, inventory, all.</gray>\n"
+                + "<gray>Quote a trailing word that should stay text: setname \"rizer001\"</gray>\n"
                 + "<white>/ui item nbt setname \"<miniMessage>\"</white>\n"
                 + "<white>/ui item nbt lore add [index] \"<line>\" | set <index> \"<line>\" | remove <index></white>\n"
                 + "<white>/ui item nbt hide <armor_trim|attributes|destroys|dye|enchants|placed_on|stored_enchants|unbreakable|additional_tooltip|all></white>\n"
@@ -3255,7 +3553,7 @@ public final class ItemNbtSubcommand {
                 + "<white>/ui item nbt container <add <material> [amount]|clear|info></white>\n"
                 + "<white>/ui item nbt recipes <add <key>|clear|info></white>\n"
                 + "<white>/ui item nbt repairable <add <material...>|clear|info></white>\n"
-                + "<gray>Edits the item in the target's main hand (online or offline .dat). Run /ui item nbt food info for details.</gray>"));
+                + "<gray>Edits the requested slots of the target (online inventory or offline .dat). Run /ui item nbt food info for details.</gray>"));
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -3477,8 +3775,8 @@ public final class ItemNbtSubcommand {
             }
             default -> { }
         }
-        // Trailing nickname: only when the typed prefix already looks like a
-        // player name, so it never floods the normal argument suggestions.
+        // Trailing nickname/slot: only when the typed prefix already looks like
+        // one, so it never floods the normal argument suggestions.
         String partial = args[args.length - 1].toLowerCase(Locale.ROOT);
         if (partial.length() >= 2) {
             for (Player online : Bukkit.getOnlinePlayers()) {
@@ -3486,6 +3784,9 @@ public final class ItemNbtSubcommand {
                 if (name.toLowerCase(Locale.ROOT).startsWith(partial) && !result.contains(name)) {
                     result.add(name);
                 }
+            }
+            for (String slot : SLOT_NAMES) {
+                if (slot.startsWith(partial) && !result.contains(slot)) result.add(slot);
             }
         }
         return result;

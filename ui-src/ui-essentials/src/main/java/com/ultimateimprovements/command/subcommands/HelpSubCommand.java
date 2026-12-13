@@ -236,10 +236,10 @@ public class HelpSubCommand implements SubCommand {
                 .u("durability", "show the held item's current vanilla durability")
                 .u("durability multiply|divide <value>", "scale the remaining durability (with gates)")
                 .u("durability raw multiply|divide <value>", "scale without unbreakable/unbreaking gates")
-                .u("nbt <…> [player]", "edit item data components (name, lore, equipment, food, …); nickname last, default yourself")
+                .u("nbt <…> [player] [slot]", "edit item data components (name, lore, equipment, food, …); nickname/slot last, default your main hand")
                 .u("view <player> [slot]", "print the full item data: name, enchants, components, PDC tags and NBT")
                 .sub("durability", "[player] [raw] multiply|divide <value>", "scale a player's held item durability (console must name the player)")
-                .sub("nbt", "<…> [player]", "edit a player's main-hand item data components / NBT (nickname last; console must name the player)")
+                .sub("nbt", "<…> [player] [slot]", "edit a player's item data on the named slots (mainhand, offhand, hotbar, armor, inventory, all)")
                 .sub("view", "<player> [slot]", "read-only full item data viewer")
                 .perm("ui.command.item", "ui.command.item.durability", "ui.command.item.nbt", "ui.command.item.view");
         cmd("log", "Unified logger entry point")
