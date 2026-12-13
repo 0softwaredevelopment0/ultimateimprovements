@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.36.0-alpha.7] - 2026-12-13
+
+### Fixed
+- **`/ui log ctp` no longer splits a record into fragments.** The header and
+  the SNBT diff used to be emitted separately, with the diff cut every 1,500
+  characters, so a single creative-slot packet could appear as several `[CT]`
+  lines in the console (even mid-word). Each record is now one message; the
+  diff is still capped at 16,000 characters to keep packets bounded.
+
 ## [1.36.0-alpha.6] - 2026-12-13
 
 ### Fixed

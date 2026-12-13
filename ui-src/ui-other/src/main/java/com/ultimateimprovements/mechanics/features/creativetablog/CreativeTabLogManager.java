@@ -90,7 +90,6 @@ public final class CreativeTabLogManager implements Listener {
     private static String receivePermission = "ui.ctplog.receive";
 
     private static final int MAX_DIFF_CHARS = 16_000;
-    private static final int CHUNK_CHARS = 1_500;
 
     // ── runtime state (not persisted; off + empty on startup) ──
     private boolean loggingOn = false;
@@ -329,28 +328,23 @@ public final class CreativeTabLogManager implements Listener {
         String action = event.getAction() == null ? "?" : event.getAction().name();
         boolean cancelled = event.isCancelled();
 
-        Component header = Component.text("[CT] ", NamedTextColor.DARK_AQUA)
+        String safe = diff == null || diff.isBlank() ? "(no changes)" : diff;
+        String body = safe.length() > MAX_DIFF_CHARS
+                ? safe.substring(0, MAX_DIFF_CHARS) + "… (truncated)"
+                : safe;
+
+        // One packet = one log record: the header and the SNBT diff are a
+        // single message, so console logs and chat never split an event.
+        Component message = Component.text("[CT] ", NamedTextColor.DARK_AQUA)
                 .append(Component.text(player.getName(), NamedTextColor.YELLOW))
                 .append(Component.text(" slot=" + event.getRawSlot()
                         + " action=" + action, NamedTextColor.GRAY));
         if (cancelled) {
-            header = header.append(Component.text(" CANCELLED", NamedTextColor.RED));
+            message = message.append(Component.text(" CANCELLED", NamedTextColor.RED));
         }
+        message = message.append(Component.text(" " + body, NamedTextColor.WHITE));
 
-        // Header (no SNBT yet) and then the diff in readable chunks.
-        sendToTargets(header);
-
-        String safe = diff == null || diff.isBlank() ? "(no changes)" : diff;
-        String truncated = safe.length() > MAX_DIFF_CHARS
-                ? safe.substring(0, MAX_DIFF_CHARS) + "… (truncated)"
-                : safe;
-
-        for (int i = 0; i < truncated.length(); i += CHUNK_CHARS) {
-            int end = Math.min(truncated.length(), i + CHUNK_CHARS);
-            Component chunk = Component.text("[CT] ", NamedTextColor.DARK_AQUA)
-                    .append(Component.text(truncated.substring(i, end), NamedTextColor.WHITE));
-            sendToTargets(chunk);
-        }
+        sendToTargets(message);
     }
 
     private void sendToTargets(Component message) {
