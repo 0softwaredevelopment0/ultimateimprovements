@@ -3,6 +3,34 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.36.0-alpha.10] - 2026-12-13
+
+### Added
+- **Slot argument for `/ui item nbt`.** The syntax is now
+  `/ui item nbt <subcommand> ... [player] [slot]`: the nickname is followed by
+  a slot (`mainhand` — default, `offhand`, `bothhand`, `cursor`, `hotbar`,
+  `armor`, `inventory`, `all`). No nickname/slot edits the sender's main hand;
+  a nickname without a slot edits that player's main hand; console must name
+  the player. Online targets are edited in their live inventory, offline ones
+  in the `.dat` file (main inventory, armor and offhand; the cursor is not
+  saved offline). Several filled slots are processed in one pass with
+  de-duplicated feedback and one summary line.
+- **`messages.item_nbt.*` config block** (RU + EN) for the command's errors:
+  `player_not_found`, `console_needs_player`, `hold_item`, `no_items`,
+  `cursor_offline`, `failed`, `offline_failed`, `written`, `applied_slots`.
+
+### Changed
+- **Unknown nickname reports a clean "player not found".** An extra
+  nickname-shaped token on a structured subcommand is treated as an explicit
+  target; if nobody matches, the configured message is shown instead of
+  silently editing the sender. Free-text subcommands (`setname`, `lore
+  add/set`, `skullowner`, `bookauthor`, material lists, …) keep extra words
+  as text.
+- **No stack trace for common `/ui item nbt` failures.** Unexpected errors in
+  the online and offline paths are reported through `messages.item_nbt`
+  instead of bubbling up to the dispatcher (which logs the exception and
+  replies with error `005`).
+
 ## [1.36.0-alpha.9] - 2026-12-13
 
 ### Changed

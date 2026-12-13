@@ -2081,6 +2081,20 @@ usage_divide = "<white>/ui item durability divide <gray><делитель> <dark
 usage_raw_multiply = "<white>/ui item durability raw multiply <gray><фактор> <dark_gray>— без гейтов"
 usage_raw_divide = "<white>/ui item durability raw divide <gray><делитель> <dark_gray>— без гейтов"
 
+# Item NBT command messages (ru).
+# /ui item nbt edits item data components of the main-hand item or of the
+# requested player/slot. Placeholders: %player%, %slot%, %count%, %file%, %error%
+[messages_ru.item_nbt]
+player_not_found = "<dark_red>❌ <red>Игрок <white>%player%</white> не найден!</red>"
+console_needs_player = "<dark_red>❌ <red>Консоль должна указать игрока:</red> <white>/ui item nbt <subcommand> ... <player> [slot]</white>"
+hold_item = "<dark_red>❌ <red>У игрока <white>%player%</white> нет предмета в слоте <yellow>%slot%</yellow>!</red>"
+no_items = "<dark_red>❌ <red>В слоте <yellow>%slot%</yellow> игрока <white>%player%</white> нет предметов.</red>"
+cursor_offline = "<dark_red>❌ <red>Курсор не сохраняется для офлайн-игроков — выберите другой слот.</red>"
+failed = "<dark_red>❌ <red>Не удалось изменить предмет:</red> <yellow>%error%</yellow>"
+offline_failed = "<dark_red>❌ <red>Не удалось изменить данные офлайн-игрока:</red> <yellow>%error%</yellow>"
+written = "<gray>Записано в </gray><white>%file%</white><gray> (создана резервная копия).</gray>"
+applied_slots = "<green>✔</green> <white>Применено к</white> <yellow>%count%</yellow> <white>слот(ам) игрока %player% (%slot%).</white>"
+
 # Showcraft messages (ru).
 # /ui showcraft <namespace:key | item name> explains how a recipe is made.
 # Placeholders: %recipe%, %item%, %amount%, %station%, %seconds%, %ticks%, %xp%,
@@ -2148,6 +2162,20 @@ usage_multiply = "<white>/ui item durability multiply <gray><factor> <dark_gray>
 usage_divide = "<white>/ui item durability divide <gray><divisor> <dark_gray>— remaining ÷ divisor (with gates)"
 usage_raw_multiply = "<white>/ui item durability raw multiply <gray><factor> <dark_gray>— no gates"
 usage_raw_divide = "<white>/ui item durability raw divide <gray><divisor> <dark_gray>— no gates"
+
+# Item NBT command messages (en).
+# /ui item nbt edits item data components of the main-hand item or of the
+# requested player/slot. Placeholders: %player%, %slot%, %count%, %file%, %error%
+[messages.item_nbt]
+player_not_found = "<dark_red>❌ <red>Player <white>%player%</white> not found!</red>"
+console_needs_player = "<dark_red>❌ <red>Console must name the player to edit:</red> <white>/ui item nbt <subcommand> ... <player> [slot]</white>"
+hold_item = "<dark_red>❌ <red>%player% has no item in %slot%!</red>"
+no_items = "<dark_red>❌ <red>No items found in %slot% of %player%.</red>"
+cursor_offline = "<dark_red>❌ <red>The cursor is not saved for offline players — pick another slot.</red>"
+failed = "<dark_red>❌ <red>Could not edit the item:</red> <yellow>%error%</yellow>"
+offline_failed = "<dark_red>❌ <red>Could not edit offline player data:</red> <yellow>%error%</yellow>"
+written = "<gray>Written back to </gray><white>%file%</white><gray> (backup created).</gray>"
+applied_slots = "<green>✔</green> <white>Applied to</white> <yellow>%count%</yellow> <white>slot(s) of %player% (%slot%).</white>"
 
 # Showcraft messages (en).
 [messages.showcraft]
