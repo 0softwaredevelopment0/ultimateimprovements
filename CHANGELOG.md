@@ -3,6 +3,25 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.36.0-alpha.9] - 2026-12-13
+
+### Changed
+- **`/ui item nbt` takes the player nickname LAST now.** The old form
+  `/ui item nbt <player> <subcommand> …` is gone; type
+  `/ui item nbt lore remove 3 rizer001`. Without a nickname a player edits
+  their own main hand (console still must name the player). A quoted trailing
+  token is always literal text, so `/ui item nbt setname "rizer001"` renames
+  your own item, and free-text arguments without a nickname
+  (`skullowner Notch`, `lore add hello`) stay text. `/ui item nbt` usage,
+  `/ui help item` and the wiki show the new order; tab-complete suggests
+  subcommands first and online names only when the typed prefix matches one.
+
+### Fixed
+- **`/ui item nbt lore remove 3` no longer NPEs.** A player running the
+  command without a target fell through to the offline-`.dat` branch with a
+  null target (`Cannot invoke "org.bukkit.OfflinePlayer.getUniqueId()"`)
+  instead of editing their own held item.
+
 ## [1.36.0-alpha.8] - 2026-12-13
 
 ### Added

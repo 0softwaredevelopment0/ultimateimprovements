@@ -106,11 +106,16 @@ import java.util.UUID;
  * <p>Works through the Paper DataComponent API, so every change is fully
  * vanilla-compatible and survives restarts / conversions.</p>
  *
+ * <p>The optional target player is always the <b>last</b> argument
+ * ({@code /ui item nbt lore remove 3 rizer001}); without it a player edits
+ * their own main hand. Console must name the player. A quoted last token is
+ * literal text, never a nickname.</p>
+ *
  * <pre>
  *   /ui item nbt setname "&lt;miniMessage&gt;"                     — set the display name
  *   /ui item nbt lore add [index] "&lt;line&gt;"                 — append / insert a lore line
  *   /ui item nbt lore set &lt;index&gt; "&lt;line&gt;"              — overwrite a lore line
- *   /ui item nbt lore remove &lt;index&gt;                       — remove a lore line
+ *   /ui item nbt lore remove &lt;index&gt; [player]              — remove a lore line
  *   /ui item nbt hide &lt;flag|all&gt;                           — hide tooltip data
  *   /ui item nbt unbreakable &lt;true|false&gt;                  — make the item unbreakable
  *   /ui item nbt repaircost &lt;value&gt;                       — set anvil repair cost
@@ -163,33 +168,46 @@ public final class ItemNbtSubcommand {
             return true;
         }
 
-        // Optional target player: /ui item nbt [player] <subcommand> ...
-        // Without a nick a player edits their own main-hand item (backward
-        // compatible). From console the target is mandatory, because the console
-        // has no main hand of its own.
+        // Optional target player: /ui item nbt <subcommand> ... [player].
+        // The nickname is the LAST token; without it a player edits their own
+        // main-hand item. Console has no main hand, so there it is mandatory.
+        // A quoted last token is always literal text, never a nickname
+        // (/ui item nbt setname "rizer001" sets that name on your own item).
         Player senderPlayer = sender instanceof Player p ? p : null;
-        Player onlineTarget = args.length >= 3 ? PlayerLookup.online(args[1]) : null;
+        Player onlineTarget = null;
         OfflinePlayer offlineTarget = null;
-        String targetName;
+        String targetName = null;
         String[] effArgs = args;
 
-        if (onlineTarget != null) {
-            targetName = onlineTarget.getName();
-            effArgs = dropFirst(args);
-        } else if (senderPlayer != null) {
-            targetName = senderPlayer.getName();
-        } else {
-            // Console / RCON: the first token names the player to edit.
-            UUID uuid = PlayerDataIO.resolveUuidByName(args[1]);
-            if (uuid == null) {
-                sender.sendMessage(MessageUtil.parse("<red>❌ No player data found for </red><yellow>"
-                        + args[1] + "</yellow><red>.</red>"));
+        if (args.length >= 4) {
+            String candidate = args[args.length - 1];
+            if (!candidate.startsWith("\"") && !needsTrailingText(args)) {
+                Player online = PlayerLookup.online(candidate);
+                if (online != null) {
+                    onlineTarget = online;
+                    targetName = online.getName();
+                    effArgs = dropLast(args);
+                } else {
+                    UUID uuid = PlayerDataIO.resolveUuidByName(candidate);
+                    if (uuid != null) {
+                        offlineTarget = Bukkit.getOfflinePlayer(uuid);
+                        targetName = candidate;
+                        effArgs = dropLast(args);
+                    }
+                }
+            }
+        }
+
+        if (onlineTarget == null && offlineTarget == null) {
+            if (senderPlayer == null) {
+                sender.sendMessage(MessageUtil.parse("<red>❌ Console must name the player to edit:</red> <white>"
+                        + "/ui item nbt <subcommand> ... <player></white>"));
                 return true;
             }
-            offlineTarget = Bukkit.getOfflinePlayer(uuid);
-            targetName = args[1];
-            effArgs = dropFirst(args);
+            onlineTarget = senderPlayer;
+            targetName = senderPlayer.getName();
         }
+
         if (effArgs.length < 2) {
             sendUsage(sender);
             return true;
@@ -243,12 +261,34 @@ public final class ItemNbtSubcommand {
         return true;
     }
 
-    /** Removes the leading {@code nbt}/{@code item} token and the player name. */
-    private static String[] dropFirst(String[] args) {
+    /** Removes the trailing nickname, keeping {@code args[0]} ({@code nbt}). */
+    private static String[] dropLast(String[] args) {
         String[] out = new String[args.length - 1];
-        out[0] = args[0];
-        System.arraycopy(args, 2, out, 1, args.length - 2);
+        System.arraycopy(args, 0, out, 0, args.length - 1);
         return out;
+    }
+
+    /**
+     * True when reading the trailing token as a nickname would leave the
+     * subcommand without its free-text argument. Those commands keep the token
+     * as literal text instead, so {@code skullowner Notch} still sets the skull
+     * owner and {@code setname rizer001} still renames the item.
+     */
+    static boolean needsTrailingText(String[] args) {
+        int remaining = args.length - 1;
+        String sub = args[1].toLowerCase(Locale.ROOT);
+        String action = args.length >= 3 ? args[2].toLowerCase(Locale.ROOT) : "";
+        return switch (sub) {
+            case "setname", "skullowner", "bookauthor" -> remaining < 3;
+            case "lore" -> switch (action) {
+                case "add", "remove" -> remaining < 4;
+                case "set" -> remaining < 5;
+                default -> false;
+            };
+            case "writablebook" -> action.equals("addpage") && remaining < 4;
+            case "mapdeco" -> action.equals("remove") && remaining < 4;
+            default -> false;
+        };
     }
 
     /** Routes a subcommand to its handler. All handlers read/write {@code item}. */
@@ -3159,7 +3199,8 @@ public final class ItemNbtSubcommand {
     private static void sendUsage(CommandSender sender) {
         sender.sendMessage(MessageUtil.parse(
                 "<yellow>Usage:</yellow>\n"
-                + "<gray>/ui item nbt [player] <subcommand> ... — edits the main-hand item (default: your own)</gray>\n"
+                + "<gray>/ui item nbt <subcommand> ... [player] — edits the main-hand item (default: your own)</gray>\n"
+                + "<gray>The nickname goes LAST; without it your own hand is edited. Quote a trailing word that should stay text: setname \"rizer001\"</gray>\n"
                 + "<white>/ui item nbt setname \"<miniMessage>\"</white>\n"
                 + "<white>/ui item nbt lore add [index] \"<line>\" | set <index> \"<line>\" | remove <index></white>\n"
                 + "<white>/ui item nbt hide <armor_trim|attributes|destroys|dye|enchants|placed_on|stored_enchants|unbreakable|additional_tooltip|all></white>\n"
@@ -3237,28 +3278,10 @@ public final class ItemNbtSubcommand {
         List<String> result = new ArrayList<>();
         if (args.length < 2) return result;
 
-        // Optional target player: /ui item nbt <ник> <subcommand> ...
-        boolean hasNick = false;
-        if (args.length >= 3) {
-            @SuppressWarnings("deprecation")
-            Player named = Bukkit.getPlayerExact(args[1]);
-            if (named != null) {
-                hasNick = true;
-                String[] effArgs = new String[args.length - 1];
-                effArgs[0] = args[0];
-                System.arraycopy(args, 2, effArgs, 1, args.length - 2);
-                args = effArgs;
-            }
-        }
-
-        // First level: player names + subcommands
+        // First level: subcommands only — the optional nickname is the LAST
+        // token (/ui item nbt lore remove 3 rizer001), not the first.
         if (args.length == 2) {
             String partial = args[1].toLowerCase(Locale.ROOT);
-            if (!hasNick) {
-                for (Player online : Bukkit.getOnlinePlayers()) {
-                    if (online.getName().toLowerCase(Locale.ROOT).startsWith(partial)) result.add(online.getName());
-                }
-            }
             for (String s : SUBCOMMANDS) {
                 if (s.startsWith(partial)) result.add(s);
             }
@@ -3453,6 +3476,17 @@ public final class ItemNbtSubcommand {
                 }
             }
             default -> { }
+        }
+        // Trailing nickname: only when the typed prefix already looks like a
+        // player name, so it never floods the normal argument suggestions.
+        String partial = args[args.length - 1].toLowerCase(Locale.ROOT);
+        if (partial.length() >= 2) {
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                String name = online.getName();
+                if (name.toLowerCase(Locale.ROOT).startsWith(partial) && !result.contains(name)) {
+                    result.add(name);
+                }
+            }
         }
         return result;
     }
