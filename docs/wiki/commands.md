@@ -146,7 +146,7 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui showcraft <namespace:key\|item name>\` | Show the station, ingredients and parameters of a recipe (asks which recipe when the item has several) |
 | \`/ui craftrecipe <namespace:key\|item name>\` | Free-craft a recipe without resources; asks which recipe when the item has several |
 | \`/ui item durability [player] [raw] multiply\|divide <value>\` | Scale a player's held item vanilla durability (console must name the player) |
-| \`/ui item nbt [player] ...\` | Edit a player's main-hand item data components (NBT-level; console must name the player) |
+| \`/ui item nbt ... [player]\` | Edit a player's main-hand item data components (NBT-level); the nickname is last, default yourself, console must name the player |
 | \`/ui item view <player> [slot]\` | Read-only item viewer; prints only the SNBT dump (id, count, set/removed components) |
 | \`/ui log ctp <on\|off>\` | Runtime on/off switch for creative-tab (CT) packet logging (starts off) |
 | \`/ui log ctp status\` | Target, watch-list size, packet count and last packet |
@@ -249,7 +249,7 @@ Most `/ui` commands work from both a player and the console. Where an action nee
 - teleports/state changes: `/ui home teleport <player> [name]`, `/ui home set <player> [name]`, `/ui warp teleport <name> <player> [confirm]`, `/ui spawn teleport <player>`, `/ui spawn set <player> [confirm]`, `/ui rtp <player>`, `/ui near <player> [radius]`, `/ui changedimmension <world> <player>`;
 - GUI/dialog renders become text: `/ui invsee`/`/ui endersee` print the inventory (online and offline snapshots), `/ui getpos <player>` prints coordinates, `/ui protection info|delete <world> <x> <y> <z>` works without aiming, and `/ui repstatus <player>` prints the report;
 - administration: `/ui home list <player>`, `/ui home delete <player> <name> [confirm]`, `/ui scoreboardnick <player> <text|on|off>`, `/ui craftrecipe <recipe|item> <player>`, `/ui clan clanlist [page]`, `/ui clan claninfo <clan>`;
-- player-body editors and inspectors: `/ui item durability [player] ...`, `/ui item nbt [player] ...` (online or offline `.dat` main-hand item), `/ui wirelessbind [player] on|off|status` (status ray-traces from the named player's eyes), `/ui check <player>` (console becomes the inspector — no teleport, suspect sees "Console") and `/ui uncheck <player>` (may end any check; a still-online player inspector is teleported back).
+- player-body editors and inspectors: `/ui item durability [player] ...`, `/ui item nbt ... [player]` (online or offline `.dat` main-hand item), `/ui wirelessbind [player] on|off|status` (status ray-traces from the named player's eyes), `/ui check <player>` (console becomes the inspector — no teleport, suspect sees "Console") and `/ui uncheck <player>` (may end any check; a still-online player inspector is teleported back).
 
 Destructive console actions run directly when the command's own syntax already includes a `confirm` token (for example `/ui warp delete all confirm`); console/RCON is treated as a trusted sender and does not use the player pending-confirmation map.
 

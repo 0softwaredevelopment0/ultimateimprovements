@@ -83,7 +83,7 @@ public final class ItemSubcommand implements SubCommand {
         sender.sendMessage(MessageUtil.parse("<dark_red>❌ <red>Usage:</red>"));
         sender.sendMessage(MessageUtil.parse("<white>/ui item durability [player] <multiply|divide> <value> <gray>— durability scaling"));
         sender.sendMessage(MessageUtil.parse("<white>/ui item durability [player] raw <multiply|divide> <value> <gray>— no vanilla gates"));
-        sender.sendMessage(MessageUtil.parse("<white>/ui item nbt [player] <…> <gray>— edit item data components (NBT-level)"));
+        sender.sendMessage(MessageUtil.parse("<white>/ui item nbt <…> [player] <gray>— edit item data components (NBT-level; nickname last)"));
         sender.sendMessage(MessageUtil.parse("<white>/ui item view <player> [slot] <gray>— SNBT item dump"));
     }
 }
