@@ -147,7 +147,7 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui craftrecipe <namespace:key\|item name>\` | Free-craft a recipe without resources; asks which recipe when the item has several |
 | \`/ui item durability [player] [raw] multiply\|divide <value>\` | Scale a player's held item vanilla durability (console must name the player) |
 | \`/ui item nbt [player] ...\` | Edit a player's main-hand item data components (NBT-level; console must name the player) |
-| \`/ui item view <player> [slot]\` | Read-only full item data viewer (name, lore, enchants, components, PDC, NBT) |
+| \`/ui item view <player> [slot]\` | Read-only item viewer; prints only the SNBT dump (id, count, set/removed components) |
 | \`/ui log ctp <on\|off>\` | Runtime on/off switch for creative-tab (CT) packet logging (starts off) |
 | \`/ui log ctp status\` | Target, watch-list size, packet count and last packet |
 | \`/ui log ctp list [page]\` | Players whose creative-tab packets are currently recorded |

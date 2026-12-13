@@ -13,7 +13,7 @@ import java.util.Locale;
  * <pre>
  *   /ui item durability …   — scale the held item's durability
  *   /ui item nbt …          — edit item data components / NBT
- *   /ui item view &lt;player&gt; [slot] — read-only full item data viewer
+ *   /ui item view &lt;player&gt; [slot] — read-only SNBT item dump
  * </pre>
  *
  * <p>The children keep their own permission nodes
@@ -84,6 +84,6 @@ public final class ItemSubcommand implements SubCommand {
         sender.sendMessage(MessageUtil.parse("<white>/ui item durability [player] <multiply|divide> <value> <gray>— durability scaling"));
         sender.sendMessage(MessageUtil.parse("<white>/ui item durability [player] raw <multiply|divide> <value> <gray>— no vanilla gates"));
         sender.sendMessage(MessageUtil.parse("<white>/ui item nbt [player] <…> <gray>— edit item data components (NBT-level)"));
-        sender.sendMessage(MessageUtil.parse("<white>/ui item view <player> [slot] <gray>— full item data viewer"));
+        sender.sendMessage(MessageUtil.parse("<white>/ui item view <player> [slot] <gray>— SNBT item dump"));
     }
 }
