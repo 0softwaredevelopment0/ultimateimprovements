@@ -144,6 +144,12 @@ max_uses = 128
 # Invalid text is logged and falls back to the default.
 # Default: 1m
 unlock_window = "1m"
+# Cooldown between two menu openings of one player.
+# While it runs, Shift+RMB does nothing at all (no durability spent, no menu,
+# no command window) and only the action-bar "cooldown" line is shown.
+# Same format as unlock_window: 30s, 1s, 2m, 1h30m (units s / m / h / d).
+# Default: 1s
+cooldown = "1s"
 # Show the action-bar hint when the binder is right-clicked without Shift.
 # Default: true
 show_hint = true
@@ -299,6 +305,7 @@ buttons = "<click:run_command:'/ui wirelessbind on'><hover:show_text:'<gray>Вк
 durability = "<gray>Прочность: <white>%current%</white><dark_gray>/</dark_gray><white>%max%</white>"
 broken = "<red>✧</red> <gray>WR Binder износился и сломался.</gray>"
 hint = "<yellow>Нажмите Shift+ПКМ, чтобы открыть меню беспроводной привязки.</yellow>"
+cooldown = "<yellow>✧</yellow> <gray>WR Binder перезаряжается: <white>%remaining%</white><dark_gray>/</dark_gray><white>%total%</white>"
 
 # ── Portable Workbench (Russian) ──
 [messages_ru.portable_workbench]
@@ -337,6 +344,7 @@ buttons = "<click:run_command:'/ui wirelessbind on'><hover:show_text:'<gray>Enab
 durability = "<gray>Durability: <white>%current%</white><dark_gray>/</dark_gray><white>%max%</white>"
 broken = "<red>✧</red> <gray>The WR Binder wore out and broke.</gray>"
 hint = "<yellow>Press Shift+RMB to open the wireless binding menu.</yellow>"
+cooldown = "<yellow>✧</yellow> <gray>WR Binder is recharging: <white>%remaining%</white><dark_gray>/</dark_gray><white>%total%</white>"
 
 # ── Portable Workbench (English) ──
 [messages.portable_workbench]

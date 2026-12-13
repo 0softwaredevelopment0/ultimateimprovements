@@ -3,6 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.36.0-alpha.3] - 2026-12-13
+
+### Added
+- **WR Binder activation cooldown.** `wireless_binder.cooldown` (default
+  `1s`, same `s`/`m`/`h`/`d` format as `unlock_window`) rate-limits menu
+  openings. While it runs, Shift+RMB does nothing at all — no durability
+  spent, no menu, no command window — and the player sees only the
+  action-bar `cooldown` message with `%remaining%`/`%total%` (both localized
+  in `[messages(_ru).wireless_binder]`). Remaining time keeps one decimal
+  below ten seconds (`0.4s`, `1.5s`). The cooldown resets on quit and is
+  cleaned up on shutdown.
+
 ## [1.36.0-alpha.2] - 2026-12-13
 
 ### Added

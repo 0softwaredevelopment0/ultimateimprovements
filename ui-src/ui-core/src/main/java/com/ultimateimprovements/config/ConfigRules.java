@@ -996,6 +996,7 @@ final class ConfigRules {
             integer("wireless_binder.max_uses", 1, 10000,
                     "Прочность WR Binder (одно открытие меню = одна единица)"),
             duration("wireless_binder.unlock_window"),
+            duration("wireless_binder.cooldown"),
             string("wireless_binder.open_sound", false, 64),
             string("wireless_binder.break_sound", false, 64),
 
