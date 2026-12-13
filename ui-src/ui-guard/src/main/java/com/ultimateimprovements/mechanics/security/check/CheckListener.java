@@ -29,10 +29,11 @@ import org.bukkit.event.player.PlayerTeleportEvent;
  * Listener that blocks the actions of a player summoned for an anti-cheat check.
  * <p>
  * Fully blocks every escape vector: movement (walking and riding), interaction,
- * block breaking/placing, ALL commands (the suspect can no longer run even
- * {@code /ui uncheck} to free themselves), item drops, bucket use, dealing
- * damage, opening inventories, eating, fishing, sleeping, mounting entities,
- * and any teleport/portal.
+ * block breaking/placing, commands (except the {@code check.command_whitelist}
+ * allow-list, e.g. {@code /ui chatchnl *} so the suspect can open the check
+ * chat channel; {@code /ui uncheck} stays blocked), item drops, bucket use,
+ * dealing damage, opening inventories, eating, fishing, sleeping, mounting
+ * entities, and any teleport/portal.
  * <p>
  * When the inspector leaves — automatically finishes the check.
  * When the suspect leaves — the check is paused.
@@ -160,6 +161,9 @@ public class CheckListener implements Listener {
     public void onPlayerCommand(PlayerCommandPreprocessEvent e) {
         Player player = e.getPlayer();
         if (!CheckManager.isBeingChecked(player)) return;
+        // A small allow-list lets the suspect use the check chat channel
+        // (/ui chatchnl check) without unlocking the rest of the command tree.
+        if (CheckManager.isCommandAllowed(e.getMessage())) return;
         e.setCancelled(true);
         player.sendMessage(MessageUtil.parse(commandsBlocked()));
     }

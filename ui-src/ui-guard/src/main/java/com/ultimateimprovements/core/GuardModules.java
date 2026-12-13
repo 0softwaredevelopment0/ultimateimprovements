@@ -150,6 +150,11 @@ public final class GuardModules {
             }
 
             @Override
+            protected void onReloadConfig(JavaPlugin plugin) {
+                CheckManager.reloadConfig();
+            }
+
+            @Override
             protected void onDisable(JavaPlugin plugin) {
                 CheckManager.shutdown();
             }
