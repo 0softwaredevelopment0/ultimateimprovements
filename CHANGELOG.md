@@ -3,6 +3,35 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.39.0-alpha.1] - 2026-12-13
+
+### Added
+- **`/ui stop [confirm|undo]` and `/ui restart [confirm|undo]`.** A player who
+  runs the bare command gets a clickable confirmation prompt in chat with a
+  text fallback (`/ui stop confirm` / `/ui restart confirm`). Confirming starts
+  the usual BossBar/ActionBar countdown and then shuts the server down or
+  restarts it; `undo` cancels a pending request or an already running
+  countdown. The console and RCON run the action directly, without a prompt or
+  countdown. The permission nodes stay `ui.command.power.off`,
+  `ui.command.power.reboot` and `ui.command.power.undo`.
+- **Config messages for the new flow** in `messages.power` / `messages_ru.power`:
+  `usage`, `request_prompt`, `confirm_button`, `undo_button`, `request_console`,
+  `confirm_started`, `undo_done`, `error_already_pending`, `error_no_request`,
+  `request_timeout_reason` and `cancelled_manual`.
+- Command-specific error codes: `034` for a power action that is already
+  pending/counting down, `035` for `confirm`/`undo` with nothing pending.
+- **Live-config upgrades.** Missing message keys are merged from the bundled
+  template; the vanilla `/stop` `/restart` deprecation notices are rewritten
+  from `/ui power ...` to `/ui stop|restart`, and
+  `sudo.dangerous_commands` replaces `ui power` with `ui stop` + `ui restart`.
+
+### Removed
+- **`/ui power` and all its arguments** (`off`, `reboot`, `schedule`,
+  `confirm`, `undo`). The scheduled-restart status remains available through
+  `/ui autorestart status`; the `ui.command.power.schedule` permission is gone.
+  Vanilla `/stop` and `/restart` deprecation notices now point to the new
+  commands.
+
 ## [1.38.0-alpha.1] - 2026-12-13
 
 ### Added

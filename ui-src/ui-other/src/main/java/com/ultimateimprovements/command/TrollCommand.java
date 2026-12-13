@@ -206,7 +206,7 @@ public class TrollCommand implements CommandExecutor, TabCompleter {
      * Nothing is imitated: no packet blackout, no fake kick — the server itself
      * disconnects every player when it stops/restarts. The actual power action
      * goes through {@link PowerManager#executeDirect(boolean)}, the same pipeline
-     * {@code /ui power} uses (broadcast, one-tick delay, save + shutdown or
+     * {@code /ui stop|restart} uses (broadcast, one-tick delay, save + shutdown or
      * restart), so launch scripts and {@code spigot.yml restart-script} keep
      * working exactly as they do for a normal restart.
      */

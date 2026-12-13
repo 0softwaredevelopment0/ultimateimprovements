@@ -211,7 +211,8 @@ public class SudoManager {
         String sub = rest.split(" ", 2)[0];
         return switch (sub) {
             case "punish" -> List.of(Permissions.CMD_PUNISH);
-            case "power" -> List.of(Permissions.CMD_POWER_OFF, Permissions.CMD_POWER_REBOOT);
+            case "stop" -> List.of(Permissions.CMD_POWER_OFF);
+            case "restart" -> List.of(Permissions.CMD_POWER_REBOOT);
             case "sudo" -> List.of(Permissions.CMD_SUDO);
             case "op" -> List.of(Permissions.CMD_OP);
             case "deop" -> List.of(Permissions.CMD_DEOP);

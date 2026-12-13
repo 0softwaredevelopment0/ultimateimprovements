@@ -138,9 +138,9 @@ public class UIOther extends JavaPlugin {
         SimpleModules.registerMOTD(mm);
         SimpleModules.registerBackground(mm);
         SimpleModules.registerStructureIntegrity(mm);
-        // SYSTEM: PowerManager (/ui power off|reboot) + PowerInterceptListener.
+        // SYSTEM: PowerManager (/ui stop|restart) + PowerInterceptListener.
         // Previously never registered — PowerManager.getInstance() stayed null
-        // and /ui power commands threw NullPointerException.
+        // and the power commands threw NullPointerException.
         SimpleModules.registerSystem(mm);
         // Crafting, item tools, particle and omniscanner live in the UI-Items addon.
     }

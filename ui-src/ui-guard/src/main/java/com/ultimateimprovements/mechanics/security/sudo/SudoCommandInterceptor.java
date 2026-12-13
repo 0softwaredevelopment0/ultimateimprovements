@@ -27,7 +27,7 @@ import java.util.List;
  *       the command itself reports error 002.</li>
  * </ul>
  * Players WITH ui.sudo get the password dialog for dangerous commands
- * ({@code /ui punish crash ...}, {@code /lp ...}, {@code /ui power off} etc. —
+ * ({@code /ui punish crash ...}, {@code /lp ...}, {@code /ui stop|restart} etc. —
  * list in config); after a successful password entry the command re-runs and
  * its own permission checks (002) still apply as usual.
  */
@@ -42,7 +42,7 @@ public class SudoCommandInterceptor implements Listener {
      * default list: they stay usable with a deprecation notice and their own
      * confirmation flows.
      * Blocked for PLAYERS and the CONSOLE/RCON alike — they are unsafe and
-     * have /ui replacements (/ui op|deop, /ui power off|reboot) that also work
+     * have /ui replacements (/ui op|deop, /ui stop|restart) that also work
      * from the console. Independent of the sudo feature toggle — active
      * whenever ui-guard is and the policy toggle is on.
      */

@@ -99,7 +99,9 @@ public class PluginReloadCommand implements CommandExecutor, TabCompleter {
         // ── Legacy adapters (simple static calls) ──
         registry.register(LegacySubCommandAdapter.of("changedimmension", ChgDimSubcommand::execute));
         // ── /ui auth is registered by the UI-Auth addon ──
-        registry.register(LegacySubCommandAdapter.of("power", PowerSubcommand::execute));
+        // /ui stop|restart — power actions (replaced the old /ui power).
+        registry.register(new StopSubcommand());
+        registry.register(new RestartSubcommand());
         registry.register(LegacySubCommandAdapter.of("modules", ModulesSubcommand::execute));
         registry.register(LegacySubCommandAdapter.of("vanish",
                 (s, a) -> { MiscSubcommand.vanish(s, a); return true; }));

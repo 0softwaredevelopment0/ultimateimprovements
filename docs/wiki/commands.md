@@ -229,10 +229,10 @@ Every record is written to the configured target (\`console\` by default, \`admi
 
 | Command | Purpose |
 |---|---|
-| \`/ui power off\` | Schedule/confirm shutdown flow |
-| \`/ui power reboot\` | Schedule/confirm restart flow |
-| \`/ui power schedule\` | Show next scheduled action |
-| \`/ui power undo\` | Cancel an active countdown |
+| \`/ui stop\` | Request a shutdown with a clickable chat confirmation |
+| \`/ui stop confirm\` \| \`undo\` | Start the countdown / cancel the pending action |
+| \`/ui restart\` | Request a restart with a clickable chat confirmation |
+| \`/ui restart confirm\` \| \`undo\` | Start the countdown / cancel the pending action |
 | \`/ui autorestart status\` | Show automatic restart status |
 | \`/ui autorestart on\|off\` | Toggle automatic restarts |
 | \`/ui autorestart skip\` | Skip next scheduled run |
@@ -240,6 +240,8 @@ Every record is written to the configured target (\`console\` by default, \`admi
 | \`/ui autorestart reset\` | Reset the timer |
 
 The scheduled restart system is configured in \`UI-Essentials.toml\`. See [Configuration](configuration.md). When the module is disabled in the config, \`/ui autorestart\` stays registered but every action except \`on\` answers with error \`018\` ("the command belongs to a disabled module").
+
+\`/ui stop\` and \`/ui restart\` send the requester a clickable confirmation prompt; the button runs the matching \`confirm\` command, and the prompt also names the text fallback. Confirming starts the configured BossBar/ActionBar countdown, and \`undo\` cancels either a pending request or an active countdown. The console and RCON are trusted: they perform the action directly, without a prompt or countdown. A second request while one is pending answers with error \`034\`; confirming or undoing when nothing is pending answers with error \`035\`.
 
 ## Console versus player execution
 

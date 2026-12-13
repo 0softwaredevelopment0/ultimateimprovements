@@ -59,9 +59,9 @@ public final class VanillaPowerCommand extends Command {
 
     private static final String D_DEPRECATED =
             "<yellow>⚠</yellow> <gray>The <white>%command%</white> command is deprecated. Use "
-            + "<hover:show_text:'<gray>Click to insert /ui power off into chat</gray>'><click:suggest_command:'/ui power off'><white>/ui power off</white></click></hover>"
+            + "<hover:show_text:'<gray>Click to insert /ui stop into chat</gray>'><click:suggest_command:'/ui stop'><white>/ui stop</white></click></hover>"
             + " <dark_gray>|</dark_gray> "
-            + "<hover:show_text:'<gray>Click to insert /ui power reboot into chat</gray>'><click:suggest_command:'/ui power reboot'><white>/ui power reboot</white></click></hover>"
+            + "<hover:show_text:'<gray>Click to insert /ui restart into chat</gray>'><click:suggest_command:'/ui restart'><white>/ui restart</white></click></hover>"
             + " instead.</gray>";
     private static final String D_CONSOLE_REQUEST =
             "<yellow>%player%</yellow> <gray>requested</gray> <white>%command%</white><gray>. Type the same command within</gray> <white>%seconds% s</white> <gray>to confirm.</gray>";
@@ -92,8 +92,8 @@ public final class VanillaPowerCommand extends Command {
         super(name);
         this.restart = restart;
         setDescription(restart
-                ? "Restart the server (deprecated, use /ui power reboot)"
-                : "Stop the server (deprecated, use /ui power off)");
+                ? "Restart the server (deprecated, use /ui restart)"
+                : "Stop the server (deprecated, use /ui stop)");
         setUsage("/" + name);
     }
 
@@ -136,7 +136,7 @@ public final class VanillaPowerCommand extends Command {
                 return true;
             }
 
-            // Do not race the /ui power request/countdown that PowerManager owns.
+            // Do not race the /ui stop|restart request/countdown that PowerManager owns.
             PowerManager uiPower = PowerManager.getInstance();
             if (uiPower != null && (uiPower.hasPendingRequest() || uiPower.hasActiveCountdown())) {
                 sender.sendMessage(prefixed(K_ALREADY_PENDING, D_ALREADY_PENDING,
