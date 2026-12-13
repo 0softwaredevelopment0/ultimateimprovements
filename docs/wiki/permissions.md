@@ -232,7 +232,6 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.netherportal.mode`
 - `ui.command.netherportal.status`
 - `ui.command.netherportal.toggle`
-- `ui.command.notes`
 - `ui.command.op`
 - `ui.command.opblacklist`
 - `ui.command.oplist`

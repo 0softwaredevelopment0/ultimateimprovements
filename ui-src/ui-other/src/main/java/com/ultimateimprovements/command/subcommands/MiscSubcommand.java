@@ -51,16 +51,6 @@ public final class MiscSubcommand {
     }
 
     // =========================
-    // NOTES
-    // =========================
-    public static boolean notes(CommandSender sender) {
-        if (!(sender instanceof Player player)) { sender.sendMessage(MessageUtil.parse(MessagesManager.getString("misc.notes_player_only", "<red>❌ Only players can use notes!</red>"))); return true; }
-        if (!player.hasPermission("ui.command.notes")) { CommandErrors.noPermission(player, "ui.command.notes"); return true; }
-        CoreHooks.openNotesGui(player);
-        return true;
-    }
-
-    // =========================
     // SHOWSPEED — minecart speed display, /ui showspeed <on|off>
     // =========================
     private static final String PERM_SHOWSPEED = "ui.command.showspeed";

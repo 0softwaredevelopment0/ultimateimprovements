@@ -34,7 +34,7 @@ import java.util.UUID;
  *
  * <p>The GUI is identified by session tracking ({@link #INVSEE_SESSIONS}), NOT by
  * {@code InventoryView.getTitle()} — in Paper 1.21.x getTitle() returns a Component
- * and comparing it to a String is always false (see NotesGUIListener), which let
+ * and comparing it to a String is always false, which let players take the
  * players take the glass panels and broke sync.
  *
  * <p>Anti-dupe: the GUI is a live mirror, not a snapshot. While the window is open, a

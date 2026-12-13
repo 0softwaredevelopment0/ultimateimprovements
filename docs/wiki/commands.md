@@ -126,7 +126,6 @@ Punishment durations accept forms such as \`30s\`, \`5m\`, \`2h\` and \`7d\`; th
 | \`/ui invsee <player>\` | View/edit inventory (players get the live GUI; console gets a text dump, including offline snapshots) |
 | \`/ui endersee <player>\` | View/edit ender chest (same GUI/text rule) |
 | \`/ui vanish [player]\` | Vanish toggle/target |
-| \`/ui notes\` | Personal notes GUI |
 | \`/ui heal [player]\`, \`/ui feed [player]\` | Restore health/hunger |
 | \`/ui fly [player]\`, \`/ui flyspeed <0-10>\` | Flight controls |
 | \`/ui god [player]\` | God mode |
@@ -253,7 +252,7 @@ Most `/ui` commands work from both a player and the console. Where an action nee
 
 Destructive console actions run directly when the command's own syntax already includes a `confirm` token (for example `/ui warp delete all confirm`); console/RCON is treated as a trusted sender and does not use the player pending-confirmation map.
 
-Genuinely personal features stay player-only and answer with error `004`: personal dialogs and menus (auth login/2FA/logout/password change, notes, admin menu, share/ask-position dialogs, mod-report input), held-item editors that need the sender's own inventory (`unlock`), own display toggles (`bossbar`, `scoreboard`, `showspeed`, `pingsound`, `radview`), self actions (`suicide`, `space`, `advancement`, `vote`, `askpos`), `turret`, and the membership half of `/ui clan`. `item durability`, `item nbt`, `check`/`uncheck` and `wirelessbind` now have console forms (see above).
+Genuinely personal features stay player-only and answer with error `004`: personal dialogs and menus (auth login/2FA/logout/password change, admin menu, share/ask-position dialogs, mod-report input), held-item editors that need the sender's own inventory (`unlock`), own display toggles (`bossbar`, `scoreboard`, `showspeed`, `pingsound`, `radview`), self actions (`suicide`, `space`, `advancement`, `vote`, `askpos`), `turret`, and the membership half of `/ui clan`. `item durability`, `item nbt`, `check`/`uncheck` and `wirelessbind` now have console forms (see above).
 
 ## Permissions
 

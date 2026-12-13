@@ -69,7 +69,7 @@ End-crystal turrets: configure via Shift+RMB, whitelist/blacklist targets, fires
 - Armor & armor-trim effects (configurable potion effects from materials/trims)
 - Omniscanner — admin scanner with whitelists, including entity inventories
 - Item integrity (durability) system with anvil repair and XP mending
-- Radiation system with hazmat protection, dosimeter and an admin overlay (`/ui radview`), homes, notes, spawn, RTP, dimension teleportation
+- Radiation system with hazmat protection, dosimeter and an admin overlay (`/ui radview`), homes, spawn, RTP, dimension teleportation
 - Power management with countdown bossbar, suicide command, maintenance mode
 - Auto-broadcast with conditions, death logging
 - Infinitely growing sculk — every sculk catalyst keeps blooming on a plugin cooldown (vanilla spread rules), world whitelist/blacklist, `/ui sculk status|start|stop|purge` with per-command permissions and a DB-persisted switch

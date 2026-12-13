@@ -48,9 +48,9 @@ public final class Materials {
     // ============================================================
     // 📝 ITEMS
     // ============================================================
-    /** Writable book (book and quill) for Notes GUI. */
+    /** Writable book (book and quill). */
     public static final Material WRITABLE_BOOK = fromKey("writable_book");
-    /** Written (signed) book — used in the Notes GUI to show a note that has content. */
+    /** Written (signed) book. */
     public static final Material WRITTEN_BOOK = fromKey("written_book");
 
     // ============================================================

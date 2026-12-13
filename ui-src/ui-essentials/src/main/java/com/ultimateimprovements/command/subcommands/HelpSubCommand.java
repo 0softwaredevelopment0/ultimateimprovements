@@ -214,7 +214,6 @@ public class HelpSubCommand implements SubCommand {
         cmd("showspeed", "Minecart speed display").u("<on|off>", "");
         cmd("bossbar", "Toggle the BossBar").u("<on|off>", "");
         cmd("vanish", "Vanish a player").u("[player]", "");
-        cmd("notes", "Open your notes").u("", "personal notepad GUI");
 
         // ── Items / enchant / PDC ──
         cmd("enchant", "Enchant manager (incl. custom AoE)")

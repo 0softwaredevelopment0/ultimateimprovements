@@ -18,7 +18,7 @@ import java.util.UUID;
  * KitStore — SQLite persistence + in-memory cache for the kit system.
  * <p>
  * Own tables (independent of the core schema, same convention as
- * {@code SudoDatabase}/{@code NotesDatabase}):
+ * {@code SudoDatabase}):
  * <ul>
  *   <li>{@code kits} — one row per kit, including its per-recipient cooldown
  *       ({@code cooldown_seconds}, 0 = none);</li>

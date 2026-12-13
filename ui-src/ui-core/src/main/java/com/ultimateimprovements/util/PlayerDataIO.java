@@ -445,7 +445,7 @@ public final class PlayerDataIO {
 
     /**
      * NMS → Bukkit. {@code CraftItemStack.asBukkitCopy} became private in Leaf 26.2,
-     * so it is invoked via reflection (same pattern as NotesGUI).
+     * so it is invoked via reflection (same pattern as other CraftItemStack calls).
      */
     private static org.bukkit.inventory.ItemStack nmsToBukkit(ItemStack nms) {
         if (nms == null || nms.isEmpty()) return null;
