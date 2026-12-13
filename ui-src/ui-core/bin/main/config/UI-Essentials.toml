@@ -333,7 +333,7 @@ min_per_second = 1
 # Default: 6
 max_per_second = 6
 
-# Automatic scheduled server power action (/ui power schedule).
+# Automatic scheduled server power action (/ui autorestart status).
 [scheduled_restart]
 # Master switch (true = feature on).
 # Default: false
@@ -580,7 +580,7 @@ safety_separator = "<gray>, </gray>"
 [messages_ru.power]
 # ── Vanilla /stop and /restart (deprecated, console confirmation) ──
 # %command%
-vanilla_deprecated = "<yellow>⚠</yellow> <gray>Команда <white>%command%</white> устарела. Используйте <hover:show_text:'<gray>Нажмите, чтобы вставить /ui power off в чат</gray>'><click:suggest_command:'/ui power off'><white>/ui power off</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Нажмите, чтобы вставить /ui power reboot в чат</gray>'><click:suggest_command:'/ui power reboot'><white>/ui power reboot</white></click></hover>.</gray>"
+vanilla_deprecated = "<yellow>⚠</yellow> <gray>Команда <white>%command%</white> устарела. Используйте <hover:show_text:'<gray>Нажмите, чтобы вставить /ui stop в чат</gray>'><click:suggest_command:'/ui stop'><white>/ui stop</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Нажмите, чтобы вставить /ui restart в чат</gray>'><click:suggest_command:'/ui restart'><white>/ui restart</white></click></hover>.</gray>"
 # %player%, %command%, %seconds%
 vanilla_console_request = "<yellow>%player%</yellow> <gray>запросил</gray> <white>%command%</white><gray>. Введите ту же команду в течение</gray> <white>%seconds% сек</white><gray>, чтобы подтвердить.</gray>"
 # %command%, %seconds%
@@ -1041,7 +1041,7 @@ safety_separator = "<gray>, </gray>"
 [messages.power]
 # ── Vanilla /stop and /restart (deprecated, console confirmation) ──
 # %command%
-vanilla_deprecated = "<yellow>⚠</yellow> <gray>The <white>%command%</white> command is deprecated. Use <hover:show_text:'<gray>Click to insert /ui power off into chat</gray>'><click:suggest_command:'/ui power off'><white>/ui power off</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Click to insert /ui power reboot into chat</gray>'><click:suggest_command:'/ui power reboot'><white>/ui power reboot</white></click></hover> instead.</gray>"
+vanilla_deprecated = "<yellow>⚠</yellow> <gray>The <white>%command%</white> command is deprecated. Use <hover:show_text:'<gray>Click to insert /ui stop into chat</gray>'><click:suggest_command:'/ui stop'><white>/ui stop</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Click to insert /ui restart into chat</gray>'><click:suggest_command:'/ui restart'><white>/ui restart</white></click></hover> instead.</gray>"
 vanilla_console_request = "<yellow>%player%</yellow> <gray>requested</gray> <white>%command%</white><gray>. Type the same command within</gray> <white>%seconds% s</white> <gray>to confirm.</gray>"
 vanilla_player_request_sent = "<gray>Request sent to the console. It has <white>%seconds% s</white> to confirm with <white>%command%</white>.</gray>"
 vanilla_console_confirm = "<gray>Type <white>%command%</white> again within <white>%seconds% s</white> to confirm. Otherwise the action is cancelled.</gray>"
