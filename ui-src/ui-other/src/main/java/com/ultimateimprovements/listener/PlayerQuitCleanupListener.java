@@ -2,10 +2,14 @@ package com.ultimateimprovements.listener;
 
 import com.ultimateimprovements.command.AskCordsManager;
 import com.ultimateimprovements.command.MsgCommand;
+import com.ultimateimprovements.command.SuicideCommand;
+import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.mechanics.features.omniscanner.OmniscannerManager;
+import com.ultimateimprovements.util.MessageUtil;
 
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 /**
@@ -22,6 +26,9 @@ public class PlayerQuitCleanupListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         var id = event.getPlayer().getUniqueId();
 
+        // ui-other — cancel a pending suicide so leaving never counts as one
+        SuicideCommand.cancelOnQuit(id);
+
         // ui-essentials
         com.ultimateimprovements.command.subcommands.RtpSubcommand.cleanup(id);
 
@@ -32,5 +39,15 @@ public class PlayerQuitCleanupListener implements Listener {
 
         // ui-shared
         OmniscannerManager.cleanup(id);
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        var player = event.getPlayer();
+        if (SuicideCommand.consumeQuitCancelNotice(player.getUniqueId())) {
+            String msg = MessagesManager.getString("suicide.messages.cancelled_on_quit",
+                    "<yellow>ℹ</yellow> <white>Your suicide was cancelled because you left the server.</white>");
+            player.sendMessage(MessageUtil.parse(msg));
+        }
     }
 }
