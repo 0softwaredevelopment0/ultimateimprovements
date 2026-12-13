@@ -46,6 +46,22 @@ class DurationUtilTest {
     }
 
     @Test
+    @DisplayName("zero is only valid when explicitly allowed")
+    void zeroHandling() {
+        assertEquals(0L, DurationUtil.parseMillisAllowZero("0"));
+        assertEquals(0L, DurationUtil.parseMillisAllowZero("0s"));
+        assertEquals(0L, DurationUtil.parseMillisAllowZero("0m"));
+        assertEquals(0L, DurationUtil.parseMillisAllowZero("0H"));
+        assertEquals(0L, DurationUtil.parseMillisAllowZero(" 0d "));
+        assertEquals(1_800_000L, DurationUtil.parseMillisAllowZero("0h30m"));
+        assertEquals(-1L, DurationUtil.parseMillisAllowZero(""));
+        assertEquals(-1L, DurationUtil.parseMillisAllowZero("0x"));
+        assertEquals(-1L, DurationUtil.parseMillisAllowZero("-0s"));
+        assertEquals(-1L, DurationUtil.parseMillis("0"));
+        assertEquals(-1L, DurationUtil.parseMillis("0s"));
+    }
+
+    @Test
     @DisplayName("format renders a compact human value")
     void format() {
         assertEquals("0s", DurationUtil.format(0L));
