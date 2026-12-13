@@ -3,17 +3,26 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.36.0-alpha.6] - 2026-12-13
+
+### Fixed
+- **Corrected the SNBT description from 1.36.0-alpha.5.** `ItemStack`'s codec
+  always writes `count`, not only when it differs from 1; only the
+  `components` patch is dropped when empty. Behaviour is unchanged — the
+  output is the same — but the changelog, javadoc and wiki no longer claim
+  otherwise.
+
 ## [1.36.0-alpha.5] - 2026-12-13
 
 ### Changed
 - **`/ui item view` now prints only the item SNBT.** The per-field table
   (type, amount, name, lore, enchantments, durability, PDC, component list) is
   gone. The dump serializes the stack through the vanilla `ItemStack` codec,
-  which writes only the id, the count when it isn't 1 and the component patch
+  which writes only the id, the count and the component patch
   (set/overridden components plus removed ones as `!namespace:component`).
-  Vanilla defaults are omitted, so an ordinary item prints one short line while
-  edited items still show every real change. Slot headers stay, and long SNBT
-  wraps across several lines.
+  Default components are never written, so an ordinary item prints one short
+  line while edited items still show every real change. Slot headers stay, and
+  long SNBT wraps across several lines.
 
 ## [1.36.0-alpha.4] - 2026-12-13
 

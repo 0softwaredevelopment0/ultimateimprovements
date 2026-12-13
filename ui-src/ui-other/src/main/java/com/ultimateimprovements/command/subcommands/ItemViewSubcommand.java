@@ -26,10 +26,10 @@ import java.util.function.Supplier;
  * /ui item view &lt;player&gt; [slot] — read-only item-data viewer.
  *
  * <p>Prints the item as a single SNBT compound. Unlike a per-field table,
- * SNBT only contains data the item actually carries: the item id, the amount
- * (when not 1) and the data component patch — added/overridden components,
- * plus removed ones as {@code !namespace:component}. Vanilla defaults are
- * omitted, so the output is short even for ordinary items.</p>
+ * SNBT only contains data the item actually carries: the item id, the count
+ * and the data component patch — added/overridden components, plus removed
+ * ones as {@code !namespace:component}. Vanilla default components are not
+ * written, so the output is short even for ordinary items.</p>
  *
  * <p>The command never mutates the item or the player, so it is open to every
  * player by default ({@code ui.command.item.view}); {@code ui.command.item}
@@ -196,9 +196,10 @@ final class ItemViewSubcommand {
 
     /**
      * Serializes the stack through the vanilla {@code ItemStack.CODEC}, which
-     * emits only {@code id}, {@code count} (when not 1) and the data component
-     * patch: set/overridden components plus removed ones as
-     * {@code !namespace:component}. Default components are not written.
+     * emits only {@code id}, {@code count} and the data component patch:
+     * set/overridden components plus removed ones as
+     * {@code !namespace:component}. Default components are not written (the
+     * patch field is dropped entirely when nothing is patched).
      */
     private static String toSnbt(ItemStack item) {
         try {
