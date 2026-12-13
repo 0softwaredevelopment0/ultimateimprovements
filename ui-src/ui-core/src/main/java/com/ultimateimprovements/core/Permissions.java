@@ -377,8 +377,6 @@ public final class Permissions {
     public static final String CMD_POWER_OFF = "ui.command.power.off";
     public static final String CMD_POWER_REBOOT = "ui.command.power.reboot";
     public static final String CMD_POWER_UNDO = "ui.command.power.undo";
-    /** /ui power schedule — read-only next scheduled restart. */
-    public static final String CMD_POWER_SCHEDULE = "ui.command.power.schedule";
     public static final String CMD_AUTORESTART_TOGGLE = "ui.command.autorestart.toggle";
     public static final String CMD_AUTORESTART_STATUS = "ui.command.autorestart.status";
     public static final String CMD_AUTORESTART_SKIP = "ui.command.autorestart.skip";
@@ -778,10 +776,9 @@ public final class Permissions {
                 new Permission(CMD_SCULK_STOP, "Disable sculk growth (/ui sculk stop) — the switch is persisted in the database", PermissionDefault.FALSE),
                 new Permission(CMD_SCULK_PURGE, "Purge every pending sculk charge cursor (/ui sculk purge [-l <limit>]) — clears the block-entity load behind a sculk lag spike", PermissionDefault.OP),
                 new Permission(CMD_REDSTONE_LIST, "List blocked redstone chunks", PermissionDefault.FALSE),
-                new Permission(CMD_POWER_OFF, "Request server shutdown (also gates vanilla /stop)", PermissionDefault.OP),
-                new Permission(CMD_POWER_REBOOT, "Request server restart (also gates vanilla /restart)", PermissionDefault.OP),
-                new Permission(CMD_POWER_UNDO, "Cancel a pending shutdown or restart", PermissionDefault.FALSE),
-                new Permission(CMD_POWER_SCHEDULE, "Show the next scheduled server restart", PermissionDefault.FALSE),
+                new Permission(CMD_POWER_OFF, "Request a server shutdown (/ui stop; also gates vanilla /stop)", PermissionDefault.OP),
+                new Permission(CMD_POWER_REBOOT, "Request a server restart (/ui restart; also gates vanilla /restart)", PermissionDefault.OP),
+                new Permission(CMD_POWER_UNDO, "Cancel a pending or counting-down shutdown/restart started by another player", PermissionDefault.FALSE),
                 new Permission(CMD_AUTORESTART_TOGGLE, "Toggle the automatic scheduled restart (/ui autorestart on|off)", PermissionDefault.OP),
                 new Permission(CMD_AUTORESTART_STATUS, "Show the next automatic restart (/ui autorestart status)", PermissionDefault.TRUE),
                 new Permission(CMD_AUTORESTART_SKIP, "Skip the next automatic restart (/ui autorestart skip)", PermissionDefault.OP),

@@ -587,6 +587,7 @@ public final class AddonConfigManager {
         if ("UI-Player".equals(addon)) return upgradeAttributeUnits(view);
         if ("UI-MBS".equals(addon)) return upgradeMeltdownCountdowns(view);
         if ("UI-Guard".equals(addon)) return upgradeGuardCommandLists(view);
+        if ("UI-Essentials".equals(addon)) return upgradePowerMessages(view);
         if ("UI-Auth".equals(addon)) return upgradeAuthUsageLine(view) + upgradeAuthPasswordLength(view);
         if (!"UI-Core".equals(addon)) return 0;
         int upgraded = 0;
@@ -649,6 +650,33 @@ public final class AddonConfigManager {
     }
 
     /**
+     * The vanilla /stop and /restart deprecation notices used to point at the
+     * removed {@code /ui power off|reboot} command. Rewrite those links to
+     * {@code /ui stop|restart} while leaving any other customisation intact.
+     * Idempotent: a value without the old command names is untouched.
+     *
+     * @return number of upgraded values
+     */
+    private static int upgradePowerMessages(YamlConfiguration view) {
+        int upgraded = 0;
+        for (String root : new String[]{"messages", "messages_ru"}) {
+            String path = root + ".power.vanilla_deprecated";
+            String current = view.getString(path, null);
+            if (current == null) continue;
+            String updated = current
+                    .replace("/ui power off", "/ui stop")
+                    .replace("/ui power reboot", "/ui restart");
+            if (!updated.equals(current)) {
+                view.set(path, updated);
+                upgraded++;
+                ConsoleLogger.info("[Config/UI-Essentials] Upgraded " + path
+                        + ": replaced /ui power links with /ui stop|restart");
+            }
+        }
+        return upgraded;
+    }
+
+    /**
      * Vanilla {@code /op}, {@code /deop}, {@code /stop} and {@code /restart}
      * no longer belong to the command policy: they have dedicated
      * deprecated-but-allowed flows (repeat-to-confirm, console confirmation).
@@ -693,6 +721,24 @@ public final class AddonConfigManager {
             List<String> updated = new ArrayList<>(dangerous);
             boolean changed = false;
             boolean added = false;
+            boolean hadUiPower = false;
+            // /ui power split into /ui stop and /ui restart.
+            for (int i = 0; i < updated.size(); i++) {
+                String entry = updated.get(i);
+                if (entry != null && "ui power".equalsIgnoreCase(entry.trim())) {
+                    updated.set(i, "ui stop");
+                    hadUiPower = true;
+                    changed = true;
+                }
+            }
+            if (hadUiPower && updated.stream().noneMatch(existing -> "ui restart".equalsIgnoreCase(existing.trim()))) {
+                updated.add("ui restart");
+                changed = true;
+            }
+            if (hadUiPower) {
+                ConsoleLogger.info("[Config/UI-Guard] sudo.dangerous_commands: "
+                        + "replaced ui power with ui stop/ui restart");
+            }
             for (String entry : new String[]{"op", "deop", "stop", "restart", "ui uninstall"}) {
                 if (updated.stream().noneMatch(existing -> entry.equalsIgnoreCase(existing.trim()))) {
                     updated.add(entry);

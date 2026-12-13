@@ -494,7 +494,12 @@ public class HelpSubCommand implements SubCommand {
         cmd("codepane", "Code panel keys")
                 .u("give <player> <key> [flags]", "issue a key")
                 .u("list", "list issued keys");
-        cmd("power", "Server power management").u("off|reboot|schedule|...", "shutdown, restart or next scheduled restart");
+        cmd("stop", "Stop the server")
+                .u("[confirm|undo]", "request shutdown with a clickable chat confirmation; the console stops immediately")
+                .perm("ui.command.power.off", "ui.command.power.undo");
+        cmd("restart", "Restart the server")
+                .u("[confirm|undo]", "request restart with a clickable chat confirmation; the console restarts immediately")
+                .perm("ui.command.power.reboot", "ui.command.power.undo");
         cmd("autorestart", "Automatic restart schedule")
                 .u("on|off|status|skip|undoskip|reset", "control the scheduled restart")
                 .perm("ui.command.autorestart.toggle", "ui.command.autorestart.status",

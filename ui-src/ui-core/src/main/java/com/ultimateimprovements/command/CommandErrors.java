@@ -143,7 +143,7 @@ public final class CommandErrors {
     /**
      * 011: the command is disabled on this server (e.g. vanilla commands
      * superseded by /ui equivalents: /op|deop|stop|restart — use
-     * /ui op|deop, /ui power off|reboot).
+     * /ui op|deop, /ui stop|restart).
      */
     public static void commandDisabled(CommandSender sender) {
         send(sender, ERR_COMMAND_DISABLED, "general.errors.011",

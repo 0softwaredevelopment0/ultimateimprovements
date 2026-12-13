@@ -39,6 +39,7 @@ public class PowerManager {
     private boolean countdownScheduled;
     private RequestType countdownType;
     private long countdownEndsAtMillis;
+    private UUID countdownRequesterUuid;
 
     // Config: timeouts
     private int requestTimeout = 30;
@@ -134,6 +135,13 @@ public class PowerManager {
         return requesterUuid;
     }
 
+    /** @return true when the uuid owns the pending request or the active countdown. */
+    public boolean isRequester(UUID uuid) {
+        if (uuid == null) return false;
+        if (currentRequest != null && uuid.equals(requesterUuid)) return true;
+        return countdownActive && uuid.equals(countdownRequesterUuid);
+    }
+
     public void requestStop(String playerName, UUID playerUuid) {
         this.currentRequest = RequestType.STOP;
         this.requesterName = playerName;
@@ -155,7 +163,8 @@ public class PowerManager {
         timeoutTask = new BukkitRunnable() {
             @Override
             public void run() {
-                cancelRequest("Request timeout");
+                cancelRequest(MessagesManager.getString("power.request_timeout_reason",
+                        "confirmation window expired"));
             }
         };
         timeoutTask.runTaskLater(Main.getInstance(), 20L * requestTimeout);
@@ -177,11 +186,12 @@ public class PowerManager {
         }
 
         RequestType type = currentRequest;
+        UUID requestUuid = requesterUuid;
         currentRequest = null;
         requesterName = null;
         requesterUuid = null;
 
-        return startCountdown(type, countdownDuration, false);
+        return startCountdown(type, countdownDuration, false, requestUuid);
     }
 
     /**
@@ -191,7 +201,7 @@ public class PowerManager {
      */
     public boolean startScheduledPowerAction(RequestType type, int durationSeconds) {
         if (currentRequest != null || countdownActive) return false;
-        return startCountdown(type == null ? RequestType.RESTART : type, durationSeconds, true);
+        return startCountdown(type == null ? RequestType.RESTART : type, durationSeconds, true, null);
     }
 
     /**
@@ -231,8 +241,10 @@ public class PowerManager {
      * requested action when it reaches zero.
      *
      * @param scheduled true when triggered by {@code ScheduledRestartManager}
+     * @param requesterUuid uuid of the player who requested the action, or null
      */
-    private boolean startCountdown(RequestType type, int durationSeconds, boolean scheduled) {
+    private boolean startCountdown(RequestType type, int durationSeconds, boolean scheduled,
+                                   UUID requesterUuid) {
         if (countdownActive) return false;
 
         int duration = Math.max(1, durationSeconds);
@@ -240,6 +252,7 @@ public class PowerManager {
         countdownScheduled = scheduled;
         countdownType = type;
         countdownEndsAtMillis = System.currentTimeMillis() + duration * 1000L;
+        countdownRequesterUuid = requesterUuid;
 
         String actionMsg = type == RequestType.STOP
                 ? MessagesManager.getString("power.action_stop", "shutting down")
@@ -386,6 +399,7 @@ public class PowerManager {
         countdownScheduled = false;
         countdownType = null;
         countdownEndsAtMillis = 0L;
+        countdownRequesterUuid = null;
         countdownTask = null;
         if (activeBossBar != null) {
             activeBossBar.removeAll();
@@ -445,6 +459,40 @@ public class PowerManager {
     }
 
     /**
+     * Cancels any active countdown (manual or scheduled) and tells everyone.
+     *
+     * @return true when a countdown was actually running
+     */
+    public boolean cancelActiveCountdown(String cancelerName) {
+        if (!countdownActive) return false;
+
+        RequestType cancelledType = countdownType;
+        boolean scheduled = countdownScheduled;
+        if (countdownTask != null) {
+            countdownTask.cancel();
+            countdownTask = null;
+        }
+        finishCountdown();
+
+        String by = cancelerName == null || cancelerName.isBlank() ? "Console" : cancelerName;
+        String actionTitle = cancelledType == RequestType.STOP
+                ? MessagesManager.getString("power.action_stop_title", "Shutdown")
+                : MessagesManager.getString("power.action_restart_title", "Restart");
+        if (scheduled) {
+            Broadcast.sendWithConsole(MessagesManager.getString("power.scheduled_cancelled",
+                    "<dark_gray>[<dark_red>⚠</dark_red>]</dark_gray> <red>Scheduled %action% cancelled</red> <white>%by%</white><red>.</red>")
+                    .replace("%action%", actionTitle)
+                    .replace("%by%", by));
+        } else {
+            Broadcast.sendWithConsole(MessagesManager.getString("power.cancelled_manual",
+                    "<dark_gray>[<dark_red>⚠</dark_red>]</dark_gray> <red>Server %action% was cancelled</red> <white>%by%</white><red>.</red>")
+                    .replace("%action%", actionTitle)
+                    .replace("%by%", by));
+        }
+        return true;
+    }
+
+    /**
      * Computes the pitch for smooth acceleration by progress 0.0..1.0.
      */
     private float calcPitch(double progress) {
@@ -499,11 +547,15 @@ public class PowerManager {
      */
     public String undoRequest(String cancelerName) {
         if (currentRequest == null) {
-            // A scheduled countdown can be cancelled like a pending request;
-            // the slot is already consumed, so it will not fire again today.
-            if (isScheduledCountdownActive()) {
-                cancelScheduledCountdown(cancelerName);
-                return MessagesManager.getString("power.action_restart_title", "Restart");
+            // A scheduled or already-counting-down action can be cancelled like
+            // a pending request; the schedule slot is already consumed, so it
+            // will not fire again today.
+            if (countdownActive) {
+                String action = countdownType == RequestType.STOP
+                        ? MessagesManager.getString("power.action_stop_title", "Shutdown")
+                        : MessagesManager.getString("power.action_restart_title", "Restart");
+                cancelActiveCountdown(cancelerName);
+                return action;
             }
             return null;
         }
@@ -602,7 +654,7 @@ public class PowerManager {
                 // "We're shutting down!" — award to everyone online before the power action
                 CoreHooks.grantShutdownToAllOnline();
                 Bukkit.getServer().restart();
-            }, 20);
+            }, 1L);
         } else {
             Broadcast.sendWithConsole(MessagesManager.getString("power.direct_stop",
                     "<dark_gray>[<dark_red>⚠</dark_red>]</dark_gray> <red>Server shutting down (console command)...</red>"));
@@ -610,7 +662,7 @@ public class PowerManager {
                 // "We're shutting down!" — award to everyone online before the power action
                 CoreHooks.grantShutdownToAllOnline();
                 Bukkit.getServer().shutdown();
-            }, 20);
+            }, 1L);
         }
     }
 }
