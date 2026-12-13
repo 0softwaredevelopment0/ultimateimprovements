@@ -742,6 +742,51 @@ public final class EnchantSubcommand {
                         }
                         // Degradation requires an item with durability — skip silently
                     }
+                    case "blunting" -> {
+                        // The curse goes on any melee weapon or tool.
+                        if (com.ultimateimprovements.enchantment.blunting.Enchantment.isValidItem(item)) {
+                            if (isGive) {
+                                giveLevel(item, level,
+                                        com.ultimateimprovements.enchantment.blunting.Enchantment::setLevel,
+                                        com.ultimateimprovements.enchantment.blunting.Enchantment::getRegisteredEnchantment);
+                                count++;
+                            } else if (com.ultimateimprovements.enchantment.blunting.Enchantment.getLevel(item) > 0) {
+                                com.ultimateimprovements.enchantment.blunting.Enchantment.removeLevel(item);
+                                count++;
+                            }
+                        }
+                        // Blunting requires a weapon or tool — skip silently
+                    }
+                    case "vulnerability" -> {
+                        // The curse goes on any armor piece.
+                        if (com.ultimateimprovements.enchantment.vulnerability.Enchantment.isValidItem(item)) {
+                            if (isGive) {
+                                giveLevel(item, level,
+                                        com.ultimateimprovements.enchantment.vulnerability.Enchantment::setLevel,
+                                        com.ultimateimprovements.enchantment.vulnerability.Enchantment::getRegisteredEnchantment);
+                                count++;
+                            } else if (com.ultimateimprovements.enchantment.vulnerability.Enchantment.getLevel(item) > 0) {
+                                com.ultimateimprovements.enchantment.vulnerability.Enchantment.removeLevel(item);
+                                count++;
+                            }
+                        }
+                        // Vulnerability requires an armor piece — skip silently
+                    }
+                    case "disappearance" -> {
+                        // The curse goes on any item with durability.
+                        if (com.ultimateimprovements.enchantment.disappearance.Enchantment.isValidItem(item)) {
+                            if (isGive) {
+                                giveLevel(item, level,
+                                        com.ultimateimprovements.enchantment.disappearance.Enchantment::setLevel,
+                                        com.ultimateimprovements.enchantment.disappearance.Enchantment::getRegisteredEnchantment);
+                                count++;
+                            } else if (com.ultimateimprovements.enchantment.disappearance.Enchantment.getLevel(item) > 0) {
+                                com.ultimateimprovements.enchantment.disappearance.Enchantment.removeLevel(item);
+                                count++;
+                            }
+                        }
+                        // Disappearance requires an item with durability — skip silently
+                    }
                     case "attack_aoe" -> {
                         if (com.ultimateimprovements.enchantment.attackaoe.Enchantment.isValidTool(item)) {
                             if (isGive) {
