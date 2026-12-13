@@ -90,6 +90,21 @@ public final class DurationUtil {
         return out.length() == 0 ? "0s" : out.toString();
     }
 
+    /**
+     * Compact duration for cooldown placeholders: exact whole seconds stay
+     * integer ({@code 1s}, {@code 15s}), sub-second and fractional values keep
+     * one decimal ({@code 0.4s}, {@code 1.5s}), and anything from ten seconds
+     * up uses {@link #format(long)} ({@code 2m 5s}).
+     */
+    public static String formatCooldown(long millis) {
+        long safe = Math.max(0L, millis);
+        if (safe < 10_000L) {
+            if (safe % 1000L == 0L) return (safe / 1000L) + "s";
+            return String.format(Locale.ROOT, "%.1fs", safe / 1000.0D);
+        }
+        return format(safe);
+    }
+
     private static void appendUnit(StringBuilder out, long amount, String unit) {
         if (amount <= 0L) return;
         if (out.length() > 0) out.append(' ');

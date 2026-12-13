@@ -56,4 +56,16 @@ class DurationUtilTest {
         assertEquals("1d 2h 3m 4s", DurationUtil.format(
                 86_400_000L + 2L * 3_600_000L + 3L * 60_000L + 4_000L));
     }
+
+    @Test
+    @DisplayName("cooldown formatting keeps sub-second precision")
+    void formatCooldown() {
+        assertEquals("0s", DurationUtil.formatCooldown(0L));
+        assertEquals("1s", DurationUtil.formatCooldown(1000L));
+        assertEquals("0.4s", DurationUtil.formatCooldown(420L));
+        assertEquals("1.5s", DurationUtil.formatCooldown(1500L));
+        assertEquals("9.9s", DurationUtil.formatCooldown(9_900L));
+        assertEquals("10s", DurationUtil.formatCooldown(10_000L));
+        assertEquals("2m 5s", DurationUtil.formatCooldown(125_000L));
+    }
 }
