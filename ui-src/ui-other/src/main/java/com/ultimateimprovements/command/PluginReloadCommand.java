@@ -103,8 +103,6 @@ public class PluginReloadCommand implements CommandExecutor, TabCompleter {
         registry.register(LegacySubCommandAdapter.of("modules", ModulesSubcommand::execute));
         registry.register(LegacySubCommandAdapter.of("vanish",
                 (s, a) -> { MiscSubcommand.vanish(s, a); return true; }));
-        registry.register(LegacySubCommandAdapter.of("notes",
-                (s, a) -> { MiscSubcommand.notes(s); return true; }));
         registry.register(LegacySubCommandAdapter.of("setrad", RadiationSubcommand::execute));
         // ── Renamed toggles (old names removed): on|off with dedicated permissions ──
         registry.register(LegacySubCommandAdapter.of("showspeed",

@@ -78,7 +78,7 @@ The player-oriented addons include:
 - item integrity (0–100%) with anvil repair/combination and XP-based mending;
 - charged totem mechanics;
 - elytra wear;
-- vanish and player-notes systems;
+- vanish system;
 - minecart speed and related effects;
 - player action utilities such as heal, feed, fly, god mode and suicide countdown.
 

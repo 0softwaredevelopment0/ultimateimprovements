@@ -293,20 +293,6 @@ public final class CoreHooks {
         if (pa != null) pa.scanExistingAccelerators();
     }
 
-    // ── Notes GUI (installed by the items addon) ─────────────────────────
-
-    private static volatile Consumer<Player> notesOpener = p -> {};
-
-    /** Installed by the items addon. */
-    public static void setNotesOpener(Consumer<Player> opener) {
-        notesOpener = opener != null ? opener : p -> {};
-    }
-
-    /** Opens the notes GUI for the player (no-op when the items addon is absent). */
-    public static void openNotesGui(Player player) {
-        if (player != null) notesOpener.accept(player);
-    }
-
     // ── Exp-bottle split (installed by ui-other) ─────────────────────────
 
     /** Contract of the exp-split bottle, implemented by UI-Other. */

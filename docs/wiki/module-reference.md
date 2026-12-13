@@ -150,7 +150,6 @@ The names below are taken from the current addon registrars and module classes. 
 |---|---|
 | `Crafting` ⚡ | Custom crafting infrastructure. |
 | `EntityLocator`, `Antimatter`, `ExpBottleUpgrade` | Locator, antimatter and experience-bottle mechanics. |
-| `Notes` | Player utility notes feature. |
 | `UnbreakableBreaker`, `ParticleAccelerator` | Special block-breaker and accelerator mechanics. |
 | `ItemEnchantListeners` | Item/enchantment listener bundle. |
 | `RemoteDetonator`, `FireCharge` | Remote TNT binding and fire-charge projectile behavior. |

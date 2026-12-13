@@ -152,15 +152,6 @@ public final class ItemsModules {
             }
         });
 
-        // Notes
-        mm.register(new SimpleModule("Notes", "mechanics/features/notes", false) {
-            @Override
-            protected void onInit(JavaPlugin plugin) throws Exception {
-                NotesManager.init();
-                CoreHooks.setNotesOpener(NotesGUI::openMainGUI);
-            }
-        });
-
         // UnbreakableBreaker
         mm.register(new SimpleModule("UnbreakableBreaker", "mechanics/features/unbreakable_breaker", false) {
             @Override

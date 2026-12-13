@@ -29,7 +29,7 @@ These are part of SQLite's active database state and should not be casually dele
 The shared database is used for durable state across multiple feature areas, including:
 
 - authentication users, sessions and lockouts;
-- player homes and notes;
+- player homes;
 - player radiation and settings;
 - punishment, warning and moderation records;
 - whitelist/blacklist and reports;
@@ -47,7 +47,7 @@ Examples documented by the project:
 
 | State | Persistence |
 |---|---|
-| Player homes and notes | Stored persistently |
+| Player homes | Stored persistently |
 | Authentication sessions/lockouts | Stored persistently |
 | Punishment and report records | Stored persistently |
 | Energy battery charge and selected structure state | Stored persistently |

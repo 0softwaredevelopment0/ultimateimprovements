@@ -381,18 +381,6 @@ public class DatabaseInit {
             """);
 
         // =========================
-        // 📝 NOTES
-        // =========================
-        st.execute("""
-            CREATE TABLE IF NOT EXISTS notes (
-                player_uuid TEXT NOT NULL,
-                slot_number INTEGER NOT NULL,
-                content TEXT NOT NULL DEFAULT '',
-                PRIMARY KEY (player_uuid, slot_number)
-            );
-        """);
-
-        // =========================
         // 🏠 PLAYER HOMES
         // =========================
         st.execute("""

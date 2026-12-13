@@ -148,7 +148,7 @@ public final class AddonCatalog {
                 "server_lockdown", "stresstest");
         routeMsg("UI-World", "meteor", "nether_portal", "structure_integrity", "wireless_redstone");
         routeMsg("UI-Other", "changedimmension",
-                "notes", "death_logger",
+                "death_logger",
                 "structures", "space",
                 "kits", "expsplit",
                 "durability", "showcraft", "craftrecipe");

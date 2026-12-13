@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.37.0-alpha.1] - 2026-12-13
+
+### Removed
+- **`/ui notes` and the whole notes system.** The personal notepad GUI
+  (opened as a 54-slot chest of books backed by the `notes` table) was a
+  legacy feature and is gone: the command, its `ui.command.notes` permission,
+  the `misc.notes_*` messages, the `Notes` module in UI-Items, the
+  `CoreHooks` opener hook and the `notes` table creation. Existing `notes`
+  rows are left untouched in the database.
+
 ## [1.36.0-alpha.10] - 2026-12-13
 
 ### Added

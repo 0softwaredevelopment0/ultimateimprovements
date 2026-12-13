@@ -124,7 +124,6 @@ public final class Permissions {
     public static final String CMD_CRAFTRECIPE = "ui.command.craftrecipe";
     public static final String CMD_RADVIEW = "ui.command.radview";
     public static final String CMD_VANISH = "ui.command.vanish";
-    public static final String CMD_NOTES = "ui.command.notes";
     public static final String CMD_UNLOCK = "ui.command.unlock";
     public static final String CMD_SUICIDE = "ui.command.suicide";
     public static final String CMD_FORCESUICIDE = "ui.command.forcesuicide";
@@ -607,7 +606,6 @@ public final class Permissions {
                 new Permission(CMD_CRAFTRECIPE, "Free-craft any recipe without resources (/ui craftrecipe)", PermissionDefault.OP),
                 new Permission(CMD_RADVIEW, "Admin radiation view overlay (/ui radview on|off)", PermissionDefault.FALSE),
                 new Permission(CMD_VANISH, "Vanish players", PermissionDefault.FALSE),
-                new Permission(CMD_NOTES, "Open notes GUI", PermissionDefault.FALSE),
                 new Permission(CMD_UNLOCK, "Unlock books and signs", PermissionDefault.FALSE),
                 new Permission(CMD_SUICIDE, "Kill yourself (with confirmation)", PermissionDefault.FALSE),
                 new Permission(CMD_FORCESUICIDE, "Force another player to suicide", PermissionDefault.FALSE),
