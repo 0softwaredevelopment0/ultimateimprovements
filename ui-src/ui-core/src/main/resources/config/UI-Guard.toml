@@ -211,6 +211,28 @@ enabled = false
 # Default: []
 disabled_commands = []
 
+# Anti-cheat check (/ui check): the command allow-list while frozen and the
+# automatic timeout of console-started checks.
+
+[check]
+# Commands a checked player may still run while frozen. Entries are matched
+# against the command without the leading slash, case-insensitively; /ui and
+# /ultimateimprovements are the same command.
+# A ` *` token is a wildcard matching zero or more remaining tokens, so
+# "ui chatchnl *" allows /ui chatchnl and every subcommand of it
+# (/ui chatchnl check, /ui chatchnl private <player>, ...).
+# An empty list blocks every command.
+# Default: ["ui chatchnl *"]
+command_whitelist = ["ui chatchnl *"]
+
+# How long a check started by the console may last before it ends automatically
+# with the reason "Time out" (console checks cannot be finished from chat).
+# Format: <number>s|m|h|d (seconds, minutes, hours, days). "0s" disables the
+# timeout. The deadline is saved to the database and keeps counting across
+# server restarts.
+# Default: "30m"
+console_timeout = "30m"
+
 # GSit /spin guard — protection against the GSit version-mismatch bug that
 # leaves the player INVISIBLE for everyone else after using /spin.
 # Opt-in: keep disabled unless the installed GSit build does not match the
@@ -549,9 +571,13 @@ resumed = "<dark_red>❌ <red><bold>ПРОВЕРКА ПРОДОЛЖЕНА"
 paused_note = "<gray>Ваша проверка была приостановлена, пока вы были офлайн."
 # Default: <gray>Теперь она продолжена. Вы всё ещё заморожены.
 frozen_note = "<gray>Теперь она продолжена. Вы всё ещё заморожены."
+# Default: <yellow>⚠ <white><bold>ВРЕМЯ ПРОВЕРКИ ИСТЕКЛО!
+timed_out = "<yellow>⚠ <white><bold>ВРЕМЯ ПРОВЕРКИ ИСТЕКЛО!"
+# Default: <gray>Причина: <white>Time out</white>
+timeout_reason = "<gray>Причина: <white>Time out</white>"
 
 # inspector section.
-# Placeholders: %suspect%
+# Placeholders: %suspect%, %time%
 [messages_ru.check.inspector]
 # Default: <green>✔</green> <white>Проверка начата для</white> <yellow>%suspect%</yellow><white>.</white>
 started = "<green>✔</green> <white>Проверка начата для</white> <yellow>%suspect%</yellow><white>.</white>"
@@ -567,6 +593,10 @@ suspect_left = "<yellow>⚠</yellow> <white>Проверяемый игрок</w
 rejoined = "<green>✔</green> <white>Игрок</white> <yellow>%suspect%</yellow> <white>переподключился — проверка продолжена автоматически.</white>"
 # Default: <gray>Телепортировано к новому местоположению подозреваемого.</gray>
 teleported = "<gray>Телепортировано к новому местоположению подозреваемого.</gray>"
+# Default: <yellow>⏰</yellow> <white>Проверка</white> <yellow>%suspect%</yellow> <white>истекла по времени</white> <gray>(причина: Time out)</gray>
+timed_out = "<yellow>⏰</yellow> <white>Проверка</white> <yellow>%suspect%</yellow> <white>истекла по времени</white> <gray>(причина: Time out)</gray>"
+# Default: <gray>Эта консольная проверка автоматически завершится через</gray> <yellow>%time%</yellow><gray>.</gray>
+timeout_info = "<gray>Эта консольная проверка автоматически завершится через</gray> <yellow>%time%</yellow><gray>.</gray>"
 
 # codepanel section.
 [messages.codepanel]
@@ -832,9 +862,13 @@ resumed = "<dark_red>❌ <red><bold>VERIFICATION RESUMED"
 paused_note = "<gray>Your check was paused while you were offline."
 # Default: <gray>It has now resumed. You are still frozen.
 frozen_note = "<gray>It has now resumed. You are still frozen."
+# Default: <yellow>⚠ <white><bold>CHECK TIMED OUT!
+timed_out = "<yellow>⚠ <white><bold>CHECK TIMED OUT!"
+# Default: <gray>Reason: <white>Time out</white>
+timeout_reason = "<gray>Reason: <white>Time out</white>"
 
 # inspector section.
-# Placeholders: %suspect%
+# Placeholders: %suspect%, %time%
 [messages.check.inspector]
 # Default: <green>✔</green> <white>Check started for</white> <yellow>%suspect%</yellow><white>.</white>
 started = "<green>✔</green> <white>Check started for</white> <yellow>%suspect%</yellow><white>.</white>"
@@ -850,6 +884,10 @@ suspect_left = "<yellow>⚠</yellow> <white>Checked player</white> <yellow>%susp
 rejoined = "<green>✔</green> <white>Player</white> <yellow>%suspect%</yellow> <white>rejoined — check resumed automatically.</white>"
 # Default: <gray>Teleported to suspect's new location.</gray>
 teleported = "<gray>Teleported to suspect's new location.</gray>"
+# Default: <yellow>⏰</yellow> <white>Check for</white> <yellow>%suspect%</yellow> <white>timed out</white> <gray>(reason: Time out)</gray>
+timed_out = "<yellow>⏰</yellow> <white>Check for</white> <yellow>%suspect%</yellow> <white>timed out</white> <gray>(reason: Time out)</gray>"
+# Default: <gray>This console check ends automatically after</gray> <yellow>%time%</yellow><gray>.</gray>
+timeout_info = "<gray>This console check ends automatically after</gray> <yellow>%time%</yellow><gray>.</gray>"
 
 [messages.maintenance]
 # Message text (MiniMessage).

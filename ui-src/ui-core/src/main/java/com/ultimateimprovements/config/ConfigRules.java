@@ -572,6 +572,9 @@ final class ConfigRules {
             bool("packet_guard.log"),
             bool("packet_guard.log_inject"),
 
+            stringList("check.command_whitelist"),
+            notBlank("check.console_timeout", 16),
+
             bool("redstone_guard.enabled"),
             dbl("redstone_guard.mspt_threshold", 0, 10000),
             integer("redstone_guard.chunk_iterations_limit", 1, Integer.MAX_VALUE),

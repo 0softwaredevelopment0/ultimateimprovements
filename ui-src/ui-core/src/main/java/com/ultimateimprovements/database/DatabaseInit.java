@@ -341,27 +341,31 @@ public class DatabaseInit {
                     inspector_yaw FLOAT NOT NULL DEFAULT 0,
                     inspector_pitch FLOAT NOT NULL DEFAULT 0,
                     started_at INTEGER NOT NULL DEFAULT 0,
-                    suspect_state TEXT
+                    suspect_state TEXT,
+                    timeout_at INTEGER NOT NULL DEFAULT 0
                 );
             """);
 
-            // Migration: suspect_state for checks created before this version.
+            // Migrations for checks created by older versions.
             try {
                 java.sql.ResultSet cols = con.createStatement().executeQuery(
                         "PRAGMA table_info(active_checks)");
                 boolean hasState = false;
+                boolean hasTimeout = false;
                 while (cols.next()) {
-                    if ("suspect_state".equalsIgnoreCase(cols.getString("name"))) {
-                        hasState = true;
-                        break;
-                    }
+                    String column = cols.getString("name");
+                    if ("suspect_state".equalsIgnoreCase(column)) hasState = true;
+                    if ("timeout_at".equalsIgnoreCase(column)) hasTimeout = true;
                 }
                 cols.close();
                 if (!hasState) {
                     st.execute("ALTER TABLE active_checks ADD COLUMN suspect_state TEXT");
                 }
+                if (!hasTimeout) {
+                    st.execute("ALTER TABLE active_checks ADD COLUMN timeout_at INTEGER NOT NULL DEFAULT 0");
+                }
             } catch (Exception e) {
-                ConsoleLogger.warn("[DB] active_checks suspect_state migration: " + e.getMessage());
+                ConsoleLogger.warn("[DB] active_checks migration: " + e.getMessage());
             }
 
         // =========================

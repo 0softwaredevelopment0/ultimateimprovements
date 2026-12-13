@@ -14,6 +14,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -393,6 +394,21 @@ public class ChatManager implements Listener {
             format = staticFormat;
         }
 
+        // CHECK channel is only valid while the player is actually being
+        // checked. Once the check ends the stale channel is reset, so the
+        // player does not keep talking into a channel nobody receives.
+        if (channel == ChatChannel.CHECK) {
+            CheckBridge checkBridge = CheckBridge.get();
+            if (checkBridge == null || !checkBridge.isBeingChecked(player)) {
+                // Persist the reset on the main thread; this handler is async.
+                Bukkit.getScheduler().runTask(Main.getInstance(),
+                        () -> PlayerChannelManager.setChannel(player, ChatChannel.GLOBAL));
+                channel = ChatChannel.GLOBAL;
+                format = channelFormats.get(channel);
+                if (format == null || format.isEmpty()) format = staticFormat;
+            }
+        }
+
         // CONSOLE channel — the message is executed as a console command.
         // No chat format is broadcast: nothing is written to chat by this plugin.
         if (channel == ChatChannel.CONSOLE) {
@@ -537,9 +553,23 @@ public class ChatManager implements Listener {
             recipients = resolveChannelRecipients(player, channel);
         }
 
+        // Console inspector: a console-started check has no player inspector, so
+        // the suspect's check-channel messages are delivered to the console like
+        // a regular player would receive them.
+        CommandSender consoleInspector = null;
+        if (mode == Mode.CHANNELS && channel == ChatChannel.CHECK) {
+            CheckBridge checkBridge = CheckBridge.get();
+            CommandSender sender = checkBridge != null ? checkBridge.getInspectorSender(player) : null;
+            if (sender != null && !(sender instanceof Player)) {
+                consoleInspector = sender;
+            }
+        }
+
         if (recipients == null || recipients.isEmpty()) {
-            for (Player online : Bukkit.getOnlinePlayers()) {
-                online.sendMessage(broadcast);
+            if (consoleInspector == null) {
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    online.sendMessage(broadcast);
+                }
             }
         } else {
             for (Player recipient : recipients) {
@@ -550,8 +580,12 @@ public class ChatManager implements Listener {
             }
         }
 
-        // Console log
-        ConsoleLogger.info(PlainTextComponentSerializer.plainText().serialize(broadcast));
+        if (consoleInspector != null) {
+            consoleInspector.sendMessage(broadcast);
+        } else {
+            // Console log (a console recipient already prints the message)
+            ConsoleLogger.info(PlainTextComponentSerializer.plainText().serialize(broadcast));
+        }
 
         // Ping sounds
         if (!pingedPlayers.isEmpty()) {
@@ -608,15 +642,15 @@ public class ChatManager implements Listener {
                 }
             }
             case CHECK -> {
-                // Messages go ONLY to the inspector (moderator).
-                // If the player is no longer under a check, fall back to global.
+                // Messages go ONLY to the inspector (moderator or console).
+                // The caller resets a stale check channel when the player is no
+                // longer being checked, so there is deliberately no fallback
+                // broadcast to every online player.
                 result.add(sender);
                 CheckBridge bridge = CheckBridge.get();
                 Player inspector = bridge != null ? bridge.getInspector(sender) : null;
                 if (inspector != null && inspector.isOnline()) {
                     result.add(inspector);
-                } else {
-                    result.addAll(Bukkit.getOnlinePlayers());
                 }
             }
         }

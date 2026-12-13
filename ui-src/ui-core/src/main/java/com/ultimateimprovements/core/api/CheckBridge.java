@@ -1,5 +1,6 @@
 package com.ultimateimprovements.core.api;
 
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 /**
@@ -17,6 +18,15 @@ public interface CheckBridge {
      * or {@code null} if the player is not under an active check.
      */
     Player getInspector(Player suspect);
+
+    /**
+     * Returns the recipient of the suspect's check-channel chat: the player
+     * inspector, or the console sender for a console-started check. Returns
+     * {@code null} if the player is not under an active check.
+     */
+    default CommandSender getInspectorSender(Player suspect) {
+        return getInspector(suspect);
+    }
 
     /** Returns {@code true} if the player is currently being checked. */
     boolean isBeingChecked(Player player);

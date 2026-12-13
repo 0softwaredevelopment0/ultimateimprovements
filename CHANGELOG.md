@@ -3,6 +3,35 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.38.0-alpha.1] - 2026-12-13
+
+### Added
+- **Command allow-list while under check.** A frozen player can no longer run
+  commands except those matching the new `check.command_whitelist` config list
+  (default `["ui chatchnl *"]`). Entries are case-insensitive, accept the
+  `/ui` and `/ultimateimprovements` aliases, and a trailing `*` matches zero or
+  more tokens, so the default allows `/ui chatchnl` and every subcommand —
+  including `/ui chatchnl check`. `/ui uncheck` and every other command stay
+  blocked.
+- **Console-check timeout.** `/ui check <player>` from the console now gets a
+  deadline from `check.console_timeout` (default `30m`; format `s`/`m`/`h`/`d`,
+  `0s` disables it). When it passes, the check ends automatically with the
+  reason "Time out" and the suspect is unfrozen. The deadline is stored in the
+  new `active_checks.timeout_at` column, so it keeps counting across server
+  restarts and an already expired check is ended on startup.
+- **Check channel reaches the console inspector.** For a console-started check,
+  the suspect's `[C]` check-channel messages are delivered to the console like a
+  regular player inspector, instead of falling back to a broadcast to every
+  online player.
+- **New config messages** for the timeout in EN and RU: `messages.check.suspect`
+  `timed_out`/`timeout_reason` and `messages.check.inspector`
+  `timed_out`/`timeout_info`.
+
+### Fixed
+- **The check channel no longer leaks to all online players** when a check has
+  no online player inspector; a stale check channel is reset to global when the
+  check is over.
+
 ## [1.37.0-alpha.1] - 2026-12-13
 
 ### Removed

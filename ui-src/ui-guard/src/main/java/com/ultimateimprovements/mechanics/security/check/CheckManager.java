@@ -4,6 +4,7 @@ import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.api.CheckBridge;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.DatabaseManager;
+import com.ultimateimprovements.mechanics.security.consolelockdown.ConsoleLockdownManager;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.PlayerState;
@@ -13,10 +14,13 @@ import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -39,7 +43,20 @@ public class CheckManager {
     /** Inspector name stored for console / RCON initiated checks. */
     public static final String CONSOLE_INSPECTOR_NAME = "Console";
 
+    /** Default allow-list while frozen: the check chat channel only. */
+    private static final List<String> DEFAULT_COMMAND_WHITELIST = List.of("ui chatchnl *");
+    /** Default timeout of a console-started check. */
+    private static final long DEFAULT_CONSOLE_TIMEOUT_MS = 30L * 60 * 1000; // 30 minutes
+
+    /** How often the timeout deadlines are re-checked. */
+    private static final long TIMEOUT_TICK_INTERVAL = 20L; // 1 second
+
     private static CheckManager instance;
+
+    /** Commands a frozen player may still run (from {@code check.command_whitelist}). */
+    private static volatile List<String> commandWhitelist = DEFAULT_COMMAND_WHITELIST;
+    /** How long a console-started check may last (0 = no timeout). */
+    private static volatile long consoleTimeoutMs = DEFAULT_CONSOLE_TIMEOUT_MS;
 
     /**
      * Synthetic inspector ids created by console / RCON. They are never online
@@ -70,11 +87,25 @@ public class CheckManager {
     // suspect UUID → inspector name (to restore the title on reconnect/restart)
     private final Map<UUID, String> suspectInspectorNames = new ConcurrentHashMap<>();
 
+    // inspector UUID → deadline (epoch millis) of a console-started check
+    private final Map<UUID, Long> checkDeadlines = new ConcurrentHashMap<>();
+
+    // Repeating task that ends console checks whose deadline has passed
+    private BukkitTask timeoutTask;
+
     private CheckManager() {}
 
     public static void init() {
+        // A soft reload re-initialises this manager in place; stop the previous
+        // timeout task so it does not keep scanning the abandoned maps.
+        if (instance != null && instance.timeoutTask != null) {
+            instance.timeoutTask.cancel();
+            instance.timeoutTask = null;
+        }
         instance = new CheckManager();
+        reloadConfig();
         instance.loadPersistedChecks();
+        instance.startTimeoutTask();
         // Bridge so the chat module (UI-Chat) can route the [C] check channel
         // to the inspector without depending on UI-Other.
         CheckBridge.register(new CheckBridge() {
@@ -84,11 +115,65 @@ public class CheckManager {
             }
 
             @Override
+            public CommandSender getInspectorSender(Player suspect) {
+                return CheckManager.getInspectorSender(suspect);
+            }
+
+            @Override
             public boolean isBeingChecked(Player player) {
                 return CheckManager.isBeingChecked(player);
             }
         });
         ConsoleLogger.info("[CheckManager] ✔ Initialized.");
+    }
+
+    /** Re-reads the allow-list and the console-check timeout from the config. */
+    public static void reloadConfig() {
+        Main plugin = Main.getInstance();
+        if (plugin == null) return;
+
+        List<String> configured = plugin.getConfig().getStringList("check.command_whitelist");
+        commandWhitelist = configured == null ? DEFAULT_COMMAND_WHITELIST : List.copyOf(configured);
+
+        String rawTimeout = plugin.getConfig().getString("check.console_timeout", "30m");
+        long parsed = ConsoleLockdownManager.parseTimeToMillis(rawTimeout);
+        if (parsed < 0) {
+            ConsoleLogger.warn("[CheckManager] Invalid check.console_timeout '"
+                    + rawTimeout + "' — expected <number><s|m|h|d>; using 30m.");
+            parsed = DEFAULT_CONSOLE_TIMEOUT_MS;
+        }
+        consoleTimeoutMs = parsed;
+    }
+
+    /** @return true when a frozen player is allowed to run this command. */
+    static boolean isCommandAllowed(String rawCommand) {
+        return CheckCommandMatcher.matches(rawCommand, commandWhitelist);
+    }
+
+    private void startTimeoutTask() {
+        timeoutTask = new BukkitRunnable() {
+            @Override
+            public void run() {
+                processTimeouts();
+            }
+        }.runTaskTimer(Main.getInstance(), TIMEOUT_TICK_INTERVAL, TIMEOUT_TICK_INTERVAL);
+    }
+
+    /**
+     * Ends every console-started check whose deadline has passed. The deadline
+     * is persisted in the DB, so a restart does not reset the timer: an already
+     * expired check is ended on the first tick after startup.
+     */
+    private void processTimeouts() {
+        long now = System.currentTimeMillis();
+        for (Map.Entry<UUID, UUID> entry : new ArrayList<>(activeChecks.entrySet())) {
+            UUID inspectorId = entry.getKey();
+            Long deadline = checkDeadlines.get(inspectorId);
+            if (deadline == null || deadline <= 0 || now < deadline) continue;
+            // The check may have been ended/replaced while iterating.
+            if (!entry.getValue().equals(activeChecks.get(inspectorId))) continue;
+            timeoutCheck(inspectorId, entry.getValue());
+        }
     }
 
     public static CheckManager getInstance() {
@@ -100,23 +185,28 @@ public class CheckManager {
     // =========================
     public static boolean startCheck(Player inspector, Player suspect) {
         return startCheck(new InspectorRef(inspector.getUniqueId(), inspector.getName(), inspector),
-                inspector, suspect);
+                inspector, suspect, 0L);
     }
 
     /**
      * Console / RCON starts a check without a player inspector. The suspect is
      * frozen exactly like a player-run check; there is no inspector teleport or
-     * return trip, and the suspect is told the inspector is "Console".
+     * return trip, and the suspect is told the inspector is "Console". Because
+     * the console cannot end a check from chat, every console check gets a
+     * deadline ({@code check.console_timeout}) and is ended automatically with
+     * the reason "Time out" when it passes.
      */
     public static boolean startConsoleCheck(CommandSender console, Player suspect) {
         InspectorRef ref = new InspectorRef(UUID.randomUUID(), CONSOLE_INSPECTOR_NAME, null);
         consoleInspectors.add(ref.id());
-        boolean started = startCheck(ref, console, suspect);
+        long timeoutAt = consoleTimeoutMs > 0 ? System.currentTimeMillis() + consoleTimeoutMs : 0L;
+        boolean started = startCheck(ref, console, suspect, timeoutAt);
         if (!started) consoleInspectors.remove(ref.id());
         return started;
     }
 
-    private static boolean startCheck(InspectorRef inspector, CommandSender reply, Player suspect) {
+    private static boolean startCheck(InspectorRef inspector, CommandSender reply, Player suspect,
+                                      long timeoutAt) {
         if (instance == null) return false;
         if (inspector.player() != null && inspector.player().equals(suspect)) {
             reply.sendMessage(MessageUtil.parse(msg("start.cannot_check_self", "<red>❌ You cannot check yourself!</red>")));
@@ -154,8 +244,11 @@ public class CheckManager {
         // Save inspector name for rejoin/restart
         instance.suspectInspectorNames.put(suspectId, inspector.name());
 
+        // Deadline of a console-started check (0 = no timeout)
+        if (timeoutAt > 0) instance.checkDeadlines.put(inspectorId, timeoutAt);
+
         // Persist the check so it survives a restart
-        persistCheck(inspector, suspect);
+        persistCheck(inspector, suspect, timeoutAt);
 
         // Send the persistent title
         sendCheckTitle(suspect, inspector.name());
@@ -180,6 +273,11 @@ public class CheckManager {
                 .replace("%suspect%", suspect.getName())));
         reply.sendMessage(MessageUtil.parse(msg("inspector.howto", "<gray>Use </gray><white>/ui uncheck %suspect%</white><gray> when finished.</gray>")
                 .replace("%suspect%", suspect.getName())));
+        if (inspector.player() == null && timeoutAt > 0) {
+            reply.sendMessage(MessageUtil.parse(msg("inspector.timeout_info",
+                            "<gray>This console check ends automatically after</gray> <yellow>%time%</yellow><gray>.</gray>")
+                    .replace("%time%", formatTimeout(consoleTimeoutMs))));
+        }
 
         ConsoleLogger.info(
                 "[CheckManager] " + inspector.name() + " started checking " + suspect.getName());
@@ -218,43 +316,123 @@ public class CheckManager {
         String inspectorName = instance.suspectInspectorNames.getOrDefault(suspectId, CONSOLE_INSPECTOR_NAME);
         Player inspector = isConsoleInspector(inspectorId) ? null : Bukkit.getPlayer(inspectorId);
 
+        removeCheckState(inspectorId, suspectId);
+        returnInspector(inspectorId, inspector);
+        finishSuspect(suspect, suspectId, inspectorName, EndReason.COMPLETED);
+        notifyEnd(reply, inspector, suspect.getName(), EndReason.COMPLETED);
+
+        ConsoleLogger.info(
+                "[CheckManager] " + inspectorName + " ended check for " + suspect.getName());
+        return true;
+    }
+
+    /** Why a check ended — decides which messages the suspect receives. */
+    private enum EndReason { COMPLETED, TIMEOUT }
+
+    /** Removes every in-memory and DB trace of one check. */
+    private static void removeCheckState(UUID inspectorId, UUID suspectId) {
         instance.activeChecks.remove(inspectorId);
         instance.suspectToInspector.remove(suspectId);
         instance.suspectInspectorNames.remove(suspectId);
+        instance.checkDeadlines.remove(inspectorId);
         consoleInspectors.remove(inspectorId);
         removePersistedCheck(inspectorId);
+    }
 
-        // Teleport inspector back to original location
+    /** Teleports a player inspector back to their pre-check location. */
+    private static void returnInspector(UUID inspectorId, Player inspector) {
         Location originalLoc = instance.inspectorLocations.remove(inspectorId);
         if (originalLoc != null && inspector != null && inspector.isOnline()) {
             inspector.teleport(originalLoc);
             inspector.sendMessage(MessageUtil.parse(msg("inspector.returned", "<gray>You have been teleported back to your original location.</gray>")));
         }
+    }
 
-        // Clear title, unfreeze, complete messages
+    /**
+     * Unfreezes the suspect (when online) and sends the outcome. Timeouts show
+     * the "Time out" reason so the player can tell a timeout from a normal
+     * completion.
+     */
+    private static void finishSuspect(Player suspect, UUID suspectId, String inspectorName, EndReason reason) {
         clearCheckTitle(suspect);
         clearPersistedFrozenState(suspectId);
-        if (suspect.isOnline()) {
-            PlayerState.restore(suspect, instance.frozenStates.remove(suspectId));
-            suspect.sendMessage("");
+        if (suspect == null || !suspect.isOnline()) {
+            instance.frozenStates.remove(suspectId);
+            return;
+        }
+
+        PlayerState.restore(suspect, instance.frozenStates.remove(suspectId));
+        suspect.sendMessage("");
+        if (reason == EndReason.TIMEOUT) {
+            suspect.sendMessage(MessageUtil.parse(msg("suspect.timed_out",
+                    "<yellow>⚠ <white><bold>CHECK TIMED OUT!")));
+            suspect.sendMessage(MessageUtil.parse(msg("suspect.separator", "<gray>━━━━━━━━━━━━━━━━━━━━━")));
+            suspect.sendMessage(MessageUtil.parse(msg("suspect.timeout_reason",
+                    "<gray>Reason: <white>Time out</white>")));
+            suspect.sendMessage(MessageUtil.parse(msg("suspect.inspector", "<white>Inspector: <yellow>%inspector%")
+                    .replace("%inspector%", inspectorName)));
+        } else {
             suspect.sendMessage(MessageUtil.parse(msg("suspect.completed", "<green>✔ <white><bold>CHECK COMPLETE!")));
             suspect.sendMessage(MessageUtil.parse(msg("suspect.separator", "<gray>━━━━━━━━━━━━━━━━━━━━━")));
             suspect.sendMessage(MessageUtil.parse(msg("suspect.inspector", "<white>Inspector: <yellow>%inspector%")
                     .replace("%inspector%", inspectorName)));
-            suspect.sendMessage(MessageUtil.parse(msg("suspect.separator", "<gray>━━━━━━━━━━━━━━━━━━━━━")));
-            suspect.sendMessage("");
         }
+        suspect.sendMessage(MessageUtil.parse(msg("suspect.separator", "<gray>━━━━━━━━━━━━━━━━━━━━━")));
+        suspect.sendMessage("");
+    }
 
-        reply.sendMessage(MessageUtil.parse(msg("inspector.ended", "<green>✔</green> <white>Check ended for</white> <yellow>%suspect%</yellow><white>.</white>")
-                .replace("%suspect%", suspect.getName())));
+    /** Notifies the command source (and a separate player inspector) that the check ended. */
+    private static void notifyEnd(CommandSender reply, Player inspector, String suspectName, EndReason reason) {
+        String path = reason == EndReason.TIMEOUT ? "inspector.timed_out" : "inspector.ended";
+        String fallback = reason == EndReason.TIMEOUT
+                ? "<yellow>⏰</yellow> <white>Check for</white> <yellow>%suspect%</yellow> <white>timed out</white> <gray>(reason: Time out)</gray>"
+                : "<green>✔</green> <white>Check ended for</white> <yellow>%suspect%</yellow><white>.</white>";
+        reply.sendMessage(MessageUtil.parse(msg(path, fallback).replace("%suspect%", suspectName)));
         if (inspector != null && inspector.isOnline() && !inspector.equals(reply)) {
-            inspector.sendMessage(MessageUtil.parse(msg("inspector.ended", "<green>✔</green> <white>Check ended for</white> <yellow>%suspect%</yellow><white>.</white>")
-                    .replace("%suspect%", suspect.getName())));
+            inspector.sendMessage(MessageUtil.parse(msg(path, fallback).replace("%suspect%", suspectName)));
         }
+    }
 
-        ConsoleLogger.info(
-                "[CheckManager] " + inspectorName + " ended check for " + suspect.getName());
-        return true;
+    /**
+     * Ends one console-started check because its deadline has passed. Works for
+     * online and offline suspects; the DB row, freeze snapshot and chat channel
+     * are all cleared.
+     */
+    private static void timeoutCheck(UUID inspectorId, UUID suspectId) {
+        String inspectorName = instance.suspectInspectorNames.getOrDefault(suspectId, CONSOLE_INSPECTOR_NAME);
+        Player inspector = isConsoleInspector(inspectorId) ? null : Bukkit.getPlayer(inspectorId);
+        Player suspect = Bukkit.getPlayer(suspectId);
+        String suspectName = Bukkit.getOfflinePlayer(suspectId).getName();
+        if (suspectName == null) suspectName = suspectId.toString();
+
+        removeCheckState(inspectorId, suspectId);
+        returnInspector(inspectorId, inspector);
+        finishSuspect(suspect, suspectId, inspectorName, EndReason.TIMEOUT);
+        notifyEnd(Bukkit.getConsoleSender(), inspector, suspectName, EndReason.TIMEOUT);
+
+        ConsoleLogger.info("[CheckManager] Check for " + suspectName
+                + " timed out after " + formatTimeout(consoleTimeoutMs) + " (reason: Time out)");
+    }
+
+    /** Human-readable timeout such as {@code 30m}, {@code 1h 30m} or {@code 1d 2h}. */
+    private static String formatTimeout(long millis) {
+        long totalSeconds = Math.max(1L, (millis + 999L) / 1000L);
+        long days = totalSeconds / 86_400L;
+        long hours = (totalSeconds % 86_400L) / 3_600L;
+        long minutes = (totalSeconds % 3_600L) / 60L;
+        long seconds = totalSeconds % 60L;
+        StringBuilder out = new StringBuilder();
+        appendDurationUnit(out, days, "d");
+        appendDurationUnit(out, hours, "h");
+        appendDurationUnit(out, minutes, "m");
+        appendDurationUnit(out, seconds, "s");
+        return out.length() == 0 ? "0s" : out.toString().trim();
+    }
+
+    private static void appendDurationUnit(StringBuilder out, long value, String unit) {
+        if (value <= 0) return;
+        if (out.length() > 0) out.append(' ');
+        out.append(value).append(unit);
     }
 
     // =========================
@@ -316,40 +494,10 @@ public class CheckManager {
         String suspectName = Bukkit.getOfflinePlayer(suspectId).getName();
         if (suspectName == null) suspectName = suspectId.toString();
 
-        instance.activeChecks.remove(inspectorId);
-        instance.suspectToInspector.remove(suspectId);
-        instance.suspectInspectorNames.remove(suspectId);
-        consoleInspectors.remove(inspectorId);
-        removePersistedCheck(inspectorId);
-
-        // Teleport inspector back
-        Location originalLoc = instance.inspectorLocations.remove(inspectorId);
-        if (originalLoc != null && inspector != null && inspector.isOnline()) {
-            inspector.teleport(originalLoc);
-            inspector.sendMessage(MessageUtil.parse(msg("inspector.returned", "<gray>You have been teleported back to your original location.</gray>")));
-        }
-
-        // If the suspect is online — unfreeze
-        Player suspect = Bukkit.getPlayer(suspectId);
-        clearCheckTitle(suspect);
-        clearPersistedFrozenState(suspectId);
-        if (suspect != null && suspect.isOnline()) {
-            PlayerState.restore(suspect, instance.frozenStates.remove(suspectId));
-            suspect.sendMessage("");
-            suspect.sendMessage(MessageUtil.parse(msg("suspect.completed", "<green>✔ <white><bold>CHECK COMPLETE!")));
-            suspect.sendMessage(MessageUtil.parse(msg("suspect.separator", "<gray>━━━━━━━━━━━━━━━━━━━━━")));
-            suspect.sendMessage(MessageUtil.parse(msg("suspect.inspector", "<white>Inspector: <yellow>%inspector%")
-                    .replace("%inspector%", inspectorName)));
-            suspect.sendMessage(MessageUtil.parse(msg("suspect.separator", "<gray>━━━━━━━━━━━━━━━━━━━━━")));
-            suspect.sendMessage("");
-        }
-
-        reply.sendMessage(MessageUtil.parse(msg("inspector.ended", "<green>✔</green> <white>Check ended for</white> <yellow>%suspect%</yellow><white>.</white>")
-                .replace("%suspect%", suspectName)));
-        if (inspector != null && inspector.isOnline() && !inspector.equals(reply)) {
-            inspector.sendMessage(MessageUtil.parse(msg("inspector.ended", "<green>✔</green> <white>Check ended for</white> <yellow>%suspect%</yellow><white>.</white>")
-                    .replace("%suspect%", suspectName)));
-        }
+        removeCheckState(inspectorId, suspectId);
+        returnInspector(inspectorId, inspector);
+        finishSuspect(Bukkit.getPlayer(suspectId), suspectId, inspectorName, EndReason.COMPLETED);
+        notifyEnd(reply, inspector, suspectName, EndReason.COMPLETED);
 
         ConsoleLogger.info(
                 "[CheckManager] " + inspectorName + " force-ended check (suspect: " + suspectName + ")");
@@ -368,6 +516,7 @@ public class CheckManager {
         instance.suspectToInspector.remove(suspectId);
         instance.inspectorLocations.remove(inspectorId);
         instance.suspectInspectorNames.remove(suspectId);
+        instance.checkDeadlines.remove(inspectorId);
         consoleInspectors.remove(inspectorId); // fix leak
         removePersistedCheck(inspectorId);
 
@@ -509,6 +658,19 @@ public class CheckManager {
         return Bukkit.getPlayer(inspectorId);
     }
 
+    /**
+     * Returns whoever receives the suspect's check-channel chat: the player
+     * inspector, or the console sender for a console-started check. Returns
+     * {@code null} when the player is not being checked.
+     */
+    public static CommandSender getInspectorSender(Player suspect) {
+        if (instance == null) return null;
+        UUID inspectorId = instance.suspectToInspector.get(suspect.getUniqueId());
+        if (inspectorId == null) return null;
+        if (isConsoleInspector(inspectorId)) return Bukkit.getConsoleSender();
+        return Bukkit.getPlayer(inspectorId);
+    }
+
     public static Player getSuspect(Player inspector) {
         if (instance == null) return null;
         UUID suspectId = instance.activeChecks.get(inspector.getUniqueId());
@@ -549,7 +711,7 @@ public class CheckManager {
     // =========================
     // DATABASE PERSISTENCE — checks survive a server restart
     // =========================
-    private static void persistCheck(InspectorRef inspector, Player suspect) {
+    private static void persistCheck(InspectorRef inspector, Player suspect, long timeoutAt) {
         // A console inspector has no body: store the suspect's position as a
         // harmless placeholder (the location is only used to teleport the
         // inspector back, and console inspections never do that).
@@ -557,8 +719,8 @@ public class CheckManager {
         try (Connection con = DatabaseManager.getConnection();
              PreparedStatement st = con.prepareStatement(
                      "INSERT OR REPLACE INTO active_checks (inspector_uuid, inspector_name, suspect_uuid, suspect_name, " +
-                     "inspector_world, inspector_x, inspector_y, inspector_z, inspector_yaw, inspector_pitch, started_at) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                     "inspector_world, inspector_x, inspector_y, inspector_z, inspector_yaw, inspector_pitch, started_at, timeout_at) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             st.setString(1, inspector.id().toString());
             st.setString(2, inspector.name());
             st.setString(3, suspect.getUniqueId().toString());
@@ -570,6 +732,7 @@ public class CheckManager {
             st.setFloat(9, loc.getYaw());
             st.setFloat(10, loc.getPitch());
             st.setLong(11, System.currentTimeMillis());
+            st.setLong(12, Math.max(0L, timeoutAt));
             st.executeUpdate();
         } catch (Exception e) {
             ConsoleLogger.warn("[CheckManager] Failed to persist check: " + e.getMessage());
@@ -638,7 +801,7 @@ public class CheckManager {
         long now = System.currentTimeMillis();
         try (Connection con = DatabaseManager.getConnection();
              PreparedStatement st = con.prepareStatement(
-                     "SELECT inspector_uuid, inspector_name, suspect_uuid, suspect_name, started_at " +
+                     "SELECT inspector_uuid, inspector_name, suspect_uuid, suspect_name, started_at, timeout_at " +
                      "FROM active_checks");
              ResultSet rs = st.executeQuery()) {
             while (rs.next()) {
@@ -660,6 +823,10 @@ public class CheckManager {
                 if (CONSOLE_INSPECTOR_NAME.equals(inspectorName)) {
                     consoleInspectors.add(inspectorId);
                 }
+                long timeoutAt = rs.getLong("timeout_at");
+                if (!rs.wasNull() && timeoutAt > 0) {
+                    checkDeadlines.put(inspectorId, timeoutAt);
+                }
                 suspectInspectorNames.put(suspectId, inspectorName);
             }
         } catch (Exception e) {
@@ -672,6 +839,10 @@ public class CheckManager {
     // =========================
     public static void shutdown() {
         if (instance == null) return;
+        if (instance.timeoutTask != null) {
+            instance.timeoutTask.cancel();
+            instance.timeoutTask = null;
+        }
         for (Map.Entry<UUID, UUID> entry : instance.activeChecks.entrySet()) {
             UUID suspectId = entry.getValue();
             Player suspect = Bukkit.getPlayer(suspectId);
@@ -685,6 +856,7 @@ public class CheckManager {
         instance.inspectorLocations.clear();
         instance.frozenStates.clear();
         instance.suspectInspectorNames.clear();
+        instance.checkDeadlines.clear();
         consoleInspectors.clear();
         instance = null;
         // Cleanup stale binds for the chat bridge on the next init.
