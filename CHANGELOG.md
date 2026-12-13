@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.36.0-alpha.4] - 2026-12-13
+
+### Changed
+- **`wireless_binder.cooldown = "0"` disables the WR Binder cooldown.** A zero
+  value with any unit (or a bare `0`, e.g. `0`, `0s`, `0m`, `0h`, `0d`) now
+  turns the rate limit off instead of being reported as invalid and falling
+  back to 1s. Positive values behave as before; the default stays `1s`.
+  Backed by `DurationUtil.parseMillisAllowZero`, with tests.
+
 ## [1.36.0-alpha.3] - 2026-12-13
 
 ### Added

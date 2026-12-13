@@ -148,6 +148,7 @@ unlock_window = "1m"
 # While it runs, Shift+RMB does nothing at all (no durability spent, no menu,
 # no command window) and only the action-bar "cooldown" line is shown.
 # Same format as unlock_window: 30s, 1s, 2m, 1h30m (units s / m / h / d).
+# Use 0 (with any unit, e.g. "0", "0s", "0m") to disable the cooldown.
 # Default: 1s
 cooldown = "1s"
 # Show the action-bar hint when the binder is right-clicked without Shift.

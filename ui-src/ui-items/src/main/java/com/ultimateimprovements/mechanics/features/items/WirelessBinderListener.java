@@ -93,15 +93,16 @@ public final class WirelessBinderListener implements Listener {
 
     /**
      * Reads {@code wireless_binder.cooldown} (default {@code 1s}) into
-     * milliseconds. Invalid text is reported once per reload and falls back to
-     * the default; a missing key silently uses the default.
+     * milliseconds. A zero value ({@code 0}, or {@code 0} with any unit)
+     * disables the cooldown. Invalid text is reported once per reload and falls
+     * back to the default; a missing key silently uses the default.
      */
     private static long readCooldown(FileConfiguration cfg) {
         String raw = cfg.getString("wireless_binder.cooldown", "1s");
-        long millis = DurationUtil.parseMillis(raw);
+        long millis = DurationUtil.parseMillisAllowZero(raw);
         if (millis < 0L) {
             ConsoleLogger.warn("[WRBinder] Invalid cooldown '" + raw
-                    + "' — using 1s (expected a value with a unit: 30s, 1m, 2h, 1d or 1h30m)");
+                    + "' — using 1s (expected 30s, 1m, 2h, 1d, or 0 to disable)");
             return DEFAULT_COOLDOWN_MS;
         }
         return millis;
@@ -281,6 +282,12 @@ public final class WirelessBinderListener implements Listener {
 
     /** Starts (or restarts) the activation cooldown for the player. */
     private static void startCooldown(Player player) {
+        if (cooldownMs <= 0L) {
+            // 0 = cooldown disabled; never leave a stale deadline behind.
+            COOLDOWN_UNTIL.remove(player.getUniqueId());
+            return;
+        }
+
         long now = System.currentTimeMillis();
         COOLDOWN_UNTIL.put(player.getUniqueId(), now + cooldownMs);
 
