@@ -3,6 +3,14 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.36.0-alpha.8] - 2026-12-13
+
+### Added
+- **`features.creative_tab_log.max_diff_chars` (default `16000`).** The
+  per-record SNBT cap was a hard-coded 16,000 characters; it is now a config
+  value, clamped to `100`–`100000` so a bad value cannot make records useless
+  or overflow the chat packet. `/ui reload` applies changes.
+
 ## [1.36.0-alpha.7] - 2026-12-13
 
 ### Fixed

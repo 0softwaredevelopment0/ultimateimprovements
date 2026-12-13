@@ -178,7 +178,7 @@ Both switches are read at startup; restart after changing them. They replace the
 
 ### Creative-tab packet logging
 
-`UI-Other.toml` has a `[features.creative_tab_log]` section. `enabled` (default `true`) is the config-side master switch; when off, every `/ui log ctp` action answers with error `014`. `target` (default `"console"`) accepts `console`, `admins` or `both`, and `receive_permission` (default `"ui.ctplog.receive"`) is the node required to receive logs when the target includes admins. The in-game switch (`/ui log ctp on|off`, off by default) and the watch list (empty by default) are runtime state and are not persisted.
+`UI-Other.toml` has a `[features.creative_tab_log]` section. `enabled` (default `true`) is the config-side master switch; when off, every `/ui log ctp` action answers with error `014`. `target` (default `"console"`) accepts `console`, `admins` or `both`, and `receive_permission` (default `"ui.ctplog.receive"`) is the node required to receive logs when the target includes admins. `max_diff_chars` (default `16000`, clamped to `100`–`100000`) caps the SNBT diff sent with one record; a longer diff is cut and ends with `… (truncated)`. The in-game switch (`/ui log ctp on|off`, off by default) and the watch list (empty by default) are runtime state and are not persisted.
 
 ### Player command logging
 
