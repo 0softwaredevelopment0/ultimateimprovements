@@ -4,13 +4,24 @@ plugins {
 
 // Root build.gradle — shared config for all subprojects
 group = 'com.ultimateimprovements'
-version = '1.39.0-alpha.3'
+version = '1.39.0-alpha.4'
 
 subprojects {
     apply plugin: 'java-library'
 
     group = 'com.ultimateimprovements'
     version = rootProject.version
+
+    // ui-core exports the Paper dev bundle as a compile-only API so addons do
+    // not each apply Paperweight (which would create a 40 MB mapped-server copy
+    // in every module's .gradle directory). Addon unit tests still execute
+    // against Paper classes, so give them the shared dev bundle at test runtime.
+    if (project.name != 'ui-core') {
+        dependencies {
+            testRuntimeOnly 'io.papermc.paper:dev-bundle:26.3.build.+'
+            testRuntimeOnly project(path: ':ui-core', configuration: 'mojangMappedServer')
+        }
+    }
 
     java {
         toolchain {

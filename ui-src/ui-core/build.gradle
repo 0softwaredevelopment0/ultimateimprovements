@@ -3,6 +3,14 @@ plugins {
     id 'com.gradleup.shadow' version '9.6.1'
 }
 
+// ui-core is the single owner of the Paperweight dev bundle. The mapped server
+// jar is exposed to every addon through ui-core's compileOnlyApi config, so
+// addons no longer apply paperweight or materialize duplicate mappedServerJar
+// copies in their own .gradle directories.
+paperweight {
+    addServerDependencyTo = [configurations.compileOnlyApi, configurations.testImplementation]
+}
+
 dependencies {
     paperweight.paperDevBundle("26.3.build.+")
     implementation 'org.xerial:sqlite-jdbc:3.54.1.0'
