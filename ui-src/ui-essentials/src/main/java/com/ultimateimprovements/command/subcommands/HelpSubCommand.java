@@ -459,7 +459,10 @@ public class HelpSubCommand implements SubCommand {
                 .u("stats <name>", "final stats")
                 .u("change <name> <add|remove> <option>", "edit options")
                 .u("delete <name>", "delete a vote");
-        cmd("msg", "Private message (overrides /msg)").u("<player> <text>", "");
+        cmd("msg", "Private message")
+                .u("<player> <text>", "send a private message")
+                .u("reply <text>", "reply to the last player you messaged")
+                .perm("ui.command.msg");
 
         // ── Toggles / UI ──
         cmd("bossbar", "Show or hide the bossbar").u("<on|off>", "");

@@ -93,6 +93,7 @@ public class PluginReloadCommand implements CommandExecutor, TabCompleter {
 
         // ── Legacy adapters with tab-complete ──
         // ── /ui money is registered by the UI-Admin addon ──
+        registry.register(new MsgSubcommand());
         registry.register(LegacySubCommandAdapter.of("broadcast", BroadcastSubcommand::execute,
                 tc((s, a) -> BroadcastSubcommand.tabComplete(a))));
 

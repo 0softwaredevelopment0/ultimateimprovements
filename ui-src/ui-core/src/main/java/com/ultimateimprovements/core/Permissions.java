@@ -143,6 +143,7 @@ public final class Permissions {
     public static final String CMD_ASKPOS = "ui.command.askpos";
     public static final String CMD_GETPOS = "ui.command.getpos";
     public static final String CMD_SHAREPOS = "ui.command.sharepos";
+    public static final String CMD_MSG = "ui.command.msg";
     public static final String CMD_TURRET = "ui.command.turret";
 
     // ═══════════ Commands: moderation ═══════════
@@ -620,6 +621,7 @@ public final class Permissions {
                 new Permission(CMD_ASKPOS, "Request player coordinates", PermissionDefault.FALSE),
                 new Permission(CMD_GETPOS, "Get a player's coordinates", PermissionDefault.FALSE),
                 new Permission(CMD_SHAREPOS, "Share your coordinates in chat (confirmation dialog)", PermissionDefault.TRUE),
+                new Permission(CMD_MSG, "Send private messages (/ui msg)", PermissionDefault.TRUE),
                 new Permission(CMD_TURRET, "Configure end crystal turrets", PermissionDefault.TRUE),
 
                 // ── Commands: moderation ──

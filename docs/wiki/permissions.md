@@ -228,6 +228,7 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.meteor.unskip`
 - `ui.command.modreport`
 - `ui.command.money`
+- `ui.command.msg`
 - `ui.command.near`
 - `ui.command.netherportal.mode`
 - `ui.command.netherportal.status`

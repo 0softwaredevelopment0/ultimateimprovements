@@ -31,6 +31,7 @@ class PermissionDefaultsTest {
             Permissions.SCOREBOARDNICK_TOGGLE,
             Permissions.CMD_PINGSOUND,
             Permissions.CMD_SHAREPOS,
+            Permissions.CMD_MSG,
             Permissions.CMD_TURRET,
             Permissions.CMD_OPSELF,
             Permissions.CMD_CLAN,

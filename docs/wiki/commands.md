@@ -211,6 +211,7 @@ Every record is written to the configured target (\`console\` by default, \`admi
 | \`/ui vote ...\` | Voting system |
 | \`/ui rep ...\` | Reputation system |
 | \`/ui msg <player> <text>\` | Private message |
+| \`/ui msg reply <text>\` | Reply to the last player you messaged |
 | \`/ui chatchnl ...\` | Change chat channel |
 | \`/ui broadcast <text> [-clean]\` | Server announcement |
 | \`/ui clear chat <player\|all>\` | Clear the chat window |

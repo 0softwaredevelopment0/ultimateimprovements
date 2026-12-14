@@ -36,6 +36,8 @@ class PrivateMessageLogFilterTest {
         assertTrue(hidden("Steve issued server command: /minecraft:msg Alex hello"));
         assertTrue(hidden("Steve issued server command: /ui chatchnl private Alex"));
         assertTrue(hidden("Steve issued server command: /ultimateimprovements chatchnl private Alex"));
+        assertTrue(hidden("Steve issued server command: /ui msg Alex hello there"));
+        assertTrue(hidden("Steve issued server command: /ultimateimprovements msg Alex hello there"));
     }
 
     @Test
@@ -45,6 +47,7 @@ class PrivateMessageLogFilterTest {
         assertFalse(hidden("Steve issued server command: /warp spawn"));
         assertFalse(hidden("Steve issued server command: /ui chatchnl global"));
         assertFalse(hidden("Steve issued server command: /ui chatchnl privatex Alex"));
+        assertFalse(hidden("Steve issued server command: /ui msgx Alex hello"));
         assertFalse(hidden("Steve issued server command: /ui near"));
         assertFalse(hidden("<Steve> use /msg Alex to talk"));
         assertFalse(hidden(null));

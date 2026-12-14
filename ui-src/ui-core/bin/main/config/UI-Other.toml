@@ -2144,6 +2144,18 @@ choose_entry = "<gray> [%index%] </gray><white>%recipe%</white> <dark_gray>— %
 choose_hover = "<gray>Click to show this recipe</gray>"
 choose_hint = "<dark_gray>Click an entry or run </dark_gray><white>/ui %command% <namespace:key></white>"
 
+# Private-message deprecation notice (ru).
+# The vanilla /msg /tell /w /reply /r commands stay available but deprecated
+# in favour of /ui msg.
+[messages_ru.msg]
+vanilla_deprecated = "<yellow>⚠</yellow> <gray>Команда <white>%command%</white> устарела. Используйте <hover:show_text:'<gray>Нажмите, чтобы вставить /ui msg в чат</gray>'><click:suggest_command:'/ui msg'><white>/ui msg</white></click></hover> вместо неё.</gray>"
+
+# Private-message deprecation notice (en).
+# The vanilla /msg /tell /w /reply /r commands stay available but deprecated
+# in favour of /ui msg.
+[messages.msg]
+vanilla_deprecated = "<yellow>⚠</yellow> <gray>The <white>%command%</white> command is deprecated. Use <hover:show_text:'<gray>Click to insert /ui msg into chat</gray>'><click:suggest_command:'/ui msg'><white>/ui msg</white></click></hover> instead.</gray>"
+
 # Craftrecipe messages (en).
 [messages.craftrecipe]
 usage = "<red>❌ Usage: </red><white>/ui craftrecipe <namespace:key | item name></white> <gray>(tab-complete lists all)</gray>"
