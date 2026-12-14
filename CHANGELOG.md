@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.40.0-alpha.3] - 2026-12-15
+
+### Fixed
+- **Leaving the sun only extinguishes the fire sunburn applied.** `SunburnManager`
+  now tracks the remaining fire ticks it set per player (`applySunburnFire`,
+  decremented every tick) and `clearOnlySunburnFire` clears the player only
+  when their current fire ticks fit that budget. Fire from lava, campfires or
+  other sources — and fire on players who were only wearing a helmet — is no
+  longer wiped when the player steps out of sunlight or into rain/thunder.
+
 ## [1.40.0-alpha.2] - 2026-12-15
 
 ### Fixed
