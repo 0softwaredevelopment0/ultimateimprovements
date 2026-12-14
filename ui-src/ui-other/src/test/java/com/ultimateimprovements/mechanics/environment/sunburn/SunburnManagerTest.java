@@ -54,6 +54,17 @@ class SunburnManagerTest {
     }
 
     @Test
+    @DisplayName("Only fire within the tracked sunburn budget counts as sunburn fire")
+    void sunburnFireDetectionIgnoresOtherSources() {
+        org.junit.jupiter.api.Assertions.assertTrue(SunburnManager.isSunburnFire(40, 40));
+        org.junit.jupiter.api.Assertions.assertTrue(SunburnManager.isSunburnFire(39, 40));
+        org.junit.jupiter.api.Assertions.assertFalse(SunburnManager.isSunburnFire(41, 40),
+                "fire extended past the sunburn budget must be left alone");
+        org.junit.jupiter.api.Assertions.assertFalse(SunburnManager.isSunburnFire(0, 40));
+        org.junit.jupiter.api.Assertions.assertFalse(SunburnManager.isSunburnFire(-1, 40));
+    }
+
+    @Test
     @DisplayName("Head detection covers every vanilla skull and excludes wall blocks")
     void headDetectionCoversVanillaHeads() {
         List<String> heads = List.of(

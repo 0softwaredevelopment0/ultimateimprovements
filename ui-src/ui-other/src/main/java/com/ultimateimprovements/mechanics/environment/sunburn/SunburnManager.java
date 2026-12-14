@@ -20,7 +20,9 @@ import org.bukkit.inventory.PlayerInventory;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -55,7 +57,9 @@ import java.util.concurrent.ThreadLocalRandom;
  * storm ({@link World#hasStorm()}) or thunder ({@link World#isThundering()})
  * nobody burns and no helmet durability is spent, regardless of the time.
  * Minecraft naturally extinguishes fire in water, rain, etc.
- * When player leaves sun (night, underground, bad weather) => extinguished on next check.
+ * When player leaves sun (night, underground, bad weather), the fire is
+ * extinguished on the next check only if it is still the fire budget sunburn
+ * applied — fire from other sources (lava, campfires, etc.) is left untouched.
  */
 public class SunburnManager implements Listener {
 
@@ -151,6 +155,13 @@ public class SunburnManager implements Listener {
     // TRACKING
     // =========================
     private final Set<UUID> exposedPlayers = new HashSet<>();
+    /**
+     * Per-player remaining fire ticks that the sunburn module itself applied.
+     * Decremented every server tick. Only fire matching this budget is ever
+     * extinguished when the player leaves the sun — fire from lava, campfires,
+     * other players, etc. is left untouched.
+     */
+    private final Map<UUID, Integer> sunburnFireTicks = new HashMap<>();
 
     public static SunburnManager getInstance() {
         return instance;
@@ -265,6 +276,8 @@ public class SunburnManager implements Listener {
     public void tick() {
         if (!enabled) return;
 
+        decaySunburnFireTicks();
+
         mainTickCounter++;
         if (mainTickCounter < checkInterval) return;
         mainTickCounter = 0;
@@ -317,12 +330,13 @@ public class SunburnManager implements Listener {
                 } else {
                     // No helmet — set on fire
                     // Minecraft handles natural extinguishing (water, rain, etc.)
-                    player.setFireTicks(fireTicks);
+                    applySunburnFire(player);
                 }
             } else {
-                // Not exposed — extinguish if previously exposed
+                // Not exposed — only clear fire that sunburn itself applied, so
+                // lava/other fire sources are left alone.
                 if (extinguishWhenSafe && exposedPlayers.contains(player.getUniqueId())) {
-                    player.setFireTicks(0);
+                    clearOnlySunburnFire(player);
                 }
             }
         }
@@ -364,7 +378,7 @@ public class SunburnManager implements Listener {
         player.playSound(loc, Sound.BLOCK_FIRE_EXTINGUISH, 0.7f, 1.2f);
 
         // Without the head the player is unprotected and burns like a bare head.
-        player.setFireTicks(fireTicks);
+        applySunburnFire(player);
 
         String raw = MessagesManager.getString("sunburn.head_broken",
                 "<red>☀</red> <white>От солнца ваша голова</white> <yellow>%head%</yellow> <white>сгорела!</white>");
@@ -400,6 +414,57 @@ public class SunburnManager implements Listener {
             out.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
         }
         return out.toString();
+    }
+
+    // =========================
+    // SUNBURN FIRE TRACKING
+    // =========================
+
+    /** Sets the player on fire and remembers the sunburn-applied fire budget. */
+    private void applySunburnFire(Player player) {
+        player.setFireTicks(fireTicks);
+        if (fireTicks > 0) {
+            sunburnFireTicks.put(player.getUniqueId(), fireTicks);
+        } else {
+            sunburnFireTicks.remove(player.getUniqueId());
+        }
+    }
+
+    /** Decrements the tracked remaining sunburn fire ticks, dropping expired entries. */
+    private void decaySunburnFireTicks() {
+        Iterator<Map.Entry<UUID, Integer>> it = sunburnFireTicks.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, Integer> entry = it.next();
+            int remaining = entry.getValue() - 1;
+            if (remaining <= 0) {
+                it.remove();
+            } else {
+                entry.setValue(remaining);
+            }
+        }
+    }
+
+    /**
+     * Extinguishes the player only when their current fire ticks fit within the
+     * fire budget sunburn originally applied. If another source raised the fire
+     * duration beyond that budget, the fire is left untouched and tracking is
+     * dropped.
+     */
+    private void clearOnlySunburnFire(Player player) {
+        UUID id = player.getUniqueId();
+        Integer remaining = sunburnFireTicks.remove(id);
+        if (remaining == null) return;
+        if (isSunburnFire(player.getFireTicks(), remaining)) {
+            player.setFireTicks(0);
+        }
+    }
+
+    /**
+     * Whether the player's current fire ticks are still the sunburn-applied
+     * fire: burning now and no longer than the tracked sunburn budget.
+     */
+    static boolean isSunburnFire(int currentFireTicks, int trackedRemaining) {
+        return currentFireTicks > 0 && currentFireTicks <= trackedRemaining;
     }
 
     // =========================
@@ -461,6 +526,8 @@ public class SunburnManager implements Listener {
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
-        exposedPlayers.remove(event.getPlayer().getUniqueId());
+        UUID id = event.getPlayer().getUniqueId();
+        exposedPlayers.remove(id);
+        sunburnFireTicks.remove(id);
     }
 }
