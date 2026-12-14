@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.39.0-alpha.5] - 2026-12-14
+
+### Changed
+- **`/ui punish crash particle <player>` now floods every particle type.**
+  `CrashExecutor.crashWithParticles` sends one `ClientboundLevelParticlesPacket`
+  per registered particle type (simple and data-carrying: block, dust, color,
+  item, vibration, geyser, etc.), each with count `999999`. Previously it sent
+  three packets of campfire signal smoke with count `999999999`.
+- `/ui punish crash` usage now also lists the `blockupdate` method, and the
+  particle confirmation text describes the new payload.
+
 ## [1.39.0-alpha.2] - 2026-12-13
 
 ### Fixed

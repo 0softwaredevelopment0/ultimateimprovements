@@ -914,7 +914,7 @@ public final class PunishSubcommand {
 
         if (args.length < 4) {
             sender.sendMessage(MessageUtil.parse(
-                    "<red>❌ Usage: </red><white>/ui punish crash <particle|entity|bossbar|chat|scoreboard|team|chunk|explosion|title> <player></white>"
+                    "<red>❌ Usage: </red><white>/ui punish crash <particle|entity|bossbar|chat|scoreboard|team|chunk|explosion|title|blockupdate> <player></white>"
             ));
             return true;
         }
@@ -979,7 +979,7 @@ public final class PunishSubcommand {
     /** Short method description for the confirmation message. */
     private static String describeMethod(String method) {
         return switch (method) {
-            case "particle" -> "a massive particle overload";
+            case "particle" -> "999,999 particles of every particle type";
             case "entity" -> "thousands of virtual entities";
             case "bossbar" -> "hundreds of huge boss bars (always-rendered OOM)";
             case "chat" -> "dozens of 2MB chat messages (immediate-render OOM)";
