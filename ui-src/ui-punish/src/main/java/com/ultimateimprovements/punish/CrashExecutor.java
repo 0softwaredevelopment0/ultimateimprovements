@@ -84,8 +84,8 @@ import java.util.UUID;
  * <ul>
  *   <li><b>{@link #crashWithParticles(Player)}</b> — one
  *       {@code ClientboundLevelParticlesPacket} per registered particle type, each
- *       with count = 999_999: the client tries to create 999,999 particles of every
- *       type → OOM.</li>
+ *       with count = {@code punish.crash.particle_count} (default 999_999_999):
+ *       the client tries to create that many particles of every type → OOM.</li>
  *   <li><b>{@link #crashWithEntities(Player)}</b> — thousands of virtual entities
  *       ({@code ClientboundAddEntityPacket} with fake negative entity-ids)
  *       that only exist on the target's client.</li>
@@ -119,8 +119,9 @@ public final class CrashExecutor {
     // LOAD CONFIGURATION
     // =========================
 
-    /** How many particles of each type one particle-packet spawns (999_999). */
-    private static final int PARTICLE_COUNT = 999_999;
+    /** Default particles per type (punish.crash.particle_count in UI-Punish.toml). */
+    private static final int DEFAULT_PARTICLE_COUNT = 999_999_999;
+    private static final String PARTICLE_COUNT_KEY = "punish.crash.particle_count";
     /** Lazily built once: options for every registered particle type (simple + data-carrying). */
     private static volatile List<ParticleOptions> ALL_PARTICLE_OPTIONS;
 
@@ -179,16 +180,18 @@ public final class CrashExecutor {
 
     /**
      * Particle crash — sends one packet for EVERY registered particle type, each
-     * spawning 999_999 particles. Simple types go as-is; data-carrying types
-     * (block, dust, color, item, etc.) get a valid sample option so the client
-     * accepts and spawns them too. ~128 tiny packets — runs on the main thread,
-     * no async needed; the client tries to create 999,999 particles of every type → OOM.
+     * spawning {@code punish.crash.particle_count} particles (default 999_999_999).
+     * Simple types go as-is; data-carrying types (block, dust, color, item, etc.)
+     * get a valid sample option so the client accepts and spawns them too. ~128
+     * tiny packets — runs on the main thread, no async needed; the client tries to
+     * create the configured count of every type → OOM.
      */
     public static void crashWithParticles(Player target) {
         Location loc = target.getLocation();
         double x = loc.getX();
         double y = loc.getY() + 1.0;
         double z = loc.getZ();
+        int count = particleCount();
 
         for (ParticleOptions options : allParticleOptions()) {
             if (!target.isOnline()) return;
@@ -199,10 +202,18 @@ public final class CrashExecutor {
                     x, y, z,
                     0f, 0f, 0f,        // spread
                     0f,                // speed
-                    PARTICLE_COUNT
+                    count
             );
             send(target, packet);
         }
+    }
+
+    /** Reads {@code punish.crash.particle_count} on each call so /ui reload applies it. */
+    private static int particleCount() {
+        Main main = Main.getInstance();
+        if (main == null) return DEFAULT_PARTICLE_COUNT;
+        int configured = main.getConfig().getInt(PARTICLE_COUNT_KEY, DEFAULT_PARTICLE_COUNT);
+        return Math.max(1, configured);
     }
 
     /** Returns the cached options list for every registered particle type. */

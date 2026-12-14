@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.39.0-alpha.6] - 2026-12-14
+
+### Fixed
+- **`/ui punish crash particle` now sends `999999999` particles per type, and the
+  count is configurable.** The alpha.5 count of `999999` was too low. The new
+  `punish.crash.particle_count` key in `UI-Punish.toml` defaults to `999999999`
+  (allowed range `1..2000000000`, declared in `ConfigRules` so existing configs
+  are repaired). It is re-read on every use, so `/ui reload` applies changes.
+  The crash still sends one packet per registered particle type to the target only.
+
 ## [1.39.0-alpha.5] - 2026-12-14
 
 ### Changed

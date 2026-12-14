@@ -770,6 +770,10 @@ final class ConfigRules {
             integer("punish.pardon.confirm_threshold", 1, 1000,
                     "Records a single pardon may lift without -confirm"),
 
+            // Particle crash (/ui punish crash particle): count sent per particle type.
+            integer("punish.crash.particle_count", 1, 2_000_000_000,
+                    "Particles sent for each registered particle type by /ui punish crash particle"),
+
             // Kits (/ui kit) — page size, input limits and cooldown cap
             integer("kits.list_page_size", 1, 50, "Kits shown per /ui kit list page"),
             integer("kits.max_name_length", 1, 64, "Max kit name length (MiniMessage tags included)"),

@@ -979,7 +979,7 @@ public final class PunishSubcommand {
     /** Short method description for the confirmation message. */
     private static String describeMethod(String method) {
         return switch (method) {
-            case "particle" -> "999,999 particles of every particle type";
+            case "particle" -> "particles of every particle type (999,999,999 each by default)";
             case "entity" -> "thousands of virtual entities";
             case "bossbar" -> "hundreds of huge boss bars (always-rendered OOM)";
             case "chat" -> "dozens of 2MB chat messages (immediate-render OOM)";

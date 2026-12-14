@@ -56,6 +56,16 @@ second_report_from = "10s"
 # Default: 20
 reopen_interval_ticks = 20
 
+# Particle crash — /ui punish crash particle <player>.
+# Sends one ClientboundLevelParticlesPacket for EVERY registered particle type
+# (simple and data-carrying), each spawning particle_count particles.
+[punish.crash]
+# Particles sent for each particle type. The client tries to create this many
+# particles of every type; the default is intentionally absurd.
+# Range: 1..2000000000. Re-read on every use, so /ui reload applies changes.
+# Default: 999999999
+particle_count = 999999999
+
 # Unified pardon — lifting punishments (bans, mutes, blocks, warnings).
 # /ui punish pardon <ban|mute|block|warn|all> <player|all> [-r:<reason>] [-id:<n>] [-s] [-dry] [-confirm]
 # Every removal path goes through one manager: the audit trail (who lifted the
