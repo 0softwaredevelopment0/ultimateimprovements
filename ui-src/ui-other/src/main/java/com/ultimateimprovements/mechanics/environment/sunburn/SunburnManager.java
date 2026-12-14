@@ -51,8 +51,11 @@ import java.util.concurrent.ThreadLocalRandom;
  * the player from the sun. With no such block up to the world height the
  * player is sun-exposed: fire without a helmet, helmet wear with one.
  *
+ * Rain and thunderstorms count as no direct sunlight: while the world has a
+ * storm ({@link World#hasStorm()}) or thunder ({@link World#isThundering()})
+ * nobody burns and no helmet durability is spent, regardless of the time.
  * Minecraft naturally extinguishes fire in water, rain, etc.
- * When player leaves sun (night, underground) => extinguished on next check.
+ * When player leaves sun (night, underground, bad weather) => extinguished on next check.
  */
 public class SunburnManager implements Listener {
 
@@ -406,7 +409,10 @@ public class SunburnManager implements Listener {
     private boolean isExposedToSun(Player player) {
         // Daytime only (time 0-12000). No vanilla sky-light check: the plugin
         // walks the block column itself, so the blacklist is authoritative.
-        long time = player.getWorld().getTime();
+        // Rain and thunderstorms block direct sunlight, so nobody burns then.
+        World world = player.getWorld();
+        if (world.hasStorm() || world.isThundering()) return false;
+        long time = world.getTime();
         return time >= 0 && time < 12000;
     }
 

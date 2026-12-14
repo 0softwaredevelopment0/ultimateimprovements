@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.40.0-alpha.2] - 2026-12-15
+
+### Fixed
+- **Sunburn no longer applies during rain or thunderstorms.** When the player's
+  world has a storm (`World#hasStorm()`) or thunder (`World#isThundering()`),
+  `SunburnManager` treats the player as not exposed to the sun: no fire is set,
+  no helmet durability or heads are lost, and players who were burning are
+  extinguished on the next check once the weather turns bad.
+
 ## [1.40.0-alpha.1] - 2026-12-14
 
 ### Added
