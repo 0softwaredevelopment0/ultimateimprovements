@@ -1,6 +1,5 @@
 package com.ultimateimprovements.core;
 
-import com.ultimateimprovements.command.MsgCommand;
 import com.ultimateimprovements.command.TrollCommand;
 import com.ultimateimprovements.command.VanillaPowerCommand;
 import com.ultimateimprovements.command.VanishListCommand;
@@ -55,12 +54,9 @@ public class CommandRegistrar {
         total++; registered += registerOverride(plugin, "stop", new VanillaPowerCommand("stop", false)) ? 1 : 0;
         total++; registered += registerOverride(plugin, "restart", new VanillaPowerCommand("restart", true)) ? 1 : 0;
 
-        // Override vanilla /msg /tell /w /reply /r with the custom PM format
-        total++; registered += registerOverride(plugin, "msg", new MsgCommand("msg", false)) ? 1 : 0;
-        total++; registered += registerOverride(plugin, "tell", new MsgCommand("tell", false)) ? 1 : 0;
-        total++; registered += registerOverride(plugin, "w", new MsgCommand("w", false)) ? 1 : 0;
-        total++; registered += registerOverride(plugin, "reply", new MsgCommand("reply", true)) ? 1 : 0;
-        total++; registered += registerOverride(plugin, "r", new MsgCommand("r", true)) ? 1 : 0;
+        // Vanilla /msg /tell /w /reply /r are NOT overridden — they keep their
+        // vanilla behaviour. MsgCommandWatcher prints the deprecation notice
+        // pointing at /ui msg.
 
         int failed = total - registered;
         if (failed > 0) {

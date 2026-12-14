@@ -19,7 +19,8 @@ import java.util.regex.Pattern;
  * <p>
  * Covered commands: {@code /msg}, {@code /tell}, {@code /w}, {@code /whisper},
  * {@code /m}, {@code /t}, {@code /pm}, {@code /dm}, {@code /reply}, {@code /r}
- * (including the {@code minecraft:} prefix) and
+ * (including the {@code minecraft:} prefix), {@code /ui msg} (also under the
+ * {@code /ultimateimprovements} alias) and
  * {@code /ui chatchnl private <player>}.
  * <p>
  * The flag is re-read on every event, so {@code /ui reload} applies instantly.
@@ -32,7 +33,7 @@ public final class PrivateMessageLogFilter extends AbstractFilter {
     private static final Pattern PRIVATE_COMMAND = Pattern.compile(
             "issued server command: /"
                     + "(?:(?:minecraft:)?(?:msg|tell|w|whisper|m|t|pm|dm|reply|r)"
-                    + "|(?:ui|ultimateimprovements)(?::\\S+)?\\s+chatchnl\\s+private)"
+                    + "|(?:ui|ultimateimprovements)(?::\\S+)?\\s+(?:chatchnl\\s+private|msg))"
                     + "(?:\\s|$)",
             Pattern.CASE_INSENSITIVE);
 

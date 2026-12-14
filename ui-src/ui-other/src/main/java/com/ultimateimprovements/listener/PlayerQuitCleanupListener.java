@@ -1,7 +1,7 @@
 package com.ultimateimprovements.listener;
 
 import com.ultimateimprovements.command.AskCordsManager;
-import com.ultimateimprovements.command.MsgCommand;
+import com.ultimateimprovements.command.subcommands.MsgSubcommand;
 import com.ultimateimprovements.command.SuicideCommand;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.mechanics.features.omniscanner.OmniscannerManager;
@@ -33,7 +33,7 @@ public class PlayerQuitCleanupListener implements Listener {
         com.ultimateimprovements.command.subcommands.RtpSubcommand.cleanup(id);
 
         // ui-other
-        MsgCommand.cleanup(id);
+        MsgSubcommand.cleanup(id);
         AskCordsManager.cleanup(id);
         com.ultimateimprovements.command.ExpSplitDialogHandler.cleanup(id);
 

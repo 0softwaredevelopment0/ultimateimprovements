@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.40.0-alpha.1] - 2026-12-14
+
+### Added
+- **`/ui msg <player> <text>` and `/ui msg reply <text>`.** Private messages
+  move to the `/ui` command tree (with the custom `[You » target]` format, the
+  ping sound and reply target tracking) and get their own
+  `ui.command.msg` permission, granted by default.
+- The old vanilla `/msg`, `/tell`, `/w`, `/reply` and `/r` commands are no
+  longer overridden: they keep working exactly like vanilla, but now print a
+  deprecation notice with a clickable `/ui msg` suggestion (players and
+  console, bare and namespaced labels).
+- `PrivateMessageLogFilter` now also hides `/ui msg` / `/ultimateimprovements msg`
+  command lines from the server console log.
+
 ## [1.39.0-alpha.6] - 2026-12-14
 
 ### Fixed
