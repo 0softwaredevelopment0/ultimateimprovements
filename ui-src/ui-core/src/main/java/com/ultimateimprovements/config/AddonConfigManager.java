@@ -169,6 +169,14 @@ public final class AddonConfigManager {
                 }
             }
             if (leaves.isEmpty()) continue;
+            if (block.targetAddon().equals("UI-Player") && block.prefix().equals("features.beacon")) {
+                // Old scalar beacon keys must not overwrite the new effect subsections.
+                leaves.removeIf(key -> key.equals("features.beacon.glowing")
+                        || key.equals("features.beacon.blindness")
+                        || key.equals("features.beacon.regeneration_amplifier")
+                        || key.equals("features.beacon.resistance_amplifier"));
+                if (leaves.isEmpty()) continue;
+            }
 
             for (String key : leaves) {
                 target.set(key, source.get(key));
@@ -318,13 +326,16 @@ public final class AddonConfigManager {
         int migrated = migrateMessageLayout(view);
         // Rename value blocks whose section/key changed name between releases.
         int renamed = renameLegacyKeys(addon, view);
+        // Drop legacy scalar beacon keys so repairFromBundle can install the
+        // effect-subsection layout without colliding with old leaf values.
+        int beaconMigrated = migrateLegacyBeaconConfig(addon, view);
         // Repair: fill missing keys from the bundled commented TOML template so new
         // plugin versions add new settings/messages even when the file already exists.
         int repaired = repairFromBundle(addon, view);
         // Upgrades of values that ALREADY exist on disk but changed their default shape
         // in a newer version — repairFromBundle only fills MISSING keys.
         int upgraded = upgradeExistingValues(addon, view);
-        if (migrated > 0 || renamed > 0 || repaired > 0 || upgraded > 0) {
+        if (migrated > 0 || renamed > 0 || beaconMigrated > 0 || repaired > 0 || upgraded > 0) {
             writeAddonToml(addon, toml, view);
         }
         return view;
@@ -393,6 +404,38 @@ public final class AddonConfigManager {
             renamed += leaves.size();
         }
         return renamed;
+    }
+
+    /**
+     * Migrates the legacy UI-Player beacon block to the effect-subsection layout.
+     * The old keys {@code features.beacon.glowing}/{@code blindness} were scalar
+     * booleans and collide with the new {@code [features.beacon.glowing]} /
+     * {@code [features.beacon.blindness]} tables; the old amplifier keys are no
+     * longer used. Removing them before {@link #repairFromBundle} lets the bundled
+     * template add the new effect subsections. Idempotent once the old keys are gone.
+     */
+    private static int migrateLegacyBeaconConfig(String addon, YamlConfiguration view) {
+        if (!"UI-Player".equals(addon)) return 0;
+        String base = "features.beacon";
+        int removed = 0;
+        for (String key : List.of("glowing", "blindness")) {
+            String path = base + "." + key;
+            if (view.isSet(path) && !view.isConfigurationSection(path)) {
+                view.set(path, null);
+                removed++;
+            }
+        }
+        for (String key : List.of("regeneration_amplifier", "resistance_amplifier")) {
+            String path = base + "." + key;
+            if (view.isSet(path)) {
+                view.set(path, null);
+                removed++;
+            }
+        }
+        if (removed > 0) {
+            ConsoleLogger.info("[Config/UI-Player] Migrated legacy features.beacon keys to effect subsections");
+        }
+        return removed;
     }
 
     /**

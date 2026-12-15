@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.42.0-alpha.1] - 2026-12-15
+
+### Added
+- **Configurable beacon effects.** Every subsection under `features.beacon`
+  (`[features.beacon.glowing]`, `[features.beacon.blindness]`, ...) is a
+  potion effect id granted while standing on a beacon block. Each section
+  accepts `level` (0-255, default 0), `duration` (ticks, default 20),
+  `icon` (default true), `particles` (default true) and `ambient` (default
+  true); `features.beacon.interval_ticks` now defaults to 20. Only `glowing`
+  and `blindness` are shipped by default, both at level 0.
+- Legacy beacon keys (`glowing`/`blindness` booleans and the hard-coded
+  regeneration/resistance amplifiers) are migrated away automatically.
+
 ## [1.41.0-alpha.3] - 2026-12-15
 
 ### Changed

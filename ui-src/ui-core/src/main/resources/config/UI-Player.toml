@@ -805,17 +805,47 @@ targets = ["all"]
 # Master switch (true = feature on).
 # Default: true
 enabled = true
-# Default: true
-glowing = true
-# Default: true
-blindness = true
-# Default: 4
-regeneration_amplifier = 4
-# Default: 4
-resistance_amplifier = 4
 # Interval in ticks (20 ticks = 1 second).
-# Default: 5
-interval_ticks = 5
+# Default: 20
+interval_ticks = 20
+
+# Each subsection under features.beacon is a potion effect id granted while
+# standing on a beacon block. Add any potion effect section (e.g. regeneration,
+# speed, resistance) with the same keys. Defaults: level 0, duration 20,
+# icon true, particles true, ambient true.
+[features.beacon.glowing]
+# Effect amplifier (0 = level I, range 0-255).
+# Default: 0
+level = 0
+# Effect duration in ticks.
+# Default: 20
+duration = 20
+# Show the effect icon in the HUD.
+# Default: true
+icon = true
+# Show potion particles.
+# Default: true
+particles = true
+# Ambient (beacon-style) effect.
+# Default: true
+ambient = true
+
+[features.beacon.blindness]
+# Effect amplifier (0 = level I, range 0-255).
+# Default: 0
+level = 0
+# Effect duration in ticks.
+# Default: 20
+duration = 20
+# Show the effect icon in the HUD.
+# Default: true
+icon = true
+# Show potion particles.
+# Default: true
+particles = true
+# Ambient (beacon-style) effect.
+# Default: true
+ambient = true
 
 # blockdmg section.
 [features.blockdmg]

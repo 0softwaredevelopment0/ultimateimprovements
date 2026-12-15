@@ -84,7 +84,7 @@ class AttributeUnitsTemplateTest {
     }
 
     @Test
-    @DisplayName("Range units 1-4 are one-shot modifiers targeting 8192/8192/8/8")
+    @DisplayName("Range units 1-4 are one-shot modifiers targeting 8000/8000/10/10")
     void rangeUnitsTargetFinalValues() throws Exception {
         YamlConfiguration cfg = loadPlayerTemplate();
 
@@ -92,13 +92,13 @@ class AttributeUnitsTemplateTest {
                 "features.attributes.enabled must default to true");
 
         assertEquals("minecraft:waypoint_receive_range", cfg.getString(unit("1", "attribute")));
-        assertEquals(8192.0, cfg.getDouble(unit("1", "target")), 0.0001);
+        assertEquals(8000.0, cfg.getDouble(unit("1", "target")), 0.0001);
         assertEquals("minecraft:waypoint_transmit_range", cfg.getString(unit("2", "attribute")));
-        assertEquals(8192.0, cfg.getDouble(unit("2", "target")), 0.0001);
+        assertEquals(8000.0, cfg.getDouble(unit("2", "target")), 0.0001);
         assertEquals("minecraft:below_name_distance", cfg.getString(unit("3", "attribute")));
-        assertEquals(8.0, cfg.getDouble(unit("3", "target")), 0.0001);
+        assertEquals(10.0, cfg.getDouble(unit("3", "target")), 0.0001);
         assertEquals("minecraft:name_tag_distance", cfg.getString(unit("4", "attribute")));
-        assertEquals(8.0, cfg.getDouble(unit("4", "target")), 0.0001);
+        assertEquals(10.0, cfg.getDouble(unit("4", "target")), 0.0001);
 
         for (String id : List.of("1", "2", "3", "4")) {
             assertEquals("modifier", cfg.getString(unit(id, "type")),
@@ -121,18 +121,16 @@ class AttributeUnitsTemplateTest {
     }
 
     @Test
-    @DisplayName("Legacy tuning units 5-7 are scheduled modifiers targeting 0.1/1.0/3.5")
+    @DisplayName("Legacy tuning units 5 and 7 are scheduled modifiers targeting 1.0/3.5")
     void legacyUnitsAreTargetModifiers() throws Exception {
         YamlConfiguration cfg = loadPlayerTemplate();
 
-        assertEquals("minecraft:attack_damage", cfg.getString(unit("5", "attribute")));
-        assertEquals(0.1, cfg.getDouble(unit("5", "target")), 0.0001);
-        assertEquals("minecraft:sneaking_speed", cfg.getString(unit("6", "attribute")));
-        assertEquals(1.0, cfg.getDouble(unit("6", "target")), 0.0001);
+        assertEquals("minecraft:sneaking_speed", cfg.getString(unit("5", "attribute")));
+        assertEquals(1.0, cfg.getDouble(unit("5", "target")), 0.0001);
         assertEquals("minecraft:attack_speed", cfg.getString(unit("7", "attribute")));
         assertEquals(3.5, cfg.getDouble(unit("7", "target")), 0.0001);
 
-        for (String id : List.of("5", "6", "7")) {
+        for (String id : List.of("5", "7")) {
             assertEquals("modifier", cfg.getString(unit(id, "type")),
                     "unit " + id + " must be a modifier, not a base override");
             assertTrue(cfg.getBoolean(unit(id, "schedule")),

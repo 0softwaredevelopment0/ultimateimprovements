@@ -50,6 +50,11 @@ public final class WorldModules {
             }
 
             @Override
+            protected void onDisable(JavaPlugin plugin) {
+                BeaconManager.shutdown();
+            }
+
+            @Override
             protected void onReloadConfig(JavaPlugin plugin) {
                 BeaconManager.reloadConfig();
             }
