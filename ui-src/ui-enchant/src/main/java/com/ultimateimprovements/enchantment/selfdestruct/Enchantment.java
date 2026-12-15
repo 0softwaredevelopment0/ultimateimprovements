@@ -53,6 +53,9 @@ public final class Enchantment {
     /** PDC mirror key: {@code ui:self_destruct_level} (backup copy of the enchantment level). */
     public static final NamespacedKey LEVEL_KEY = new NamespacedKey(Main.getInstance(), "self_destruct_level");
 
+    /** PDC key holding the countdown start time (epoch millis) so it survives quit / restart. */
+    public static final NamespacedKey START_KEY = new NamespacedKey(Main.getInstance(), "self_destruct_start");
+
     /** The only level this enchantment can have. */
     public static final int MAX_LEVEL = 1;
 
@@ -123,6 +126,7 @@ public final class Enchantment {
             item.addUnsafeEnchantment(real, 1);
         }
         setPdcLevel(item, 1);
+        clearStartMillis(item);
         setCountdownLore(item, (int) TIMER_SECONDS);
     }
 
@@ -137,6 +141,7 @@ public final class Enchantment {
             item.removeEnchantment(real);
         }
         clearPdcLevel(item);
+        clearStartMillis(item);
         removeCountdownLore(item);
     }
 
@@ -261,6 +266,31 @@ public final class Enchantment {
         item.editMeta(meta -> {
         meta.getPersistentDataContainer().remove(LEVEL_KEY);
         });
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    //  PERSISTED COUNTDOWN START
+    // ─────────────────────────────────────────────────────────────
+
+    /** Reads the persisted countdown start time (epoch millis), or 0 if not set. */
+    public static long getStartMillis(@NotNull ItemStack item) {
+        if (!item.hasItemMeta()) return 0L;
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) return 0L;
+        Long value = meta.getPersistentDataContainer().get(START_KEY, PersistentDataType.LONG);
+        return value != null && value > 0L ? value : 0L;
+    }
+
+    /** Writes the persisted countdown start time (epoch millis). */
+    public static void setStartMillis(@NotNull ItemStack item, long millis) {
+        item.editMeta(meta -> meta.getPersistentDataContainer()
+                .set(START_KEY, PersistentDataType.LONG, millis));
+    }
+
+    /** Removes the persisted countdown start time. */
+    public static void clearStartMillis(@NotNull ItemStack item) {
+        if (!item.hasItemMeta()) return;
+        item.editMeta(meta -> meta.getPersistentDataContainer().remove(START_KEY));
     }
 
     // ─────────────────────────────────────────────────────────────
