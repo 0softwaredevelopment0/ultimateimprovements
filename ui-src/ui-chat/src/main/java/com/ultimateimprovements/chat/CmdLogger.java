@@ -2,6 +2,7 @@ package com.ultimateimprovements.chat;
 
 import com.ultimateimprovements.command.CommandOutcomeTracker;
 import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.database.LoggerStateStore;
 import com.ultimateimprovements.database.DatabaseManager;
 import com.ultimateimprovements.util.ConsoleLogger;
 import net.kyori.adventure.text.Component;
@@ -51,11 +52,11 @@ import java.util.UUID;
  *       without outcome guessing.</li>
  * </ul>
  *
- * <p>The runtime on/off switch is persisted in the DB ({@code cmdlog_meta}
- * table) and survives restarts and {@code /ui reload}; it starts <b>off</b> on
- * a fresh install. The watch list and the delivery target start empty/default
- * and are runtime-only. The config-side master switch and defaults live in
- * {@code UI-Other.toml} under {@code [features.command_log]}.</p>
+ * <p>The runtime on/off switch, delivery target and watch-list rules are
+ * persisted in the shared SQLite {@code ui_state} table. Existing installations
+ * migrate the previous {@code cmdlog_meta.enabled} value automatically. The
+ * config-side master switch and defaults live in {@code UI-Other.toml} under
+ * {@code [features.command_log]}.</p>
  */
 public final class CmdLogger implements Listener {
 
@@ -89,6 +90,7 @@ public final class CmdLogger implements Listener {
     }
 
     private static final String DB_KEY = "enabled";
+    private static final String STATE_NAMESPACE = "logger_cmd";
 
     private static CmdLogger instance;
 
@@ -199,7 +201,7 @@ public final class CmdLogger implements Listener {
 
     public void setLoggingOn(boolean on) {
         this.enabled = on;
-        saveToDb(on);
+        persistState();
     }
 
     public Target getTarget() {
@@ -209,6 +211,7 @@ public final class CmdLogger implements Listener {
     public void setTarget(Target target) {
         this.target = target == null ? Target.CONSOLE : target;
         this.targetInitialized = true;
+        persistState();
     }
 
     // =========================
@@ -250,10 +253,12 @@ public final class CmdLogger implements Listener {
         UUID id = offline.getUniqueId();
         if (allPlayers) {
             boolean wasExcluded = excluded.remove(id);
+            if (wasExcluded) persistState();
             return wasExcluded ? ChangeResult.OK : ChangeResult.ALREADY;
         }
         if (watched.containsKey(id)) return ChangeResult.ALREADY;
         watched.put(id, displayName(offline, name));
+        persistState();
         return ChangeResult.OK;
     }
 
@@ -265,9 +270,11 @@ public final class CmdLogger implements Listener {
         if (allPlayers) {
             if (excluded.contains(id)) return ChangeResult.NOT_LISTED;
             excluded.add(id);
+            persistState();
             return ChangeResult.OK;
         }
         if (watched.remove(id) == null) return ChangeResult.NOT_LISTED;
+        persistState();
         return ChangeResult.OK;
     }
 
@@ -275,12 +282,14 @@ public final class CmdLogger implements Listener {
         allPlayers = true;
         watched.clear();
         excluded.clear();
+        persistState();
     }
 
     public void removeAll() {
         allPlayers = false;
         watched.clear();
         excluded.clear();
+        persistState();
     }
 
     private boolean isWatched(Player player) {
@@ -321,30 +330,39 @@ public final class CmdLogger implements Listener {
     // =========================
 
     private void loadFromDb() {
+        LoggerStateStore.Snapshot state = LoggerStateStore.load(
+                STATE_NAMESPACE, false, configTarget.id());
+
+        enabled = state.persisted() ? state.enabled() : loadLegacyEnabled();
+        target = state.targetOverridden() ? Target.parse(state.target()) : configTarget;
+        if (target == null) target = configTarget;
+        targetInitialized = state.targetOverridden();
+        allPlayers = state.allPlayers();
+        watched.putAll(state.watched());
+        excluded.addAll(state.excluded());
+
+        // Migrate the legacy toggle on the first startup after this upgrade.
+        if (!state.persisted() && enabled) persistState();
+    }
+
+    private boolean loadLegacyEnabled() {
         try (Connection con = DatabaseManager.getConnection();
              PreparedStatement st = con.prepareStatement(
                      "SELECT value FROM cmdlog_meta WHERE key = ?")) {
             st.setString(1, DB_KEY);
             try (ResultSet rs = st.executeQuery()) {
-                if (rs.next()) {
-                    enabled = "true".equalsIgnoreCase(rs.getString(1));
-                }
+                return rs.next() && "true".equalsIgnoreCase(rs.getString(1));
             }
         } catch (Exception e) {
-            ConsoleLogger.warn("[CmdLog] Failed to load state from DB: " + e.getMessage());
+            ConsoleLogger.warn("[CmdLog] Failed to load legacy state from DB: " + e.getMessage());
+            return false;
         }
     }
 
-    private void saveToDb(boolean enabled) {
-        try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement st = con.prepareStatement(
-                     "UPDATE cmdlog_meta SET value = ? WHERE key = ?")) {
-            st.setString(1, enabled ? "true" : "false");
-            st.setString(2, DB_KEY);
-            st.executeUpdate();
-        } catch (Exception e) {
-            ConsoleLogger.warn("[CmdLog] Failed to save state to DB: " + e.getMessage());
-        }
+    private void persistState() {
+        LoggerStateStore.save(STATE_NAMESPACE, new LoggerStateStore.Snapshot(
+                enabled, target.id(), targetInitialized, allPlayers,
+                watched, excluded, true));
     }
 
     // =========================
