@@ -1,6 +1,7 @@
 package com.ultimateimprovements.listener;
 
 import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.database.LoggerStateStore;
 import com.ultimateimprovements.util.ConsoleLogger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -54,8 +55,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code xray.log} when {@code log_to_file} is on).</p>
  *
  * <p>The config-side master switch and defaults live in {@code UI-Other.toml}
- * under {@code [xray_logger]}. The runtime switch starts <b>off</b> and the
- * watch list starts empty; both are runtime state and are not persisted.</p>
+ * under {@code [xray_logger]}. Runtime state, delivery target and watch-list
+ * rules are persisted in the shared SQLite {@code ui_state} table.</p>
  */
 public class XrayLogger implements Listener {
 
@@ -147,6 +148,7 @@ public class XrayLogger implements Listener {
         XrayLogger.plugin = plugin;
         instance = new XrayLogger();
         reloadConfig();
+        instance.loadPersistentState();
         plugin.getServer().getPluginManager().registerEvents(instance, plugin);
         ensureLogFile();
         ConsoleLogger.info("[XrayLogger] Initialized. moduleEnabled=" + moduleEnabled
@@ -263,6 +265,7 @@ public class XrayLogger implements Listener {
     public void setLoggingOn(boolean on) {
         this.loggingOn = on;
         if (!on) cancelSessions();
+        persistState();
     }
 
     private void cancelSessions() {
@@ -280,6 +283,29 @@ public class XrayLogger implements Listener {
     public void setTarget(Target target) {
         this.target = target == null ? Target.CONSOLE : target;
         this.targetInitialized = true;
+        persistState();
+    }
+
+    private static final String STATE_NAMESPACE = "logger_xray";
+
+    private void loadPersistentState() {
+        LoggerStateStore.Snapshot state = LoggerStateStore.load(
+                STATE_NAMESPACE, false, configTarget.id());
+        if (!state.persisted()) return;
+
+        loggingOn = state.enabled();
+        target = state.targetOverridden() ? Target.parse(state.target()) : configTarget;
+        if (target == null) target = configTarget;
+        targetInitialized = state.targetOverridden();
+        allPlayers = state.allPlayers();
+        watched.putAll(state.watched());
+        excluded.addAll(state.excluded());
+    }
+
+    private void persistState() {
+        LoggerStateStore.save(STATE_NAMESPACE, new LoggerStateStore.Snapshot(
+                loggingOn, target.id(), targetInitialized, allPlayers,
+                watched, excluded, true));
     }
 
     // =========================
@@ -321,10 +347,12 @@ public class XrayLogger implements Listener {
         UUID id = offline.getUniqueId();
         if (allPlayers) {
             boolean wasExcluded = excluded.remove(id);
+            if (wasExcluded) persistState();
             return wasExcluded ? ChangeResult.OK : ChangeResult.ALREADY;
         }
         if (watched.containsKey(id)) return ChangeResult.ALREADY;
         watched.put(id, displayName(offline, name));
+        persistState();
         return ChangeResult.OK;
     }
 
@@ -336,9 +364,11 @@ public class XrayLogger implements Listener {
         if (allPlayers) {
             if (excluded.contains(id)) return ChangeResult.NOT_LISTED;
             excluded.add(id);
+            persistState();
             return ChangeResult.OK;
         }
         if (watched.remove(id) == null) return ChangeResult.NOT_LISTED;
+        persistState();
         return ChangeResult.OK;
     }
 
@@ -346,12 +376,14 @@ public class XrayLogger implements Listener {
         allPlayers = true;
         watched.clear();
         excluded.clear();
+        persistState();
     }
 
     public void removeAll() {
         allPlayers = false;
         watched.clear();
         excluded.clear();
+        persistState();
     }
 
     private boolean isWatched(Player player) {
