@@ -30,9 +30,10 @@ import java.util.UUID;
  * <p>
  * The item can NOT be removed while the timer runs — {@link InventoryLockListener}
  * cancels clicks, drags, drops, hand swaps, hopper extraction and death drops.
- * If the player logs out, the timer resets (it restarts on their next login).
+ * The countdown start is stored on the item itself in PDC (epoch millis), so the
+ * timer keeps running while the player is offline and across server restarts.
  * <p>
- * Uses {@link Bukkit#getCurrentTick()} for timing. The sweep runs every
+ * Uses wall-clock time for timing. The sweep runs every
  * {@value #SWEEP_INTERVAL_TICKS} tick.
  */
 public final class EnchantmentListener implements Listener {
@@ -40,14 +41,14 @@ public final class EnchantmentListener implements Listener {
     /** Sweep interval: 1 tick — the timer must feel exact. */
     static final long SWEEP_INTERVAL_TICKS = 1L;
 
-    /** Timer duration in ticks: 30 seconds. */
-    static final long TIMER_TICKS = Enchantment.TIMER_SECONDS * 20L;
+    /** Timer duration in milliseconds: 30 seconds. */
+    static final long TIMER_MILLIS = Enchantment.TIMER_SECONDS * 1000L;
 
     /** Damage dealt to the holder when the timer ends (19 = 9.5 hearts). */
     private static final double DETONATION_DAMAGE = 19.0;
 
-    /** player → tick when the countdown started. */
-    private static final Map<UUID, Long> ACTIVE = new HashMap<>();
+    /** player → last seconds value written to the item lore (display cache only). */
+    private static final Map<UUID, Integer> LAST_SHOWN = new HashMap<>();
 
     /** Kind constants for where the cursed item lives. */
     private static final int KIND_STORAGE = 0;
@@ -67,10 +68,9 @@ public final class EnchantmentListener implements Listener {
 
     /** One sweep tick: update every online player's countdown. */
     private static void sweepAllPlayers() {
-        long now = Bukkit.getCurrentTick();
         for (Player player : Bukkit.getOnlinePlayers()) {
             try {
-                updatePlayer(player, now);
+                updatePlayer(player);
             } catch (Exception e) {
                 ConsoleLogger.warn("[SelfDestruct] Sweep error for " + player.getName() + ": " + e.getMessage());
             }
@@ -78,33 +78,45 @@ public final class EnchantmentListener implements Listener {
     }
 
     /** Advances the countdown for one player. */
-    static void updatePlayer(Player player, long now) {
+    static void updatePlayer(Player player) {
         UUID id = player.getUniqueId();
 
-        // No cursed item anywhere → nothing to do (and the timer resets).
+        // No cursed item anywhere → nothing to do.
         CurseSlot slot = findCursedSlot(player);
         if (slot == null) {
-            ACTIVE.remove(id);
+            LAST_SHOWN.remove(id);
             return;
         }
 
-        long start = ACTIVE.computeIfAbsent(id, k -> now);
-        long elapsed = now - start;
+        ItemStack item = readAt(player, slot);
+        if (item == null || !Enchantment.isCursed(item)) {
+            LAST_SHOWN.remove(id);
+            return;
+        }
 
-        if (elapsed >= TIMER_TICKS) {
-            ACTIVE.remove(id);
+        // The countdown start lives on the item (epoch millis), so it survives
+        // quitting and server restarts. First time seen in a player inventory → start now.
+        long start = Enchantment.getStartMillis(item);
+        if (start <= 0L) {
+            start = System.currentTimeMillis();
+            Enchantment.setStartMillis(item, start);
+            writeAt(player, slot, item);
+        }
+
+        long elapsed = System.currentTimeMillis() - start;
+        if (elapsed >= TIMER_MILLIS) {
+            LAST_SHOWN.remove(id);
             detonate(player, slot);
             return;
         }
 
         // Update the lore countdown once per second — silence, no sound/particles.
-        if (elapsed % 20L == 0L) {
-            ItemStack item = readAt(player, slot);
-            if (item != null && Enchantment.isCursed(item)) {
-                int secondsLeft = (int) Math.ceil((TIMER_TICKS - elapsed) / 20.0);
-                Enchantment.setCountdownLore(item, secondsLeft);
-                writeAt(player, slot, item);
-            }
+        int secondsLeft = (int) Math.ceil((TIMER_MILLIS - elapsed) / 1000.0);
+        Integer last = LAST_SHOWN.get(id);
+        if (last == null || last != secondsLeft) {
+            Enchantment.setCountdownLore(item, secondsLeft);
+            writeAt(player, slot, item);
+            LAST_SHOWN.put(id, secondsLeft);
         }
     }
 
@@ -190,10 +202,14 @@ public final class EnchantmentListener implements Listener {
     //  EVENTS
     // ─────────────────────────────────────────────────────────────
 
-    /** Leaving the game resets the countdown (restarts on next login). */
+    /**
+     * Leaving the game does NOT reset the countdown — the start time is stored on
+     * the item in PDC, so the timer keeps elapsing while the player is offline.
+     * Only the display cache entry is dropped.
+     */
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        ACTIVE.remove(event.getPlayer().getUniqueId());
+        LAST_SHOWN.remove(event.getPlayer().getUniqueId());
     }
 
     // ─────────────────────────────────────────────────────────────
