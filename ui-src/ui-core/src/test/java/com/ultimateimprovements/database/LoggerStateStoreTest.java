@@ -22,7 +22,7 @@ class LoggerStateStoreTest {
         excluded.add(excludedId);
 
         LoggerStateStore.Snapshot original = new LoggerStateStore.Snapshot(
-                true, "admins", true, watched, excluded, true);
+                true, "admins", true, true, watched, excluded, true);
 
         LoggerStateStore.Snapshot restored = LoggerStateStore.decode(
                 LoggerStateStore.encode(original));
@@ -38,7 +38,7 @@ class LoggerStateStoreTest {
     @Test
     void emptyStateKeepsExplicitOffAndConsoleTarget() throws Exception {
         LoggerStateStore.Snapshot original = new LoggerStateStore.Snapshot(
-                false, "console", false, Map.of(), Set.of(), true);
+                false, "console", false, false, Map.of(), Set.of(), true);
 
         LoggerStateStore.Snapshot restored = LoggerStateStore.decode(
                 LoggerStateStore.encode(original));
