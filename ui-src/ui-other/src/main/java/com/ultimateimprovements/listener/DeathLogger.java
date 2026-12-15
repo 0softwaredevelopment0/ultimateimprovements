@@ -1,6 +1,7 @@
 package com.ultimateimprovements.listener;
 
 import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.database.LoggerStateStore;
 import com.ultimateimprovements.util.ConsoleLogger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -53,8 +54,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link PlayerDeathEvent} fires, the game has already reset it to 0.</p>
  *
  * <p>The config-side master switch and defaults live in {@code UI-Other.toml}
- * under {@code [death_logger]}. The runtime switch starts <b>off</b> and the
- * watch list starts empty; both are runtime state and are not persisted.</p>
+ * under {@code [death_logger]}. Runtime state, delivery target and watch-list
+ * rules are persisted in the shared SQLite {@code ui_state} table.</p>
  */
 public class DeathLogger implements Listener {
 
@@ -129,6 +130,7 @@ public class DeathLogger implements Listener {
         DeathLogger.plugin = plugin;
         instance = new DeathLogger();
         reloadConfig();
+        instance.loadPersistentState();
         plugin.getServer().getPluginManager().registerEvents(instance, plugin);
         ensureLogFile();
         ConsoleLogger.info("[DeathLogger] Initialized. moduleEnabled=" + moduleEnabled
@@ -209,6 +211,7 @@ public class DeathLogger implements Listener {
 
     public void setLoggingOn(boolean on) {
         this.loggingOn = on;
+        persistState();
     }
 
     public Target getTarget() {
@@ -218,6 +221,29 @@ public class DeathLogger implements Listener {
     public void setTarget(Target target) {
         this.target = target == null ? Target.CONSOLE : target;
         this.targetInitialized = true;
+        persistState();
+    }
+
+    private static final String STATE_NAMESPACE = "logger_death";
+
+    private void loadPersistentState() {
+        LoggerStateStore.Snapshot state = LoggerStateStore.load(
+                STATE_NAMESPACE, false, configTarget.id());
+        if (!state.persisted()) return;
+
+        loggingOn = state.enabled();
+        target = state.targetOverridden() ? Target.parse(state.target()) : configTarget;
+        if (target == null) target = configTarget;
+        targetInitialized = state.targetOverridden();
+        allPlayers = state.allPlayers();
+        watched.putAll(state.watched());
+        excluded.addAll(state.excluded());
+    }
+
+    private void persistState() {
+        LoggerStateStore.save(STATE_NAMESPACE, new LoggerStateStore.Snapshot(
+                loggingOn, target.id(), targetInitialized, allPlayers,
+                watched, excluded, true));
     }
 
     // =========================
@@ -259,10 +285,12 @@ public class DeathLogger implements Listener {
         UUID id = offline.getUniqueId();
         if (allPlayers) {
             boolean wasExcluded = excluded.remove(id);
+            if (wasExcluded) persistState();
             return wasExcluded ? ChangeResult.OK : ChangeResult.ALREADY;
         }
         if (watched.containsKey(id)) return ChangeResult.ALREADY;
         watched.put(id, displayName(offline, name));
+        persistState();
         return ChangeResult.OK;
     }
 
@@ -274,9 +302,11 @@ public class DeathLogger implements Listener {
         if (allPlayers) {
             if (excluded.contains(id)) return ChangeResult.NOT_LISTED;
             excluded.add(id);
+            persistState();
             return ChangeResult.OK;
         }
         if (watched.remove(id) == null) return ChangeResult.NOT_LISTED;
+        persistState();
         return ChangeResult.OK;
     }
 
@@ -284,12 +314,14 @@ public class DeathLogger implements Listener {
         allPlayers = true;
         watched.clear();
         excluded.clear();
+        persistState();
     }
 
     public void removeAll() {
         allPlayers = false;
         watched.clear();
         excluded.clear();
+        persistState();
     }
 
     private boolean isWatched(Player player) {
