@@ -1,6 +1,7 @@
 package com.ultimateimprovements.mechanics.features.creativetablog;
 
 import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.database.LoggerStateStore;
 import com.ultimateimprovements.util.ConsoleLogger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -50,9 +51,8 @@ import java.util.UUID;
  * {@code [features.creative_tab_log]}: {@code enabled}, {@code target},
  * {@code receive_permission} and {@code max_diff_chars} (the per-record SNBT
  * cap, 16,000 by default, re-read by {@code /ui reload}). The runtime on/off
- * switch is deliberately
- * separate: it starts <b>off</b> and is not persisted, exactly like the watch
- * list (which starts empty).</p>
+ * switch, delivery target and watch-list rules are stored in the shared
+ * SQLite {@code ui_state} table and survive server restarts.</p>
  */
 public final class CreativeTabLogManager implements Listener {
 
@@ -126,6 +126,7 @@ public final class CreativeTabLogManager implements Listener {
         }
         instance = new CreativeTabLogManager();
         reloadConfig();
+        instance.loadPersistentState();
         plugin.getServer().getPluginManager().registerEvents(instance, plugin);
         ConsoleLogger.info("[CreativeTabLog] Initialized. moduleEnabled=" + moduleEnabled
                 + " target=" + configTarget.id());
@@ -193,6 +194,7 @@ public final class CreativeTabLogManager implements Listener {
 
     public void setLoggingOn(boolean on) {
         this.loggingOn = on;
+        persistState();
     }
 
     public Target getTarget() {
@@ -202,6 +204,29 @@ public final class CreativeTabLogManager implements Listener {
     public void setTarget(Target target) {
         this.target = target == null ? Target.CONSOLE : target;
         this.targetInitialized = true;
+        persistState();
+    }
+
+    private static final String STATE_NAMESPACE = "logger_ctp";
+
+    private void loadPersistentState() {
+        LoggerStateStore.Snapshot state = LoggerStateStore.load(
+                STATE_NAMESPACE, false, configTarget.id());
+        if (!state.persisted()) return;
+
+        loggingOn = state.enabled();
+        target = state.targetOverridden() ? Target.parse(state.target()) : configTarget;
+        if (target == null) target = configTarget;
+        targetInitialized = state.targetOverridden();
+        allPlayers = state.allPlayers();
+        watched.putAll(state.watched());
+        excluded.addAll(state.excluded());
+    }
+
+    private void persistState() {
+        LoggerStateStore.save(STATE_NAMESPACE, new LoggerStateStore.Snapshot(
+                loggingOn, target.id(), targetInitialized, allPlayers,
+                watched, excluded, true));
     }
 
     // =========================
@@ -243,10 +268,12 @@ public final class CreativeTabLogManager implements Listener {
         UUID id = offline.getUniqueId();
         if (allPlayers) {
             boolean wasExcluded = excluded.remove(id);
+            if (wasExcluded) persistState();
             return wasExcluded ? ChangeResult.OK : ChangeResult.ALREADY;
         }
         if (watched.containsKey(id)) return ChangeResult.ALREADY;
         watched.put(id, displayName(offline, name));
+        persistState();
         return ChangeResult.OK;
     }
 
@@ -258,9 +285,11 @@ public final class CreativeTabLogManager implements Listener {
         if (allPlayers) {
             if (excluded.contains(id)) return ChangeResult.NOT_LISTED;
             excluded.add(id);
+            persistState();
             return ChangeResult.OK;
         }
         if (watched.remove(id) == null) return ChangeResult.NOT_LISTED;
+        persistState();
         return ChangeResult.OK;
     }
 
@@ -268,12 +297,14 @@ public final class CreativeTabLogManager implements Listener {
         allPlayers = true;
         watched.clear();
         excluded.clear();
+        persistState();
     }
 
     public void removeAll() {
         allPlayers = false;
         watched.clear();
         excluded.clear();
+        persistState();
     }
 
     private boolean isWatched(Player player) {
