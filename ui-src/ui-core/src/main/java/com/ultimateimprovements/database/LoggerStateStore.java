@@ -36,6 +36,7 @@ public final class LoggerStateStore {
     public record Snapshot(
             boolean enabled,
             String target,
+            boolean targetOverridden,
             boolean allPlayers,
             Map<UUID, String> watched,
             Set<UUID> excluded,
@@ -54,7 +55,7 @@ public final class LoggerStateStore {
     public static Snapshot load(String namespace, boolean defaultEnabled, String defaultTarget) {
         String stored = StateStore.get(namespace, STATE_KEY);
         if (stored == null || stored.isBlank()) {
-            return new Snapshot(defaultEnabled, defaultTarget, false, Map.of(), Set.of(), false);
+            return new Snapshot(defaultEnabled, defaultTarget, false, false, Map.of(), Set.of(), false);
         }
 
         try {
@@ -62,7 +63,7 @@ public final class LoggerStateStore {
         } catch (Exception e) {
             ConsoleLogger.warn("[LoggerState] Invalid state for " + namespace
                     + "; using defaults: " + e.getMessage());
-            return new Snapshot(defaultEnabled, defaultTarget, false, Map.of(), Set.of(), false);
+            return new Snapshot(defaultEnabled, defaultTarget, false, false, Map.of(), Set.of(), false);
         }
     }
 
@@ -79,6 +80,7 @@ public final class LoggerStateStore {
                 out.writeInt(FORMAT_VERSION);
                 out.writeBoolean(snapshot.enabled());
                 out.writeUTF(snapshot.target());
+                out.writeBoolean(snapshot.targetOverridden());
                 out.writeBoolean(snapshot.allPlayers());
 
                 out.writeInt(snapshot.watched().size());
@@ -116,6 +118,7 @@ public final class LoggerStateStore {
 
             boolean enabled = in.readBoolean();
             String target = in.readUTF();
+            boolean targetOverridden = in.readBoolean();
             boolean allPlayers = in.readBoolean();
 
             int watchedCount = readCount(in, "watched");
@@ -135,7 +138,7 @@ public final class LoggerStateStore {
             if (in.available() != 0) {
                 throw new IOException("unexpected trailing snapshot data");
             }
-            return new Snapshot(enabled, target, allPlayers, watched, excluded, true);
+            return new Snapshot(enabled, target, targetOverridden, allPlayers, watched, excluded, true);
         } catch (IllegalArgumentException e) {
             throw new IOException("invalid UUID in snapshot", e);
         }
