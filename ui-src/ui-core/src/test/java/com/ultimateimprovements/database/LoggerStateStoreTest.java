@@ -30,6 +30,7 @@ class LoggerStateStoreTest {
         assertTrue(restored.persisted());
         assertTrue(restored.enabled());
         assertEquals("admins", restored.target());
+        assertTrue(restored.targetOverridden());
         assertTrue(restored.allPlayers());
         assertEquals(watched, restored.watched());
         assertEquals(excluded, restored.excluded());
@@ -45,6 +46,7 @@ class LoggerStateStoreTest {
 
         assertFalse(restored.enabled());
         assertEquals("console", restored.target());
+        assertFalse(restored.targetOverridden());
         assertFalse(restored.allPlayers());
         assertTrue(restored.watched().isEmpty());
         assertTrue(restored.excluded().isEmpty());
