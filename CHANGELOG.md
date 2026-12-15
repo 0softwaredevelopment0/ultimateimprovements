@@ -3,6 +3,14 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.41.0-alpha.2] - 2026-12-15
+
+### Changed
+- **X-ray logger chat message uses integer coordinates and is clickable.**
+  The `[XRAY]` report now shows block coordinates as integers (e.g.
+  `x=555 y=64 z=-120`) instead of decimals; hovering shows "Click to teleport"
+  and clicking runs `/tp @s x y z`.
+
 ## [1.41.0-alpha.1] - 2026-12-15
 
 ### Added
