@@ -3,6 +3,13 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.41.0-alpha.3] - 2026-12-15
+
+### Changed
+- **X-ray logger teleport click now switches dimensions.** Clicking the
+  `[XRAY]` report runs `/execute in <world> run tp @s x y z` using the
+  session world's dimension key, so teleporting works across worlds.
+
 ## [1.41.0-alpha.2] - 2026-12-15
 
 ### Changed

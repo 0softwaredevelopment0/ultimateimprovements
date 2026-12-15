@@ -468,7 +468,11 @@ public class XrayLogger implements Listener {
         int x = loc == null ? 0 : (int) Math.floor(loc.getX());
         int y = loc == null ? 0 : (int) Math.floor(loc.getY());
         int z = loc == null ? 0 : (int) Math.floor(loc.getZ());
-        String tpCommand = "/tp @s " + x + " " + y + " " + z;
+        String dimension = "minecraft:overworld";
+        if (loc != null && loc.getWorld() != null) {
+            dimension = loc.getWorld().getKey().asString();
+        }
+        String tpCommand = "/execute in " + dimension + " run tp @s " + x + " " + y + " " + z;
         String details = String.format(" (world=%s, x=%d y=%d z=%d)", world, x, y, z);
 
         Component message = Component.text("[XRAY] ", NamedTextColor.DARK_AQUA)
