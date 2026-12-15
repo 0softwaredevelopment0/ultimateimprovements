@@ -21,6 +21,7 @@ UltimateImprovements registers permission nodes in code. The full inventory belo
 | \`ui.ctplog.receive\` | Receive creative-tab packet logs (target admins/both; OP by default) |
 | \`ui.cmdlog.receive\` | Receive player command logs (target admins/both; OP by default) |
 | \`ui.deathlog.receive\` | Receive watched-player death logs (target admins/both; OP by default) |
+| \`ui.xraylog.receive\` | Receive xray ore mining logs (target admins/both; OP by default) |
 | \`ui.ai.errors\` | Receive AI error messages (OP by default) |
 | \`ui.ai.chat\` | Trigger the AI assistant from public chat with a trigger word (granted by default) |
 | \`ui.ai.console\` | Allow the AI assistant to run console commands on behalf of this sender (OP by default; the node is configurable via \`ai.console_permission\`) |
@@ -146,6 +147,19 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.deathlog.status`
 - `ui.command.deathlog.target`
 - `ui.command.deathlog.toggle`
+- `ui.command.xraylog`
+- `ui.command.xraylog.add`
+- `ui.command.xraylog.add.all`
+- `ui.command.xraylog.add.other`
+- `ui.command.xraylog.add.self`
+- `ui.command.xraylog.list`
+- `ui.command.xraylog.remove`
+- `ui.command.xraylog.remove.all`
+- `ui.command.xraylog.remove.other`
+- `ui.command.xraylog.remove.self`
+- `ui.command.xraylog.status`
+- `ui.command.xraylog.target`
+- `ui.command.xraylog.toggle`
 - `ui.command.codepane`
 - `ui.command.codepane.key`
 - `ui.command.codepane.key.add`

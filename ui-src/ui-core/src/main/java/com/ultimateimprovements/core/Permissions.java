@@ -268,6 +268,34 @@ public final class Permissions {
     public static final String CMD_DEATHLOG_REMOVE_ALL = "ui.command.deathlog.remove.all";
     /** Receive death log lines when the target is admins/both (default: OP). */
     public static final String DEATHLOG_RECEIVE = "ui.deathlog.receive";
+    /** /ui log xray — ore mining (xray) logger (main command). */
+    public static final String CMD_XRAYLOG = "ui.command.xraylog";
+    /** /ui log xray on|off — runtime logger switch. */
+    public static final String CMD_XRAYLOG_TOGGLE = "ui.command.xraylog.toggle";
+    /** /ui log xray status — state, target and statistics. */
+    public static final String CMD_XRAYLOG_STATUS = "ui.command.xraylog.status";
+    /** /ui log xray list — show the current watch list. */
+    public static final String CMD_XRAYLOG_LIST = "ui.command.xraylog.list";
+    /** /ui log xray target — console|admins|both. */
+    public static final String CMD_XRAYLOG_TARGET = "ui.command.xraylog.target";
+    /** /ui log xray add — watch-list add (umbrella). */
+    public static final String CMD_XRAYLOG_ADD = "ui.command.xraylog.add";
+    /** /ui log xray add <self>. */
+    public static final String CMD_XRAYLOG_ADD_SELF = "ui.command.xraylog.add.self";
+    /** /ui log xray add <other-player>. */
+    public static final String CMD_XRAYLOG_ADD_OTHER = "ui.command.xraylog.add.other";
+    /** /ui log xray add all. */
+    public static final String CMD_XRAYLOG_ADD_ALL = "ui.command.xraylog.add.all";
+    /** /ui log xray remove — watch-list remove (umbrella). */
+    public static final String CMD_XRAYLOG_REMOVE = "ui.command.xraylog.remove";
+    /** /ui log xray remove <self>. */
+    public static final String CMD_XRAYLOG_REMOVE_SELF = "ui.command.xraylog.remove.self";
+    /** /ui log xray remove <other-player>. */
+    public static final String CMD_XRAYLOG_REMOVE_OTHER = "ui.command.xraylog.remove.other";
+    /** /ui log xray remove all. */
+    public static final String CMD_XRAYLOG_REMOVE_ALL = "ui.command.xraylog.remove.all";
+    /** Receive xray mining log lines when the target is admins/both (default: OP). */
+    public static final String XRAYLOG_RECEIVE = "ui.xraylog.receive";
     /** /ui cmdblock — command-block control tool (umbrella node, OP by default). */
     public static final String CMD_CMDBLOCK = "ui.command.cmdblock";
     /** /ui cmdblock list — show active command blocks with clickable coordinates. */
@@ -698,6 +726,20 @@ public final class Permissions {
                 new Permission(CMD_DEATHLOG_REMOVE_OTHER, "Stop watching another player's deaths (/ui log death remove <player>)", PermissionDefault.OP),
                 new Permission(CMD_DEATHLOG_REMOVE_ALL, "Clear the death logger watch list (/ui log death remove all)", PermissionDefault.OP),
                 new Permission(DEATHLOG_RECEIVE, "Receive death logs when the target is admins or both", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG, "Use the xray ore mining logger (/ui log xray …)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_TOGGLE, "Switch the xray mining logger on/off at runtime (/ui log xray on|off)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_STATUS, "Show xray mining logger state and statistics (/ui log xray status)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_LIST, "Show the xray mining logger watch list (/ui log xray list)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_TARGET, "Choose where xray mining logs go (/ui log xray target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_ADD, "Add players to the xray mining logger watch list (/ui log xray add)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_ADD_SELF, "Watch your own ore mining sessions (/ui log xray add <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_ADD_OTHER, "Watch another player's ore mining sessions (/ui log xray add <player>)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_ADD_ALL, "Watch every online player's ore mining sessions (/ui log xray add all)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_REMOVE, "Remove players from the xray mining logger watch list (/ui log xray remove)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_REMOVE_SELF, "Stop watching your own ore mining sessions (/ui log xray remove <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_REMOVE_OTHER, "Stop watching another player's ore mining sessions (/ui log xray remove <player>)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_REMOVE_ALL, "Clear the xray mining logger watch list (/ui log xray remove all)", PermissionDefault.OP),
+                new Permission(XRAYLOG_RECEIVE, "Receive xray mining logs when the target is admins or both", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK, "Use the command-block control tool (/ui cmdblock)", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK_LIST, "List active command blocks (/ui cmdblock list)", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK_STATUS, "Show command-block breaker and pending-deletion status (/ui cmdblock status)", PermissionDefault.OP),

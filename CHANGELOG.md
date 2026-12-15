@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.41.0-alpha.1] - 2026-12-15
+
+### Added
+- **X-ray mining logger `/ui log xray`.** Watched players breaking any ore in
+  an allowed gamemode (survival by default) start a countdown window
+  (`xray_logger.duration_seconds`, 5 seconds by default); additional ore breaks
+  during the window are counted by type and reported when it ends to the
+  configured target (console, admins or both) as a `[XRAY]` line with total,
+  per-ore breakdown, world and coordinates. Same control surface and permissions
+  as the other loggers (`on|off`, `status`, `list`, `target`, `add`, `remove`),
+  with `xray_logger.enabled` as the config master switch, `allowed_gamemodes`,
+  `receive_permission` (`ui.xraylog.receive`) and optional `xray.log` output.
+
 ## [1.40.0-alpha.3] - 2026-12-15
 
 ### Fixed

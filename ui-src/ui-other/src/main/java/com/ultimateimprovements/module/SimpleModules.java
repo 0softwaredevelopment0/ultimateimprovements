@@ -286,6 +286,23 @@ public final class SimpleModules {
                 com.ultimateimprovements.listener.DeathLogger.reloadConfig();
             }
         });
+        // XrayLogger — /ui log xray (ore mining burst logger, off at runtime by default)
+        mm.register(new SimpleModule("XrayLogger", "mechanics/features/xray_logger", false) {
+            @Override
+            protected void onInit(JavaPlugin plugin) throws Exception {
+                com.ultimateimprovements.listener.XrayLogger.init((Main) plugin);
+            }
+
+            @Override
+            protected void onDisable(JavaPlugin plugin) {
+                com.ultimateimprovements.listener.XrayLogger.shutdown();
+            }
+
+            @Override
+            protected void onReloadConfig(JavaPlugin plugin) {
+                com.ultimateimprovements.listener.XrayLogger.reloadConfig();
+            }
+        });
         // EnderChest
         mm.register(new SimpleModule("EnderChest", "mechanics/features/ender_chest", false) {
             @Override

@@ -525,6 +525,13 @@ final class ConfigRules {
             notBlank("death_logger.receive_permission", 128),
             bool("death_logger.log_to_file"),
 
+            bool("xray_logger.enabled"),
+            stringEnum("xray_logger.target", "console", "admins", "both"),
+            notBlank("xray_logger.receive_permission", 128),
+            bool("xray_logger.log_to_file"),
+            integer("xray_logger.duration_seconds", 1, 3600),
+            stringList("xray_logger.allowed_gamemodes"),
+
             integer("power.vanilla_confirm_seconds", 1, 3600,
                     "Сколько секунд консоль может подтвердить ванильные /stop или /restart повторным вводом"),
             integer("power.vanilla_execute_delay_ticks", 1, 1200,

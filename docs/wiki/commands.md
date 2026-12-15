@@ -165,6 +165,12 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui log death target <console\|admins\|both>\` | Where recorded deaths are delivered |
 | \`/ui log death add <all\|player>\` | Add a player (or all online players) to the watch list |
 | \`/ui log death remove <all\|player>\` | Remove a player / clear the watch list |
+| \`/ui log xray <on\|off>\` | Runtime on/off switch for watched-player ore mining (xray) logging (starts off) |
+| \`/ui log xray status\` | Target, watch-list size, countdown window, session count and last session |
+| \`/ui log xray list [page]\` | Players whose ore mining sessions are currently recorded |
+| \`/ui log xray target <console\|admins\|both>\` | Where mining session reports are delivered |
+| \`/ui log xray add <all\|player>\` | Add a player (or all online players) to the watch list |
+| \`/ui log xray remove <all\|player>\` | Remove a player / clear the watch list |
 | \`/ui pdc ...\` | Inspect/edit item PersistentDataContainer |
 | \`/ui protection info|delete <world> <x> <y> <z>\` | Console form for protection blocks (players may aim or pass local coords) |
 | \`/ui advancement start <woodcutter\|teleport>\` | Start a timed challenge |
@@ -202,6 +208,10 @@ Every record is written to the configured target (\`console\` by default, \`admi
 ### Death logging
 
 \`/ui log death\` records the deaths of watched players with the same control surface as the other loggers: \`on|off\`, \`status\`, \`list\`, \`target\`, \`add\` and \`remove\`. The config-side master switch is \`death_logger.enabled\` in \`UI-Other.toml\` (on by default in the bundled template; when off every action answers with error \`018\`); the in-game switch starts off and the watch list starts empty. Each watched death is delivered to the configured target (\`console\` by default, \`admins\` for holders of \`ui.deathlog.receive\` — OP by default — or \`both\`) as a \`[DEATH]\` line with the death message, cause, final damage, fall distance, world, coordinates and attacker. When \`death_logger.log_to_file\` is on, the technical record is also appended to \`deaths.log\` in the shared family folder.
+
+### X-ray ore mining logging
+
+\`/ui log xray\` records ore mining bursts of watched players with the same control surface as the other loggers: \`on|off\`, \`status\`, \`list\`, \`target\`, \`add\` and \`remove\`. The config-side master switch is \`xray_logger.enabled\` in \`UI-Other.toml\` (on by default; when off every action answers with error \`018\`); the in-game switch starts off and the watch list starts empty. When a watched player in an allowed gamemode (\`xray_logger.allowed_gamemodes\`, default \`["survival"]\`) breaks any ore, a countdown window starts (\`xray_logger.duration_seconds\`, default \`5\`). Additional ores broken during the window are counted by type, and when the window ends the total and per-type breakdown are delivered to the configured target (\`console\` by default, \`admins\` for holders of \`ui.xraylog.receive\` — OP by default — or \`both\`) as a \`[XRAY]\` line with world and coordinates. When \`xray_logger.log_to_file\` is on, the record is also appended to \`xray.log\` in the shared family folder.
 
 ## Economy, chat and displays
 

@@ -207,6 +207,30 @@ receive_permission = "ui.deathlog.receive"
 # Default: true
 log_to_file = true
 
+# X-ray ore mining logger section (/ui log xray).
+[xray_logger]
+# Master switch (true = feature on). When off, every /ui log xray action answers
+# with error 018 (module disabled).
+# Default: true
+enabled = true
+# Default destination: console, admins or both. The runtime /ui log xray target
+# command can change this without editing the file.
+# Default: "console"
+target = "console"
+# Permission that receives xray log lines when the target is admins or both.
+# Default: "ui.xraylog.receive"
+receive_permission = "ui.xraylog.receive"
+# Append each mining session report to xray.log in the shared family folder.
+# Default: true
+log_to_file = true
+# Countdown window in seconds after the first ore break of a watched player.
+# Additional ores broken during the window are counted and reported when it ends.
+# Default: 5
+duration_seconds = 5
+# Gamemodes whose ore breaks are recorded (survival, creative, adventure, spectator).
+# Default: ["survival"]
+allowed_gamemodes = ["survival"]
+
 # Full family uninstall (/ui uninstall) — removes every UI-*.jar from plugins/.
 # The command is always registered; while enabled = false it answers with
 # error 018 ("the command belongs to a disabled module").
