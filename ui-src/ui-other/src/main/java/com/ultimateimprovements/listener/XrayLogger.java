@@ -3,6 +3,8 @@ package com.ultimateimprovements.listener;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.ConsoleLogger;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -463,18 +465,20 @@ public class XrayLogger implements Listener {
 
     private void emit(MiningSession session, int total, String breakdown,
                       String world, Location loc) {
-        String details = String.format(" (world=%s, x=%.1f y=%.1f z=%.1f)",
-                world,
-                loc == null ? 0 : loc.getX(),
-                loc == null ? 0 : loc.getY(),
-                loc == null ? 0 : loc.getZ());
+        int x = loc == null ? 0 : (int) Math.floor(loc.getX());
+        int y = loc == null ? 0 : (int) Math.floor(loc.getY());
+        int z = loc == null ? 0 : (int) Math.floor(loc.getZ());
+        String tpCommand = "/tp @s " + x + " " + y + " " + z;
+        String details = String.format(" (world=%s, x=%d y=%d z=%d)", world, x, y, z);
 
         Component message = Component.text("[XRAY] ", NamedTextColor.DARK_AQUA)
                 .append(Component.text(session.playerName, NamedTextColor.YELLOW))
                 .append(Component.text(" mined " + total + " ore(s) in "
                         + session.windowSeconds + "s: ", NamedTextColor.WHITE))
                 .append(Component.text(breakdown, NamedTextColor.GRAY))
-                .append(Component.text(details, NamedTextColor.DARK_GRAY));
+                .append(Component.text(details, NamedTextColor.DARK_GRAY))
+                .clickEvent(ClickEvent.runCommand(tpCommand))
+                .hoverEvent(HoverEvent.showText(Component.text("Click to teleport", NamedTextColor.GREEN)));
         sendToTargets(message);
     }
 
