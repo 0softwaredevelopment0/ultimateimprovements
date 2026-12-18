@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.44.0-alpha.1] - 2026-12-19
+
+### Added
+- **bStats metrics.** UI-Core now reports anonymous usage statistics to bStats
+  (plugin ID `36139`) for the shared UltimateImprovements page. The `org.bstats`
+  library is bundled and relocated into the UI-Core JAR only; addons do not
+  carry a copy. Reporting can be turned off with `bstats.enabled = false` in
+  `configs/UI-Core.toml` or globally via `plugins/bStats/config.yml`.
+
 ## [1.43.0-alpha.3] - 2026-12-19
 
 ### Fixed
