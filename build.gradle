@@ -4,7 +4,7 @@ plugins {
 
 // Root build.gradle — shared config for all subprojects
 group = 'com.ultimateimprovements'
-version = '1.44.0-alpha.2'
+version = '1.44.0-alpha.3'
 
 subprojects {
     apply plugin: 'java-library'
@@ -63,9 +63,12 @@ subprojects {
     }
 
     // commons-lang 2.6 has no fixed release (the advisory only points at
-    // commons-lang3). It is only pulled by Paperweight's local server
-    // classpath, never compiled against or shipped, so drop it there.
-    configurations.matching { it.name.startsWith('mojangMappedServer') }.configureEach {
+    // commons-lang3). It is only pulled by Paperweight's local dev-bundle
+    // runtime classpath, never compiled against or shipped, so drop it from
+    // every configuration. Excluding only mojangMappedServer* missed addon
+    // testRuntimeClasspath configurations, which resolve the dev bundle
+    // directly and kept CVE-2025-48924 in the GitHub dependency graph.
+    configurations.configureEach {
         exclude group: 'commons-lang', module: 'commons-lang'
     }
 

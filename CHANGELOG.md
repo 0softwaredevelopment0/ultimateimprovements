@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.44.0-alpha.3] - 2026-12-19
+
+### Security
+- **Exclude vulnerable `commons-lang:commons-lang:2.6` from every Gradle
+  configuration.** The exclusion added for Paperweight's
+  `mojangMappedServer*` configurations did not cover addons'
+  `testRuntimeClasspath` (they resolve Paper's dev bundle directly), so the
+  GitHub dependency graph still reported CVE-2025-48924 /
+  GHSA-j288-q9x7-2f5v. `commons-lang` 2.6 has no patched release (3.x is
+  `commons-lang3`); it is only a runtime dependency of Paper's local dev bundle
+  and is never compiled against or shipped in plugin JARs, so it is now
+  excluded from all configurations.
+
 ## [1.44.0-alpha.2] - 2026-12-19
 
 ### Fixed
