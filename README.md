@@ -6,14 +6,11 @@
 [![Java](https://img.shields.io/badge/Java-26%2B-orange)](https://www.oracle.com/java/)
 [![Server](https://img.shields.io/badge/Paper-26.3%2B-green)](https://papermc.io/)
 [![Version](https://img.shields.io/github/v/release/0softwaredevelopment0/UltimateImprovements?include_prereleases)](https://github.com/0softwaredevelopment0/UltimateImprovements/releases)
-[![bStats Graph Data](https://bstats.org/signatures/bukkit/UltimateImprovements.svg)](https://bstats.org/plugin/bukkit/UltimateImprovements)
 
 **Author:** [rizer001](https://github.com/rizer001)
 **Server:** Paper 26.3+
 **Database:** SQLite
 **Build:** Gradle (JDK 26)
-
-> **Commit authorship note:** older commits authored as `minecraft337 <minecraft337@users.noreply.github.com>` were made by the same person as [rizer001](https://github.com/rizer001) (`dan.al.zhu@gmail.com`) — the Git identity in the local config was misconfigured for a long time. Those commits carry no signature simply because they predate commit signing, so GitHub shows them as unverified. The history was intentionally not rewritten.
 
 ### Organization Docs
 
@@ -21,7 +18,6 @@
 [![Full Wiki](https://img.shields.io/badge/WIKI-docs%2Fwiki-blue)](docs/wiki/README.md)
 
 > **Ultimate Improvements** is a big collection of everything a server needs: authentication, an energy network, a fusion reactor, radiation, custom items and enchantments, an achievement tree, turrets, protection systems, an AI assistant — and 80+ toggleable modules on top. The collection ships as a **family of 22 plugins** (UI-Core + 21 addons) that work as one system, built on the modern Paper plugin loader.
-
 > **Full documentation:** see [GUIDE.md](GUIDE.md) — commands, items, enchantments, achievements, configuration and more.
 
 ---
@@ -137,6 +133,10 @@ All commands start with `/ui`. The full list is in the in-game help (`/ui help`,
 | `ui.creative.bypass` | Bypass creative item validation |
 
 ---
+
+[![bStats Graph Data](https://bstats.org/signatures/bukkit/UltimateImprovements.svg)](https://bstats.org/plugin/bukkit/UltimateImprovements)
+
+> **Commit authorship note:** older commits authored as `minecraft337 <minecraft337@users.noreply.github.com>` were made by the same person as [rizer001](https://github.com/rizer001) (`dan.al.zhu@gmail.com`) — the Git identity in the local config was misconfigured for a long time. Those commits carry no signature simply because they predate commit signing, so GitHub shows them as unverified. The history was intentionally not rewritten.
 
 ## Building from Source
 
