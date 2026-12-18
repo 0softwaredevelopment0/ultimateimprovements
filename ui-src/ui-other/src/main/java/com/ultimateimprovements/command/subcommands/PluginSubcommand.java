@@ -6,16 +6,26 @@ import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.io.File;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * /ui plugin &lt;restart|disable|enable|status&gt; &lt;name&gt; — manage other plugins.
@@ -355,28 +365,77 @@ public final class PluginSubcommand {
             return List.of("enable", "disable", "restart", "status");
         }
         if (args.length == 3) {
-            if (args[1].equalsIgnoreCase("status")) {
-                List<String> names = new ArrayList<>();
-                for (Plugin p : Bukkit.getPluginManager().getPlugins()) {
-                    if (!p.getName().equalsIgnoreCase("UI-Core")) names.add(p.getName());
-                }
-                return names;
-            }
-            // lifecycle: suggest only plugins in the opposite state
-            String action = args[1].toLowerCase(Locale.ROOT);
-            List<String> names = new ArrayList<>();
-            for (Plugin p : Bukkit.getPluginManager().getPlugins()) {
-                boolean enabled = p.isEnabled();
-                boolean relevant = switch (action) {
-                    case "enable" -> !enabled;
-                    case "disable", "restart" -> enabled;
-                    default -> false;
-                };
-                if (relevant && !p.getName().equalsIgnoreCase("UI-Core")) names.add(p.getName());
-            }
-            return names;
+            return completionNames();
         }
         return List.of();
+    }
+
+    /**
+     * Every plugin name we can offer: loaded plugins plus every JAR in the
+     * plugins directory (including JARs the server failed to load or has not
+     * loaded yet). Names are de-duplicated case-insensitively; UI-Core is
+     * excluded because it cannot be managed from this command.
+     */
+    private static List<String> completionNames() {
+        Map<String, String> names = new LinkedHashMap<>();
+        for (Plugin p : Bukkit.getPluginManager().getPlugins()) {
+            addCandidate(names, p.getName());
+        }
+        for (String jarName : pluginNamesInDirectory(new File("plugins"))) {
+            addCandidate(names, jarName);
+        }
+        return new ArrayList<>(names.values());
+    }
+
+    private static void addCandidate(Map<String, String> names, String name) {
+        if (name == null) return;
+        String trimmed = name.trim();
+        if (trimmed.isEmpty() || trimmed.equalsIgnoreCase("UI-Core")) return;
+        names.putIfAbsent(trimmed.toLowerCase(Locale.ROOT), trimmed);
+    }
+
+    /**
+     * Reads the plugin name from each {@code *.jar} directly inside the given
+     * directory ({@code plugin.yml} or {@code paper-plugin.yml}), falling back
+     * to the JAR file name without {@code .jar} when the metadata is missing or
+     * unreadable.
+     */
+    static List<String> pluginNamesInDirectory(File dir) {
+        List<String> names = new ArrayList<>();
+        if (dir == null || !dir.isDirectory()) return names;
+        File[] jars = dir.listFiles((d, n) -> n.toLowerCase(Locale.ROOT).endsWith(".jar"));
+        if (jars != null) {
+            jars = Arrays.stream(jars).filter(File::isFile).toArray(File[]::new);
+        }
+        if (jars == null) return names;
+        Arrays.sort(jars, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
+        for (File jar : jars) {
+            String name = readPluginName(jar);
+            if (name == null || name.isBlank()) {
+                String fileName = jar.getName();
+                name = fileName.substring(0, fileName.length() - ".jar".length());
+            }
+            names.add(name.trim());
+        }
+        return names;
+    }
+
+    private static String readPluginName(File jar) {
+        try (ZipFile zip = new ZipFile(jar)) {
+            for (String entryName : List.of("paper-plugin.yml", "plugin.yml")) {
+                ZipEntry entry = zip.getEntry(entryName);
+                if (entry == null) continue;
+                YamlConfiguration yaml = new YamlConfiguration();
+                try (Reader reader = new InputStreamReader(zip.getInputStream(entry),
+                        StandardCharsets.UTF_8)) {
+                    yaml.load(reader);
+                }
+                String name = yaml.getString("name");
+                if (name != null && !name.isBlank()) return name.trim();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     private static void startCleanupTask() {

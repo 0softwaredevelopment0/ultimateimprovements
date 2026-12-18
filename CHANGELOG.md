@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.43.0-alpha.2] - 2026-12-18
+
+### Fixed
+- **`/ui plugin <action> <name>` tab completion lists every plugin JAR in the
+  plugins directory.** Suggestions now combine loaded plugins with the plugin
+  names read from all `*.jar` files in `plugins/` (`plugin.yml` /
+  `paper-plugin.yml`, falling back to the JAR file name), instead of filtering
+  to plugins the server has already loaded and by enabled state.
+
 ## [1.43.0-alpha.1] - 2026-12-18
 
 ### Added
