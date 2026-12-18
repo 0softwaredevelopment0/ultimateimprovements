@@ -22,6 +22,7 @@ import org.bukkit.entity.Player;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -444,14 +445,35 @@ public final class PlayerDataIO {
     }
 
     /**
-     * NMS → Bukkit. {@code CraftItemStack.asBukkitCopy} became private in Leaf 26.2,
-     * so it is invoked via reflection (same pattern as other CraftItemStack calls).
+     * NMS → Bukkit. {@code CraftItemStack.asBukkitCopy} became private in Leaf 26.2
+     * and its parameter changed to the {@code ItemInstance} super-interface in 26.3,
+     * so it is resolved via reflection by assignability instead of an exact
+     * {@code ItemStack.class} lookup (which silently returned null for every item).
      */
+    private static volatile Method asBukkitCopyMethod;
+
+    private static Method resolveAsBukkitCopy() {
+        Method cached = asBukkitCopyMethod;
+        if (cached != null) return cached;
+        for (Method method : CraftItemStack.class.getDeclaredMethods()) {
+            if (!method.getName().equals("asBukkitCopy")) continue;
+            if (!Modifier.isStatic(method.getModifiers()) || method.getParameterCount() != 1) continue;
+            if (!method.getParameterTypes()[0].isAssignableFrom(ItemStack.class)) continue;
+            method.setAccessible(true);
+            asBukkitCopyMethod = method;
+            return method;
+        }
+        return null;
+    }
+
     private static org.bukkit.inventory.ItemStack nmsToBukkit(ItemStack nms) {
         if (nms == null || nms.isEmpty()) return null;
         try {
-            Method method = CraftItemStack.class.getDeclaredMethod("asBukkitCopy", ItemStack.class);
-            method.setAccessible(true);
+            Method method = resolveAsBukkitCopy();
+            if (method == null) {
+                ConsoleLogger.warn("[PlayerDataIO] NMS→Bukkit conversion failed: CraftItemStack.asBukkitCopy not found");
+                return null;
+            }
             return (org.bukkit.inventory.ItemStack) method.invoke(null, nms);
         } catch (Throwable e) {
             ConsoleLogger.warn("[PlayerDataIO] NMS→Bukkit conversion failed: " + e.getMessage());

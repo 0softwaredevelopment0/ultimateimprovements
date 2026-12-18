@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.43.0-alpha.3] - 2026-12-19
+
+### Fixed
+- **Offline `/ui invsee` and `/ui endersee` show and edit items again.**
+  `PlayerDataIO` looked up `CraftItemStack.asBukkitCopy(ItemStack)` by exact
+  parameter type, but Paper 26.3 changed the parameter to the `ItemInstance`
+  super-interface (and Leaf makes the method private), so every NMS→Bukkit
+  conversion failed and the offline GUI opened empty. The lookup now resolves
+  any static one-argument `asBukkitCopy` assignable from `ItemStack`, caches
+  it, and sets it accessible.
+
 ## [1.43.0-alpha.2] - 2026-12-18
 
 ### Fixed
