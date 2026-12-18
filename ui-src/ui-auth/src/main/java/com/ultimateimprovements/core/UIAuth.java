@@ -6,6 +6,7 @@ import com.ultimateimprovements.command.subcommands.LegacySubCommandAdapter;
 import com.ultimateimprovements.mechanics.security.auth.AuthConfig;
 import com.ultimateimprovements.mechanics.security.auth.AuthDialogHandler;
 import com.ultimateimprovements.mechanics.security.auth.AuthManager;
+import com.ultimateimprovements.mechanics.security.auth.UnauthenticatedCommandLogFilter;
 import com.ultimateimprovements.module.ModuleManager;
 import org.bukkit.entity.Player;
 import com.ultimateimprovements.util.ConsoleLogger;
@@ -37,6 +38,7 @@ public class UIAuth extends JavaPlugin {
     @Override
     public void onDisable() {
         ConsoleLogger.info("[UI-Auth] Disabling...");
+        UnauthenticatedCommandLogFilter.unregister();
         HandlerList.unregisterAll(this);
         ModuleManager mm = ModuleManager.getInstance();
         if (mm != null) {
@@ -77,6 +79,10 @@ public class UIAuth extends JavaPlugin {
 
         AuthModules.registerAll(mm);
         mm.initAll();
+
+        // Suppress "issued server command" console lines from players who have
+        // not authenticated yet (the commands are blocked, only the log spam is hidden).
+        UnauthenticatedCommandLogFilter.register();
 
         // Effective policy values, so a stale config (e.g. an old max_length = 32)
         // is visible in the console instead of only being noticed in the dialog.
