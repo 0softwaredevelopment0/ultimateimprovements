@@ -79,6 +79,7 @@ public class PlaceholderResolver {
     public static Object lpInstance;
     public static Method lpUserManagerGetUser;
     public static Method lpUserGetCachedData;
+    public static Method lpCachedDataGetMetaData;
     public static Method lpMetaDataGetPrefix;
     public static Method lpMetaDataGetSuffix;
     public static Method lpMetaDataGetPrimaryGroup;
@@ -195,6 +196,24 @@ public class PlaceholderResolver {
         }
 
         // ── LuckPerms ──
+        initLuckPermsHook();
+
+        StatsTracker.init();
+    }
+
+    /**
+     * Resolves the LuckPerms API via reflection. Package-private so tests can
+     * exercise the exact API surface against stub LuckPerms classes.
+     */
+    static void initLuckPermsHook() {
+        lpInstance = null;
+        lpGetUserManager = null;
+        lpUserManagerGetUser = null;
+        lpUserGetCachedData = null;
+        lpCachedDataGetMetaData = null;
+        lpMetaDataGetPrefix = null;
+        lpMetaDataGetSuffix = null;
+        lpMetaDataGetPrimaryGroup = null;
         try {
             Class<?> lpClass = Class.forName("net.luckperms.api.LuckPerms");
             Class<?> lpProvider = Class.forName("net.luckperms.api.LuckPermsProvider");
@@ -204,11 +223,18 @@ public class PlaceholderResolver {
             lpGetUserManager = lpClass.getMethod("getUserManager");
             Object userManager = lpGetUserManager.invoke(lpInstance);
 
-            Class<?> userManagerClass = Class.forName("net.luckperms.api.user.UserManager");
-            lpUserManagerGetUser = userManagerClass.getMethod("getIfLoaded", java.util.UUID.class);
+            // LuckPerms API classes live under net.luckperms.api.model.user
+            // (UserManager has getUser(UUID), not getIfLoaded).
+            Class<?> userManagerClass = Class.forName("net.luckperms.api.model.user.UserManager");
+            lpUserManagerGetUser = userManagerClass.getMethod("getUser", java.util.UUID.class);
 
             Class<?> userClass = Class.forName("net.luckperms.api.model.user.User");
             lpUserGetCachedData = userClass.getMethod("getCachedData");
+
+            // User#getCachedData returns CachedDataManager; metadata is on
+            // getMetaData(), not directly on CachedData.
+            Class<?> cachedDataManagerClass = Class.forName("net.luckperms.api.cacheddata.CachedDataManager");
+            lpCachedDataGetMetaData = cachedDataManagerClass.getMethod("getMetaData");
 
             Class<?> cachedDataClass = Class.forName("net.luckperms.api.cacheddata.CachedMetaData");
             lpMetaDataGetPrefix    = cachedDataClass.getMethod("getPrefix");
@@ -227,8 +253,6 @@ public class PlaceholderResolver {
             // load-order race is never misreported as "not installed".
             ConsoleLogger.info("[PlaceholderResolver] LuckPerms hook unavailable — %prefix%/%suffix%/%group% disabled (reason: " + e + ")");
         }
-
-        StatsTracker.init();
     }
 
     // ════════════════════════════════════════════
@@ -524,15 +548,22 @@ public class PlaceholderResolver {
     }
 
     private static String getLuckPermsMeta(Player player, Method metaMethod) {
-        if (player == null || !luckPermsAvailable || lpInstance == null || metaMethod == null) {
+        return player == null ? "" : getLuckPermsMeta(player.getUniqueId(), metaMethod);
+    }
+
+    static String getLuckPermsMeta(java.util.UUID playerId, Method metaMethod) {
+        if (playerId == null || !luckPermsAvailable || lpInstance == null || metaMethod == null) {
             return "";
         }
         try {
             Object userManager = lpGetUserManager.invoke(lpInstance);
-            Object user = lpUserManagerGetUser.invoke(userManager, player.getUniqueId());
+            Object user = lpUserManagerGetUser.invoke(userManager, playerId);
             if (user == null) return "";
-            Object cachedData = lpUserGetCachedData.invoke(user);
-            Object value = metaMethod.invoke(cachedData);
+            Object cachedDataManager = lpUserGetCachedData.invoke(user);
+            if (cachedDataManager == null) return "";
+            Object metaData = lpCachedDataGetMetaData.invoke(cachedDataManager);
+            if (metaData == null) return "";
+            Object value = metaMethod.invoke(metaData);
             if (value == null) return "";
             String legacyStr = value.toString();
             if (legacyStr.isEmpty()) return "";
