@@ -4,7 +4,7 @@ plugins {
 
 // Root build.gradle — shared config for all subprojects
 group = 'com.ultimateimprovements'
-version = '1.43.0-alpha.3'
+version = '1.44.0-alpha.1'
 
 subprojects {
     apply plugin: 'java-library'
@@ -115,6 +115,9 @@ subprojects {
             if (project.name != 'ui-core') {
                 dependencies {
                     exclude(dependency('org.xerial:sqlite-jdbc:.*'))
+                    // bStats is bundled (and relocated) only in UI-Core; addons
+                    // pick the relocated classes up through UI-Core's classpath.
+                    exclude(dependency('org.bstats:.*'))
                 }
             }
         }

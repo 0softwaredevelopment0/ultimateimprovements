@@ -6,6 +6,7 @@
 [![Java](https://img.shields.io/badge/Java-26%2B-orange)](https://www.oracle.com/java/)
 [![Server](https://img.shields.io/badge/Paper-26.3%2B-green)](https://papermc.io/)
 [![Version](https://img.shields.io/github/v/release/0softwaredevelopment0/UltimateImprovements?include_prereleases)](https://github.com/0softwaredevelopment0/UltimateImprovements/releases)
+[![bStats Graph Data](https://bstats.org/signatures/bukkit/UltimateImprovements.svg)](https://bstats.org/plugin/bukkit/UltimateImprovements)
 
 **Author:** [rizer001](https://github.com/rizer001)
 **Server:** Paper 26.3+

@@ -20,6 +20,8 @@ dependencies {
         exclude group: 'org.bukkit', module: 'bukkit'
     }
     compileOnly 'me.clip:placeholderapi:2.11.6'
+    // bStats metrics (bundled and relocated into the UI-Core jar only).
+    implementation 'org.bstats:bstats-bukkit:3.2.1'
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -55,5 +57,7 @@ tasks {
         exclude 'org/sqlite/native/Windows/aarch64/**'
         exclude 'org/sqlite/native/Windows/armv7/**'
         exclude 'org/sqlite/native/Windows/x86/**'
+        // Relocate bStats so it cannot clash with the copy other plugins bundle.
+        relocate 'org.bstats', 'com.ultimateimprovements.libs.bstats'
     }
 }

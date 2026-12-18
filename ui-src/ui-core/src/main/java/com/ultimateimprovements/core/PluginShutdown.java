@@ -21,6 +21,8 @@ public class PluginShutdown {
     public void shutdownPlugin() {
         ConsoleLogger.info("[Shutdown] UI-Core shutting down...");
 
+        com.ultimateimprovements.metrics.MetricsService.shutdown();
+
         // Kill everything owned by UI-Core: feature listeners registered via
         // Main.getInstance() (SimpleModules, managers, ...) and tasks scheduled
         // with the UI-Core plugin handle. Without this, a /ui reload left the

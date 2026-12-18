@@ -64,6 +64,7 @@ public class PluginStartup {
 
         checkJavaVersion();
         initInfrastructure();
+        com.ultimateimprovements.metrics.MetricsService.start(plugin);
         initModuleSystem();
         initOpState();
         printBanner();

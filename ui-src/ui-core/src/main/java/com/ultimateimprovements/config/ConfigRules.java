@@ -115,6 +115,7 @@ final class ConfigRules {
     private static List<Rule> build() {
         List<Rule> rules = new ArrayList<>(List.of(
             integer("config.read_timeout_sec", 1, 300, "Таймаут чтения одного конфиг-TOML, сек (медленный файл = бэкап + регенерация)"),
+            bool("bstats.enabled"),
 
             bool("debug.startup_scans"),
 
