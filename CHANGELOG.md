@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.44.0-alpha.2] - 2026-12-19
+
+### Fixed
+- **LuckPerms placeholder hook now enables.** The reflection setup looked up
+  `net.luckperms.api.user.UserManager` (real package:
+  `net.luckperms.api.model.user.UserManager`), called the non-existent
+  `getIfLoaded` method (now `getUser(UUID)`) and invoked metadata getters
+  directly on `CachedData` instead of `CachedDataManager.getMetaData()`.
+  `%prefix%`, `%suffix%` and `%group%` now resolve from LuckPerms.
+
 ## [1.44.0-alpha.1] - 2026-12-19
 
 ### Added
