@@ -29,6 +29,15 @@ public class AuthConfig {
         }
     }
 
+    /**
+     * Keep command log lines ({@code <player> issued server command: /...})
+     * out of the console while the player is still pending authentication.
+     * The commands are blocked either way; this only prevents log spam.
+     */
+    public static boolean isHideUnauthenticatedCommandLogsEnabled() {
+        return getBool("auth.hide_unauthenticated_command_logs", true);
+    }
+
     public static boolean isIpCheckEnabled() {
         return getBool("auth.check_ip.enabled", true);
     }

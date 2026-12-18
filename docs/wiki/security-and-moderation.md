@@ -15,7 +15,12 @@ Documented features include:
 - persisted login sessions and timeouts;
 - maximum incorrect attempts and lockouts;
 - administrative force-login, registration reset and session reset;
-- GitHub-based OAuth 2FA.
+- GitHub-based OAuth 2FA;
+- suppression of command log lines from players who are not authenticated yet.
+
+### Command log suppression before login
+
+An unauthenticated player is frozen and every command is cancelled by UI-Auth, but the server writes `issued server command: /...` to the console before the command event runs. A player who spams commands while the login window is open can therefore flood the server log even though nothing executes. With **auth.hide_unauthenticated_command_logs = true** (default), UI-Auth's Log4J filter drops those command lines while the sender is still pending authentication. Authenticated players and console commands are unaffected, and the setting is re-read on every log event so `/ui reload` applies immediately. Set it to `false` to keep logging those attempts.
 
 ### Password handling
 

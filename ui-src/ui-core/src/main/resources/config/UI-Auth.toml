@@ -6,6 +6,11 @@
 # Master switch (true = feature on).
 # Default: true
 enabled = true
+# Keep "issued server command" console lines from players who have not
+# authenticated yet. The commands are still blocked; this only stops them
+# from flooding the server log before login.
+# Default: true
+hide_unauthenticated_command_logs = true
 # Duration.
 # Default: 60
 session_duration_minutes = 60

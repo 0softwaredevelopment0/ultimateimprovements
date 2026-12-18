@@ -461,6 +461,7 @@ final class ConfigRules {
             dbl("hazmat.full_suit_bonus", 0, 1),
 
             bool("auth.enabled"),
+            bool("auth.hide_unauthenticated_command_logs"),
             integer("auth.session_duration_minutes", 0, Integer.MAX_VALUE),
             bool("auth.check_ip.enabled"),
             integer("auth.login_timeout_seconds", 1, 3600),

@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.43.0-alpha.1] - 2026-12-18
+
+### Added
+- **Hide command log lines from unauthenticated players.**
+  `auth.hide_unauthenticated_command_logs` (default `true`, in `UI-Auth.toml`)
+  registers a Log4J filter that drops `<player> issued server command: /...`
+  lines while the sender is still pending authentication. Their commands stay
+  blocked as before; this only prevents an unauthenticated player from flooding
+  the server log by spamming commands. Authenticated players and console
+  commands are unaffected; `/ui reload` applies the setting immediately.
+
 ## [1.42.0-alpha.1] - 2026-12-15
 
 ### Added
