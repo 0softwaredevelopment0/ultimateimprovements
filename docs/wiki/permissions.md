@@ -94,7 +94,8 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.anticheat`
 - `ui.command.askpos`
 - `ui.command.auth`
-- `ui.command.auth.chgpass`
+- `ui.command.auth.changepassword.other`
+- `ui.command.auth.changepassword.self`
 - `ui.command.auth.delsession`
 - `ui.command.auth.forcelogin`
 - `ui.command.auth.resetauth`

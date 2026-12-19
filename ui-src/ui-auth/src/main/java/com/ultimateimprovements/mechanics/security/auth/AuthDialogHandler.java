@@ -3,6 +3,7 @@ package com.ultimateimprovements.mechanics.security.auth;
 import com.ultimateimprovements.command.CommandErrors;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 import io.papermc.paper.connection.PlayerGameConnection;
@@ -15,7 +16,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * AuthDialogHandler — listens for {@link PlayerCustomClickEvent} and handles
@@ -35,6 +38,14 @@ public class AuthDialogHandler implements Listener {
     private static final Key AUTH_CANCEL_KEY = Key.key("ultimateimprovements", "auth_cancel");
     private static final Key AUTH_FORCELOGIN_REQUEST_KEY =
             Key.key("ultimateimprovements", "auth_forcelogin_request");
+
+    /** A validated admin password reset awaiting the confirmation dialog. */
+    private record PendingAdminChange(String targetName, UUID targetUuid, String newPassword, long expiresAt) {}
+
+    private static final long PENDING_ADMIN_CHANGE_TTL_MS = 5 * 60_000L;
+
+    /** Pending admin password reset confirmations, keyed by the acting player. */
+    private final Map<UUID, PendingAdminChange> pendingAdminChanges = new ConcurrentHashMap<>();
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onCustomClick(PlayerCustomClickEvent event) {
@@ -94,6 +105,10 @@ public class AuthDialogHandler implements Listener {
                         "<red>❌ You are not logged in!</red>")));
                 return;
             }
+            if (!player.hasPermission(Permissions.CMD_AUTH_CHANGEPASSWORD_SELF)) {
+                CommandErrors.noPermission(player, Permissions.CMD_AUTH_CHANGEPASSWORD_SELF);
+                return;
+            }
             DialogResponseView response = event.getDialogResponseView();
             if (response == null) return;
             String oldPassword = response.getText(AuthDialogs.KEY_OLD);
@@ -124,17 +139,42 @@ public class AuthDialogHandler implements Listener {
                         "<red>❌ You are not logged in!</red>")));
                 return;
             }
-            if (!player.hasPermission("ui.command.auth.chgpass")) {
-                CommandErrors.noPermission(player, "ui.command.auth.chgpass");
+            if (!player.hasPermission(Permissions.CMD_AUTH_CHANGEPASSWORD_OTHER)) {
+                CommandErrors.noPermission(player, Permissions.CMD_AUTH_CHANGEPASSWORD_OTHER);
                 return;
             }
             DialogResponseView response = event.getDialogResponseView();
             if (response == null) return;
-            changePasswordFor(player, response.getText(AuthDialogs.KEY_TARGET),
+            requestAdminPasswordChange(player, response.getText(AuthDialogs.KEY_TARGET),
                     response.getText(AuthDialogs.KEY_NEW));
             return;
         }
+        if (AuthDialogs.matches(identifier, AuthDialogs.CHGPASS_CONFIRM)) {
+            AuthManager manager = AuthManager.getInstance();
+            if (manager == null || !manager.isAuthenticated(player.getUniqueId())) {
+                pendingAdminChanges.remove(player.getUniqueId());
+                player.sendMessage(MessageUtil.parse(MessagesManager.getString(
+                        "auth.admin.not_authenticated",
+                        "<red>❌ You are not logged in!</red>")));
+                return;
+            }
+            if (!player.hasPermission(Permissions.CMD_AUTH_CHANGEPASSWORD_OTHER)) {
+                pendingAdminChanges.remove(player.getUniqueId());
+                CommandErrors.noPermission(player, Permissions.CMD_AUTH_CHANGEPASSWORD_OTHER);
+                return;
+            }
+            PendingAdminChange pending = pendingAdminChanges.remove(player.getUniqueId());
+            if (pending == null || pending.expiresAt() < System.currentTimeMillis()) {
+                player.sendMessage(MessageUtil.parse(MessagesManager.getString(
+                        "auth.admin.changepassword_expired",
+                        "<red>❌ Password change request expired — open the dialog again.</red>")));
+                return;
+            }
+            changePasswordFor(player, pending.targetName(), pending.newPassword());
+            return;
+        }
         if (AuthDialogs.matches(identifier, AuthDialogs.CHGPASS_CANCEL)) {
+            pendingAdminChanges.remove(player.getUniqueId());
             sendCancelled(player);
             return;
         }
@@ -192,6 +232,44 @@ public class AuthDialogHandler implements Listener {
                     + player.getName() + ": " + e.getMessage());
             showErrorAndReopen(player);
         }
+    }
+
+    /**
+     * Validates the admin password reset submitted through the {@code auth_chgpass_submit}
+     * dialog and opens the confirmation screen. The change is applied only after
+     * the player clicks the confirmation button ({@link AuthDialogs#CHGPASS_CONFIRM}).
+     */
+    @SuppressWarnings("deprecation")
+    private void requestAdminPasswordChange(Player actor, String targetName, String newPassword) {
+        if (targetName == null || targetName.isBlank() || newPassword == null || newPassword.isEmpty()) {
+            actor.sendMessage(MessageUtil.parse(MessagesManager.getString(
+                    "auth.admin.chgpass_dialog_fields",
+                    "<red>❌ Player nickname and new password are required.</red>")));
+            return;
+        }
+        String policyError = PasswordPolicy.validate(newPassword);
+        if (policyError != null) {
+            actor.sendMessage(MessageUtil.parse(policyError));
+            return;
+        }
+        String trimmed = targetName.trim();
+        UUID targetUuid = org.bukkit.Bukkit.getOfflinePlayer(trimmed).getUniqueId();
+        if (!AuthDatabase.isRegistered(targetUuid)) {
+            actor.sendMessage(MessageUtil.parse(MessagesManager.getString(
+                    "auth.admin.chgpass_dialog_not_registered",
+                    "<red>❌ Player </red><yellow>%player%</yellow><red> is not registered!</red>")
+                    .replace("%player%", trimmed)));
+            return;
+        }
+        if (AuthManager.getInstance() == null) {
+            actor.sendMessage(MessageUtil.parse(MessagesManager.getString(
+                    "auth.admin.chgpass_dialog_not_initialized",
+                    "<red>❌ Authorization system is not initialized!</red>")));
+            return;
+        }
+        pendingAdminChanges.put(actor.getUniqueId(), new PendingAdminChange(
+                trimmed, targetUuid, newPassword, System.currentTimeMillis() + PENDING_ADMIN_CHANGE_TTL_MS));
+        AuthDialogs.openAdminChangePasswordConfirm(actor, trimmed);
     }
 
     /**

@@ -63,7 +63,9 @@ public final class AuthDialogs {
     public static final Identifier CHANGEPASS_CANCEL = id("auth_changepass_cancel");
     /** Admin password reset → submit (player nickname + new password). */
     public static final Identifier CHGPASS_SUBMIT = id("auth_chgpass_submit");
-    /** Admin password reset → cancel. */
+    /** Admin password reset confirmation → apply the new password. */
+    public static final Identifier CHGPASS_CONFIRM = id("auth_chgpass_confirm");
+    /** Admin password reset (input or confirmation) → cancel. */
     public static final Identifier CHGPASS_CANCEL = id("auth_chgpass_cancel");
     /** GitHub 2FA challenge → cancel (drop the pending challenge, back to the password window). */
     public static final Identifier TWOFA_CANCEL = id("auth_2fa_cancel");
@@ -138,6 +140,20 @@ public final class AuthDialogs {
                 cfg("continue_button", "<green>✔ Continue</green>"),
                 cfg("cancel_button", "<red>❌ Cancel</red>"),
                 CHGPASS_SUBMIT, CHGPASS_CANCEL);
+    }
+
+    /** Admin password reset confirmation: apply the pending change for the named player. */
+    public static void openAdminChangePasswordConfirm(Player player, String targetName) {
+        String body = cfg("chgpass.confirm_body",
+                "<white>Change the password of player </white><yellow>%player%</yellow><white>?</white>")
+                .replace("%player%", targetName);
+        open(player, "chgpass_confirm",
+                cfg("title", "<gold>✦ Authentication</gold>"),
+                body,
+                List.of(),
+                cfg("chgpass.confirm_button", "<green>✔ Change password</green>"),
+                cfg("cancel_button", "<red>❌ Cancel</red>"),
+                CHGPASS_CONFIRM, CHGPASS_CANCEL);
     }
 
     /**

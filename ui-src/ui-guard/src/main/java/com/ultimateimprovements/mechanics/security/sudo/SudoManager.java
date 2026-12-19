@@ -209,6 +209,13 @@ public class SudoManager {
         String rest = normalized.substring(3).trim();
         if (rest.isEmpty()) return List.of();
         String sub = rest.split(" ", 2)[0];
+        if (sub.equals("auth")) {
+            // Only the admin password reset is sudo-gated; self-service stays accessible.
+            if (rest.equals("changepassword other") || rest.startsWith("changepassword other ")) {
+                return List.of(Permissions.CMD_AUTH_CHANGEPASSWORD_OTHER);
+            }
+            return List.of();
+        }
         return switch (sub) {
             case "punish" -> List.of(Permissions.CMD_PUNISH);
             case "stop" -> List.of(Permissions.CMD_POWER_OFF);

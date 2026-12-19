@@ -3,6 +3,26 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.44.0-alpha.7] - 2026-12-19
+
+### Changed
+- **`/ui auth changepassword` is now the single password-change command;
+  `/ui auth chgpass` was removed.**
+  - `/ui auth changepassword self` opens the old + new password dialog and
+    requires `ui.command.auth.changepassword.self` (default everyone). From the
+    console it answers with error `004` (wrong command sender type, allowed:
+    player) instead of producing no output.
+  - `/ui auth changepassword other` requires
+    `ui.command.auth.changepassword.other` (default OP), is listed in
+    `sudo.dangerous_commands`, and for players opens the nickname + new
+    password dialog followed by a confirmation screen before the password is
+    re-hashed and applied. The console keeps a dialog-free form:
+    `/ui auth changepassword other <nick> <new_password>`.
+  - Config upgrade adds the sudo entry to existing installs, refreshes the
+    `/ui auth` usage line, and the command log filter masks the new console
+    syntax. The `ui.command.auth.chgpass` permission node was replaced by the
+    two new nodes.
+
 ## [1.44.0-alpha.6] - 2026-12-19
 
 ### Added

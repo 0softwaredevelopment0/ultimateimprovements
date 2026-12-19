@@ -28,7 +28,7 @@ Password length does not meaningfully affect login cost: Argon2id's fixed memory
 
 Player registration, password change and login use the plugin dialog flow. Do not use chat, public command arguments or external logs to transmit a player's password.
 
-The administrative console form of **/ui auth chgpass** accepts a password argument. That can expose the secret through shell history, terminal capture or command logging. Prefer a secure dialog path where possible and restrict console access.
+The administrative console form **/ui auth changepassword other \<nick\> \<new_password\>** accepts a password argument. That can expose the secret through shell history, terminal capture or command logging. Prefer the dialog path for players where possible and restrict console access. Player-initiated resets of another player's password require the `ui.command.auth.changepassword.other` permission (default OP), sudo mode, and a confirmation screen; self-service uses `/ui auth changepassword self` (`ui.command.auth.changepassword.self`, default everyone).
 
 ### Lockouts
 

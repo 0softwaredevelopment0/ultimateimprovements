@@ -52,6 +52,7 @@ class PermissionDefaultsTest {
             Permissions.CMD_WARP_INFO,
             Permissions.CMD_WARP_LIST,
             Permissions.CMD_AUTH_WHITELIST,
+            Permissions.CMD_AUTH_CHANGEPASSWORD_SELF,
             Permissions.AI_CHAT);
 
     private static Map<String, PermissionDefault> defaultsByName() {
@@ -137,9 +138,15 @@ class PermissionDefaultsTest {
         for (String node : List.of(
                 Permissions.CMD_AUTH_FORCELOGIN,
                 Permissions.CMD_AUTH_RESETAUTH,
-                Permissions.CMD_AUTH_DELSESSION,
-                Permissions.CMD_AUTH_CHGPASS)) {
+                Permissions.CMD_AUTH_DELSESSION)) {
             assertEquals(PermissionDefault.FALSE, defaults.get(node), node + " must stay FALSE by default");
         }
+    }
+
+    @Test
+    void authChangePasswordOtherIsOpOnly() {
+        assertEquals(PermissionDefault.OP,
+                defaultsByName().get(Permissions.CMD_AUTH_CHANGEPASSWORD_OTHER),
+                "changing another player's password must be OP-only by default");
     }
 }
