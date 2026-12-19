@@ -99,6 +99,8 @@ public class HelpSubCommand implements SubCommand {
                 .perm("ui.command.ai.trigger", "ui.command.ai.private", "ui.command.ai.breaker",
                         "ui.command.ai.status");
         cmd("auth", "Auth management")
+                .u("login", "re-open the authorization dialog (allowed before login)")
+                .u("whitelist [page]", "chat menu of commands allowed before login (allowed before login)")
                 .u("2fa [setup|disable]", "GitHub 2FA status and setup")
                 .u("logout", "confirm in a dialog, then the session is reset and you are kicked")
                 .u("changepassword", "change your password in a dialog (old + new)")

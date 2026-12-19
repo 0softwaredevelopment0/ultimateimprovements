@@ -4,6 +4,8 @@ import com.ultimateimprovements.command.CommandErrors;
 
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.core.Permissions;
+import com.ultimateimprovements.mechanics.security.auth.AuthCommandAllowlist;
 import com.ultimateimprovements.mechanics.security.auth.AuthConfig;
 import com.ultimateimprovements.mechanics.security.auth.AuthDatabase;
 import com.ultimateimprovements.mechanics.security.auth.AuthDialogs;
@@ -14,6 +16,9 @@ import com.ultimateimprovements.mechanics.security.auth.PasswordPolicy;
 import com.ultimateimprovements.util.AlertBroadcast;
 import com.ultimateimprovements.util.MessageUtil;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -51,12 +56,13 @@ public final class AuthSubcommand {
                 return handleLogin(player);
             }
             sender.sendMessage(MessageUtil.parse(MessagesManager.getString("auth.admin.usage",
-                    "<red>❌ Usage: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>")));
+                    "<red>❌ Usage: </red><white>/ui auth login|whitelist|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>")));
             return true;
         }
 
         return switch (args[1].toLowerCase(Locale.ROOT)) {
             case "login" -> handleLogin(sender);
+            case "whitelist" -> handleWhitelist(sender, args);
             case "2fa" -> handle2FA(sender, args);
             case "forcelogin" -> handleForceLogin(sender, args);
             case "forceloginrequest" -> handleForceLoginRequestToggle(sender, args);
@@ -108,11 +114,87 @@ public final class AuthSubcommand {
     }
 
     // =========================================================================
+    // /ui auth whitelist [page] — chat menu of pre-login allowed commands
+    // =========================================================================
+    private static final int WHITELIST_PER_PAGE = 8;
+
+    private static boolean handleWhitelist(CommandSender sender, String[] args) {
+        if (!sender.hasPermission(Permissions.CMD_AUTH_WHITELIST)) {
+            CommandErrors.noPermission(sender, Permissions.CMD_AUTH_WHITELIST);
+            return true;
+        }
+
+        int requestedPage = 1;
+        if (args.length >= 3) {
+            try {
+                requestedPage = Integer.parseInt(args[2]);
+            } catch (NumberFormatException ignored) {
+                requestedPage = 1;
+            }
+        }
+
+        List<AuthCommandAllowlist.Entry> all = AuthCommandAllowlist.entries();
+        int totalPages = Math.max(1, (all.size() + WHITELIST_PER_PAGE - 1) / WHITELIST_PER_PAGE);
+        int page = Math.max(1, Math.min(requestedPage, totalPages));
+        int from = (page - 1) * WHITELIST_PER_PAGE;
+        int to = Math.min(from + WHITELIST_PER_PAGE, all.size());
+
+        // ─── Header ───
+        sender.sendMessage(MessageUtil.parse("<dark_gray>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓"));
+        String title = MessagesManager.getString("auth.messages.whitelist_title",
+                "<gold>✦ <white>UltimateImprovements <gray>— Auth whitelist <dark_gray>(%page%/%pages%)");
+        title = title.replace("%page%", String.valueOf(page)).replace("%pages%", String.valueOf(totalPages));
+        sender.sendMessage(MessageUtil.parse("<dark_gray>┃ ").append(MessageUtil.parse(title)));
+        String hint = MessagesManager.getString("auth.messages.whitelist_hint",
+                "<gray>Check using tab-completion or this command.");
+        sender.sendMessage(MessageUtil.parse("<dark_gray>┃ ").append(MessageUtil.parse(hint)));
+        sender.sendMessage(MessageUtil.parse("<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫"));
+
+        // ─── Rows: /ui auth ... — description ───
+        for (AuthCommandAllowlist.Entry entry : all.subList(from, to)) {
+            String description = MessagesManager.getString(entry.descriptionKey(), entry.descriptionDefault());
+            String clickCommand = entry.command().replace("[page]", "1");
+            Component commandPart = Component.text(entry.command())
+                    .color(NamedTextColor.WHITE)
+                    .clickEvent(ClickEvent.runCommand(clickCommand))
+                    .hoverEvent(HoverEvent.showText(MessageUtil.parse("<gray>Click to run")));
+            Component line = MessageUtil.parse("<dark_gray>┃ ")
+                    .append(commandPart)
+                    .append(MessageUtil.parse(" <dark_gray>— <gray>" + description));
+            sender.sendMessage(line);
+        }
+
+        // ─── Footer: page indicator + [<] / [>] ───
+        sender.sendMessage(MessageUtil.parse("<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫"));
+        Component footer = MessageUtil.parse("<dark_gray>┃ <gray>Page <yellow>" + page + "<gray>/" + totalPages + "   ");
+        if (page > 1) {
+            footer = footer.append(Component.text("[<]")
+                    .color(NamedTextColor.YELLOW)
+                    .clickEvent(ClickEvent.runCommand("/ui auth whitelist " + (page - 1)))
+                    .hoverEvent(HoverEvent.showText(MessageUtil.parse("<gray>Previous page"))));
+        } else {
+            footer = footer.append(MessageUtil.parse("<dark_gray>[<]"));
+        }
+        footer = footer.append(MessageUtil.parse("  "));
+        if (page < totalPages) {
+            footer = footer.append(Component.text("[>]")
+                    .color(NamedTextColor.YELLOW)
+                    .clickEvent(ClickEvent.runCommand("/ui auth whitelist " + (page + 1)))
+                    .hoverEvent(HoverEvent.showText(MessageUtil.parse("<gray>Next page"))));
+        } else {
+            footer = footer.append(MessageUtil.parse("<dark_gray>[>]"));
+        }
+        sender.sendMessage(footer);
+        sender.sendMessage(MessageUtil.parse("<dark_gray>┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"));
+        return true;
+    }
+
+    // =========================================================================
     // TAB-COMPLETE
-    // Suggestions are per-sender: before login only {@code login} is allowed,
-    // after login the set depends on the permission nodes. An empty-string entry
-    // is the SubCommandRegistry convention for "suggest nothing, do not fall back
-    // to online player names".
+    // Suggestions are per-sender: before login only {@code login} and
+    // {@code whitelist} are allowed, after login the set depends on the
+    // permission nodes. An empty-string entry is the SubCommandRegistry
+    // convention for "suggest nothing, do not fall back to online player names".
     // =========================================================================
     public static List<String> tabComplete(CommandSender sender, String[] args) {
         if (args == null || args.length < 2) return List.of();
@@ -122,6 +204,9 @@ public final class AuthSubcommand {
             return subcommandsFor(sender);
         }
         switch (sub) {
+            case "whitelist" -> {
+                return args.length == 3 ? List.of("1") : List.of("");
+            }
             case "2fa" -> {
                 return args.length == 3 ? List.of("setup", "disable") : List.of("");
             }
@@ -141,10 +226,14 @@ public final class AuthSubcommand {
     /** Subcommand names the sender may actually use right now. */
     private static List<String> subcommandsFor(CommandSender sender) {
         if (sender instanceof Player player && !isAuthenticated(player)) {
-            // Frozen, unauthenticated player: only the dialog re-open shortcut.
-            return List.of("login");
+            // Frozen, unauthenticated player: the dialog re-open shortcut and the
+            // whitelist menu (the two pre-login allow-listed auth subcommands).
+            List<String> names = new ArrayList<>(List.of("login"));
+            if (sender.hasPermission(Permissions.CMD_AUTH_WHITELIST)) names.add("whitelist");
+            return names;
         }
         List<String> names = new ArrayList<>(List.of("2fa", "logout", "changepassword"));
+        if (sender.hasPermission(Permissions.CMD_AUTH_WHITELIST)) names.add("whitelist");
         if (sender instanceof Player player && AlertBroadcast.hasAlertPermission(player)) {
             names.add("forceloginrequest");
         }

@@ -65,6 +65,8 @@ Config regeneration/reset requires the relevant permission, the config-command f
 
 | Command | Purpose |
 |---|---|
+| \`/ui auth login\` | Re-open the authorization dialog (allowed before login) |
+| \`/ui auth whitelist [page]\` | Chat menu of commands allowed before login (allowed before login; \`ui.command.auth.whitelist\`, default everyone) |
 | \`/ui auth 2fa\` | Show/setup 2FA status |
 | \`/ui auth 2fa setup\` | Start GitHub 2FA setup |
 | \`/ui auth 2fa disable\` | Disable 2FA |

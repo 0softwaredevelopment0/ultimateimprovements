@@ -74,6 +74,8 @@ class UnauthenticatedCommandLogFilterTest {
                 "Steve issued server command: /ui auth login", true));
         assertFalse(UnauthenticatedCommandLogFilter.shouldHide(
                 "Steve issued server command: /UI AUTH LOGIN", true));
+        assertFalse(UnauthenticatedCommandLogFilter.shouldHide(
+                "Steve issued server command: /ui auth whitelist 2", true));
     }
 
     @Test

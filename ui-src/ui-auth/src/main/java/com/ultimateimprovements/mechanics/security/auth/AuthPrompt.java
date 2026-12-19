@@ -67,7 +67,7 @@ public final class AuthPrompt {
     private static final String COMMAND_NOT_WHITELISTED_KEY = "auth.messages.command_not_whitelisted";
     private static final String COMMAND_NOT_WHITELISTED_DEFAULT =
             "<red>❌ This command is not whitelisted in the auth config.</red>\n"
-                    + "<gray>Use tab-completion to check which commands are allowed.</gray>";
+                    + "<gray>Check using tab-completion or </gray><white>/ui auth whitelist</white>";
 
     /** Per-player prompt state. */
     private static final class PromptState {

@@ -367,6 +367,7 @@ public final class Permissions {
     public static final String CMD_AUTH_RESETAUTH = "ui.command.auth.resetauth";
     public static final String CMD_AUTH_DELSESSION = "ui.command.auth.delsession";
     public static final String CMD_AUTH_CHGPASS = "ui.command.auth.chgpass";
+    public static final String CMD_AUTH_WHITELIST = "ui.command.auth.whitelist";
     public static final String CMD_CODEPANE = "ui.command.codepane";
     public static final String CMD_CODEPANE_KEY = "ui.command.codepane.key";
     public static final String CMD_CODEPANE_KEY_ADD = "ui.command.codepane.key.add";
@@ -781,6 +782,7 @@ public final class Permissions {
                 new Permission(CMD_AUTH_RESETAUTH, "Reset a player's authentication", PermissionDefault.FALSE),
                 new Permission(CMD_AUTH_DELSESSION, "Delete a player's session", PermissionDefault.FALSE),
                 new Permission(CMD_AUTH_CHGPASS, "Change a player's password", PermissionDefault.FALSE),
+                new Permission(CMD_AUTH_WHITELIST, "View the commands allowed before login (/ui auth whitelist)", PermissionDefault.TRUE),
                 new Permission(CMD_CODEPANE, "Use the code panel", PermissionDefault.FALSE),
                 new Permission(CMD_CODEPANE_KEY, "Manage code panel keys", PermissionDefault.FALSE),
                 new Permission(CMD_CODEPANE_KEY_ADD, "Add code panel keys", PermissionDefault.FALSE),

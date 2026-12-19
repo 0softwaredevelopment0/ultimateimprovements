@@ -51,6 +51,7 @@ class PermissionDefaultsTest {
             Permissions.CMD_WARP_TELEPORT,
             Permissions.CMD_WARP_INFO,
             Permissions.CMD_WARP_LIST,
+            Permissions.CMD_AUTH_WHITELIST,
             Permissions.AI_CHAT);
 
     private static Map<String, PermissionDefault> defaultsByName() {

@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.44.0-alpha.6] - 2026-12-19
+
+### Added
+- **`/ui auth whitelist [page]` — chat menu of commands allowed before
+  login.** Mirrors `/ui help` (boxed header, clickable rows, page footer) and
+  lists the pre-login allow-list from `AuthCommandAllowlist` (`/ui auth`,
+  `/ui auth login …`, `/ui auth whitelist [page]`). The command itself is on
+  the allow-list and stays in the server log, so a frozen player can use it;
+  gated by new permission `ui.command.auth.whitelist` (default everyone).
+  `/ui auth` tab-completion before login now offers `login` and `whitelist`.
+  The blocked-command message `command_not_whitelisted` and the menu strings
+  (`whitelist_title`, `whitelist_hint`, `whitelist_entry_*`) are in
+  `UI-Auth.toml` under `[messages_ru.auth.messages]` / `[messages.auth.messages]`.
+
 ## [1.44.0-alpha.5] - 2026-12-19
 
 ### Changed

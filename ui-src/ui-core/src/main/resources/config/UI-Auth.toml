@@ -203,8 +203,19 @@ logout_usage = "<gray>Используйте: </gray><gold>/ui auth logout</gold
 dialog_join_hint = "<gray>Введите пароль в открывшемся окне авторизации.</gray>\n<gray>Если окно не появилось — перезайдите на сервер.</gray>"
 # Default: <red>❌ Действие заблокировано — вы ещё не авторизованы.</red>\n<gray>Если окно авторизации не открылось — перезайдите на сервер.</gray>
 dialog_missing_hint = "<red>❌ Действие заблокировано — вы ещё не авторизованы.</red>\n<gray>Если окно авторизации не открылось — перезайдите на сервер.</gray>"
-# Default: <red>❌ Команда не в белом списке авторизации.</red>\n<gray>Используйте автодополнение (Tab), чтобы проверить разрешённые команды.</gray>
-command_not_whitelisted = "<red>❌ Команда не в белом списке авторизации.</red>\n<gray>Используйте автодополнение (Tab), чтобы проверить разрешённые команды.</gray>"
+# Default: <red>❌ Команда не в белом списке авторизации.</red>\n<gray>Проверьте через автодополнение (Tab) или команду </gray><white>/ui auth whitelist</white>
+command_not_whitelisted = "<red>❌ Команда не в белом списке авторизации.</red>\n<gray>Проверьте через автодополнение (Tab) или команду </gray><white>/ui auth whitelist</white>"
+# Chat menu /ui auth whitelist [page]. Placeholders: %page%, %pages%
+# Default: <gold>✦ <white>UltimateImprovements <gray>— Auth whitelist <dark_gray>(%page%/%pages%)
+whitelist_title = "<gold>✦ <white>UltimateImprovements <gray>— Белый список авторизации <dark_gray>(%page%/%pages%)"
+# Default: <gray>Проверьте через автодополнение (Tab) или эту команду.
+whitelist_hint = "<gray>Проверьте через автодополнение (Tab) или эту команду."
+# Default: заново открыть окно авторизации
+whitelist_entry_auth = "заново открыть окно авторизации"
+# Default: заново открыть окно авторизации (то же, что /ui auth)
+whitelist_entry_login = "заново открыть окно авторизации (то же, что /ui auth)"
+# Default: показать команды, разрешённые до входа
+whitelist_entry_whitelist = "показать команды, разрешённые до входа"
 # Default: <gray>Окно 2FA не появилось? Откройте ссылку:</gray> <blue><u>%url%</u></blue>
 twofa_chat_fallback = "<gray>Окно 2FA не появилось? Откройте ссылку:</gray> <blue><u>%url%</u></blue>"
 # Default: <gray>Отменено.</gray>
@@ -592,8 +603,19 @@ logout_usage = "<gray>Use: </gray><gold>/ui auth logout</gold>"
 dialog_join_hint = "<gray>Enter your password in the authorization window that has just opened.</gray>\n<gray>If no window appeared, reconnect to the server.</gray>"
 # Default: <red>❌ Action blocked — you are not authorized yet.</red>\n<gray>If the authorization window did not open, reconnect to the server.</gray>
 dialog_missing_hint = "<red>❌ Action blocked — you are not authorized yet.</red>\n<gray>If the authorization window did not open, reconnect to the server.</gray>"
-# Default: <red>❌ This command is not whitelisted in the auth config.</red>\n<gray>Use tab-completion to check which commands are allowed.</gray>
-command_not_whitelisted = "<red>❌ This command is not whitelisted in the auth config.</red>\n<gray>Use tab-completion to check which commands are allowed.</gray>"
+# Default: <red>❌ This command is not whitelisted in the auth config.</red>\n<gray>Check using tab-completion or </gray><white>/ui auth whitelist</white>
+command_not_whitelisted = "<red>❌ This command is not whitelisted in the auth config.</red>\n<gray>Check using tab-completion or </gray><white>/ui auth whitelist</white>"
+# Chat menu /ui auth whitelist [page]. Placeholders: %page%, %pages%
+# Default: <gold>✦ <white>UltimateImprovements <gray>— Auth whitelist <dark_gray>(%page%/%pages%)
+whitelist_title = "<gold>✦ <white>UltimateImprovements <gray>— Auth whitelist <dark_gray>(%page%/%pages%)"
+# Default: <gray>Check using tab-completion or this command.
+whitelist_hint = "<gray>Check using tab-completion or this command."
+# Default: re-open the authorization window
+whitelist_entry_auth = "re-open the authorization window"
+# Default: re-open the authorization window (same as /ui auth)
+whitelist_entry_login = "re-open the authorization window (same as /ui auth)"
+# Default: show the commands allowed before login
+whitelist_entry_whitelist = "show the commands allowed before login"
 # Default: <gray>No 2FA window? Open the link:</gray> <blue><u>%url%</u></blue>
 twofa_chat_fallback = "<gray>No 2FA window? Open the link:</gray> <blue><u>%url%</u></blue>"
 # Default: <gray>Cancelled.</gray>
