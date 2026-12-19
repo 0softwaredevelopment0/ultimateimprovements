@@ -251,9 +251,9 @@ public class AuthListener implements Listener {
         }
 
         event.setCancelled(true);
-        // Not authorized → re-send the auth screen (throttled) and remind the player
-        // that a reconnect is the way out when the window never appears.
-        AuthPrompt.onBlockedAction(player);
+        // Not authorized → re-send the auth screen (throttled) and explain that
+        // this command is not on the pre-login allow-list (configurable message).
+        AuthPrompt.onBlockedCommand(player);
     }
 
     // =========================

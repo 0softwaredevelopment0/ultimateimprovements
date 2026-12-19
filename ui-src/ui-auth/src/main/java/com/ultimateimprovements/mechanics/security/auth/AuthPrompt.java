@@ -60,12 +60,22 @@ public final class AuthPrompt {
     /** Gap between two «the window is missing, reconnect» hints. */
     private static final long HINT_THROTTLE_MS = 15000L;
 
+    /** Gap between two «command is not whitelisted in the auth config» hints. */
+    private static final long COMMAND_HINT_THROTTLE_MS = 5000L;
+
+    /** Config key and fallback for the blocked-command message (UI-Auth.toml). */
+    private static final String COMMAND_NOT_WHITELISTED_KEY = "auth.messages.command_not_whitelisted";
+    private static final String COMMAND_NOT_WHITELISTED_DEFAULT =
+            "<red>❌ This command is not whitelisted in the auth config.</red>\n"
+                    + "<gray>Use tab-completion to check which commands are allowed.</gray>";
+
     /** Per-player prompt state. */
     private static final class PromptState {
         long openedAt;
         boolean dialogOpen;
         boolean submitting;
         long lastHintAt;
+        long lastCommandHintAt;
     }
 
     private static final Map<UUID, PromptState> states = new ConcurrentHashMap<>();
@@ -122,6 +132,21 @@ public final class AuthPrompt {
      * @param player the still-unauthenticated player that tried to do something
      */
     public static void onBlockedAction(Player player) {
+        handleBlocked(player, false);
+    }
+
+    /**
+     * Called when an unauthenticated player runs a command that is not on the
+     * pre-login allow-list ({@link AuthCommandAllowlist}). Re-opens the auth
+     * screen exactly like {@link #onBlockedAction(Player)}, but answers with the
+     * configurable {@code auth.messages.command_not_whitelisted} message instead
+     * of the generic blocked-action hint.
+     */
+    public static void onBlockedCommand(Player player) {
+        handleBlocked(player, true);
+    }
+
+    private static void handleBlocked(Player player, boolean command) {
         if (player == null || !player.isOnline()) return;
         if (!AuthConfig.isEnabled()) return;
         if (!needsPrompt(player)) return;
@@ -136,13 +161,12 @@ public final class AuthPrompt {
 
         long now = System.currentTimeMillis();
         long gap = (state != null && state.dialogOpen) ? OPEN_SCREEN_FALLBACK_MS : CLOSED_SCREEN_REOPEN_MS;
-        if (state != null && now - state.openedAt < gap) {
-            sendMissingHint(player);
-            return;
+        if (state == null || now - state.openedAt >= gap) {
+            openNow(player);
         }
 
-        openNow(player);
-        sendMissingHint(player);
+        if (command) sendCommandNotWhitelisted(player);
+        else sendMissingHint(player);
     }
 
     /** Opens the auth screen immediately (registration state is read from the database). */
@@ -198,6 +222,21 @@ public final class AuthPrompt {
                 "auth.messages.dialog_missing_hint",
                 "<red>❌ Action blocked — you are not authorized yet.</red>\n"
                         + "<gray>If the authorization window did not open, reconnect to the server.</gray>")));
+    }
+
+    /**
+     * Prefixed hint for a blocked command: the command is not on the pre-login
+     * allow-list. Throttled separately from the generic hint.
+     */
+    public static void sendCommandNotWhitelisted(Player player) {
+        if (player == null || !player.isOnline()) return;
+        PromptState state = state(player.getUniqueId());
+        long now = System.currentTimeMillis();
+        if (now - state.lastCommandHintAt < COMMAND_HINT_THROTTLE_MS) return;
+        state.lastCommandHintAt = now;
+
+        player.sendMessage(MessageUtil.parse(MessageUtil.PREFIX + MessagesManager.getString(
+                COMMAND_NOT_WHITELISTED_KEY, COMMAND_NOT_WHITELISTED_DEFAULT)));
     }
 
     /** Drops all prompt bookkeeping for a player (quit / login success). */

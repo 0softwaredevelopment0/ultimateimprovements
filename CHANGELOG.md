@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.44.0-alpha.5] - 2026-12-19
+
+### Changed
+- **Blocked commands before login now explain that the command is not
+  whitelisted.** UI-Auth answered a cancelled command with the generic
+  "action blocked — not authorized yet" hint. `AuthListener` now calls
+  `AuthPrompt.onBlockedCommand`, which re-opens the auth screen as before and
+  sends the new configurable message `messages.auth.messages.command_not_whitelisted`
+  / `messages_ru.auth.messages.command_not_whitelisted` in `UI-Auth.toml` ("This command is not whitelisted in the auth config — use
+  tab-completion to check which commands are allowed"), throttled separately
+  from the generic hint. `/ui auth` tab-completion already lists only `login`
+  for unauthenticated players.
+
 ## [1.44.0-alpha.4] - 2026-12-19
 
 ### Fixed
