@@ -56,7 +56,7 @@ public final class AuthSubcommand {
                 return handleLogin(player);
             }
             sender.sendMessage(MessageUtil.parse(MessagesManager.getString("auth.admin.usage",
-                    "<red>❌ Usage: </red><white>/ui auth login|whitelist|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>")));
+                    "<red>❌ Usage: </red><white>/ui auth login|whitelist|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|delsession</white>")));
             return true;
         }
 
@@ -69,8 +69,7 @@ public final class AuthSubcommand {
             case "resetauth" -> handleResetAuth(sender, args);
             case "delsession" -> handleDelSession(sender, args);
             case "logout" -> handleLogout(sender, args);
-            case "chgpass" -> handleChgPass(sender, args);
-            case "changepassword" -> handleSelfChangePassword(sender, args);
+            case "changepassword" -> handleChangePassword(sender, args);
             default -> {
                 sender.sendMessage(msg("auth.admin.unknown_subcommand",
                         "<red>❌ Unknown subcommand: </red><white>%subcommand%</white>",
@@ -210,9 +209,12 @@ public final class AuthSubcommand {
             case "2fa" -> {
                 return args.length == 3 ? List.of("setup", "disable") : List.of("");
             }
-            case "forcelogin", "resetauth", "delsession", "chgpass" -> {
+            case "forcelogin", "resetauth", "delsession" -> {
                 if (args.length == 3) return onlinePlayerNames();
                 return List.of(""); // password field — never suggest player names
+            }
+            case "changepassword" -> {
+                return tabCompleteChangePassword(sender, args);
             }
             case "forceloginrequest" -> {
                 return args.length == 3 ? List.of("on", "off") : List.of("");
@@ -232,7 +234,11 @@ public final class AuthSubcommand {
             if (sender.hasPermission(Permissions.CMD_AUTH_WHITELIST)) names.add("whitelist");
             return names;
         }
-        List<String> names = new ArrayList<>(List.of("2fa", "logout", "changepassword"));
+        List<String> names = new ArrayList<>(List.of("2fa", "logout"));
+        if (sender.hasPermission(Permissions.CMD_AUTH_CHANGEPASSWORD_SELF)
+                || sender.hasPermission(Permissions.CMD_AUTH_CHANGEPASSWORD_OTHER)) {
+            names.add("changepassword");
+        }
         if (sender.hasPermission(Permissions.CMD_AUTH_WHITELIST)) names.add("whitelist");
         if (sender instanceof Player player && AlertBroadcast.hasAlertPermission(player)) {
             names.add("forceloginrequest");
@@ -240,8 +246,22 @@ public final class AuthSubcommand {
         if (sender.hasPermission("ui.command.auth.forcelogin")) names.add("forcelogin");
         if (sender.hasPermission("ui.command.auth.resetauth")) names.add("resetauth");
         if (sender.hasPermission("ui.command.auth.delsession")) names.add("delsession");
-        if (sender.hasPermission("ui.command.auth.chgpass")) names.add("chgpass");
         return names;
+    }
+
+    private static List<String> tabCompleteChangePassword(CommandSender sender, String[] args) {
+        if (args.length == 3) {
+            List<String> modes = new ArrayList<>();
+            if (sender.hasPermission(Permissions.CMD_AUTH_CHANGEPASSWORD_SELF)) modes.add("self");
+            if (sender.hasPermission(Permissions.CMD_AUTH_CHANGEPASSWORD_OTHER)) modes.add("other");
+            return modes;
+        }
+        String mode = args[2].toLowerCase(Locale.ROOT);
+        if (mode.equals("other") && !(sender instanceof Player)) {
+            if (args.length == 4) return onlinePlayerNames();
+            return List.of(""); // password field — never suggest player names
+        }
+        return List.of("");
     }
 
     private static List<String> onlinePlayerNames() {
@@ -521,6 +541,25 @@ public final class AuthSubcommand {
     }
 
     /**
+     * {@code /ui auth changepassword self|other} — the single password-change
+     * command. {@code self} opens the old+new dialog for the sender; {@code other}
+     * opens the admin reset dialog (with confirmation) for players, while the
+     * console uses the argument form {@code other <nick> <new_password>}.
+     */
+    private static boolean handleChangePassword(CommandSender sender, String[] args) {
+        String mode = args.length >= 3 ? args[2].toLowerCase(Locale.ROOT) : "";
+        return switch (mode) {
+            case "self" -> handleSelfChangePassword(sender, args);
+            case "other" -> handleChangePasswordOther(sender, args);
+            default -> {
+                sender.sendMessage(msg("auth.admin.changepassword_usage",
+                        "<red>❌ Usage: </red><white>/ui auth changepassword self|other</white>"));
+                yield true;
+            }
+        };
+    }
+
+    /**
      * Self-service password change: opens the dialog with the old and the new
      * password fields. Nothing is accepted through chat — command arguments would
      * end up in the console, chat-plugin logs and the client's command history.
@@ -528,6 +567,10 @@ public final class AuthSubcommand {
     private static boolean handleSelfChangePassword(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
             CommandErrors.playerOnly(sender);
+            return true;
+        }
+        if (!player.hasPermission(Permissions.CMD_AUTH_CHANGEPASSWORD_SELF)) {
+            CommandErrors.noPermission(player, Permissions.CMD_AUTH_CHANGEPASSWORD_SELF);
             return true;
         }
         AuthManager mgr = AuthManager.getInstance();
@@ -541,7 +584,7 @@ public final class AuthSubcommand {
                     "<red>❌ You are not logged in!</red>"));
             return true;
         }
-        if (args.length > 2) {
+        if (args.length > 3) {
             player.sendMessage(msg("auth.messages.no_password_in_chat",
                     "<yellow>⚠ Do not type passwords in chat — open the password change window.</yellow>"));
         }
@@ -550,13 +593,14 @@ public final class AuthSubcommand {
     }
 
     /**
-     * Admin password reset. A player with {@code ui.command.auth.chgpass} gets the
-     * dialog (nickname + new password); the console keeps plain arguments, since
-     * console input is not broadcast to chat logs.
+     * Admin password reset. A player with
+     * {@code ui.command.auth.changepassword.other} gets the dialog (nickname + new
+     * password, then a confirmation screen); the console keeps plain arguments,
+     * since console input is not broadcast to chat logs.
      */
-    private static boolean handleChgPass(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("ui.command.auth.chgpass")) {
-            CommandErrors.noPermission(sender, "ui.command.auth.chgpass");
+    private static boolean handleChangePasswordOther(CommandSender sender, String[] args) {
+        if (!sender.hasPermission(Permissions.CMD_AUTH_CHANGEPASSWORD_OTHER)) {
+            CommandErrors.noPermission(sender, Permissions.CMD_AUTH_CHANGEPASSWORD_OTHER);
             return true;
         }
         if (sender instanceof Player player) {
@@ -565,19 +609,19 @@ public final class AuthSubcommand {
                         "<red>❌ You are not logged in!</red>"));
                 return true;
             }
-            if (args.length > 2) {
+            if (args.length > 3) {
                 player.sendMessage(msg("auth.messages.no_password_in_chat",
                         "<yellow>⚠ Do not type passwords in chat — open the password change window.</yellow>"));
             }
             AuthDialogs.openAdminChangePassword(player);
             return true;
         }
-        if (args.length < 4) {
+        if (args.length < 5) {
             sender.sendMessage(msg("auth.admin.chgpass_usage",
-                    "<red>❌ Usage: </red><white>/ui auth chgpass <nick> <new_password></white>"));
+                    "<red>❌ Usage: </red><white>/ui auth changepassword other <nick> <new_password></white>"));
             return true;
         }
-        String name = args[2], newPass = args[3];
+        String name = args[3], newPass = args[4];
         String policyError = PasswordPolicy.validate(newPass);
         if (policyError != null) {
             sender.sendMessage(MessageUtil.parse(policyError));
@@ -599,7 +643,7 @@ public final class AuthSubcommand {
         boolean changed = mgr.changePassword(uuid, newPass);
         sender.sendMessage(changed
                 ? msg("auth.admin.chgpass_dialog_success",
-                        "<green>✔</green> <white>Password of player</white> <yellow>%player%</yellow> <white>changed.</white>",
+                        "<green>✔</green> <white>Password of player </white><yellow>%player%</yellow><white> changed.</white>",
                         "%player%", name)
                 : msg("auth.admin.chgpass_dialog_fail",
                         "<red>❌ Failed to change the password (check the length).</red>"));

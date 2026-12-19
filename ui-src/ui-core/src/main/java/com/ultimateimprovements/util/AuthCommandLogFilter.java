@@ -21,11 +21,12 @@ public class AuthCommandLogFilter extends AbstractFilter {
      * <ul>
      *   <li>{@code /ui auth login <password>}</li>
      *   <li>{@code /ui auth register <password>}</li>
-     *   <li>{@code /ui auth chgpass <nick> <new_password>}</li>
+     *   <li>{@code /ui auth changepassword other <nick> <new_password>}</li>
      * </ul>
      */
     private static final Pattern AUTH_PASSWORD_PATTERN = Pattern.compile(
-            "/ui auth (?:login|register|chgpass)(?:\\s+\\S+)?\\s+\\S+",
+            "/ui auth (?:login|register)(?:\\s+\\S+)?\\s+\\S+"
+                    + "|/ui auth changepassword\\s+other(?:\\s+\\S+)?\\s+\\S+",
             Pattern.CASE_INSENSITIVE
     );
 

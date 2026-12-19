@@ -782,7 +782,8 @@ public final class AddonConfigManager {
                 ConsoleLogger.info("[Config/UI-Guard] sudo.dangerous_commands: "
                         + "replaced ui power with ui stop/ui restart");
             }
-            for (String entry : new String[]{"op", "deop", "stop", "restart", "ui uninstall"}) {
+            for (String entry : new String[]{"op", "deop", "stop", "restart", "ui uninstall",
+                    "ui auth changepassword other"}) {
                 if (updated.stream().noneMatch(existing -> entry.equalsIgnoreCase(existing.trim()))) {
                     updated.add(entry);
                     added = true;
@@ -791,7 +792,7 @@ public final class AddonConfigManager {
             if (added) {
                 changed = true;
                 ConsoleLogger.info("[Config/UI-Guard] sudo.dangerous_commands: "
-                        + "added vanilla op/deop/stop/restart and ui uninstall");
+                        + "added vanilla op/deop/stop/restart, ui uninstall and ui auth changepassword other");
             }
             // "/ui sudo ..." is self-service sudo management: /ui sudo reset is
             // the recovery path for a forgotten password and must not be gated
@@ -850,10 +851,12 @@ public final class AddonConfigManager {
         int upgraded = 0;
         upgraded += upgradeAuthUsageValue(view, "messages.auth.admin.usage",
                 Set.of("<red>❌ Usage: </red><white>/ui auth 2fa|logout|forcelogin|resetauth|chgpass|delsession</white>",
-                        "<red>❌ Usage: </red><white>/ui auth 2fa|logout|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>"),
+                        "<red>❌ Usage: </red><white>/ui auth 2fa|logout|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>",
+                        "<red>❌ Usage: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>"),
                 AUTH_USAGE_EN);
         upgraded += upgradeAuthUsageValue(view, "messages_ru.auth.admin.usage",
-                Set.of("<red>❌ Использование: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|resetauth|chgpass|delsession</white>"),
+                Set.of("<red>❌ Использование: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|resetauth|chgpass|delsession</white>",
+                        "<red>❌ Использование: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>"),
                 AUTH_USAGE_RU);
         if (upgraded > 0) {
             ConsoleLogger.info("[Config/UI-Auth] auth.admin.usage: refreshed the subcommand list");
@@ -863,10 +866,10 @@ public final class AddonConfigManager {
 
     /** Current EN usage line — must match {@code UI-Auth.toml} verbatim. */
     private static final String AUTH_USAGE_EN =
-            "<red>❌ Usage: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>";
+            "<red>❌ Usage: </red><white>/ui auth login|whitelist|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|delsession</white>";
     /** Current RU usage line — must match {@code UI-Auth.toml} verbatim. */
     private static final String AUTH_USAGE_RU =
-            "<red>❌ Использование: </red><white>/ui auth login|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|chgpass|delsession</white>";
+            "<red>❌ Использование: </red><white>/ui auth login|whitelist|2fa|logout|changepassword|forcelogin|forceloginrequest|resetauth|delsession</white>";
 
     /**
      * Normalizes the auth password-length config to one source of truth:

@@ -8,7 +8,7 @@ import java.util.Locale;
 /**
  * Password requirements shared by every path that sets a password: registration
  * (auth dialog), self password change (dialog) and admin resets
- * ({@code /ui auth chgpass} / the admin dialog).
+ * ({@code /ui auth changepassword other} / the admin dialog).
  * <p>
  * Configured in {@code [auth.password]} of {@code UI-Auth.toml}:
  * <ul>

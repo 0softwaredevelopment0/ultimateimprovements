@@ -366,7 +366,8 @@ public final class Permissions {
     public static final String CMD_AUTH_FORCELOGIN = "ui.command.auth.forcelogin";
     public static final String CMD_AUTH_RESETAUTH = "ui.command.auth.resetauth";
     public static final String CMD_AUTH_DELSESSION = "ui.command.auth.delsession";
-    public static final String CMD_AUTH_CHGPASS = "ui.command.auth.chgpass";
+    public static final String CMD_AUTH_CHANGEPASSWORD_SELF = "ui.command.auth.changepassword.self";
+    public static final String CMD_AUTH_CHANGEPASSWORD_OTHER = "ui.command.auth.changepassword.other";
     public static final String CMD_AUTH_WHITELIST = "ui.command.auth.whitelist";
     public static final String CMD_CODEPANE = "ui.command.codepane";
     public static final String CMD_CODEPANE_KEY = "ui.command.codepane.key";
@@ -781,7 +782,8 @@ public final class Permissions {
                 new Permission(CMD_AUTH_FORCELOGIN, "Force a player to log in", PermissionDefault.FALSE),
                 new Permission(CMD_AUTH_RESETAUTH, "Reset a player's authentication", PermissionDefault.FALSE),
                 new Permission(CMD_AUTH_DELSESSION, "Delete a player's session", PermissionDefault.FALSE),
-                new Permission(CMD_AUTH_CHGPASS, "Change a player's password", PermissionDefault.FALSE),
+                new Permission(CMD_AUTH_CHANGEPASSWORD_SELF, "Change your own password (/ui auth changepassword self)", PermissionDefault.TRUE),
+                new Permission(CMD_AUTH_CHANGEPASSWORD_OTHER, "Change another player's password (/ui auth changepassword other)", PermissionDefault.OP),
                 new Permission(CMD_AUTH_WHITELIST, "View the commands allowed before login (/ui auth whitelist)", PermissionDefault.TRUE),
                 new Permission(CMD_CODEPANE, "Use the code panel", PermissionDefault.FALSE),
                 new Permission(CMD_CODEPANE_KEY, "Manage code panel keys", PermissionDefault.FALSE),

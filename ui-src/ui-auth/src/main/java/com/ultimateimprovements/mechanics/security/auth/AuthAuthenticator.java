@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>login / registration — the auth dialog (Custom Screen) with a password field,
  *       submitted through {@code AuthDialogHandler}</li>
  *   <li>{@code /ui auth logout} — self-logout, no password</li>
- *   <li>{@code /ui auth chgpass <nick> <new_password>} — admin password recovery</li>
+ *   <li>{@code /ui auth changepassword other <nick> <new_password>} — admin password recovery</li>
  * </ul>
  * <p>
  * Orchestrates the interaction between AuthDatabase, AuthPlayerState,
@@ -778,7 +778,7 @@ public class AuthAuthenticator {
     }
 
     /**
-     * Change password via chat command `/ui auth chgpass <old> <new>`.
+     * Change password through the self-service dialog (old + new password).
      * Verifies old password asynchronously, then re-hashes new password.
      */
     public void handleSelfChangePassword(Player player, String oldPassword, String newPassword) {

@@ -182,7 +182,7 @@ public class VersionCheckModule extends PluginModule {
         ConsoleLogger.warn("!  Without LuckPerms, many permission-based features will       !");
         ConsoleLogger.warn("!  NOT work correctly:                                          !");
         ConsoleLogger.warn("!    - /ui sethome, /ui home, /ui delhome                       !");
-        ConsoleLogger.warn("!    - /ui auth (forcelogin, resetauth, chgpass, delsession)    !");
+        ConsoleLogger.warn("!    - /ui auth (forcelogin, resetauth, changepassword, delsession)    !");
         ConsoleLogger.warn("!    - /ui stop, /ui restart                                    !");
         ConsoleLogger.warn("!    - /ui structures (dfc, magnet)                             !");
         ConsoleLogger.warn("!    - And many other commands                                  !");

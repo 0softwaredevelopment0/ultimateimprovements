@@ -71,12 +71,12 @@ Config regeneration/reset requires the relevant permission, the config-command f
 | \`/ui auth 2fa setup\` | Start GitHub 2FA setup |
 | \`/ui auth 2fa disable\` | Disable 2FA |
 | \`/ui auth logout\` | Confirm logout and reset the session |
-| \`/ui auth changepassword\` | Change password through a dialog |
+| \`/ui auth changepassword self\` | Open the dialog to change your own password (old + new; \`ui.command.auth.changepassword.self\`, default everyone) |
+| \`/ui auth changepassword other\` | Open the dialog to reset another player's password, with confirmation (\`ui.command.auth.changepassword.other\`, default OP, sudo-gated); console: \`/ui auth changepassword other <player> <new_password>\` |
 | \`/ui auth forcelogin <player>\` | Force a player's authenticated state |
 | \`/ui auth forceloginrequest <on\|off>\` | Mute/re-enable force-login request alerts (alerts holders) |
 | \`/ui auth resetauth <player>\` | Reset a player's registration |
 | \`/ui auth delsession <player>\` | Delete a player's saved session |
-| \`/ui auth chgpass [player] [new_password]\` | Password recovery; console form takes arguments |
 
 Passwords are entered using the plugin's dialog flow, not in public chat. Do not put passwords into command logs, chat or screenshots.
 
