@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.44.0-alpha.4] - 2026-12-19
+
+### Fixed
+- **Unauthenticated command log filter now respects the pre-login command
+  allow-list.** It hid every `issued server command` line from a player who
+  had not authenticated yet, including the allowed `/ui auth` and
+  `/ui auth login …` dialog commands. The allow-list is now a shared
+  `AuthCommandAllowlist` used by both `AuthListener` and
+  `UnauthenticatedCommandLogFilter`: allow-listed commands stay in the server
+  log, all other pending-auth commands remain hidden.
+
 ## [1.44.0-alpha.3] - 2026-12-19
 
 ### Security

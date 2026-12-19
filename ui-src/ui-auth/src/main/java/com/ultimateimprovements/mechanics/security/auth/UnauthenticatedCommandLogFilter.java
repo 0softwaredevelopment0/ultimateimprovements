@@ -12,13 +12,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Log4J filter — keeps commands of unauthenticated players out of the server log.
+ * Log4J filter — keeps blocked commands of unauthenticated players out of the
+ * server log.
  * <p>
  * Paper logs every player command before {@code PlayerCommandPreprocessEvent}
  * fires: {@code <player> issued server command: /<command>}. UI-Auth cancels
  * those commands, but an unauthenticated player can keep sending them and flood
  * the console with lines that were never executed. This filter denies the line
- * while the sender is still pending authentication.
+ * while the sender is still pending authentication, except for commands on the
+ * pre-login allow-list ({@link AuthCommandAllowlist}: {@code /ui auth},
+ * {@code /ui auth login …}), which are legitimate and stay in the log.
  * <p>
  * Controlled by {@code auth.hide_unauthenticated_command_logs} in
  * {@code UI-Auth.toml} (default: on). The flag is re-read on every event, so
@@ -30,7 +33,7 @@ public final class UnauthenticatedCommandLogFilter extends AbstractFilter {
     public static final String CONFIG_KEY = "auth.hide_unauthenticated_command_logs";
 
     private static final Pattern COMMAND_LOG = Pattern.compile(
-            "^(.+?) issued server command: /");
+            "issued server command: (/.*)$");
 
     private static UnauthenticatedCommandLogFilter registered;
 
@@ -42,14 +45,44 @@ public final class UnauthenticatedCommandLogFilter extends AbstractFilter {
         return AuthConfig.isHideUnauthenticatedCommandLogsEnabled();
     }
 
+    /** Extracted player name and command text from a vanilla command log line. */
+    private record CommandLogLine(String playerName, String command) {
+    }
+
+    private static CommandLogLine parseCommandLog(String line) {
+        if (line == null) return null;
+        int marker = line.indexOf(" issued server command: /");
+        if (marker <= 0) return null;
+        Matcher matcher = COMMAND_LOG.matcher(line);
+        if (!matcher.find()) return null;
+        String command = matcher.group(1).strip();
+        return new CommandLogLine(line.substring(0, marker), command);
+    }
+
     /**
      * Extracts the player name from a vanilla command log line, or {@code null}
      * when the line is not a player command log.
      */
     static String playerNameFromCommandLog(String line) {
-        if (line == null) return null;
-        Matcher matcher = COMMAND_LOG.matcher(line);
-        return matcher.find() ? matcher.group(1) : null;
+        CommandLogLine parsed = parseCommandLog(line);
+        return parsed == null ? null : parsed.playerName();
+    }
+
+    /**
+     * Extracts the command text (with leading {@code /}) from a vanilla command
+     * log line, or {@code null} when the line is not a player command log.
+     */
+    static String commandFromCommandLog(String line) {
+        CommandLogLine parsed = parseCommandLog(line);
+        return parsed == null ? null : parsed.command();
+    }
+
+    /** True when the command log line should be kept out of the server log. */
+    static boolean shouldHide(String logLine, boolean pendingAuth) {
+        if (!pendingAuth) return false;
+        CommandLogLine parsed = parseCommandLog(logLine);
+        if (parsed == null) return false;
+        return !AuthCommandAllowlist.isAllowed(parsed.command());
     }
 
     @Override
@@ -59,13 +92,15 @@ public final class UnauthenticatedCommandLogFilter extends AbstractFilter {
         Message msg = event.getMessage();
         if (msg == null) return Result.NEUTRAL;
 
-        String playerName = playerNameFromCommandLog(msg.getFormattedMessage());
-        if (playerName == null) return Result.NEUTRAL;
+        String logLine = msg.getFormattedMessage();
+        CommandLogLine parsed = parseCommandLog(logLine);
+        if (parsed == null) return Result.NEUTRAL;
+        if (AuthCommandAllowlist.isAllowed(parsed.command())) return Result.NEUTRAL;
 
         AuthPlayerState state = AuthPlayerState.getInstance();
         if (state == null) return Result.NEUTRAL;
 
-        Player player = Bukkit.getPlayerExact(playerName);
+        Player player = Bukkit.getPlayerExact(parsed.playerName());
         if (player == null || !state.needsAuth(player)) return Result.NEUTRAL;
 
         return Result.DENY;

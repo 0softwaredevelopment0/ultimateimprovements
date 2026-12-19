@@ -242,12 +242,11 @@ public class AuthListener implements Listener {
         Player player = event.getPlayer();
         if (!needsAuth(player)) return;
 
-        String msg = event.getMessage().toLowerCase(java.util.Locale.ROOT).trim();
-
         // Before login exactly one auth command is allowed: {@code /ui auth} and
         // {@code /ui auth login}. Both only re-open the auth dialog — passwords and
-        // every other action stay behind it.
-        if (msg.equals("/ui auth") || msg.equals("/ui auth login") || msg.startsWith("/ui auth login ")) {
+        // every other action stay behind it. The same allow-list keeps those
+        // lines in the server log (see UnauthenticatedCommandLogFilter).
+        if (AuthCommandAllowlist.isAllowed(event.getMessage())) {
             return;
         }
 
