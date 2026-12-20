@@ -1,13 +1,9 @@
 package com.ultimateimprovements.datapack;
 
-import com.google.common.base.Suppliers;
 import com.moandjiezana.toml.Toml;
 import com.mojang.serialization.Codec;
-import net.minecraft.advancements.Advancement;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -16,15 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerAdvancementManager;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
-import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.placement.PlacedFeature;
-import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.bukkit.Bukkit;
@@ -34,18 +22,13 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.function.Supplier;
 
 /**
  * Injects the data-driven content that used to be shipped as a datapack into
@@ -100,25 +83,27 @@ final class NmsContentBootstrap {
         }
 
         MinecraftServer server = ((CraftServer) Bukkit.getServer()).getServer();
-        RegistryAccess access = server.registryAccess();
+        // The reloadable registries (loot tables, advancements) live in a
+        // separate layer from server.registryAccess(); use the full provider so
+        // both layers resolve through the same lookup/codec context.
+        HolderLookup.Provider lookup = server.reloadableRegistries().lookup();
         List<String> files = CodeResources.listAll();
         plugin.getLogger().info("[NMS] Injecting " + files.size() + " code resources into server registries...");
 
-        injectTemplates(server, access, files, plugin);
-        injectStructuresState(server, access, files, plugin);
-        injectLootAndWorldgen(server, access, files, plugin);
-        injectAdvancements(plugin, server, access, files);
+        injectTemplates(server, lookup, files, plugin);
+        injectLootAndWorldgen(lookup, files, plugin);
+        injectAdvancements(plugin, server, lookup, files);
     }
 
     // =========================
     // TEMPLATES
     // =========================
 
-    private static void injectTemplates(MinecraftServer server, RegistryAccess access,
+    private static void injectTemplates(MinecraftServer server, HolderLookup.Provider lookup,
                                         List<String> files, JavaPlugin plugin) {
         if (!DatapackModules.isEnabled(DatapackParts.STRUCTURES)) return;
         StructureTemplateManager manager = server.getStructureTemplateManager();
-        HolderLookup.RegistryLookup<Block> blocks = access.lookupOrThrow(Registries.BLOCK);
+        HolderLookup.RegistryLookup<Block> blocks = lookup.lookupOrThrow(Registries.BLOCK);
         int count = 0;
         for (String path : files) {
             if (!path.startsWith(RESOURCE_PREFIX + "data/ui/structure/") || !path.endsWith(".nbt")) continue;
@@ -143,98 +128,11 @@ final class NmsContentBootstrap {
     // STRUCTURE STATE
     // =========================
 
-    private static final Set<ResourceKey<StructureSet>> injectedStructureSets = new LinkedHashSet<>();
-
-    private static void injectStructuresState(MinecraftServer server, RegistryAccess access,
-                                              List<String> files, JavaPlugin plugin) {
-        // Collect keys before injectLootAndWorldgen registers them; fill later.
-        for (String path : files) {
-            if (!path.startsWith(RESOURCE_PREFIX + "data/")) continue;
-            String rel = path.substring(RESOURCE_PREFIX.length());
-            String afterNs = rel.substring("data/".length());
-            int slash = afterNs.indexOf('/');
-            if (slash < 0) continue;
-            String ns = afterNs.substring(0, slash);
-            String rest = afterNs.substring(slash + 1);
-            if (rest.startsWith("worldgen/structure_set/") && rest.endsWith(".json")) {
-                String sub = rest.substring("worldgen/structure_set/".length(), rest.length() - 5);
-                if (DatapackModules.isPathEnabled(rel)) {
-                    injectedStructureSets.add(ResourceKey.create(Registries.STRUCTURE_SET,
-                            Identifier.fromNamespaceAndPath(ns, sub)));
-                }
-            }
-        }
-    }
-
-    private static void refreshLevelStructures(MinecraftServer server, RegistryAccess access, JavaPlugin plugin) {
-        Registry<StructureSet> registry = access.lookupOrThrow(Registries.STRUCTURE_SET);
-        for (var level : server.getAllLevels()) {
-            try {
-                var state = level.getChunkSource().getGeneratorState();
-                Field listField = field(state.getClass(), "possibleStructureSets");
-                @SuppressWarnings("unchecked")
-                List<Holder<StructureSet>> oldList = (List<Holder<StructureSet>>) listField.get(state);
-                List<Holder<StructureSet>> list = new ArrayList<>(oldList);
-                Set<String> names = new LinkedHashSet<>();
-                for (Holder<StructureSet> holder : list) {
-                    holder.unwrapKey().ifPresent(k -> names.add(k.identifier().toString()));
-                }
-                boolean changed = false;
-                for (ResourceKey<StructureSet> key : injectedStructureSets) {
-                    if (names.contains(key.identifier().toString())) continue;
-                    Optional<Holder.Reference<StructureSet>> holder = registry.get(key);
-                    if (holder.isPresent()) {
-                        list.add(holder.get());
-                        changed = true;
-                    }
-                }
-                ChunkGenerator generator = level.getChunkSource().getGenerator();
-                resetGeneratorCaches(generator);
-                if (changed) set(listField, state, List.copyOf(list));
-                @SuppressWarnings("unchecked")
-                Map<Object, Object> placements = (Map<Object, Object>) field(state.getClass(), "placementsForStructure").get(state);
-                placements.clear();
-                set(field(state.getClass(), "hasGeneratedPositions"), state, false);
-
-                if (changed) {
-                    plugin.getLogger().info("[NMS] Added " + (list.size() - oldList.size())
-                            + " structure set(s) to world '" + level.getWorld().getName() + "'.");
-                }
-            } catch (Throwable t) {
-                plugin.getLogger().warning("[NMS] Could not update structure state for world '"
-                        + level.getWorld().getName() + "': " + t);
-            }
-        }
-    }
-
-    private static void resetGeneratorCaches(ChunkGenerator generator) throws Exception {
-        Field featuresField = field(ChunkGenerator.class, "featuresPerStep");
-        Supplier<List<FeatureSorter.StepFeatureData>> fresh = Suppliers.memoize(() -> FeatureSorter.buildFeaturesPerStep(
-                List.copyOf(generator.getBiomeSource().possibleBiomes()),
-                holder -> generator.generationSettingsGetter.apply(holder).features(),
-                true));
-        set(featuresField, generator, fresh);
-
-        if (generator instanceof NoiseBasedChunkGenerator noise) {
-            Method createFluid = NoiseBasedChunkGenerator.class.getDeclaredMethod(
-                    "createFluidPicker", NoiseGeneratorSettings.class);
-            createFluid.setAccessible(true);
-            Field fluidField = field(NoiseBasedChunkGenerator.class, "globalFluidPicker");
-            set(fluidField, noise, Suppliers.memoize(() -> {
-                try {
-                    return createFluid.invoke(null, noise.generatorSettings().value());
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            }));
-        }
-    }
-
     // =========================
     // LOOT / WORLDGEN / DIMENSION
     // =========================
 
-    private static void injectLootAndWorldgen(MinecraftServer server, RegistryAccess access,
+    private static void injectLootAndWorldgen(HolderLookup.Provider lookup,
                                               List<String> files, JavaPlugin plugin) {
         List<RegistryResource> resources = new ArrayList<>();
         for (String path : files) {
@@ -265,10 +163,10 @@ final class NmsContentBootstrap {
             try {
                 String json = CodeResources.readString(res.sourcePath());
                 if (json == null) continue;
-                // Resource codecs resolve cross-registry references against the live registry access,
+                // Resource codecs resolve cross-registry references against the live registry lookup,
                 // which is already updated with earlier entries (sorted by dependency order).
-                Object value = decode(access, res.registryKey(), json, res.sourcePath());
-                boolean wasReplace = put(access, res.registryKey(), res.id(), value);
+                Object value = decode(lookup, res.registryKey(), json, res.sourcePath());
+                boolean wasReplace = put(lookup, res.registryKey(), res.id(), value);
                 if (wasReplace) replaced++; else injected++;
             } catch (Throwable t) {
                 failed++;
@@ -278,18 +176,14 @@ final class NmsContentBootstrap {
         }
         plugin.getLogger().info("[NMS] Registered " + injected + " entries, replaced " + replaced
                 + " entries, failed " + failed + ".");
-
-        // Structure sets and features were just replaced/registered; refresh world states.
-        refreshLevelStructures(server, access, plugin);
-        refreshDimensionLevels(server, access, plugin);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Object decode(RegistryAccess access, ResourceKey<? extends Registry<?>> key, String json, String source) {
+    private static Object decode(HolderLookup.Provider lookup, ResourceKey<? extends Registry<?>> key, String json, String source) {
         Codec<Object> codec = (Codec<Object>) (Codec<?>) NmsCodecs.codecFor((ResourceKey) key);
         if (codec == null) throw new IllegalStateException("No codec for " + key.identifier());
         var element = com.google.gson.JsonParser.parseString(json);
-        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, access);
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, lookup);
         var result = codec.parse(ops, element);
         if (result.error().isPresent()) {
             throw new IllegalStateException(result.error().get().message());
@@ -298,40 +192,22 @@ final class NmsContentBootstrap {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static boolean put(RegistryAccess access, ResourceKey<? extends Registry<?>> key, Identifier id, Object value) {
-        Registry registry = access.lookupOrThrow((ResourceKey) key);
-        ResourceKey resourceKey = ResourceKey.create((ResourceKey) key, id);
-        return NmsRegistryInjector.put(registry, resourceKey, value);
-    }
-
-    private static void refreshDimensionLevels(MinecraftServer server, RegistryAccess access, JavaPlugin plugin) {
-        for (var level : server.getAllLevels()) {
-            try {
-                DimensionType type = level.dimensionType();
-                int minY = type.minY();
-                int height = type.height();
-                int maxY = minY + height - 1;
-                int minSection = minY >> 4;
-                int maxSection = maxY >> 4;
-                setInt(level, Level.class, "minY", minY);
-                setInt(level, Level.class, "height", height);
-                setInt(level, Level.class, "maxY", maxY);
-                setInt(level, Level.class, "minSectionY", minSection);
-                setInt(level, Level.class, "maxSectionY", maxSection);
-                setInt(level, Level.class, "sectionsCount", maxSection - minSection + 1);
-            } catch (Throwable t) {
-                plugin.getLogger().warning("[NMS] Could not apply dimension limits to world '"
-                        + level.getWorld().getName() + "': " + t);
-            }
+    private static boolean put(HolderLookup.Provider lookup, ResourceKey<? extends Registry<?>> key, Identifier id, Object value) {
+        HolderLookup.RegistryLookup<?> registryLookup = lookup.lookupOrThrow((ResourceKey) key);
+        if (!(registryLookup instanceof Registry<?> registry)) {
+            throw new IllegalStateException("Registry lookup for " + key.identifier() + " is not a mutable registry: "
+                    + registryLookup.getClass().getName());
         }
+        ResourceKey resourceKey = ResourceKey.create((ResourceKey) key, id);
+        return NmsRegistryInjector.put((Registry) registry, resourceKey, value);
     }
 
     // =========================
     // ADVANCEMENTS
     // =========================
 
-    private static void injectAdvancements(JavaPlugin plugin, MinecraftServer server, RegistryAccess access,
-                                           List<String> files) {
+    private static void injectAdvancements(JavaPlugin plugin, MinecraftServer server,
+                                           HolderLookup.Provider lookup, List<String> files) {
         File shared = new File(new File("plugins"), "UltimateImprovements");
         boolean legacyOff = readLegacyAdvancementsOff(shared);
         AdvancementFilter filter = AdvancementFilter.load(shared,
@@ -354,8 +230,8 @@ final class NmsContentBootstrap {
                 if (rewritten == null) continue;
                 String json = new String(rewritten, java.nio.charset.StandardCharsets.UTF_8);
                 json = applyAdvancementMessages(json);
-                Object value = decode(access, Registries.ADVANCEMENT, json, path);
-                put(access, Registries.ADVANCEMENT, id, value);
+                Object value = decode(lookup, Registries.ADVANCEMENT, json, path);
+                put(lookup, Registries.ADVANCEMENT, id, value);
                 count++;
             } catch (Throwable t) {
                 failed++;
@@ -366,7 +242,7 @@ final class NmsContentBootstrap {
                 + (failed > 0 ? ", " + failed + " failed" : "") + ".");
 
         try {
-            ServerAdvancementManager manager = new ServerAdvancementManager(access);
+            ServerAdvancementManager manager = new ServerAdvancementManager(lookup);
             Object resources = field(server.getClass(), "resources").get(server);
             Object managers = resources.getClass().getMethod("managers").invoke(resources);
             set(field(managers.getClass(), "advancements"), managers, manager);
@@ -455,11 +331,6 @@ final class NmsContentBootstrap {
             }
         }
         throw new NoSuchFieldException(owner.getName() + "." + name);
-    }
-
-    private static void setInt(Object target, Class<?> owner, String name, int value) throws Exception {
-        Field f = field(owner, name);
-        f.setInt(target, value);
     }
 
     private static void set(Field field, Object target, Object value) throws Exception {
