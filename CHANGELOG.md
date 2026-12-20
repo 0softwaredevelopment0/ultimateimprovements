@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.10] - 2026-12-21
+
+### Fixed
+- **`minecraft:end_city` structure_set override warning** (`entry is not
+  loaded in the structure_set registry`): 26.3 renamed the structure set to
+  `minecraft:end_cities`. Updated the two `structure_set` override entries.
+- Kept `minecraft:overworld sea_level = -64` in the restored `noise_settings`
+  defaults (the intentional overworld setting); existing configs with either
+  the alpha.6 singleton default or the alpha.9 noise list are upgraded to the
+  current bundled list automatically.
+
 ## [1.45.0-alpha.9] - 2026-12-21
 
 ### Fixed
