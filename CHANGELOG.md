@@ -3,6 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.7] - 2026-12-21
+
+### Fixed
+- **Ore generation tuning was lost when full vanilla worldgen JSON copies were
+  removed in alpha.6.** Restored it as `[datapack.worldgen_overrides]` entries
+  in `UI-Datapack.toml`: all `minecraft:ore_*` placed features are 3x rarer
+  (`rarity_filter` chance `3`, or tripled existing chance `6 -> 18`/`9 -> 27`)
+  and all `minecraft:ore_*` configured features have 30% smaller vein sizes.
+- `WorldgenOverrides` paths now support `[+index]` to insert an array element
+  before the existing one (needed to place a `rarity_filter` step after the
+  `count` step without replacing the rest of the placement list).
+
 ## [1.45.0-alpha.6] - 2026-12-21
 
 ### Changed
