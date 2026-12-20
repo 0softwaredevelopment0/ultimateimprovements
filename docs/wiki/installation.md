@@ -23,7 +23,7 @@ Do not mix JARs from different releases. The family uses explicit plugin depende
 
 ## Datapack-free content (UI-Datapack)
 
-No datapack files are shipped or registered any more (zero-pack mode). The **UI-Datapack** plugin registers the former pack content from code: enchantments and tags through Paper lifecycle APIs at bootstrap, then worldgen features, structures, loot tables, dimension limits and advancements through NMS registry injection when the plugin enables. Older materialised packs under \`plugins/UltimateImprovements/datapack/\` and \`world/datapacks/ui-datapack*\` are removed automatically at startup. The settings are in:
+No datapack files are shipped or registered any more (zero-pack mode). The **UI-Datapack** plugin registers the former pack content from code: enchantments and tags through Paper lifecycle APIs at bootstrap, then custom structures, loot tables and advancements through NMS registry injection when the plugin enables. Vanilla worldgen entries are not replaced with full JSON copies; targeted edits are applied from the \`[datapack.worldgen_overrides]\` lists in \`UI-Datapack.toml\` to the values already loaded from the current server version (for example \`minecraft:overworld sea_level = -64\`). Older materialised packs under \`plugins/UltimateImprovements/datapack/\` and \`world/datapacks/ui-datapack*\` are removed automatically at startup. The settings are in:
 
 \`plugins/UltimateImprovements/configs/UI-Datapack.toml\`
 

@@ -145,6 +145,20 @@ A reset/regeneration backs up the affected live config before replacing it. Use 
 
 These options are consumed during startup registry injection. Restart after changing the master switch, language or any part switch. Custom enchantments and achievements are intentionally configured separately in \`UI-Enchantments.toml\` and \`UI-Advancements.toml\`; they are not toggled by the datapack part switches.
 
+#### Targeted worldgen overrides
+
+Full copies of vanilla worldgen JSON files are no longer shipped. \`[datapack.worldgen_overrides]\` holds lists of targeted patches per registry category: \`noise_settings\`, \`feature\`, \`placed_feature\`, \`structure_set\`, \`structure\`, \`template_pool\`, \`biome\`, \`density_function\` and \`dimension_type\`. At startup the live registry entry is encoded with the server's current codec, only the listed JSON paths are changed, and the result is decoded and injected back. A schema change in a future Minecraft version therefore only affects the exact paths listed in the config.
+
+Each list entry has the form \`"<id> <json.path>=<value>"\`, for example:
+\`\`\`toml
+[datapack.worldgen_overrides]
+noise_settings = [
+    "minecraft:overworld sea_level = -64",
+]
+placed_feature = []
+\`\`\`
+The id namespace defaults to \`minecraft\`; the path uses dots for object keys and \`[index]\` for arrays (\`placement[0].count\`); the value is parsed as a JSON literal when it looks like one (number, boolean, quoted string, array, object) and otherwise used as a plain string. Missing object keys are created, array entries can be replaced or appended at the end. Restart after editing; worldgen changes affect newly generated chunks unless the value also applies to existing worlds.
+
 ### Crafting recipes
 
 Recipes are registered by UI-Items through the Paper recipe API, not shipped as datapack JSON. The definitions live in one class, \`BasicRecipes.java\`, under \`ui-items/mechanics/crafting\`. \`UI-Items.toml\` has a \`[crafting]\` section:
