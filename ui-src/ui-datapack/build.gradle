@@ -15,19 +15,15 @@ tasks.named('test') {
     useJUnitPlatform()
 }
 
-// The bundled UI-Datapack resources live in this module's own
-// src/main/resources/datapacks/ and are copied into the jar under
-// datapacks/ by the regular processResources task — the path
-// DatapackInstaller extracts from.
-//
-// The multi-block NBT templates are owned by ui-mbs (the plugin loads them
-// from NBT-Files/). They are also copied into the pack as data/ui/structure/
-// so the same files are discoverable as ui:<name> by a structure block and
-// /place structure. One copy in the repository, no drift.
+// Code-side data resources live under src/main/resources/nms/ (no datapack
+// metadata or pack registration). The multi-block NBT templates are owned by
+// ui-mbs (the plugin loads them from NBT-Files/). They are also copied into
+// nms/data/ui/structure/ so the same files are discoverable as ui:<name> by a
+// structure block and /place structure. One copy in the repository, no drift.
 tasks.named('processResources') {
     from(project(':ui-mbs').layout.projectDirectory.dir('src/main/resources/NBT-Files')) {
         include 'compact_energy_reactor.nbt', 'dark_fusion_reactor.nbt', 'lightning_structure.nbt'
-        into 'datapacks/ui-datapack/data/ui/structure'
+        into 'nms/data/ui/structure'
     }
 }
 
@@ -40,9 +36,6 @@ tasks {
         archiveVersion.set(project.version.toString())
         configurations = [project.configurations.runtimeClasspath]
         // Do not bundle sibling UltimateImprovements plugin JARs (UI-Core, ...).
-        // Bundled duplicate core classes were loaded from this JAR instead of
-        // UI-Core, so static state (Main.getInstance()) was null in the module's
-        // copy and modules disabled themselves at startup.
         dependencies {
             exclude(dependency('com.ultimateimprovements:.*:.*'))
         }

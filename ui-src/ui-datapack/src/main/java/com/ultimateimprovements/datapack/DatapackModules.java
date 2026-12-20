@@ -12,16 +12,16 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * DatapackModules — modular loading of the bundled UI-Datapack.
+ * DatapackModules — modular loading of the former UI-Datapack content.
  * <p>
- * The datapack is a SINGLE pack, but its parts can be enabled/disabled via
- * {@code datapack.modules.*} in config.yml (all parts are enabled by default).
- * The part list and the file paths behind it live in {@link DatapackParts}, so
- * this class and the bootstrapper can never disagree about what a part covers.
+ * The content is code-side now (zero-pack), but its parts can still be
+ * enabled/disabled via {@code datapack.modules.*} in config.yml (all parts are
+ * enabled by default). The part list and the resource paths behind it live in
+ * {@link DatapackParts}, so this class and {@link NmsContentBootstrap} can never
+ * disagree about what a part covers.
  * <p>
- * Disabled parts are NOT written into the built archive (the zip in
- * {@code plugins/UltimateImprovements/datapack/}), and the plugin code modules bound
- * to those parts are not registered either.
+ * Disabled parts are not injected into the server registries, and the plugin
+ * code modules bound to those parts are not registered either.
  * <p>
  * Custom enchantments and achievements are <b>not</b> datapack parts any more:
  * each has its own config ({@code UI-Enchantments.toml} /
@@ -202,8 +202,8 @@ public final class DatapackModules {
     // =========================
 
     /**
-     * Whether a datapack file (path relative to the pack root, e.g.
-     * {@code data/minecraft/tags/enchantment/in_enchanting_table.json}) should be copied to the world.
+     * Whether a code resource (path relative to the data root, e.g.
+     * {@code data/minecraft/worldgen/structure/...}) should be injected.
      */
     public static boolean isPathEnabled(String relPath) {
         if (relPath == null || !relPath.startsWith("data/")) return true;
