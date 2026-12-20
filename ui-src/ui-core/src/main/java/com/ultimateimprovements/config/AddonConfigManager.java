@@ -686,10 +686,26 @@ public final class AddonConfigManager {
         if (tmpl == null) return 0;
         FileConfiguration ref = tmpl.toBukkit();
         int upgraded = 0;
-        for (String key : new String[]{"feature", "placed_feature", "structure_set", "dimension_type"}) {
+        for (String key : new String[]{"noise_settings", "feature", "placed_feature", "structure_set", "dimension_type"}) {
             String path = "datapack.worldgen_overrides." + key;
             List<String> current = view.getStringList(path);
-            if (current != null && !current.isEmpty()) continue;
+            if (current != null && !current.isEmpty()) {
+                // alpha.6 shipped only this singleton noise_settings default;
+                // replace it with the restored bundled list, but leave any
+                // other customised list alone.
+                if (key.equals("noise_settings")
+                        && current.size() == 1
+                        && "minecraft:overworld sea_level = -64".equals(current.get(0))) {
+                    List<String> defaults = ref.getStringList(path);
+                    if (defaults != null && !defaults.isEmpty()) {
+                        view.set(path, new ArrayList<>(defaults));
+                        upgraded++;
+                        ConsoleLogger.info("[Config/UI-Datapack] Restored bundled defaults for " + path
+                                + " (" + defaults.size() + " entries)");
+                    }
+                }
+                continue;
+            }
             List<String> defaults = ref.getStringList(path);
             if (defaults == null || defaults.isEmpty()) continue;
             view.set(path, new ArrayList<>(defaults));

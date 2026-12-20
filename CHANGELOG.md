@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.9] - 2026-12-21
+
+### Fixed
+- **The former bundled noise_settings tuning was also dropped in alpha.6.**
+  Restored it as `noise_settings` overrides in `UI-Datapack.toml`: overworld
+  and caves `default_fluid = "minecraft:air"` and `sea_level = 0`, nether
+  `sea_level = 127`, and `legacy_random_source = false` for all three (the
+  alpha.6 default `overworld sea_level = -64` is replaced with the original
+  `0`). Existing configs still holding that singleton default are upgraded
+  automatically; customised noise_settings lists are left untouched.
+
 ## [1.45.0-alpha.8] - 2026-12-21
 
 ### Fixed

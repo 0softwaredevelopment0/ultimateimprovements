@@ -88,8 +88,17 @@ vanilla_tags = true
 # for existing worlds too (noise settings, dimension types, ...).
 [datapack.worldgen_overrides]
 # Noise settings (data/<ns>/worldgen/noise_settings/<id>.json).
+# Restores the former bundled noise settings: dry overworld/caves fluid and
+# sea levels, higher nether sea level, non-legacy random source.
 noise_settings = [
-    "minecraft:overworld sea_level = -64",
+    "minecraft:overworld sea_level = 0",
+    "minecraft:overworld default_fluid = \"minecraft:air\"",
+    "minecraft:overworld legacy_random_source = false",
+    "minecraft:caves default_fluid = \"minecraft:air\"",
+    "minecraft:caves sea_level = 0",
+    "minecraft:caves legacy_random_source = false",
+    "minecraft:nether sea_level = 127",
+    "minecraft:nether legacy_random_source = false",
 ]
 # Configured features (worldgen/feature).
 # Ore vein sizes are 30% smaller than vanilla.
