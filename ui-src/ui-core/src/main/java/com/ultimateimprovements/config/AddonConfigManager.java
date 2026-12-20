@@ -632,6 +632,7 @@ public final class AddonConfigManager {
         if ("UI-Guard".equals(addon)) return upgradeGuardCommandLists(view);
         if ("UI-Essentials".equals(addon)) return upgradePowerMessages(view);
         if ("UI-Auth".equals(addon)) return upgradeAuthUsageLine(view) + upgradeAuthPasswordLength(view);
+        if ("UI-Datapack".equals(addon)) return upgradeDatapackWorldgenOverrides(view);
         if (!"UI-Core".equals(addon)) return 0;
         int upgraded = 0;
         for (String root : new String[]{"messages", "messages_ru"}) {
@@ -665,6 +666,38 @@ public final class AddonConfigManager {
                     + ": inserted the \"Time remaining\" line into the block dialog template");
         }
         return upgraded + upgradeLuckPermsDownloadLink(view);
+    }
+
+    /**
+     * Restores the bundled {@code [datapack.worldgen_overrides]} lists that
+     * 1.45.0-alpha.6 shipped empty (ore tuning, structure spacing, tall-world
+     * dimension types) on installations whose config still has the empty list.
+     * Repair only fills MISSING keys, so existing empty lists would otherwise
+     * never pick up the restored defaults. A non-empty (customised) list is
+     * left untouched, and the upgrade runs once because the list becomes
+     * non-empty.
+     *
+     * @return number of upgraded list keys
+     */
+    private static int upgradeDatapackWorldgenOverrides(YamlConfiguration view) {
+        Main plugin = Main.getInstance();
+        if (plugin == null) return 0;
+        CommentedTomlTemplate tmpl = CommentedTomlTemplate.loadResource(plugin, "config/UI-Datapack.toml");
+        if (tmpl == null) return 0;
+        FileConfiguration ref = tmpl.toBukkit();
+        int upgraded = 0;
+        for (String key : new String[]{"feature", "placed_feature", "structure_set", "dimension_type"}) {
+            String path = "datapack.worldgen_overrides." + key;
+            List<String> current = view.getStringList(path);
+            if (current != null && !current.isEmpty()) continue;
+            List<String> defaults = ref.getStringList(path);
+            if (defaults == null || defaults.isEmpty()) continue;
+            view.set(path, new ArrayList<>(defaults));
+            upgraded++;
+            ConsoleLogger.info("[Config/UI-Datapack] Restored bundled defaults for " + path
+                    + " (" + defaults.size() + " entries)");
+        }
+        return upgraded;
     }
 
     /**

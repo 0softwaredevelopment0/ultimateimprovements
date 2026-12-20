@@ -52,6 +52,16 @@ class WorldgenOverridesTest {
     }
 
     @Test
+    void parsesDimensionTypeAttributePaths() {
+        var parsed = WorldgenOverrides.parseEntry("dimension_type",
+                "minecraft:overworld attributes.minecraft:visual/cloud_height = 4063");
+        assertEquals(2, parsed.patch().path().size());
+        assertEquals("attributes", parsed.patch().path().get(0).key());
+        assertEquals("minecraft:visual/cloud_height", parsed.patch().path().get(1).key());
+        assertEquals(4063, parsed.patch().value().getAsInt());
+    }
+
+    @Test
     void insertsArrayEntriesBeforeExistingElements() {
         JsonElement root = JsonParser.parseString(
                 "{\"placement\":[{\"type\":\"minecraft:count\",\"count\":7},{\"type\":\"minecraft:in_square\"}]}");

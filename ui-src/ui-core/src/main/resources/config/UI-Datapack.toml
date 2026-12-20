@@ -174,7 +174,14 @@ placed_feature = [
     "minecraft:ore_tuff placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
 ]
 # Structure sets (worldgen/structure_set).
-structure_set = []
+# End cities and trial chambers use spacing 80 / separation 1 instead of the
+# vanilla spacing (rarer structures).
+structure_set = [
+    "minecraft:end_city placement.spacing = 80",
+    "minecraft:end_city placement.separation = 1",
+    "minecraft:trial_chambers placement.spacing = 80",
+    "minecraft:trial_chambers placement.separation = 1",
+]
 # Structures (worldgen/structure).
 structure = []
 # Template pools (worldgen/template_pool).
@@ -184,7 +191,26 @@ biome = []
 # Density functions (worldgen/density_function).
 density_function = []
 # Dimension types (dimension_type).
-dimension_type = []
+# Tall world height (4064 total, min_y -2032) used by the Earth Core
+# achievement and the Space dimension. Existing chunks generated with this
+# height fail to load if it is removed (heightmap size / section index
+# errors), so keep these values consistent with any existing world.
+dimension_type = [
+    "minecraft:overworld height = 4064",
+    "minecraft:overworld logical_height = 4064",
+    "minecraft:overworld min_y = -2032",
+    "minecraft:overworld attributes.minecraft:visual/cloud_height = 4063",
+    "minecraft:overworld_caves height = 4064",
+    "minecraft:overworld_caves logical_height = 4064",
+    "minecraft:overworld_caves min_y = -2032",
+    "minecraft:overworld_caves attributes.minecraft:visual/cloud_height = 4063",
+    "minecraft:the_end height = 4064",
+    "minecraft:the_end logical_height = 4064",
+    "minecraft:the_end min_y = -2032",
+    "minecraft:the_nether height = 4064",
+    "minecraft:the_nether logical_height = 4064",
+    "minecraft:the_nether min_y = -2032",
+]
 
 # ==================================================================
 # MESSAGES

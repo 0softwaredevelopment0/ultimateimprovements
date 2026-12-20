@@ -3,6 +3,25 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.8] - 2026-12-21
+
+### Fixed
+- **Existing tall-world chunks failed to load after alpha.6 dropped the
+  dimension-type overrides** (`Ignoring heightmap data ... expected: 37, got:
+  52` and `ArrayIndexOutOfBoundsException: Index 127 out of bounds for length
+  24` in `ProtoChunk.addPackedPostProcess`). Restored the 4064-height
+  dimension types (`height = 4064`, `logical_height = 4064`, `min_y = -2032`,
+  overworld `cloud_height = 4063`) for `overworld`, `overworld_caves`,
+  `the_nether` and `the_end` as `[datapack.worldgen_overrides] dimension_type`
+  entries in `UI-Datapack.toml`, so the server matches chunks saved under the
+  tall world height again.
+- Restored the former end-city and trial-chamber structure spacing override
+  (`spacing = 80`, `separation = 1`) as `structure_set` overrides.
+- Existing installations whose `UI-Datapack.toml` still has the empty
+  `feature`, `placed_feature`, `structure_set` or `dimension_type` lists from
+  alpha.6 automatically receive the restored bundled defaults on startup
+  (customised non-empty lists are left untouched).
+
 ## [1.45.0-alpha.7] - 2026-12-21
 
 ### Fixed
