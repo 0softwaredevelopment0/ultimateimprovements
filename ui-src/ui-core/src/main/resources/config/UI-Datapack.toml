@@ -88,10 +88,11 @@ vanilla_tags = true
 # for existing worlds too (noise settings, dimension types, ...).
 [datapack.worldgen_overrides]
 # Noise settings (data/<ns>/worldgen/noise_settings/<id>.json).
-# Restores the former bundled noise settings: dry overworld/caves fluid and
-# sea levels, higher nether sea level, non-legacy random source.
+# Restores the former bundled noise settings: dry overworld/caves fluid,
+# overworld sea level -64 (kept as configured for now), caves sea level 0,
+# nether sea level 127, non-legacy random source.
 noise_settings = [
-    "minecraft:overworld sea_level = 0",
+    "minecraft:overworld sea_level = -64",
     "minecraft:overworld default_fluid = \"minecraft:air\"",
     "minecraft:overworld legacy_random_source = false",
     "minecraft:caves default_fluid = \"minecraft:air\"",
@@ -186,8 +187,8 @@ placed_feature = [
 # End cities and trial chambers use spacing 80 / separation 1 instead of the
 # vanilla spacing (rarer structures).
 structure_set = [
-    "minecraft:end_city placement.spacing = 80",
-    "minecraft:end_city placement.separation = 1",
+    "minecraft:end_cities placement.spacing = 80",
+    "minecraft:end_cities placement.separation = 1",
     "minecraft:trial_chambers placement.spacing = 80",
     "minecraft:trial_chambers placement.separation = 1",
 ]

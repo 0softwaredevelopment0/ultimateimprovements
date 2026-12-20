@@ -690,12 +690,16 @@ public final class AddonConfigManager {
             String path = "datapack.worldgen_overrides." + key;
             List<String> current = view.getStringList(path);
             if (current != null && !current.isEmpty()) {
-                // alpha.6 shipped only this singleton noise_settings default;
-                // replace it with the restored bundled list, but leave any
-                // other customised list alone.
-                if (key.equals("noise_settings")
-                        && current.size() == 1
-                        && "minecraft:overworld sea_level = -64".equals(current.get(0))) {
+                // alpha.6 shipped only the singleton noise_settings default and
+                // alpha.9 shipped the legacy restored list; replace either with
+                // the current bundled list, leaving customised lists alone.
+                boolean legacyNoiseDefault = key.equals("noise_settings")
+                        && ((current.size() == 1
+                                && "minecraft:overworld sea_level = -64".equals(current.get(0)))
+                            || (current.size() == 8
+                                && current.contains("minecraft:overworld sea_level = 0")
+                                && current.contains("minecraft:nether sea_level = 127")));
+                if (legacyNoiseDefault) {
                     List<String> defaults = ref.getStringList(path);
                     if (defaults != null && !defaults.isEmpty()) {
                         view.set(path, new ArrayList<>(defaults));
