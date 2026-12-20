@@ -3,6 +3,25 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.4] - 2026-12-20
+
+### Fixed
+- **Client registry sync of replaced vanilla entries (broken chunk rendering /
+  heightmap size mismatches / slow chunk loading).** `NmsRegistryInjector`
+  replaced a frozen registry value by rebinding its holder but left the old
+  `RegistrationInfo.knownPackInfo` in place. On join,
+  `RegistrySynchronization.packRegistry` saw the entry still advertised as
+  part of the client's built-in vanilla known pack and sent `Optional.empty`
+  data, so the client kept vanilla values while the server used the injected
+  ones. With `dimension_limits` this meant the server sent 4064-height chunks
+  (52-long heightmaps) while the client expected vanilla 384 (37 longs),
+  logging `Ignoring heightmap data for chunk ..., size does not match;
+  expected: 37, got: 52` and failing to render blocks. Replaced entries now
+  get a fresh `RegistrationInfo` with `knownPackInfo` cleared (lifecycle
+  preserved), so their injected data is included in the join-time registry
+  sync. This also explains why the old datapack was not affected: vanilla's
+  registry loader did not attach `knownPackInfo` to overridden entries.
+
 ## [1.45.0-alpha.3] - 2026-12-20
 
 ### Fixed

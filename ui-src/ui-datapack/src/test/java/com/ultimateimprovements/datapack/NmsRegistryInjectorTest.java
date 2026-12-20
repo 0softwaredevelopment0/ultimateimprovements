@@ -6,7 +6,10 @@ import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.packs.repository.KnownPack;
 import org.junit.jupiter.api.Test;
+
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -34,5 +37,22 @@ class NmsRegistryInjectorTest {
         assertEquals("value", registry.getValue(added.identifier()));
         assertTrue(registry.containsKey(added));
         assertTrue(NmsRegistryInjector.contains(registry, added));
+    }
+
+    @Test
+    void clearingKnownPackInfoForcesReplacedEntriesToSyncToClients() {
+        ResourceKey<Registry<String>> registryKey =
+                ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath("ui", "test_sync_registry"));
+        MappedRegistry<String> registry = new MappedRegistry<>(registryKey, Lifecycle.stable());
+        ResourceKey<String> existing = ResourceKey.create(registryKey, Identifier.fromNamespaceAndPath("ui", "existing"));
+        KnownPack knownPack = new KnownPack("minecraft", "26.3", "1.0");
+        registry.register(existing, "vanilla",
+                new RegistrationInfo(Optional.of(knownPack), Lifecycle.stable()));
+        registry.freeze();
+        assertEquals(knownPack, registry.registrationInfo(existing).orElseThrow().knownPackInfo().orElseThrow());
+
+        assertTrue(NmsRegistryInjector.put(registry, existing, "injected"));
+        assertTrue(registry.registrationInfo(existing).orElseThrow().knownPackInfo().isEmpty(),
+                "replaced entry must not be advertised as its original known-pack value");
     }
 }
