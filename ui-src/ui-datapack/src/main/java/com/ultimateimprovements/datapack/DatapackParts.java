@@ -5,17 +5,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * DatapackParts — the single source of truth for the bundled datapack's
- * toggleable parts and for the file paths that belong to each of them.
+ * DatapackParts — the single source of truth for the code-side content parts
+ * (formerly packaged as UI-Datapack) and the resource paths that belong to each.
  * <p>
- * Two very different pieces need the same mapping:
- * {@link DatapackPackBootstrap} (runs before UI-Core, copies the enabled subset
- * out of the JAR) and {@link DatapackModules} (runs after UI-Core, gates the
- * plugin code modules bound to those parts). Keeping the table here means a new
- * part is added in exactly one place and both sides can never disagree.
- * <p>
- * A path that matches no prefix is always copied: unknown content belongs to no
- * toggle, so silently dropping it would be worse than shipping it.
+ * Both {@link NmsContentBootstrap} (injects the enabled subset into server
+ * registries at enable) and {@link DatapackModules} (gates the plugin code
+ * modules bound to those parts) use this mapping, so the two sides can never
+ * disagree.
  */
 public final class DatapackParts {
 
@@ -28,10 +24,10 @@ public final class DatapackParts {
     /** Master toggle: {@code datapack.enabled}. */
     public static final String MASTER_KEY = "datapack.enabled";
 
-    /** Message language baked into the single pack: {@code datapack.lang} ("en", "ru" or "auto"). */
+    /** Message language for code-side advancement texts: {@code datapack.lang} ("en", "ru" or "auto"). */
     public static final String LANG_KEY = "datapack.lang";
 
-    /** Placement of the pack relative to other datapacks: {@code datapack.position}. */
+    /** Legacy placement key (kept for config compatibility; no pack is registered any more). */
     public static final String POSITION_KEY = "datapack.position";
 
     /** Config root section: {@code datapack.modules}. */

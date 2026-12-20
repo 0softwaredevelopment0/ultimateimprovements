@@ -63,6 +63,15 @@ final class EnchantmentRegistryBootstrap {
 
     private EnchantmentRegistryBootstrap() {}
 
+    private static final Set<String> REGISTERED_IDS = new java.util.LinkedHashSet<>();
+
+    /** Enchantment ids actually registered by the compose event (used by the tag bootstrap). */
+    static List<String> registeredIds() {
+        synchronized (REGISTERED_IDS) {
+            return new ArrayList<>(REGISTERED_IDS);
+        }
+    }
+
     /** Registers the compose handler; must be called from {@link UIDatapackBootstrap}. */
     static void register(BootstrapContext context) {
         ComponentLogger log = context.getLogger();
@@ -106,6 +115,9 @@ final class EnchantmentRegistryBootstrap {
                                 boolean russian, Settings settings, ComponentLogger log) {
         int registered = 0;
         List<String> skipped = new ArrayList<>();
+        synchronized (REGISTERED_IDS) {
+            REGISTERED_IDS.clear();
+        }
 
         for (EnchantmentDefinition definition : EnchantmentDefinition.all()) {
             if (!settings.isEnabled(definition.id())) {
@@ -116,6 +128,9 @@ final class EnchantmentRegistryBootstrap {
             try {
                 register(event, definition, russian, settings);
                 registered++;
+                synchronized (REGISTERED_IDS) {
+                    REGISTERED_IDS.add(definition.id());
+                }
             } catch (Throwable t) {
                 log.error("Failed to register the 'ui:" + definition.id()
                         + "' enchantment — skipping it.", t);

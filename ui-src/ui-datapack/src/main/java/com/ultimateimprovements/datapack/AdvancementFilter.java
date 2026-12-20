@@ -1,7 +1,6 @@
 package com.ultimateimprovements.datapack;
 
 import com.moandjiezana.toml.Toml;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -10,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -79,7 +79,7 @@ final class AdvancementFilter {
      * @param legacyOff   legacy {@code datapack.modules.advancements: false} from UI-Datapack.toml
      */
     static AdvancementFilter load(File shared, Function<String, byte[]> reader,
-                                  ComponentLogger log, boolean legacyOff) {
+                                  Logger log, boolean legacyOff) {
         File configFile = new File(new File(shared, "configs"), CONFIG_FILE);
         Map<String, Object> tables = Map.of();
         boolean master = !legacyOff;
@@ -95,7 +95,7 @@ final class AdvancementFilter {
                     tables = map;
                 }
             } catch (Exception e) {
-                log.warn("Could not read " + configFile + " (" + e.getMessage()
+                log.warning("Could not read " + configFile + " (" + e.getMessage()
                         + ") — every custom achievement stays enabled.");
             }
         } else if (legacyOff) {

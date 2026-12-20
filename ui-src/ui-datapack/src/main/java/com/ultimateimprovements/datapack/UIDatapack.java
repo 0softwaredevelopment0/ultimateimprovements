@@ -8,13 +8,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 /**
  * UIDatapack — the UI-Datapack plugin part.
  * <p>
- * Owns everything related to the bundled UI-Datapack:
+ * Owns the former UI-Datapack content in zero-pack mode:
  * <ul>
  *   <li>reads the {@code datapack.*} config (master toggle and the
  *       {@code datapack.modules.*} parts);</li>
- *   <li>reports the state of the datapack, which is registered <b>before the worlds
- *       load</b> by {@link UIDatapackBootstrap} through Paper's
- *       {@code DATAPACK_DISCOVERY} (no restart/reload needed after install);</li>
+ *   <li>injects worldgen, loot tables, structures and advancements into the
+ *       server's NMS registries on enable ({@link NmsContentBootstrap});</li>
  *   <li>installs the {@link ModuleManager.DatapackGate} so UI-Other skips plugin
  *       code modules bound to disabled datapack parts.</li>
  * </ul>
@@ -49,8 +48,8 @@ public class UIDatapack extends JavaPlugin {
      * In-place reload (soft /ui reload): re-reads the datapack config and
      * re-installs the gate + module. Never disables the plugin — on Paper that
      * would close the JAR and re-enabling does not reopen it ("zip file
-     * closed" zombie). The bundled datapack itself is registered at BOOTSTRAP
-     * (before worlds load) and is not touched by a reload.
+     * closed" zombie). Registry content is injected once at startup and is not
+     * re-applied by a reload.
      */
         public void softReload() {
         ConsoleLogger.info("[UI-Datapack] Soft reload (in place)...");
@@ -78,6 +77,7 @@ public class UIDatapack extends JavaPlugin {
         // Read the datapack config BEFORE any module registration — UI-Other
         // consults the gate when it registers enchantment/achievement modules.
         DatapackModules.init(this);
+        NmsContentBootstrap.apply(this);
         mm.setDatapackGate(DatapackModules.gate());
 
         registerModules(mm);

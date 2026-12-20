@@ -78,7 +78,7 @@ End-crystal turrets: configure via Shift+RMB, whitelist/blacklist targets, fires
 
 1. **Download** the distribution archive (22 `UI-*-all.jar` files) from [Releases](https://github.com/0softwaredevelopment0/UltimateImprovements/releases)
 2. **Drop** all of them into the `plugins/` folder
-3. **Restart** the server once — the datapack installs and enables itself before worlds load
+3. **Restart** the server once — registry content is injected from code on startup (no datapack files)
 
 > Requires **Paper 26.3+** (or its fork like Purpur/Leaf). Not compatible with Spigot/Bukkit.
 

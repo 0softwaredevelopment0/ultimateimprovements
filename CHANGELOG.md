@@ -3,6 +3,30 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.1] - 2026-12-20
+
+### Changed
+- **Zero-pack: the bundled datapack is removed and all of its content is now
+  registered from code.** The `UI-Datapack` addon no longer ships or registers
+  `ui-datapack.zip`; old materialised packs and `world/datapacks/ui-datapack*`
+  copies are cleaned up at startup.
+  - Tags (enchantment spawn tags, vanilla item/block tags, the three custom
+    `ui:*_enchantable` tags) are registered through Paper's
+    `LifecycleEvents.TAGS` pre/post-flatten API.
+  - Worldgen features/placed features/noise settings/structure sets, custom
+    `ui:*` structures, template pools, loot table overrides, dimension type
+    limits and all 44 advancements are decoded from the addon's `nms/` resources
+    with the server's own NMS codecs and injected into the live registries at
+    enable (`NmsContentBootstrap` + `NmsRegistryInjector`). Existing world
+    structure states and chunk-generator caches are refreshed, and the
+    advancement manager tree is rebuilt.
+  - NBT templates (the five custom structures plus the three multiblock
+    templates) are loaded into the server `StructureTemplateManager`, keeping
+    `/place structure ui:<id>` and `/locate structure ui:<id>` working.
+  - Removed 77 redundant vanilla worldgen copies; the remaining 184 data files
+    live under `nms/data/` (not a datapack layout).
+  - `datapack.position` is kept as a legacy config key only.
+
 ## [1.44.0-alpha.7] - 2026-12-19
 
 ### Changed

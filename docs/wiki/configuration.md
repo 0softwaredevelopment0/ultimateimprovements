@@ -23,7 +23,7 @@ The current AddonCatalog defines the following logical files:
 | \`UI-Core.toml\` | Shared/global settings, config controls, version check, language, global messages |
 | \`UI-Shared.toml\` | Shared gameplay systems, radiation and related common mechanics |
 | \`UI-MBS.toml\` | Multiblock structures, Dark Fusion Reactor and compact energy reactor |
-| \`UI-Datapack.toml\` | Bundled datapack switches, language, pack order and module parts |
+| \`UI-Datapack.toml\` | Code-side content switches, advancement language and content parts (zero-pack mode) |
 | \`UI-Advancements.toml\` | Achievement master switch, per-achievement switches and thresholds |
 | \`UI-Enchantments.toml\` | Custom enchantment registry settings and level/cost values |
 | \`UI-Chat.toml\` | Chat formatting, filters, channels, pings and auto-broadcast |
@@ -100,7 +100,7 @@ Usually reloadable through \`/ui reload\`:
 
 Restart required:
 
-- datapack pack discovery/position/language changes that affect startup registration;
+- datapack content switches/language changes that affect startup registry injection;
 - custom enchantment registry settings;
 - custom advancement/datapack registration changes;
 - changes to the installed plugin JAR family or Paper dependency graph.
@@ -128,22 +128,22 @@ A reset/regeneration backs up the affected live config before replacing it. Use 
 
 ## Selected addon examples
 
-### Datapack
+### Datapack (zero-pack content)
 
-\`UI-Datapack.toml\` controls the bundled pack. The current template defaults are:
+\`UI-Datapack.toml\` controls the former datapack content, now registered from code. The current template defaults are:
 
 | Key | Default | Effect |
 |---|---:|---|
-| \`datapack.enabled\` | \`true\` | Master switch; when false, the pack and its parts are not registered. |
-| \`datapack.lang\` | \`auto\` | \`en\`, \`ru\` or \`auto\` (follows \`messages.lang\`); picks the pack's message section. |
-| \`datapack.position\` | \`top\` | \`top\` makes this pack win conflicts; \`bottom\` lets world/other packs win. |
+| \`datapack.enabled\` | \`true\` | Master switch; when false, no worldgen/loot/advancement content is injected. |
+| \`datapack.lang\` | \`auto\` | \`en\`, \`ru\` or \`auto\` (follows \`messages.lang\`); picks the advancement message section. |
+| \`datapack.position\` | \`top\` | Legacy compatibility key; no pack is registered any more. |
 | \`datapack.modules.loot_tables\` | \`true\` | Loot-table overrides. |
-| \`datapack.modules.structures\` | \`true\` | Custom structures and their loot tables. |
-| \`datapack.modules.worldgen\` | \`true\` | Biomes, dimensions, features and structure generation; affects new chunks only. |
+| \`datapack.modules.structures\` | \`true\` | Custom structures, their templates and loot tables. |
+| \`datapack.modules.worldgen\` | \`true\` | Biomes, features, structure sets and noise settings; affects new chunks only. |
 | \`datapack.modules.dimension_limits\` | \`true\` | Dimension build-height/type data; applies to worlds using that dimension type. |
-| \`datapack.modules.vanilla_tags\` | \`true\` | Overrides vanilla item/mineable tags. |
+| \`datapack.modules.vanilla_tags\` | \`true\` | Overrides vanilla item/block tags (registered through Paper's tag API). |
 
-These options are consumed during startup bootstrap. Restart after changing the master switch, language, pack position or any part switch. Custom enchantments and achievements are intentionally configured separately in \`UI-Enchantments.toml\` and \`UI-Advancements.toml\`; they are not toggled by the datapack part switches.
+These options are consumed during startup registry injection. Restart after changing the master switch, language or any part switch. Custom enchantments and achievements are intentionally configured separately in \`UI-Enchantments.toml\` and \`UI-Advancements.toml\`; they are not toggled by the datapack part switches.
 
 ### Crafting recipes
 

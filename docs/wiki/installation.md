@@ -21,20 +21,20 @@ Spigot and legacy Bukkit-only servers are not supported. Do not try to install o
 
 Do not mix JARs from different releases. The family uses explicit plugin dependencies and shared APIs; mixed versions can lead to class-loading or linkage errors.
 
-## Datapack installation
+## Datapack-free content (UI-Datapack)
 
-The datapack is shipped as a single language-neutral pack in the dedicated **UI-Datapack** plugin. The bootstrapper registers it before worlds load. The normal installation flow does not require manually running \`/datapack enable\` or performing an extra restart solely to discover the pack. Display texts for both languages live in the config and are written into the pack while it is built. The settings are in:
+No datapack files are shipped or registered any more (zero-pack mode). The **UI-Datapack** plugin registers the former pack content from code: enchantments and tags through Paper lifecycle APIs at bootstrap, then worldgen features, structures, loot tables, dimension limits and advancements through NMS registry injection when the plugin enables. Older materialised packs under \`plugins/UltimateImprovements/datapack/\` and \`world/datapacks/ui-datapack*\` are removed automatically at startup. The settings are in:
 
 \`plugins/UltimateImprovements/configs/UI-Datapack.toml\`
 
 Relevant settings include:
 
 - \`datapack.enabled\` — master switch.
-- \`datapack.lang\` — a language code such as \`"en"\`/\`"ru"\`, or \`"auto"\`; selects the message section (\`[messages]\` for English, \`[messages_ru]\` for Russian, \`[messages_<code>]\` for a custom language, with \`messages.fallback\` then English as fallbacks).
-- \`datapack.position\` — \`"top"\` or \`"bottom"\` when datapack resources conflict with a world's own packs.
-- \`datapack.modules.*\` — feature-level datapack switches.
+- \`datapack.lang\` — a language code such as \`"en"\`/\`"ru"\`, or \`"auto"\`; selects the advancement message section (\`[messages]\` for English, \`[messages_ru]\` for Russian, \`[messages_<code>]\` for a custom language).
+- \`datapack.position\` — legacy compatibility key; has no effect in zero-pack mode.
+- \`datapack.modules.*\` — feature-level content switches.
 
-Pack discovery happens during startup. Restart after changing settings that affect pack registration.
+Registry injection happens during startup. Restart after changing these settings.
 
 ## First-start data layout
 

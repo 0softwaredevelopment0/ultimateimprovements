@@ -1,6 +1,6 @@
 name: UI-Datapack
 version: '${project.version}'
-description: UltimateImprovements — bundled datapack installer
+description: UltimateImprovements — registry/tag/enchantment/worldgen content provider
 main: com.ultimateimprovements.datapack.UIDatapack
 bootstrapper: com.ultimateimprovements.datapack.UIDatapackBootstrap
 api-version: '26.3'

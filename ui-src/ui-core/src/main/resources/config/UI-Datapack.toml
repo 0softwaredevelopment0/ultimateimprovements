@@ -11,42 +11,30 @@
 # ==================================================================
 
 
-# Bundled datapack: which custom content is enabled.
-# The pack is built from the JAR as a single zip
-# (plugins/UltimateImprovements/datapack/ui-datapack.zip) and registered by
-# UI-Datapack's bootstrapper (Paper DATAPACK_DISCOVERY) BEFORE the worlds load and
-# auto-enabled on every start, so installing/updating the plugin no longer needs a
-# restart or /datapack enable. The zip is only rebuilt when its content changes
-# (hash.txt next to it); changing these toggles still requires a server restart
-# (discovery happens at startup only).
+# Zero-pack content switch: all former datapack content is now registered from
+# code (Paper registries/tags at bootstrap and NMS registry injection on enable).
+# No datapack zip is built or registered any more.
 [datapack]
 # Master switch (true = feature on).
-# false = the pack is not registered at all (no structures, worldgen,
-# advancements or item tags). Custom enchantments live in the registry and are
-# controlled by configs/UI-Enchantments.toml, not by this key.
+# false = no structures, worldgen, loot tables, dimension limits or advancements
+# are injected. Custom enchantments live in the registry and are controlled by
+# configs/UI-Enchantments.toml, not by this key.
 # Default: true
 enabled = true
 
-# Datapack message language: a language code such as "en"/"ru", or "auto".
-# The pack itself is language-neutral (one zip): the bootstrapper writes the
-# advancement names/descriptions and the pack description from the matching
-# [messages] / [messages_<code>] section below into the archive while building it.
-# "auto" follows messages.lang from UI-Core.toml.
-# Requires a server restart (the pack is built once, at startup).
+# Advancement message language: a language code such as "en"/"ru", or "auto".
+# The advancement names/descriptions come from the matching [messages] /
+# [messages_<code>] section below. "auto" follows messages.lang from UI-Core.toml.
+# Requires a server restart.
 # Default: "auto"
 lang = "auto"
 
-# Where the pack goes in the datapack stack, relative to the world's own packs
-# and other plugin-provided packs.
-#   "top"    — this pack wins every conflicting file (default)
-#   "bottom" — the world/datapack packs win conflicts instead
-# Requires a server restart.
+# Legacy key kept for config compatibility (no pack is registered any more).
 # Default: "top"
 position = "top"
 
-# Datapack parts. Each part covers the listed files inside the pack; a disabled
-# part is not written into the built zip and its plugin code modules are not registered.
-# Files that belong to no part are always written.
+# Content parts. Each part gates the corresponding code-side content; changes
+# require a server restart.
 #
 # Custom enchantments and achievements are NOT here: they have their own files,
 # configs/UI-Enchantments.toml and configs/UI-Advancements.toml (master switch,
