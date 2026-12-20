@@ -4,10 +4,15 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.storage.loot.LootTable;
 import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayInputStream;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -70,5 +75,24 @@ class NmsDecodeSmokeTest {
             ok++;
         }
         assertTrue(ok == 32, "expected 32 feature JSONs to decode, got " + ok);
+    }
+
+    @Test
+    void decodesStructureTemplateResources() throws Exception {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        RegistryAccess access = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var blocks = access.lookupOrThrow(Registries.BLOCK);
+        int ok = 0;
+        for (String path : CodeResources.listAll()) {
+            if (!path.startsWith("nms/data/ui/structure/") || !path.endsWith(".nbt")) continue;
+            byte[] bytes = CodeResources.readBytes(path);
+            var tag = NbtIo.readCompressed(new ByteArrayInputStream(bytes), NbtAccounter.unlimitedHeap());
+            StructureTemplate template = new StructureTemplate();
+            template.load(blocks, tag);
+            assertTrue(!template.getSize().equals(net.minecraft.core.Vec3i.ZERO), path + " decoded to an empty template");
+            ok++;
+        }
+        assertTrue(ok >= 5, "expected at least 5 structure templates to decode, got " + ok);
     }
 }

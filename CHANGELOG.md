@@ -3,6 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.5] - 2026-12-20
+
+### Fixed
+- **Custom `ui:*` structures and the `ui_space` biome were never
+  registered.** `NmsContentBootstrap` cast the reloadable lookup to a mutable
+  `Registry`, but registries with pending data-pack tags (structures, biomes)
+  are wrapped in a `HolderLookup.RegistryLookup.Delegate` overlay. The cast
+  failed for every structure/biome entry, so their structure sets could not
+  decode and no custom structure generated. The lookup is now unwrapped to the
+  live `MappedRegistry` before injection; added regression tests for delegate
+  unwrapping and for decoding the bundled `.nbt` structure templates.
+
 ## [1.45.0-alpha.4] - 2026-12-20
 
 ### Fixed

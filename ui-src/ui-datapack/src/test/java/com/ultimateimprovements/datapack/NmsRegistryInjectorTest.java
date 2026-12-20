@@ -1,6 +1,7 @@
 package com.ultimateimprovements.datapack;
 
 import com.mojang.serialization.Lifecycle;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
@@ -54,5 +55,22 @@ class NmsRegistryInjectorTest {
         assertTrue(NmsRegistryInjector.put(registry, existing, "injected"));
         assertTrue(registry.registrationInfo(existing).orElseThrow().knownPackInfo().isEmpty(),
                 "replaced entry must not be advertised as its original known-pack value");
+    }
+
+    @Test
+    void unwrapsTagPendingLookupDelegateToLiveRegistry() {
+        ResourceKey<Registry<String>> registryKey =
+                ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath("ui", "test_tagged_registry"));
+        MappedRegistry<String> registry = new MappedRegistry<>(registryKey, Lifecycle.stable());
+        registry.freeze();
+        HolderLookup.RegistryLookup<String> delegate = new HolderLookup.RegistryLookup.Delegate<>() {
+            @Override
+            public HolderLookup.RegistryLookup<String> parent() {
+                return registry;
+            }
+        };
+
+        assertTrue(NmsContentBootstrap.unwrapRegistry(delegate, registryKey) == registry,
+                "a pending-tags delegate must resolve to the live registry so injection can mutate it");
     }
 }

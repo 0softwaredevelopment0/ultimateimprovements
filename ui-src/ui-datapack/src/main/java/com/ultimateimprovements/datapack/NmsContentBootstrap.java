@@ -193,13 +193,32 @@ final class NmsContentBootstrap {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static boolean put(HolderLookup.Provider lookup, ResourceKey<? extends Registry<?>> key, Identifier id, Object value) {
-        HolderLookup.RegistryLookup<?> registryLookup = lookup.lookupOrThrow((ResourceKey) key);
-        if (!(registryLookup instanceof Registry<?> registry)) {
-            throw new IllegalStateException("Registry lookup for " + key.identifier() + " is not a mutable registry: "
-                    + registryLookup.getClass().getName());
-        }
+        Registry<?> registry = unwrapRegistry(lookup.lookupOrThrow((ResourceKey) key), key);
         ResourceKey resourceKey = ResourceKey.create((ResourceKey) key, id);
         return NmsRegistryInjector.put((Registry) registry, resourceKey, value);
+    }
+
+    /**
+     * Resolves the live {@link MappedRegistry} behind a lookup.
+     * <p>
+     * {@code reloadableRegistries().lookup()} wraps registries that have pending
+     * data-pack tags (biomes, structures, ...) in a {@link HolderLookup.RegistryLookup.Delegate}
+     * that overlays the not-yet-applied tags on top of the registry. Injecting into
+     * that wrapper fails the mutable-registry check, so structure and biome
+     * entries were silently never registered. Peel the delegates down to the
+     * underlying registry.
+     */
+    static Registry<?> unwrapRegistry(HolderLookup.RegistryLookup<?> registryLookup,
+                                      ResourceKey<? extends Registry<?>> key) {
+        HolderLookup.RegistryLookup<?> current = registryLookup;
+        while (current instanceof HolderLookup.RegistryLookup.Delegate<?> delegate) {
+            current = delegate.parent();
+        }
+        if (current instanceof Registry<?> registry) {
+            return registry;
+        }
+        throw new IllegalStateException("Registry lookup for " + key.identifier() + " is not a mutable registry: "
+                + current.getClass().getName());
     }
 
     // =========================
