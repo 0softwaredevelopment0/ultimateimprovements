@@ -54,6 +54,13 @@ Not every setting is reloadable. A normal reload handles per-addon TOML settings
 
 A server restart is required for startup-time Paper bootstrap behavior, datapack discovery/placement and custom registry registrations such as the enchantment registry. Follow the comment in the relevant TOML template.
 
+## Chunks load or generate very slowly
+
+The bundled `dimension_limits` part overrides `minecraft:overworld`, `the_nether`, `the_end` and `ui_space` with `height: 4064`, `min_y: -2032` (254 chunk sections per chunk instead of the vanilla 24). Chunk generation, chunk load/save, lighting and the chunk packets sent to clients all scale with the section count, so this makes every chunk roughly an order of magnitude heavier; it is not a CPU overload. The deep floor is what the Earth Core achievement uses (`world.getMinHeight()`), and the high ceiling is what the Space dimension teleport uses (`world.getMaxHeight()`).
+
+- To test vanilla-speed chunks, set `datapack.modules.dimension_limits = false` in **UI-Datapack.toml** and restart. This also lowers the build range to vanilla limits, so first check for builds outside `-64..320` and note that existing chunks saved with the tall format may need regeneration to shed their empty vertical sections.
+- If the tall range is intentional, keep `dimension_limits = true`; the loading cost is inherent to a 4064-block world height. Changing only the `height`/`min_y` values in the `nms/data/minecraft/dimension_type/*.json` resources requires a rebuild and has the same world-height caveat.
+
 ## Server lags while sculk is growing
 
 Check `charge_per_pulse` in the `[sculk]` section of **UI-World.toml** first.

@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.3] - 2026-12-20
+
+### Fixed
+- **Advancement tree rebuild no longer throws `IllegalAccessException` on
+  `MinecraftServer$ReloadableResources`.** The package-private record's
+  `managers()` accessor is now opened with `setAccessible(true)` through a
+  shared reflection helper. The rebuilt advancement data is applied to the
+  existing live `ServerAdvancementManager` in place (swapping its
+  `advancements` map and rebuilding the same `AdvancementTree`) instead of
+  replacing the final field on `ReloadableServerResources`, so references
+  already held by the server/player list observe the injected `ui:*`
+  advancements.
+
 ## [1.45.0-alpha.2] - 2026-12-20
 
 ### Fixed

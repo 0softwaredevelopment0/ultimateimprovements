@@ -22,7 +22,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -242,10 +242,22 @@ final class NmsContentBootstrap {
                 + (failed > 0 ? ", " + failed + " failed" : "") + ".");
 
         try {
-            ServerAdvancementManager manager = new ServerAdvancementManager(lookup);
+            ServerAdvancementManager rebuilt = new ServerAdvancementManager(lookup);
             Object resources = field(server.getClass(), "resources").get(server);
-            Object managers = resources.getClass().getMethod("managers").invoke(resources);
-            set(field(managers.getClass(), "advancements"), managers, manager);
+            // ReloadableResources is a package-private record; its public
+            // accessor still needs setAccessible(true) to be invoked from here.
+            Object managers = method(resources.getClass(), "managers").invoke(resources);
+            ServerAdvancementManager current =
+                    (ServerAdvancementManager) field(managers.getClass(), "advancements").get(managers);
+            // Update the live manager in place: the server and player list may
+            // already hold this instance, so replacing the field alone would
+            // leave stale references. Keep the same manager/tree objects and
+            // swap the advancement map, rebuild the tree from it.
+            current.advancements = rebuilt.advancements;
+            var tree = current.tree();
+            tree.clear();
+            tree.addAll(current.advancements.values());
+            tree.repositionNodes();
         } catch (Throwable t) {
             plugin.getLogger().warning("[NMS] Could not rebuild the advancement tree: " + t);
         }
@@ -333,8 +345,17 @@ final class NmsContentBootstrap {
         throw new NoSuchFieldException(owner.getName() + "." + name);
     }
 
-    private static void set(Field field, Object target, Object value) throws Exception {
-        if (Modifier.isStatic(field.getModifiers())) return;
-        field.set(target, value);
+    private static Method method(Class<?> owner, String name) throws NoSuchMethodException {
+        Class<?> current = owner;
+        while (current != null) {
+            try {
+                Method m = current.getDeclaredMethod(name);
+                m.setAccessible(true);
+                return m;
+            } catch (NoSuchMethodException ignored) {
+                current = current.getSuperclass();
+            }
+        }
+        throw new NoSuchMethodException(owner.getName() + "." + name);
     }
 }
