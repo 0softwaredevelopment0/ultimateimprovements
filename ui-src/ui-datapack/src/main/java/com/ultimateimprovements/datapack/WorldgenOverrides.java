@@ -70,7 +70,11 @@ final class WorldgenOverrides {
     record Patch(String rawPath, List<PathStep> path, JsonElement value, String rawValue) {
     }
 
-    record PathStep(String key, int index) {
+    record PathStep(String key, int index, boolean insert) {
+        PathStep(String key, int index) {
+            this(key, index, false);
+        }
+
         boolean isIndex() {
             return index >= 0;
         }
@@ -261,6 +265,8 @@ final class WorldgenOverrides {
                 int end = raw.indexOf(']', i);
                 if (end < 0) throw new IllegalArgumentException("unclosed '[' in " + raw);
                 String idx = raw.substring(i + 1, end).trim();
+                boolean insert = idx.startsWith("+");
+                if (insert) idx = idx.substring(1).trim();
                 int value;
                 try {
                     value = Integer.parseInt(idx);
@@ -268,7 +274,7 @@ final class WorldgenOverrides {
                     throw new IllegalArgumentException("invalid array index [" + idx + "] in " + raw);
                 }
                 if (value < 0) throw new IllegalArgumentException("negative array index in " + raw);
-                steps.add(new PathStep(null, value));
+                steps.add(new PathStep(null, value, insert));
                 i = end + 1;
                 if (i < raw.length() && raw.charAt(i) == '.') i++;
             } else if (c == ']') {
@@ -292,6 +298,9 @@ final class WorldgenOverrides {
         JsonElement current = root;
         for (int i = 0; i < path.size() - 1; i++) {
             PathStep step = path.get(i);
+            if (step.insert()) {
+                throw new IllegalArgumentException("insert step [" + step.index() + "] must be the last path step");
+            }
             if (step.isIndex()) {
                 if (!current.isJsonArray()) {
                     throw new IllegalArgumentException("expected array at step [" + step.index() + "]");
@@ -321,7 +330,20 @@ final class WorldgenOverrides {
                 throw new IllegalArgumentException("expected array at final step [" + last.index() + "]");
             }
             JsonArray array = current.getAsJsonArray();
-            if (last.index() < array.size()) {
+            if (last.insert()) {
+                if (last.index() > array.size()) {
+                    throw new IllegalArgumentException("array index " + last.index() + " out of bounds (size "
+                            + array.size() + ")");
+                }
+                List<JsonElement> tail = new ArrayList<>();
+                for (int i = array.size() - 1; i >= last.index(); i--) {
+                    tail.add(0, array.remove(i));
+                }
+                array.add(value.deepCopy());
+                for (JsonElement element : tail) {
+                    array.add(element);
+                }
+            } else if (last.index() < array.size()) {
                 array.set(last.index(), value.deepCopy());
             } else if (last.index() == array.size()) {
                 array.add(value.deepCopy());

@@ -77,7 +77,8 @@ vanilla_tags = true
 # Entry syntax:  "<id> <json.path>=<value>"
 #   id       registry entry id; the namespace defaults to minecraft
 #   path     dot-separated object keys and [index] array access,
-#            for example: sea_level  or  placement[0].count
+#            for example: sea_level  or  placement[0].count;
+#            [+index] inserts before the existing array element
 #   value    JSON literal (number, true/false, "text", [..], {..});
 #            any other text is used as a plain string
 #
@@ -91,9 +92,87 @@ noise_settings = [
     "minecraft:overworld sea_level = -64",
 ]
 # Configured features (worldgen/feature).
-feature = []
+# Ore vein sizes are 30% smaller than vanilla.
+feature = [
+    "minecraft:ore_ancient_debris_large size = 2",
+    "minecraft:ore_ancient_debris_small size = 1",
+    "minecraft:ore_andesite size = 45",
+    "minecraft:ore_blackstone size = 23",
+    "minecraft:ore_clay size = 23",
+    "minecraft:ore_coal size = 12",
+    "minecraft:ore_coal_buried size = 12",
+    "minecraft:ore_copper_large size = 14",
+    "minecraft:ore_copper_small size = 7",
+    "minecraft:ore_diamond_buried size = 6",
+    "minecraft:ore_diamond_large size = 8",
+    "minecraft:ore_diamond_medium size = 6",
+    "minecraft:ore_diamond_small size = 3",
+    "minecraft:ore_diorite size = 45",
+    "minecraft:ore_dirt size = 23",
+    "minecraft:ore_emerald size = 2",
+    "minecraft:ore_gold size = 6",
+    "minecraft:ore_gold_buried size = 6",
+    "minecraft:ore_granite size = 45",
+    "minecraft:ore_gravel size = 23",
+    "minecraft:ore_gravel_nether size = 23",
+    "minecraft:ore_infested size = 6",
+    "minecraft:ore_iron size = 6",
+    "minecraft:ore_iron_small size = 3",
+    "minecraft:ore_lapis size = 5",
+    "minecraft:ore_lapis_buried size = 5",
+    "minecraft:ore_magma size = 23",
+    "minecraft:ore_nether_gold size = 7",
+    "minecraft:ore_quartz size = 10",
+    "minecraft:ore_redstone size = 6",
+    "minecraft:ore_soul_sand size = 8",
+    "minecraft:ore_tuff size = 45",
+]
 # Placed features (worldgen/placed_feature).
-placed_feature = []
+# Ore generation is 3x rarer than vanilla: a rarity_filter with chance 3 is
+# inserted after the count step, and features that already had a rarity_filter
+# get their chance tripled (6 -> 18, 9 -> 27).
+placed_feature = [
+    "minecraft:ore_ancient_debris_large placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_andesite_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_andesite_upper placement[0].chance = 18",
+    "minecraft:ore_blackstone placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_clay placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_coal_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_coal_upper placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_copper placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_copper_large placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_debris_small placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_diamond placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_diamond_buried placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_diamond_large placement[0].chance = 27",
+    "minecraft:ore_diamond_medium placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_diorite_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_diorite_upper placement[0].chance = 18",
+    "minecraft:ore_dirt placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_emerald placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gold placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gold_deltas placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gold_extra placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gold_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gold_nether placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_granite_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_granite_upper placement[0].chance = 18",
+    "minecraft:ore_gravel placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gravel_nether placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_infested placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_iron_middle placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_iron_small placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_iron_upper placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_lapis placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_lapis_buried placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_magma placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_quartz_deltas placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_quartz_nether placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_redstone placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_redstone_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_soul_sand placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_tuff placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+]
 # Structure sets (worldgen/structure_set).
 structure_set = []
 # Structures (worldgen/structure).

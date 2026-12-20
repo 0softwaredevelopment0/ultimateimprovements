@@ -157,7 +157,9 @@ noise_settings = [
 ]
 placed_feature = []
 \`\`\`
-The id namespace defaults to \`minecraft\`; the path uses dots for object keys and \`[index]\` for arrays (\`placement[0].count\`); the value is parsed as a JSON literal when it looks like one (number, boolean, quoted string, array, object) and otherwise used as a plain string. Missing object keys are created, array entries can be replaced or appended at the end. Restart after editing; worldgen changes affect newly generated chunks unless the value also applies to existing worlds.
+The id namespace defaults to \`minecraft\`; the path uses dots for object keys and \`[index]\` for arrays (\`placement[0].count\`); \`[+index]\` inserts before the existing array element (for example \`placement[+1]\` adds a step after the first one); the value is parsed as a JSON literal when it looks like one (number, boolean, quoted string, array, object) and otherwise used as a plain string. Missing object keys are created, array entries can be replaced, appended at the end or inserted. Restart after editing; worldgen changes affect newly generated chunks unless the value also applies to existing worlds.
+
+The bundled defaults also restore the former datapack ore tuning: every vanilla \`ore_*\` placed feature gets a \`rarity_filter\` with chance \`3\` (or a tripled existing chance: \`6 -> 18\`, \`9 -> 27\`), so ore generation is 3x rarer, and every \`ore_*\` configured feature has its vein \`size\` reduced by 30%.
 
 ### Crafting recipes
 

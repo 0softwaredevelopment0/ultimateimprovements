@@ -52,6 +52,25 @@ class WorldgenOverridesTest {
     }
 
     @Test
+    void insertsArrayEntriesBeforeExistingElements() {
+        JsonElement root = JsonParser.parseString(
+                "{\"placement\":[{\"type\":\"minecraft:count\",\"count\":7},{\"type\":\"minecraft:in_square\"}]}");
+        var parsed = WorldgenOverrides.parseEntry("placed_feature",
+                "ore_diamond placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}");
+        WorldgenOverrides.applyPatch(root, parsed.patch().path(), parsed.patch().value());
+        var placement = root.getAsJsonObject().getAsJsonArray("placement");
+        assertEquals(3, placement.size());
+        assertEquals("minecraft:rarity_filter", placement.get(1).getAsJsonObject().get("type").getAsString());
+        assertEquals(3, placement.get(1).getAsJsonObject().get("chance").getAsInt());
+        assertEquals("minecraft:in_square", placement.get(2).getAsJsonObject().get("type").getAsString());
+
+        assertThrows(IllegalArgumentException.class, () -> WorldgenOverrides.applyPatch(root,
+                WorldgenOverrides.parsePath("placement[+1].type"), WorldgenOverrides.parseValue("x")));
+        assertThrows(IllegalArgumentException.class, () -> WorldgenOverrides.applyPatch(root,
+                WorldgenOverrides.parsePath("placement[+9]"), WorldgenOverrides.parseValue("1")));
+    }
+
+    @Test
     void rejectsMalformedEntriesAndOutOfRangeIndexes() {
         assertThrows(IllegalArgumentException.class,
                 () -> WorldgenOverrides.parseEntry("noise_settings", "minecraft:overworld sea_level"));
