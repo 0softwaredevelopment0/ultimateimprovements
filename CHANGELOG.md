@@ -3,6 +3,24 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.2] - 2026-12-20
+
+### Fixed
+- **Fixed startup crash after the zero-pack NMS port.** `UI-Datapack` (and
+  `UI-Core` so it is ready first) now load in the `STARTUP` order, so worldgen,
+  structure sets, noise settings and dimension-type height overrides are
+  injected before the server constructs its levels. Previously the injection
+  ran on `POSTWORLD` enable, after the overworld had already been created with
+  vanilla height, and the attempted live `Level` height field mutation left
+  chunk sections/light engines mismatched (`ArrayIndexOutOfBoundsException` in
+  `StarLightEngine` and `SerializableChunkData`).
+- Loot tables and advancements are now decoded against the full reloadable
+  registry lookup (`server.reloadableRegistries().lookup()`), so
+  `minecraft:loot_table` and `minecraft:advancement` entries register instead
+  of failing with `Missing registry`.
+- PAPI expansion registration is deferred until `PlaceholderAPI` enables when
+  UI-Core starts in the `STARTUP` load order.
+
 ## [1.45.0-alpha.1] - 2026-12-20
 
 ### Changed

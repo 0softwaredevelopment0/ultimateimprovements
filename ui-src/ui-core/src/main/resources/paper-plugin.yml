@@ -4,6 +4,9 @@ description: UltimateImprovements — Core foundation
 main: com.ultimateimprovements.core.Main
 api-version: '26.3'
 author: rizer001
+# STARTUP so UI-Core is enabled before UI-Datapack injects worldgen content
+# (also STARTUP) prior to world loading.
+load: STARTUP
 dependencies:
   server:
     # load: BEFORE — hooks reflect into these plugins during onEnable, so they

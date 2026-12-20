@@ -5,6 +5,10 @@ main: com.ultimateimprovements.datapack.UIDatapack
 bootstrapper: com.ultimateimprovements.datapack.UIDatapackBootstrap
 api-version: '26.3'
 author: rizer001
+# Worldgen/dimension entries must be injected before the server builds its
+# levels; STARTUP enables this plugin right after registries are frozen and
+# before DedicatedServer.loadLevel() runs.
+load: STARTUP
 dependencies:
   server:
     UI-Core:

@@ -10,6 +10,11 @@ import com.ultimateimprovements.module.VersionCheckModule;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.util.PlaceholderResolver;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.server.PluginEnableEvent;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * PluginStartup — core-only initialization.
@@ -94,16 +99,49 @@ public class PluginStartup {
         PlaceholderResolver.init();
 
         if (PlaceholderResolver.isPapiAvailable()) {
-            try {
-                var exp = new com.ultimateimprovements.hook.UIPlaceholderExpansion();
-                if (exp.register()) ConsoleLogger.info("[PAPI] Expansion registered");
-            } catch (Throwable t) {
-                ConsoleLogger.warn("[PAPI] Failed: " + t.getMessage());
-            }
+            registerPapiExpansionWhenReady();
         }
 
         Keys.init(plugin);
         ConsoleLogger.info("[Init] Infrastructure ready.");
+    }
+
+    /**
+     * UI-Core runs in the STARTUP load order (before worlds and before
+     * PlaceholderAPI's POSTWORLD enable), so PAPI may not be enabled yet when
+     * the expansion first tries to register. Register immediately if it is
+     * already enabled, otherwise wait for its PluginEnableEvent.
+     */
+    private void registerPapiExpansionWhenReady() {
+        AtomicBoolean registered = new AtomicBoolean(false);
+        Runnable register = () -> {
+            if (!registered.compareAndSet(false, true)) return;
+            try {
+                var exp = new com.ultimateimprovements.hook.UIPlaceholderExpansion();
+                if (exp.register()) {
+                    ConsoleLogger.info("[PAPI] Expansion registered");
+                } else {
+                    registered.set(false);
+                }
+            } catch (Throwable t) {
+                registered.set(false);
+                ConsoleLogger.warn("[PAPI] Failed: " + t.getMessage());
+            }
+        };
+
+        if (plugin.getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            register.run();
+            return;
+        }
+
+        plugin.getServer().getPluginManager().registerEvents(new Listener() {
+            @EventHandler
+            public void onPluginEnable(PluginEnableEvent event) {
+                if ("PlaceholderAPI".equals(event.getPlugin().getName())) {
+                    register.run();
+                }
+            }
+        }, plugin);
     }
 
     private void initModuleSystem() {
