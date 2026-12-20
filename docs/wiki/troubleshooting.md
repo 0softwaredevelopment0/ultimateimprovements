@@ -54,12 +54,13 @@ Not every setting is reloadable. A normal reload handles per-addon TOML settings
 
 A server restart is required for startup-time Paper bootstrap behavior, datapack discovery/placement and custom registry registrations such as the enchantment registry. Follow the comment in the relevant TOML template.
 
-## Chunks load or generate very slowly
+## Chunks render broken / load slowly and the client logs heightmap size mismatches
 
-The bundled `dimension_limits` part overrides `minecraft:overworld`, `the_nether`, `the_end` and `ui_space` with `height: 4064`, `min_y: -2032` (254 chunk sections per chunk instead of the vanilla 24). Chunk generation, chunk load/save, lighting and the chunk packets sent to clients all scale with the section count, so this makes every chunk roughly an order of magnitude heavier; it is not a CPU overload. The deep floor is what the Earth Core achievement uses (`world.getMinHeight()`), and the high ceiling is what the Space dimension teleport uses (`world.getMaxHeight()`).
+`Ignoring heightmap data for chunk [...], size does not match; expected: 37, got: 52` (or slow/broken chunk rendering after joining) means the server and client disagree on the dimension height: 37 is the vanilla 384-block overworld heightmap, 52 is the bundled `dimension_limits` override (`height: 4064`, `min_y: -2032`, 254 sections per chunk). This was a client registry-sync bug in 1.45.0-alpha.3: replaced registry entries kept the vanilla `knownPackInfo`, so `RegistrySynchronization` told joining clients to reuse their built-in vanilla entry instead of sending the overridden one (e.g. the 4064 dimension type). Clients then parsed tall chunks with vanilla limits.
 
-- To test vanilla-speed chunks, set `datapack.modules.dimension_limits = false` in **UI-Datapack.toml** and restart. This also lowers the build range to vanilla limits, so first check for builds outside `-64..320` and note that existing chunks saved with the tall format may need regeneration to shed their empty vertical sections.
-- If the tall range is intentional, keep `dimension_limits = true`; the loading cost is inherent to a 4064-block world height. Changing only the `height`/`min_y` values in the `nms/data/minecraft/dimension_type/*.json` resources requires a rebuild and has the same world-height caveat.
+- Fixed in **1.45.0-alpha.4**: `NmsRegistryInjector` clears `knownPackInfo` on replaced entries so the server sends the injected values to joining clients. Update UI-Datapack and restart (or `/reload` resources after updating the JARs).
+- The bundled tall world height is intentional: the deep floor is what the Earth Core achievement uses (`world.getMinHeight()`), and the high ceiling is what the Space dimension teleport uses (`world.getMaxHeight()`).
+- If you do not want the tall height, set `datapack.modules.dimension_limits = false` in **UI-Datapack.toml** and restart. This lowers the build range to vanilla limits, so first check for builds outside `-64..320`.
 
 ## Server lags while sculk is growing
 

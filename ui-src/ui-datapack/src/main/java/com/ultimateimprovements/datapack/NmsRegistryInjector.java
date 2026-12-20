@@ -1,5 +1,6 @@
 package com.ultimateimprovements.datapack;
 
+import com.mojang.serialization.Lifecycle;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
@@ -9,6 +10,7 @@ import net.minecraft.resources.ResourceKey;
 
 import java.lang.reflect.Field;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Minimal, guarded write access to an already-frozen {@link MappedRegistry}.
@@ -29,6 +31,7 @@ final class NmsRegistryInjector {
     private static final Field FROZEN = field(MappedRegistry.class, "frozen");
     private static final Field BY_VALUE = field(MappedRegistry.class, "byValue");
     private static final Field TO_ID = field(MappedRegistry.class, "toId");
+    private static final Field REGISTRATION_INFOS = field(MappedRegistry.class, "registrationInfos");
     private static final Field REF_VALUE = field(Holder.Reference.class, "value");
 
     /**
@@ -92,6 +95,19 @@ final class NmsRegistryInjector {
             toId.put(value, id);
         }
         REF_VALUE.set(holder, value);
+
+        // The replaced entry is no longer the vanilla/known-pack entry it was
+        // loaded as. Keep the old knownPackInfo and RegistrySynchronization
+        // omits the entry from the configuration sync (sends Optional.empty),
+        // so joining clients keep their built-in value while the server uses
+        // the injected one (e.g. vanilla 384 vs injected 4064 dimension height,
+        // causing heightmap/section mismatches and broken chunk rendering).
+        @SuppressWarnings("unchecked")
+        Map<ResourceKey<T>, RegistrationInfo> infos =
+                (Map<ResourceKey<T>, RegistrationInfo>) REGISTRATION_INFOS.get(mapped);
+        RegistrationInfo oldInfo = infos.get(holder.key());
+        Lifecycle lifecycle = oldInfo != null ? oldInfo.lifecycle() : Lifecycle.stable();
+        infos.put(holder.key(), new RegistrationInfo(Optional.empty(), lifecycle));
     }
 
     private static Field field(Class<?> owner, String name) {
