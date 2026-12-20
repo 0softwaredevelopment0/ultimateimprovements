@@ -67,6 +67,47 @@ dimension_limits = true
 vanilla_tags = true
 
 # ==================================================================
+# WORLDGEN OVERRIDES (targeted patches)
+# ==================================================================
+# Instead of shipping full copies of vanilla worldgen JSON files (which break
+# when the data-pack format changes between Minecraft versions), each entry
+# below patches only the listed JSON paths on the registry value loaded from
+# the current server version.
+#
+# Entry syntax:  "<id> <json.path>=<value>"
+#   id       registry entry id; the namespace defaults to minecraft
+#   path     dot-separated object keys and [index] array access,
+#            for example: sea_level  or  placement[0].count
+#   value    JSON literal (number, true/false, "text", [..], {..});
+#            any other text is used as a plain string
+#
+# Every category is a list of such entries; add as many as needed. Changes are
+# applied during startup registry injection, so restart the server afterwards.
+# Worldgen edits affect newly generated chunks only unless the value is used
+# for existing worlds too (noise settings, dimension types, ...).
+[datapack.worldgen_overrides]
+# Noise settings (data/<ns>/worldgen/noise_settings/<id>.json).
+noise_settings = [
+    "minecraft:overworld sea_level = -64",
+]
+# Configured features (worldgen/feature).
+feature = []
+# Placed features (worldgen/placed_feature).
+placed_feature = []
+# Structure sets (worldgen/structure_set).
+structure_set = []
+# Structures (worldgen/structure).
+structure = []
+# Template pools (worldgen/template_pool).
+template_pool = []
+# Biomes (worldgen/biome).
+biome = []
+# Density functions (worldgen/density_function).
+density_function = []
+# Dimension types (dimension_type).
+dimension_type = []
+
+# ==================================================================
 # MESSAGES
 # ==================================================================
 #

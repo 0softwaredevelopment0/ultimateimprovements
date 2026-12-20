@@ -829,6 +829,15 @@ final class ConfigRules {
             bool("datapack.modules.worldgen"),
             bool("datapack.modules.dimension_limits"),
             bool("datapack.modules.vanilla_tags"),
+            stringList("datapack.worldgen_overrides.noise_settings"),
+            stringList("datapack.worldgen_overrides.feature"),
+            stringList("datapack.worldgen_overrides.placed_feature"),
+            stringList("datapack.worldgen_overrides.structure_set"),
+            stringList("datapack.worldgen_overrides.structure"),
+            stringList("datapack.worldgen_overrides.template_pool"),
+            stringList("datapack.worldgen_overrides.biome"),
+            stringList("datapack.worldgen_overrides.density_function"),
+            stringList("datapack.worldgen_overrides.dimension_type"),
 
             // ── UI-Advancements · custom achievements ──
             // Achievements are datapack JSON, so every change needs a restart;

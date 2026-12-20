@@ -60,24 +60,6 @@ class NmsDecodeSmokeTest {
     }
 
     @Test
-    void decodesWorldgenFeatureResourcesWithTheServerCodec() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
-        RegistryAccess access = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-        int ok = 0;
-        for (String path : CodeResources.listAll()) {
-            if (!path.contains("/worldgen/feature/") || !path.endsWith(".json")) continue;
-            String json = CodeResources.readString(path);
-            var ops = RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, access);
-            var result = net.minecraft.world.level.levelgen.feature.Feature.DIRECT_CODEC
-                    .parse(ops, com.google.gson.JsonParser.parseString(json));
-            assertTrue(result.error().isEmpty(), path + ": " + result.error().map(Object::toString).orElse(""));
-            ok++;
-        }
-        assertTrue(ok == 32, "expected 32 feature JSONs to decode, got " + ok);
-    }
-
-    @Test
     void decodesStructureTemplateResources() throws Exception {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();

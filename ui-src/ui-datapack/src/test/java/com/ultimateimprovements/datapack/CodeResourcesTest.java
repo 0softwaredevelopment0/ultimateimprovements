@@ -17,8 +17,14 @@ class CodeResourcesTest {
         assertTrue(files.contains("nms/data/ui/advancement/datapack/start.json"));
         assertTrue(files.contains("nms/data/ui/worldgen/structure/enchroom.json"));
         assertTrue(files.contains("nms/data/minecraft/loot_table/chests/end_village_house.json"));
-        assertTrue(files.contains("nms/data/minecraft/dimension_type/overworld.json"));
+        assertTrue(files.contains("nms/data/minecraft/dimension_type/ui_space.json"));
+        assertTrue(files.contains("nms/data/minecraft/worldgen/biome/ui_biome_space.json"));
         assertTrue(files.contains("nms/data/ui/structure/enchroom.nbt"));
+        assertFalse(files.stream().anyMatch(f -> f.startsWith("nms/data/minecraft/worldgen/feature/")));
+        assertFalse(files.stream().anyMatch(f -> f.startsWith("nms/data/minecraft/worldgen/placed_feature/")));
+        assertFalse(files.stream().anyMatch(f -> f.startsWith("nms/data/minecraft/worldgen/noise_settings/")));
+        assertFalse(files.stream().anyMatch(f -> f.startsWith("nms/data/minecraft/worldgen/structure_set/")));
+        assertFalse(files.contains("nms/data/minecraft/dimension_type/overworld.json"));
         assertFalse(files.stream().anyMatch(f -> f.startsWith("datapacks/")));
         assertFalse(files.stream().anyMatch(f -> f.endsWith("pack.mcmeta")));
         assertFalse(files.stream().anyMatch(f -> f.contains("/tags/")));

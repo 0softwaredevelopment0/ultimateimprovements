@@ -176,10 +176,12 @@ final class NmsContentBootstrap {
         }
         plugin.getLogger().info("[NMS] Registered " + injected + " entries, replaced " + replaced
                 + " entries, failed " + failed + ".");
+
+        WorldgenOverrides.apply(lookup, plugin);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Object decode(HolderLookup.Provider lookup, ResourceKey<? extends Registry<?>> key, String json, String source) {
+    static Object decode(HolderLookup.Provider lookup, ResourceKey<? extends Registry<?>> key, String json, String source) {
         Codec<Object> codec = (Codec<Object>) (Codec<?>) NmsCodecs.codecFor((ResourceKey) key);
         if (codec == null) throw new IllegalStateException("No codec for " + key.identifier());
         var element = com.google.gson.JsonParser.parseString(json);

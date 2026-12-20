@@ -109,8 +109,8 @@ final class CodeResources {
         if (jars != null) {
             for (File jar : jars) {
                 try (JarFile z = new JarFile(jar)) {
-                    if (z.getEntry(ROOT + "data/minecraft/dimension_type/overworld.json") != null
-                            || z.getEntry(ROOT + "data/ui/advancement/datapack/start.json") != null) {
+                    if (z.getEntry(ROOT + "data/ui/advancement/datapack/start.json") != null
+                            || z.getEntry(ROOT + "data/ui/worldgen/structure/enchroom.json") != null) {
                         list.add(new JarSource(jar));
                         break;
                     }

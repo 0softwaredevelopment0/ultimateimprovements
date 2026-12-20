@@ -3,6 +3,27 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.6] - 2026-12-21
+
+### Changed
+- **Worldgen overrides now patch the live registry values instead of replacing
+  whole vanilla JSON files.** The full copies of vanilla configured features,
+  placed features, noise settings, structure sets and dimension types were
+  removed from `nms/` (`ui_space` and other `ui:` content stay). New
+  `[datapack.worldgen_overrides]` lists in `UI-Datapack.toml` accept targeted
+  entries in the form `"<id> <json.path>=<value>"` for `noise_settings`,
+  `feature`, `placed_feature`, `structure_set`, `structure`, `template_pool`,
+  `biome`, `density_function` and `dimension_type`. At startup each target
+  entry is encoded with the current server codec, only the listed paths are
+  patched, then decoded and injected back, so future data-pack format changes
+  cannot break untouched fields.
+  - The bundled default now sets `minecraft:overworld sea_level = -64`; all
+    other category lists are empty until values are added.
+  - The removed full vanilla copies also drop the previous tall-world
+    dimension-type override (4064 height), end-city/trial-chamber spacing and
+    ore feature overrides until they are re-added as config entries.
+  - Added parsing/patch unit tests and updated resource tests.
+
 ## [1.45.0-alpha.5] - 2026-12-20
 
 ### Fixed
