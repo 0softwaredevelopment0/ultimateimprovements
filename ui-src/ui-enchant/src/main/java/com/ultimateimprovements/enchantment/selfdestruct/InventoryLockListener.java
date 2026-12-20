@@ -1,5 +1,7 @@
 package com.ultimateimprovements.enchantment.selfdestruct;
 
+import com.ultimateimprovements.core.Main;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -7,6 +9,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCreativeEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
@@ -68,6 +71,33 @@ public class InventoryLockListener implements Listener {
                 }
             }
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onCreative(InventoryCreativeEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+
+        boolean ownInventory = isOwnInventory(event);
+        boolean clickedCursed = Enchantment.isCursed(event.getCurrentItem());
+        boolean newItemCursed = Enchantment.isCursed(event.getCursor());
+
+        // Same scope as onInventoryClick: a cursed stack in the player's own
+        // inventory is stuck; a cursed stack held for a foreign inventory (or
+        // dropped outside) must not be placed there. Taking a cursed stack from
+        // a foreign container remains allowed.
+        if (!((ownInventory && (clickedCursed || newItemCursed))
+                || (!ownInventory && newItemCursed))) {
+            return;
+        }
+
+        // Creative mode slot updates bypass InventoryClickEvent (they fire
+        // InventoryCreativeEvent instead). Without this the client could pick
+        // up the cursed stack, leaving a server-side copy behind — a dupe.
+        event.setCancelled(true);
+
+        // Creative clients predict slot changes locally; resync so the cancelled
+        // move cannot leave a ghost stack on the cursor or in a slot.
+        Bukkit.getScheduler().runTask(Main.getInstance(), player::updateInventory);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

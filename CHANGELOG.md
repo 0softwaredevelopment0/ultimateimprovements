@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.11] - 2026-12-21
+
+### Fixed
+- **Curse of Self-Destruct item dupe in creative mode**: creative slot
+  updates fire `InventoryCreativeEvent` instead of `InventoryClickEvent`, so
+  the inventory lock missed them and clicking the cursed item left a
+  server-side copy behind. The lock now cancels creative events involving a
+  cursed stack and resyncs the player's inventory.
+
 ## [1.45.0-alpha.10] - 2026-12-21
 
 ### Fixed
