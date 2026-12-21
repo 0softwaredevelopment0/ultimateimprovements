@@ -1,0 +1,91 @@
+package com.ultimateimprovements.config;
+
+import com.moandjiezana.toml.Toml;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Guards the radiation messages in {@code UI-Shared.toml}: every message used
+ * by the manager, dosimeter, hazmat items and commands must exist in both
+ * language sections and keep the placeholders the code replaces.
+ */
+@SuppressWarnings("unchecked")
+class RadiationMessagesTest {
+
+    private static final String[] KEYS = {
+            "food_reduction", "dosimeter",
+            "setrad_usage", "setrad_player_not_found", "setrad_value_positive",
+            "setrad_invalid_number", "setrad_success",
+            "radview_enabled", "radview_disabled",
+            "hazmat_helmet", "hazmat_chestplate", "hazmat_leggings",
+            "hazmat_boots", "hazmat_piece", "hazmat_lore_1", "hazmat_lore_2"
+    };
+
+    private static Map<String, Object> root() throws Exception {
+        try (InputStream in = RadiationMessagesTest.class.getClassLoader()
+                .getResourceAsStream("config/UI-Shared.toml")) {
+            assertNotNull(in, "bundled config/UI-Shared.toml missing from resources");
+            return new Toml().read(new InputStreamReader(in, StandardCharsets.UTF_8)).toMap();
+        }
+    }
+
+    private static Map<String, Object> radiationMessages(Map<String, Object> root, String section) {
+        Object messages = root.get(section);
+        assertNotNull(messages, section + " section missing");
+        Object radiation = ((Map<String, Object>) messages).get("radiation");
+        assertNotNull(radiation, section + ".radiation section missing");
+        return (Map<String, Object>) radiation;
+    }
+
+    @Test
+    @DisplayName("Bundled UI-Shared.toml has radiation messages in both languages with placeholders")
+    void bundledTemplateHasRadiationMessagesInBothLanguages() throws Exception {
+        Map<String, Object> root = root();
+        for (String section : new String[]{"messages_ru", "messages"}) {
+            Map<String, Object> messages = radiationMessages(root, section);
+            for (String key : KEYS) {
+                Object value = messages.get(key);
+                assertNotNull(value, section + ".radiation." + key + " missing");
+                assertTrue(!String.valueOf(value).isBlank(),
+                        section + ".radiation." + key + " must not be blank");
+            }
+            assertTrue(String.valueOf(messages.get("food_reduction")).contains("%amount%"));
+            String dosimeter = String.valueOf(messages.get("dosimeter"));
+            assertTrue(dosimeter.contains("%dose%"));
+            assertTrue(dosimeter.contains("%rate%"));
+            assertTrue(dosimeter.contains("%star%"));
+            String success = String.valueOf(messages.get("setrad_success"));
+            assertTrue(success.contains("%player%"));
+            assertTrue(success.contains("%value%"));
+            assertTrue(success.contains("%roentgen%"));
+            assertTrue(String.valueOf(messages.get("hazmat_lore_2")).contains("%percent%"));
+        }
+    }
+
+    @Test
+    @DisplayName("Bundled radiation level defaults stay in sync with the code defaults")
+    void bundledLevelDefaultsMatchCode() throws Exception {
+        Map<String, Object> root = root();
+        Map<String, Object> radiation = (Map<String, Object>) root.get("radiation");
+        assertNotNull(radiation, "radiation section missing");
+        assertEquals(java.util.List.of(500L, 1000L, 2000L, 3000L, 4000L, 5000L, 6000L, 6400L),
+                radiation.get("level_thresholds"));
+        for (int level = 1; level <= 8; level++) {
+            Object effects = radiation.get("level_effects_" + level);
+            assertNotNull(effects, "radiation.level_effects_" + level + " missing");
+            assertTrue(effects instanceof java.util.List && !((java.util.List<?>) effects).isEmpty(),
+                    "radiation.level_effects_" + level + " must not be empty");
+        }
+        assertEquals(10L, radiation.get("food_reduction"));
+        assertEquals(40L, radiation.get("effect_duration_ticks"));
+    }
+}

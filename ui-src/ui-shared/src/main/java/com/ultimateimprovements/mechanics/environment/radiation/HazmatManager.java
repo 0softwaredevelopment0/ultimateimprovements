@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.environment.radiation;
 
+import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
@@ -178,18 +179,29 @@ public final class HazmatManager {
             lam.setColor(HAZMAT_COLOR);
         }
 
-        String type = switch (base.getType()) {
-            case LEATHER_HELMET -> "Hazmat Helmet";
-            case LEATHER_CHESTPLATE -> "Hazmat Chestplate";
-            case LEATHER_LEGGINGS -> "Hazmat Leggings";
-            case LEATHER_BOOTS -> "Hazmat Boots";
-            default -> "Hazmat Piece";
+        String messageKey = switch (base.getType()) {
+            case LEATHER_HELMET -> "hazmat_helmet";
+            case LEATHER_CHESTPLATE -> "hazmat_chestplate";
+            case LEATHER_LEGGINGS -> "hazmat_leggings";
+            case LEATHER_BOOTS -> "hazmat_boots";
+            default -> "hazmat_piece";
         };
-
-        meta.displayName(MessageUtil.parse("<i:false><white>" + type + " *</white>"));
+        String defaultName = switch (base.getType()) {
+            case LEATHER_HELMET -> "<i:false><white>Hazmat Helmet *</white>";
+            case LEATHER_CHESTPLATE -> "<i:false><white>Hazmat Chestplate *</white>";
+            case LEATHER_LEGGINGS -> "<i:false><white>Hazmat Leggings *</white>";
+            case LEATHER_BOOTS -> "<i:false><white>Hazmat Boots *</white>";
+            default -> "<i:false><white>Hazmat Piece *</white>";
+        };
+        String percent = String.valueOf(Math.round(protectionPerPiece * 100));
+        String loreLine2 = MessagesManager.getString("radiation.hazmat_lore_2",
+                "<i:false><gray>Each worn piece: -%percent%% incoming radiation.</gray>");
+        meta.displayName(MessageUtil.parse(MessagesManager.getString(
+                "radiation." + messageKey, defaultName)));
         meta.lore(List.of(
-                MessageUtil.parse("<i:false><gray>Protective suit against radiation.</gray>"),
-                MessageUtil.parse("<i:false><gray>Each worn piece: -" + Math.round(protectionPerPiece * 100) + "% incoming radiation.</gray>")
+                MessageUtil.parse(MessagesManager.getString("radiation.hazmat_lore_1",
+                        "<i:false><gray>Protective suit against radiation.</gray>")),
+                MessageUtil.parse(loreLine2.replace("%percent%", percent))
         ));
 
         NamespacedKey key = keyFor(base.getType());

@@ -155,6 +155,7 @@ public final class AddonCatalog {
         routeMsg("UI-Display", "motd");
         routeMsg("UI-Player", "suicide");
         routeMsg("UI-Essentials", "power");
+        routeMsg("UI-Shared", "radiation");
     }
 
     private AddonCatalog() {}
