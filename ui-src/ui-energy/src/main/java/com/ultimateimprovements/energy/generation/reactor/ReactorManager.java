@@ -4,7 +4,7 @@ import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.structure.StructureMarker;
 import com.ultimateimprovements.energy.transfer.cable.CableNetwork;
 import com.ultimateimprovements.energy.transfer.cable.EnergyFlow;
-import com.ultimateimprovements.mechanics.environment.radiation.RadiationManager;
+import com.ultimateimprovements.mechanics.environment.radiation.RadiationApi;
 import com.ultimateimprovements.util.LocationUtil;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.Materials;
@@ -1844,7 +1844,7 @@ public class ReactorManager {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!player.getWorld().equals(base.getWorld())) continue;
             if (isInsideCoreChamber(base, player.getLocation())) {
-                RadiationManager.addRadiation(player, amount);
+                RadiationApi.addIncoming(player, amount);
             }
         }
     }
@@ -2005,7 +2005,7 @@ public class ReactorManager {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 if (!isInsideCoreChamber(base, player.getLocation())) continue;
 
-                RadiationManager.addRadiation(player, radiationAmount);
+                RadiationApi.addIncoming(player, radiationAmount);
 
                 // 🏆 Advancement: inside_dfc — player inside the reactor
                 if (advInsideDfcGranted.add(player.getUniqueId())) {
@@ -2014,7 +2014,7 @@ public class ReactorManager {
                 }
 
                 // 🏆 Advancement: burn_inside_dfc — lethal dose inside the reactor
-                if (RadiationManager.getRadiation(player) >= 6400) {
+                if (RadiationApi.get(player) >= 6400) {
                     if (advBurnInsideDfcGranted.add(player.getUniqueId())) {
                         Bukkit.getScheduler().runTask(Main.getInstance(), () ->
                             grantAdvancement(player, "datapack/burn_inside_dfc"));
@@ -2328,8 +2328,8 @@ public class ReactorManager {
         Location base = reactorLocation;
         Location coreCenter = base.clone().add(0.5, -5.5, 0.5);
 
-        RadiationManager.addRadiationNear(coreCenter, 1.0, 6400);
-        RadiationManager.addRadiationNear(coreCenter, 20.0, 3200);
+        RadiationApi.addIncomingNear(coreCenter, 1.0, 6400);
+        RadiationApi.addIncomingNear(coreCenter, 20.0, 3200);
 
         base.clone().add(0, -1, 0).getBlock().setType(Material.AIR);
         base.clone().add(0, -5, 0).getBlock().setType(Material.AIR);

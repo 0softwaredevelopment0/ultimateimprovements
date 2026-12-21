@@ -16,6 +16,7 @@ public class UIDatapackBootstrap implements PluginBootstrap {
     @Override
     public void bootstrap(BootstrapContext context) {
         EnchantmentRegistryBootstrap.register(context);
+        HazmatTrimBootstrap.register(context);
         TagsBootstrap.register(context);
     }
 }

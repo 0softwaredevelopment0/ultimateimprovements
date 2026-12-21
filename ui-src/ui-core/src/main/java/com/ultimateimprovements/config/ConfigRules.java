@@ -466,11 +466,13 @@ final class ConfigRules {
             stringList("radiation.level_effects_8"),
             integer("radiation.effect_duration_ticks", 1, 1200),
             integer("radiation.food_reduction", 0, Integer.MAX_VALUE),
+            integer("radiation.tick_interval_ticks", 1, 1200),
+            integer("radiation.effects_interval_ticks", 1, 1200),
+            integer("radiation.dosimeter_interval_ticks", 1, 1200),
 
             bool("hazmat.enabled"),
             integer("hazmat.scan_interval_ticks", 1, 1200),
             dbl("hazmat.protection_per_piece", 0, 1),
-            dbl("hazmat.full_suit_bonus", 0, 1),
 
             bool("auth.enabled"),
             bool("auth.hide_unauthenticated_command_logs"),

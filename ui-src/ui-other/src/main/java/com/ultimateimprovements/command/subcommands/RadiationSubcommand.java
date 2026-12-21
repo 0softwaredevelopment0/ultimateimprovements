@@ -2,7 +2,7 @@ package com.ultimateimprovements.command.subcommands;
 
 import com.ultimateimprovements.command.CommandErrors;
 import com.ultimateimprovements.config.MessagesManager;
-import com.ultimateimprovements.mechanics.environment.radiation.RadiationManager;
+import com.ultimateimprovements.mechanics.environment.radiation.RadiationApi;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -44,7 +44,7 @@ public final class RadiationSubcommand {
                             "<dark_red>❌ <red>Radiation value must be a positive number!")));
                     return true;
                 }
-                RadiationManager.setRadiation(target, value);
+                RadiationApi.set(target, value);
                 double roentgen = value / 100.0;
                 sender.sendMessage(MessageUtil.parse(MessagesManager.getString(
                         "radiation.setrad_success",

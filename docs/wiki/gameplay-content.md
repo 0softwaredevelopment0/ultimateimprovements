@@ -21,8 +21,8 @@ Custom-item recipes are registered by the plugin and are intended to be crafted 
 | Entity Locator | While held, provides proximity feedback toward the nearest entity using sound and particles. |
 | Health Meter | Shows a target's health, armor, attack damage, knockback resistance, effects and equipment. |
 | Portable Radar | Finds a nearby target and displays direction/distance; SHIFT + right-click cycles the target filter. |
-| Lead Ingot | Radiation-related crafting material. It cannot be converted back into its source ingredients. |
-| Hazmat Suit | Each armor piece reduces radiation exposure by 20%; a full set provides 80% protection. |
+| Lead Ingot | Radiation-related crafting material for the Hazmat smithing template and the smithing-table trim addition. It cannot be converted back into its source ingredients. |
+| Hazmat Armor Trim | Custom armor trim (`ui:hazmat` material + pattern). The template is crafted in a Crafter only and applied at a smithing table; each trimmed worn armor piece reduces incoming radiation by 24% (max 96%). |
 | Dosimeter | Displays the holder's radiation level in the action bar. |
 | Concrete Bucket | Places concrete instantly. |
 | Structure Indicator | SHIFT + right-click on a recognized structure to display a structural report. |

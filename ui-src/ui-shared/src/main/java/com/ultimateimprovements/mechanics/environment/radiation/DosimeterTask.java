@@ -40,8 +40,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class DosimeterTask extends BukkitRunnable {
 
-    /** Action bar refresh interval: 10 ticks = 0.5 s (responsive, no spam). */
-    static final long INTERVAL_TICKS = 10L;
+    /** Action bar refresh interval (config radiation.dosimeter_interval_ticks, default 10 ticks). */
+    private static long intervalTicks = 10L;
 
     /** Internal radiation units → mSv multiplier (config radiation.dosimeter_ms_per_unit). */
     private static double msPerUnit = 1.0;
@@ -56,12 +56,17 @@ public class DosimeterTask extends BukkitRunnable {
     private static DosimeterTask running;
 
     public static void init(Main plugin, double msPerUnitConfig) {
+        init(plugin, msPerUnitConfig, 10L);
+    }
+
+    public static void init(Main plugin, double msPerUnitConfig, long intervalTicksConfig) {
         // Idempotent init: cancel a previous instance first (module reload).
         shutdown();
         msPerUnit = msPerUnitConfig;
+        intervalTicks = Math.max(1L, intervalTicksConfig);
         registered = true;
         running = new DosimeterTask();
-        running.runTaskTimer(plugin, INTERVAL_TICKS, INTERVAL_TICKS);
+        running.runTaskTimer(plugin, intervalTicks, intervalTicks);
     }
 
     public static void shutdown() {
@@ -79,8 +84,13 @@ public class DosimeterTask extends BukkitRunnable {
      * Stored as a per-tick rate for the R readout.
      */
     public static void recordRate(UUID playerId, double gainedUnits) {
+        recordRate(playerId, gainedUnits, 20);
+    }
+
+    /** Records the net delta over {@code intervalTicks} as units per tick. */
+    public static void recordRate(UUID playerId, double gainedUnits, int intervalTicks) {
         if (!registered) return;
-        LAST_RATE.put(playerId, gainedUnits / 20.0); // units per second → units per tick
+        LAST_RATE.put(playerId, gainedUnits / (double) Math.max(1, intervalTicks));
     }
 
     /** Drops the stored rate (player quit / death reset). */
@@ -101,7 +111,7 @@ public class DosimeterTask extends BukkitRunnable {
                 if (!radView && !holdsDosimeter(player)) continue;
 
                 // D — absorbed dose: current radiation value in mSv.
-                double doseMs = RadiationManager.getRadiation(player) * msPerUnit;
+                double doseMs = RadiationApi.get(player) * msPerUnit;
 
                 // R — current rate in mSv/tick.
                 double rateMs = LAST_RATE.getOrDefault(player.getUniqueId(), 0.0) * msPerUnit;

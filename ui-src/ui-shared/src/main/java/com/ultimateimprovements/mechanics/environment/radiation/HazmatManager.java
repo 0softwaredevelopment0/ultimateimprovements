@@ -4,14 +4,16 @@ import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
-
+import com.ultimateimprovements.util.Registries;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ItemArmorTrim;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -22,27 +24,29 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * ☢ HazmatManager — radiation protection suit (replacement for the removed Lead Shield).
+ * ☢ HazmatManager — radiation protection armor trim.
  * <p>
- * The suit consists of four leather armor pieces tagged with per-piece PDC keys
- * ({@link Keys#HAZMAT_HELMET}, {@link Keys#HAZMAT_CHESTPLATE},
- * {@link Keys#HAZMAT_LEGGINGS}, {@link Keys#HAZMAT_BOOTS}).
- * <p>
- * Each worn piece reduces <b>incoming</b> radiation by a percentage — radiation
- * is weakened, never removed: {@code rad *= 1 - protection} where
- * {@code protection = pieces * protection_per_piece} (config {@code hazmat.protection_per_piece},
- * default 0.2 → −20% per piece, −80% for the full set).
+ * Protection comes from the custom {@code ui:hazmat} armor trim: a worn armor
+ * piece must carry BOTH the {@code ui:hazmat} trim material and the
+ * {@code ui:hazmat} trim pattern ({@link #isHazmatTrim(ItemStack)}). Each
+ * matching worn piece reduces incoming radiation by a configurable percentage
+ * — {@code protection = pieces * protection_per_piece} (default 0.24 → −24%
+ * per piece, −96% for a full set; radiation is weakened, never fully blocked).
  * <p>
  * Armor is NOT scanned every tick: an inventory scan task runs every
- * {@code hazmat.scan_interval_ticks} ticks (default 40 = 2 seconds) and caches the
- * per-player piece count in {@link #pieceCount}. Consumers
- * ({@link RadiationManager}) read the cached value, so the hot radiation tick stays cheap.
+ * {@code hazmat.scan_interval_ticks} ticks (default 20 = 1 second) and caches
+ * the per-player piece count in {@link #pieceCount}. Consumers
+ * ({@link RadiationManager} / {@link RadiationApi}) read the cached value, so
+ * the hot radiation tick stays cheap.
  */
 public final class HazmatManager {
 
     private HazmatManager() {}
 
-    /** Worn hazmat piece count per player (0..4), refreshed by the scan task. */
+    /** Registry id shared by the Hazmat trim material and pattern. */
+    public static final NamespacedKey HAZMAT_TRIM_KEY = new NamespacedKey("ui", "hazmat");
+
+    /** Worn hazmat-trimmed piece count per player (0..4), refreshed by the scan task. */
     private static final Map<UUID, Integer> pieceCount = new ConcurrentHashMap<>();
 
     /** The running scan task (kept to cancel on shutdown/reload). */
@@ -52,9 +56,8 @@ public final class HazmatManager {
     // CONFIG
     // =========================
     private static boolean enabled = true;
-    private static int scanIntervalTicks = 40;   // 2 seconds
-    private static double protectionPerPiece = 0.2;
-    private static double fullSuitBonus = 0.0;
+    private static int scanIntervalTicks = 20;   // 1 second
+    private static double protectionPerPiece = 0.24;
 
     // =========================
     // LIFECYCLE
@@ -88,9 +91,8 @@ public final class HazmatManager {
     private static void loadConfig(Main plugin) {
         var cfg = plugin.getConfig();
         enabled = cfg.getBoolean("hazmat.enabled", true);
-        scanIntervalTicks = cfg.getInt("hazmat.scan_interval_ticks", 40);
-        protectionPerPiece = clamp01(cfg.getDouble("hazmat.protection_per_piece", 0.2));
-        fullSuitBonus = clamp01(cfg.getDouble("hazmat.full_suit_bonus", 0.0));
+        scanIntervalTicks = Math.max(1, cfg.getInt("hazmat.scan_interval_ticks", 20));
+        protectionPerPiece = clamp01(cfg.getDouble("hazmat.protection_per_piece", 0.24));
     }
 
     /** Called by /ui reload — re-reads config and restarts the scan task. */
@@ -114,18 +116,8 @@ public final class HazmatManager {
     private static int countPieces(Player player) {
         if (!enabled) return 0;
         int pieces = 0;
-        ItemStack[] armor = player.getInventory().getArmorContents();
-        if (armor.length >= 4
-                && isHazmat(armor[3], Keys.HAZMAT_HELMET)      // helmet
-                && isHazmat(armor[2], Keys.HAZMAT_CHESTPLATE)  // chestplate
-                && isHazmat(armor[1], Keys.HAZMAT_LEGGINGS)    // leggings
-                && isHazmat(armor[0], Keys.HAZMAT_BOOTS)) {    // boots
-            pieces = 4;
-        } else {
-            if (isHazmat(armor.length > 3 ? armor[3] : null, Keys.HAZMAT_HELMET)) pieces++;
-            if (isHazmat(armor.length > 2 ? armor[2] : null, Keys.HAZMAT_CHESTPLATE)) pieces++;
-            if (isHazmat(armor.length > 1 ? armor[1] : null, Keys.HAZMAT_LEGGINGS)) pieces++;
-            if (isHazmat(armor.length > 0 ? armor[0] : null, Keys.HAZMAT_BOOTS)) pieces++;
+        for (ItemStack piece : player.getInventory().getArmorContents()) {
+            if (isHazmatTrim(piece)) pieces++;
         }
         return pieces;
     }
@@ -136,7 +128,7 @@ public final class HazmatManager {
     }
 
     // =========================
-    // PUBLIC API (consumed by RadiationManager)
+    // PUBLIC API (consumed by RadiationManager / RadiationApi)
     // =========================
 
     /**
@@ -147,104 +139,64 @@ public final class HazmatManager {
         if (!enabled || player == null) return 0.0;
         int pieces = pieceCount.getOrDefault(player.getUniqueId(), 0);
         if (pieces <= 0) return 0.0;
-        double protection = pieces * protectionPerPiece;
-        if (pieces >= 4) protection += fullSuitBonus;
-        return clamp01(protection);
+        return clamp01(pieces * protectionPerPiece);
     }
 
-    /** Worn hazmat piece count from the last scan (0..4). */
+    /** Worn hazmat-trimmed piece count from the last scan (0..4). */
     public static int getWornPieces(Player player) {
         if (player == null) return 0;
         return pieceCount.getOrDefault(player.getUniqueId(), 0);
     }
 
+    /** True if the item carries BOTH the Hazmat trim material and pattern. */
+    public static boolean isHazmatTrim(ItemStack item) {
+        if (item == null || item.getType().isAir()) return false;
+        ItemArmorTrim component = item.getData(DataComponentTypes.TRIM);
+        if (component == null) return false;
+        ArmorTrim trim = component.armorTrim();
+        if (trim == null) return false;
+        NamespacedKey materialKey = Registries.trimMaterial().getKey(trim.getMaterial());
+        NamespacedKey patternKey = Registries.trimPattern().getKey(trim.getPattern());
+        return HAZMAT_TRIM_KEY.equals(materialKey) && HAZMAT_TRIM_KEY.equals(patternKey);
+    }
+
     // =========================
-    // ITEM FACTORY
+    // ITEM FACTORY — Hazmat smithing template
     // =========================
 
-    /** The hazmat suit color (yellow-green protective suit). */
-    private static final Color HAZMAT_COLOR = Color.fromRGB(0xC8D64B);
+    private static final Material TEMPLATE_BASE = Material.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE;
 
     /**
-     * Builds a hazmat armor piece: leather base, yellow-green color, fixed lore
-     * and the per-piece PDC tag. Enchants/durability are left untouched so
-     * players can enchant the suit as regular leather armor.
+     * Builds the custom Hazmat smithing template item: silence-template base,
+     * fixed name/lore and the {@link Keys#HAZMAT_TEMPLATE} PDC marker so the
+     * smithing recipe can match an exact item.
      */
-    public static ItemStack createPiece(ItemStack base) {
-        if (base == null) return null;
-        ItemMeta meta = base.getItemMeta();
-        if (meta == null) return base;
+    public static ItemStack createTemplate() {
+        ItemStack item = new ItemStack(TEMPLATE_BASE);
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) return item;
 
-        if (meta instanceof org.bukkit.inventory.meta.LeatherArmorMeta lam) {
-            lam.setColor(HAZMAT_COLOR);
-        }
-
-        String messageKey = switch (base.getType()) {
-            case LEATHER_HELMET -> "hazmat_helmet";
-            case LEATHER_CHESTPLATE -> "hazmat_chestplate";
-            case LEATHER_LEGGINGS -> "hazmat_leggings";
-            case LEATHER_BOOTS -> "hazmat_boots";
-            default -> "hazmat_piece";
-        };
-        String defaultName = switch (base.getType()) {
-            case LEATHER_HELMET -> "<i:false><white>Hazmat Helmet *</white>";
-            case LEATHER_CHESTPLATE -> "<i:false><white>Hazmat Chestplate *</white>";
-            case LEATHER_LEGGINGS -> "<i:false><white>Hazmat Leggings *</white>";
-            case LEATHER_BOOTS -> "<i:false><white>Hazmat Boots *</white>";
-            default -> "<i:false><white>Hazmat Piece *</white>";
-        };
         String percent = String.valueOf(Math.round(protectionPerPiece * 100));
-        String loreLine2 = MessagesManager.getString("radiation.hazmat_lore_2",
-                "<i:false><gray>Each worn piece: -%percent%% incoming radiation.</gray>");
+        String lore2 = MessagesManager.getString("radiation.hazmat_template_lore_2",
+                "<i:false><gray>Each trimmed piece: -%percent%% incoming radiation.</gray>");
         meta.displayName(MessageUtil.parse(MessagesManager.getString(
-                "radiation." + messageKey, defaultName)));
+                "radiation.hazmat_template",
+                "<i:false><white>Hazmat Armor Trim Smithing Template *</white>")));
         meta.lore(List.of(
-                MessageUtil.parse(MessagesManager.getString("radiation.hazmat_lore_1",
-                        "<i:false><gray>Protective suit against radiation.</gray>")),
-                MessageUtil.parse(loreLine2.replace("%percent%", percent))
+                MessageUtil.parse(MessagesManager.getString("radiation.hazmat_template_lore_1",
+                        "<i:false><gray>Applies the Hazmat armor trim at a smithing table.</gray>")),
+                MessageUtil.parse(lore2.replace("%percent%", percent))
         ));
-
-        NamespacedKey key = keyFor(base.getType());
-        if (key != null) {
-            meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
-        }
-
-        base.setItemMeta(meta);
-        return base;
+        meta.getPersistentDataContainer().set(Keys.HAZMAT_TEMPLATE, PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+        return item;
     }
 
-    /** Builds a fresh hazmat piece of the given material (null for non-leather-armor). */
-    public static ItemStack createPiece(Material type) {
-        return switch (type) {
-            case LEATHER_HELMET -> createPiece(new ItemStack(Material.LEATHER_HELMET));
-            case LEATHER_CHESTPLATE -> createPiece(new ItemStack(Material.LEATHER_CHESTPLATE));
-            case LEATHER_LEGGINGS -> createPiece(new ItemStack(Material.LEATHER_LEGGINGS));
-            case LEATHER_BOOTS -> createPiece(new ItemStack(Material.LEATHER_BOOTS));
-            default -> null;
-        };
-    }
-
-    private static NamespacedKey keyFor(Material type) {
-        return switch (type) {
-            case LEATHER_HELMET -> Keys.HAZMAT_HELMET;
-            case LEATHER_CHESTPLATE -> Keys.HAZMAT_CHESTPLATE;
-            case LEATHER_LEGGINGS -> Keys.HAZMAT_LEGGINGS;
-            case LEATHER_BOOTS -> Keys.HAZMAT_BOOTS;
-            default -> null;
-        };
-    }
-
-    /** True if the item is the hazmat piece for the given PDC key. */
-    public static boolean isHazmat(ItemStack item, NamespacedKey key) {
-        if (item == null || item.getType() == Material.AIR) return false;
-        if (item.getType() != Material.LEATHER_HELMET
-                && item.getType() != Material.LEATHER_CHESTPLATE
-                && item.getType() != Material.LEATHER_LEGGINGS
-                && item.getType() != Material.LEATHER_BOOTS) return false;
+    /** True if the item is the Hazmat smithing template created by {@link #createTemplate()}. */
+    public static boolean isHazmatTemplate(ItemStack item) {
+        if (item == null || item.getType() != TEMPLATE_BASE) return false;
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return false;
-        return meta.getPersistentDataContainer().has(key, PersistentDataType.BYTE);
+        return meta.getPersistentDataContainer().has(Keys.HAZMAT_TEMPLATE, PersistentDataType.BYTE);
     }
-
-
 }

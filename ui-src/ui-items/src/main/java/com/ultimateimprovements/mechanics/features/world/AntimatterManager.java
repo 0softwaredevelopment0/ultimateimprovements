@@ -2,7 +2,7 @@ package com.ultimateimprovements.mechanics.features.world;
 
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
-import com.ultimateimprovements.mechanics.environment.radiation.RadiationManager;
+import com.ultimateimprovements.mechanics.environment.radiation.RadiationApi;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -114,7 +114,7 @@ public class AntimatterManager implements Listener {
             if (dist > radius) continue;
             int rad = (int) Math.round(maxRad * (1.0 - dist / radius));
             if (rad > 0) {
-                RadiationManager.addRadiation(nearby, rad);
+                RadiationApi.addIncoming(nearby, rad);
             }
         }
 
@@ -156,7 +156,7 @@ public class AntimatterManager implements Listener {
             if (dist > radius) continue;
             int rad = (int) Math.round(maxRad * (1.0 - dist / radius));
             if (rad > 0) {
-                RadiationManager.addRadiation(nearby, rad);
+                RadiationApi.addIncoming(nearby, rad);
             }
         }
 

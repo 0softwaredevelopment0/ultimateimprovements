@@ -48,6 +48,15 @@ space_radiation = 199
 # Interval in ticks (20 ticks = 1 second).
 # Default: 200
 space_interval_ticks = 200
+# Main radiation tick interval in ticks (sources, decay).
+# Default: 20
+tick_interval_ticks = 20
+# Potion-effect pulse interval in ticks.
+# Default: 10
+effects_interval_ticks = 10
+# Dosimeter action-bar refresh interval in ticks.
+# Default: 10
+dosimeter_interval_ticks = 10
 # Default: 1.0
 dosimeter_ms_per_unit = 1.0
 # Radiation level thresholds (internal units; 100 units = 1 R/h).
@@ -89,18 +98,18 @@ effect_duration_ticks = 40
 # Default: 10
 food_reduction = 10
 
-# Hazmat suit: radiation protection armor (leather base, lead ingot in the recipe).
+# Hazmat armor trim: worn pieces with BOTH the ui:hazmat trim material and the
+# ui:hazmat trim pattern reduce incoming radiation. Each piece: -24% (max 96%).
 [hazmat]
 # Master switch (true = feature on).
 # Default: true
 enabled = true
-# Interval in ticks (20 ticks = 1 second).
-# Default: 40
-scan_interval_ticks = 40
-# Default: 0.2
-protection_per_piece = 0.2
-# Default: 0.0
-full_suit_bonus = 0.0
+# Interval in ticks (20 ticks = 1 second) between armor-trim scans.
+# Default: 20
+scan_interval_ticks = 20
+# Incoming radiation reduction per trimmed worn armor piece (0.24 = 24%).
+# Default: 0.24
+protection_per_piece = 0.24
 
 # Space dimension: oxygen, effects and environment.
 [space]
@@ -158,20 +167,12 @@ setrad_success = "<green>✔ <white>Радиация игрока <yellow>%playe
 radview_enabled = "<green>☢</green> <white>Просмотр радиации (админ): </white><green>ВКЛ</green> <gray>(показания дозиметра перекрыты, отмечено <red>*</red>)</gray>"
 # Default: <red>☢</red> <white>Просмотр радиации (админ): </white><red>ВЫКЛ</red>
 radview_disabled = "<red>☢</red> <white>Просмотр радиации (админ): </white><red>ВЫКЛ</red>"
-# Default: <i:false><white>Хазмат-шлем *</white>
-hazmat_helmet = "<i:false><white>Хазмат-шлем *</white>"
-# Default: <i:false><white>Хазмат-нагрудник *</white>
-hazmat_chestplate = "<i:false><white>Хазмат-нагрудник *</white>"
-# Default: <i:false><white>Хазмат-штаны *</white>
-hazmat_leggings = "<i:false><white>Хазмат-штаны *</white>"
-# Default: <i:false><white>Хазмат-ботинки *</white>
-hazmat_boots = "<i:false><white>Хазмат-ботинки *</white>"
-# Default: <i:false><white>Хазмат-деталь *</white>
-hazmat_piece = "<i:false><white>Хазмат-деталь *</white>"
-# Default: <i:false><gray>Защитный костюм от радиации.</gray>
-hazmat_lore_1 = "<i:false><gray>Защитный костюм от радиации.</gray>"
-# Default: <i:false><gray>Каждая надетая часть: -%percent%% входящей радиации.</gray>
-hazmat_lore_2 = "<i:false><gray>Каждая надетая часть: -%percent%% входящей радиации.</gray>"
+# Default: <i:false><white>Хазмат-шаблон брони *</white>
+hazmat_template = "<i:false><white>Хазмат-шаблон брони *</white>"
+# Default: <i:false><gray>Наносит хазмат-отделку брони на кузнечном столе.</gray>
+hazmat_template_lore_1 = "<i:false><gray>Наносит хазмат-отделку брони на кузнечном столе.</gray>"
+# Default: <i:false><gray>Каждая деталь с отделкой: -%percent%% входящей радиации.</gray>
+hazmat_template_lore_2 = "<i:false><gray>Каждая деталь с отделкой: -%percent%% входящей радиации.</gray>"
 
 # radiation section. Placeholders: %amount%, %dose%, %rate%, %star%,
 # %player%, %value%, %roentgen%, %percent%.
@@ -194,17 +195,9 @@ setrad_success = "<green>✔ <white>Player radiation <yellow>%player%<white> was
 radview_enabled = "<green>☢</green> <white>Admin radiation view: </white><green>ON</green> <gray>(dosimeter readout overridden, marked with <red>*</red>)</gray>"
 # Default: <red>☢</red> <white>Admin radiation view: </white><red>OFF</red>
 radview_disabled = "<red>☢</red> <white>Admin radiation view: </white><red>OFF</red>"
-# Default: <i:false><white>Hazmat Helmet *</white>
-hazmat_helmet = "<i:false><white>Hazmat Helmet *</white>"
-# Default: <i:false><white>Hazmat Chestplate *</white>
-hazmat_chestplate = "<i:false><white>Hazmat Chestplate *</white>"
-# Default: <i:false><white>Hazmat Leggings *</white>
-hazmat_leggings = "<i:false><white>Hazmat Leggings *</white>"
-# Default: <i:false><white>Hazmat Boots *</white>
-hazmat_boots = "<i:false><white>Hazmat Boots *</white>"
-# Default: <i:false><white>Hazmat Piece *</white>
-hazmat_piece = "<i:false><white>Hazmat Piece *</white>"
-# Default: <i:false><gray>Protective suit against radiation.</gray>
-hazmat_lore_1 = "<i:false><gray>Protective suit against radiation.</gray>"
-# Default: <i:false><gray>Each worn piece: -%percent%% incoming radiation.</gray>
-hazmat_lore_2 = "<i:false><gray>Each worn piece: -%percent%% incoming radiation.</gray>"
+# Default: <i:false><white>Hazmat Armor Trim Smithing Template *</white>
+hazmat_template = "<i:false><white>Hazmat Armor Trim Smithing Template *</white>"
+# Default: <i:false><gray>Applies the Hazmat armor trim at a smithing table.</gray>
+hazmat_template_lore_1 = "<i:false><gray>Applies the Hazmat armor trim at a smithing table.</gray>"
+# Default: <i:false><gray>Each trimmed piece: -%percent%% incoming radiation.</gray>
+hazmat_template_lore_2 = "<i:false><gray>Each trimmed piece: -%percent%% incoming radiation.</gray>"
