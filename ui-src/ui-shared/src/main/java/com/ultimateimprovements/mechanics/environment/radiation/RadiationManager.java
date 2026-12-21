@@ -7,6 +7,8 @@ import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 
 import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.Waterlogged;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Trident;
@@ -51,6 +53,22 @@ public class RadiationManager implements Listener {
     // between whole seconds instead of being truncated away.
     private final Map<UUID, Double> radiationMap = new ConcurrentHashMap<>();
     private final Set<UUID> radViewEnabled = new HashSet<>();
+    // Per-player environment decay multipliers (1.0 = no bonus), refreshed by the
+    // configurable sneak/water checks and consumed by the main radiation tick.
+    private final Map<UUID, Double> sneakDecayMultipliers = new ConcurrentHashMap<>();
+    private final Map<UUID, Double> waterDecayMultipliers = new ConcurrentHashMap<>();
+    private final Map<UUID, SneakWindowState> sneakWindowStates = new ConcurrentHashMap<>();
+    // Net radiation delta accumulated since the previous main tick, so the
+    // dosimeter rate includes every API mutation (periodic sources, decay,
+    // food/kills, reactor/antimatter bursts and weapon events).
+    private final Map<UUID, Double> pendingRateDelta = new ConcurrentHashMap<>();
+
+    private static final class SneakWindowState {
+        long startMillis;
+        boolean hasWindow;
+        boolean expired;
+        boolean wasSneaking;
+    }
 
     public static boolean isRadViewEnabled(Player player) {
         if (instance == null || player == null) return false;
@@ -102,6 +120,12 @@ public class RadiationManager implements Listener {
     private int spaceRadiation;
     private int tickIntervalTicks = 20;
     private int effectsIntervalTicks = 10;
+    private int sneakCheckIntervalTicks = 20;
+    private int waterCheckIntervalTicks = 20;
+    private int sneakWindowTicks = 200;
+    private double sneakDecayMultiplier = 2.0;
+    private double waterDecayMultiplier = 2.0;
+    private double waterFullDecayMultiplier = 3.0;
 
     // =========================
     // RADIATION LEVELS (config: radiation.level_thresholds / level_effects_N)
@@ -152,6 +176,13 @@ public class RadiationManager implements Listener {
         spaceRadiation = cfg.getInt("radiation.space_radiation", 10);
         tickIntervalTicks = Math.max(1, cfg.getInt("radiation.tick_interval_ticks", 20));
         effectsIntervalTicks = Math.max(1, cfg.getInt("radiation.effects_interval_ticks", 10));
+        sneakCheckIntervalTicks = Math.max(1, cfg.getInt("radiation.sneak_check_interval_ticks", 20));
+        waterCheckIntervalTicks = Math.max(1, cfg.getInt("radiation.water_check_interval_ticks", 20));
+        sneakWindowTicks = Math.max(1, cfg.getInt("radiation.sneak_window_ticks", 200));
+        sneakDecayMultiplier = Math.max(1.0, cfg.getDouble("radiation.sneak_decay_multiplier", 2.0));
+        waterDecayMultiplier = Math.max(1.0, cfg.getDouble("radiation.water_decay_multiplier", 2.0));
+        waterFullDecayMultiplier = Math.max(1.0,
+                cfg.getDouble("radiation.water_full_decay_multiplier", 3.0));
         effectDurationTicks = Math.max(1, cfg.getInt("radiation.effect_duration_ticks", 40));
         foodReductionMultiplier = Math.max(0.0,
                 cfg.getDouble("radiation.food_reduction_multiplier", 1.0));
@@ -273,6 +304,51 @@ public class RadiationManager implements Listener {
         return effectsIntervalTicks;
     }
 
+    /** Configured interval between sneak-window checks. */
+    public int getSneakCheckIntervalTicks() {
+        return sneakCheckIntervalTicks;
+    }
+
+    /** Configured interval between water-presence checks. */
+    public int getWaterCheckIntervalTicks() {
+        return waterCheckIntervalTicks;
+    }
+
+    /**
+     * Records a radiation value change and accumulates it into the dosimeter
+     * rate sample. Every mutation (including decay and incoming sources) goes
+     * through here.
+     */
+    private static void setValue(UUID uuid, double value) {
+        if (instance == null) return;
+        double clamped = Math.max(0.0, value);
+        double old = instance.radiationMap.getOrDefault(uuid, 0.0);
+        if (clamped == old) return;
+        instance.radiationMap.put(uuid, clamped);
+        instance.pendingRateDelta.merge(uuid, clamped - old, Double::sum);
+    }
+
+    /**
+     * Linear sneak-window multiplier: starts at {@code startMultiplier} when the
+     * window opens and reaches 1.0 exactly at the end of the window.
+     */
+    static double sneakMultiplierAt(long elapsedMillis, long windowMillis, double startMultiplier) {
+        if (windowMillis <= 0L || elapsedMillis < 0L) return 1.0;
+        if (elapsedMillis >= windowMillis) return 1.0;
+        double progress = (double) elapsedMillis / (double) windowMillis;
+        return 1.0 + (startMultiplier - 1.0) * (1.0 - progress);
+    }
+
+    /**
+     * Sneak and water bonuses stack additively: each multiplier contributes its
+     * bonus above 1.0 (e.g. 2x sneak + 2x water = 3x total, not 4x).
+     */
+    static double combineDecayMultipliers(double sneakMultiplier, double waterMultiplier) {
+        return 1.0
+                + Math.max(0.0, sneakMultiplier - 1.0)
+                + Math.max(0.0, waterMultiplier - 1.0);
+    }
+
     /**
      * Adds positive incoming radiation scaled by the player's Hazmat trim
      * protection. Every radiation source goes through this method (via
@@ -283,8 +359,9 @@ public class RadiationManager implements Listener {
         double protection = HazmatManager.getProtection(player);
         double scaled = amount * (1.0 - protection);
         if (scaled <= 0.0) return 0.0;
-        double current = instance.radiationMap.getOrDefault(player.getUniqueId(), 0.0);
-        instance.radiationMap.put(player.getUniqueId(), Math.max(0.0, current + scaled));
+        UUID uuid = player.getUniqueId();
+        double current = instance.radiationMap.getOrDefault(uuid, 0.0);
+        setValue(uuid, current + scaled);
         return scaled;
     }
 
@@ -302,8 +379,9 @@ public class RadiationManager implements Listener {
     /** Reduces stored radiation (food, kills) — never scaled by protection. */
     static void reduce(Player player, double amount) {
         if (instance == null || player == null || amount <= 0.0) return;
-        double current = instance.radiationMap.getOrDefault(player.getUniqueId(), 0.0);
-        instance.radiationMap.put(player.getUniqueId(), Math.max(0.0, current - amount));
+        UUID uuid = player.getUniqueId();
+        double current = instance.radiationMap.getOrDefault(uuid, 0.0);
+        setValue(uuid, current - amount);
     }
 
     public static void addRadiation(Player player, double amount) {
@@ -325,7 +403,7 @@ public class RadiationManager implements Listener {
 
     public static void setRadiation(Player player, double amount) {
         if (instance == null || player == null) return;
-        instance.radiationMap.put(player.getUniqueId(), Math.max(0.0, amount));
+        setValue(player.getUniqueId(), amount);
     }
 
     public static void resetRadiation(Player player) {
@@ -384,6 +462,7 @@ public class RadiationManager implements Listener {
         Player player = e.getEntity();
         if (!enabled || !deathReset) return;
         resetRadiation(player);
+        clearRateTracking(player.getUniqueId());
         // Persist 0 IMMEDIATELY — otherwise the old value stays in the DB until the
         // next autosave (up to 5 min) or quit, and a restart within that window
         // would restore the radiation the player should have lost on death.
@@ -396,6 +475,7 @@ public class RadiationManager implements Listener {
         if (!enabled || !deathReset) return;
         // Safety net: after respawn radiation is definitely 0
         resetRadiation(player);
+        clearRateTracking(player.getUniqueId());
         saveToDB(player);
     }
 
@@ -438,19 +518,129 @@ public class RadiationManager implements Listener {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent e) {
         Player player = e.getPlayer();
-        double rad = loadFromDB(player.getUniqueId());
-        radiationMap.put(player.getUniqueId(), Math.max(0.0, rad));
+        UUID uuid = player.getUniqueId();
+        double rad = loadFromDB(uuid);
+        radiationMap.put(uuid, Math.max(0.0, rad));
+        pendingRateDelta.remove(uuid);
     }
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent e) {
         Player player = e.getPlayer();
+        UUID uuid = player.getUniqueId();
         // Save to DB before removing from memory so radiation is not lost
         saveToDB(player);
-        radiationMap.remove(player.getUniqueId());
-        radViewEnabled.remove(player.getUniqueId());
-        DosimeterTask.clearRate(player.getUniqueId());
-        HazmatManager.handleQuit(player.getUniqueId());
+        radiationMap.remove(uuid);
+        radViewEnabled.remove(uuid);
+        clearRateTracking(uuid);
+        HazmatManager.handleQuit(uuid);
+    }
+
+    private void clearRateTracking(UUID uuid) {
+        pendingRateDelta.remove(uuid);
+        DosimeterTask.clearRate(uuid);
+        sneakDecayMultipliers.remove(uuid);
+        waterDecayMultipliers.remove(uuid);
+        sneakWindowStates.remove(uuid);
+    }
+
+    // =========================
+    // ENVIRONMENT CHECKS (sneak window + water, configurable intervals)
+    // =========================
+    public void tickEnvironmentChecks(int tick) {
+        if (!enabled) return;
+        if (tick % sneakCheckIntervalTicks == 0) {
+            updateSneakStates();
+        }
+        if (tick % waterCheckIntervalTicks == 0) {
+            updateWaterStates();
+        }
+    }
+
+    private void updateSneakStates() {
+        long now = System.currentTimeMillis();
+        long windowMillis = sneakWindowTicks * 50L;
+        double threshold = firstLevelThreshold();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            UUID uuid = player.getUniqueId();
+            if (player.isDead() || player.getHealth() <= 0) {
+                sneakDecayMultipliers.remove(uuid);
+                sneakWindowStates.remove(uuid);
+                continue;
+            }
+            SneakWindowState state = sneakWindowStates.computeIfAbsent(
+                    uuid, k -> new SneakWindowState());
+            boolean sneaking = player.isSneaking();
+            double rad = radiationMap.getOrDefault(uuid, 0.0);
+
+            boolean activeWindow = state.hasWindow && !state.expired
+                    && now - state.startMillis < windowMillis;
+            if (state.hasWindow && !activeWindow) {
+                state.expired = true;
+                activeWindow = false;
+            }
+
+            // Open a new 10s window only on a fresh sneak press at/above the
+            // first level threshold. Releasing and re-pressing while the window
+            // is still active keeps the remaining time (no multiplier reset).
+            if (sneaking && !activeWindow && !state.wasSneaking && rad >= threshold) {
+                state.startMillis = now;
+                state.hasWindow = true;
+                state.expired = false;
+                activeWindow = true;
+            }
+
+            double multiplier = 1.0;
+            if (sneaking && activeWindow) {
+                long elapsed = now - state.startMillis;
+                if (elapsed >= windowMillis) {
+                    state.expired = true;
+                } else {
+                    multiplier = sneakMultiplierAt(elapsed, windowMillis, sneakDecayMultiplier);
+                }
+            }
+            state.wasSneaking = sneaking;
+
+            if (multiplier > 1.0) {
+                sneakDecayMultipliers.put(uuid, multiplier);
+            } else {
+                sneakDecayMultipliers.remove(uuid);
+            }
+        }
+    }
+
+    private void updateWaterStates() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            UUID uuid = player.getUniqueId();
+            if (player.isDead() || player.getHealth() <= 0) {
+                waterDecayMultipliers.remove(uuid);
+                continue;
+            }
+            Location loc = player.getLocation();
+            boolean feetWater = isWaterBlock(loc.getBlock());
+            boolean headWater = isWaterBlock(loc.clone().add(0.0, 1.0, 0.0).getBlock());
+            double multiplier;
+            if (feetWater && headWater) {
+                multiplier = waterFullDecayMultiplier;
+            } else if (feetWater || headWater) {
+                multiplier = waterDecayMultiplier;
+            } else {
+                multiplier = 1.0;
+            }
+            if (multiplier > 1.0) {
+                waterDecayMultipliers.put(uuid, multiplier);
+            } else {
+                waterDecayMultipliers.remove(uuid);
+            }
+        }
+    }
+
+    private static boolean isWaterBlock(Block block) {
+        if (block == null) return false;
+        Material type = block.getType();
+        if (type == Material.WATER || type == Material.BUBBLE_COLUMN) return true;
+        return block.getBlockData() instanceof Waterlogged waterlogged
+                && waterlogged.isWaterlogged();
     }
 
     // =========================
@@ -473,12 +663,17 @@ public class RadiationManager implements Listener {
             // NATURAL DECAY — proportional to the current level, 1 unit/sec at
             // 100 rad. Small doses fade slowly; large doses decay proportionally
             // faster. Floor-cut at ~0 so the value actually reaches zero.
+            // Sneak-window and water bonuses stack additively on the decay rate.
             // =========================
+            double decayMultiplier = combineDecayMultipliers(
+                    sneakDecayMultipliers.getOrDefault(uuid, 1.0),
+                    waterDecayMultipliers.getOrDefault(uuid, 1.0));
             double decayed = before;
             if (decayed > 0.0) {
-                decayed = Math.max(0.0, decayed - naturalDecay * (decayed / 100.0));
+                double decayAmount = naturalDecay * (decayed / 100.0) * decayMultiplier;
+                decayed = Math.max(0.0, decayed - decayAmount);
             }
-            radiationMap.put(uuid, decayed);
+            setValue(uuid, decayed);
 
             // =========================
             // PERIODIC INCOMING SOURCES — summed and then passed through the
@@ -524,11 +719,12 @@ public class RadiationManager implements Listener {
             // dosimeter readout — see DosimeterTask.run().
             RadiationApi.addIncoming(player, incoming);
 
-            double after = radiationMap.getOrDefault(uuid, 0.0);
-            // Feed the dosimeter rate readout: net gain this tick interval
-            // (sources minus decay), so R shows what the environment is doing
-            // to the player right now, not the stored dose.
-            DosimeterTask.recordRate(uuid, after - before, tickIntervalTicks);
+            // Feed the dosimeter rate readout: net change since the previous
+            // main tick across all factors (decay, periodic sources and every
+            // event/API mutation), so R shows what is happening right now.
+            double delta = pendingRateDelta.getOrDefault(uuid, 0.0);
+            pendingRateDelta.put(uuid, 0.0);
+            DosimeterTask.recordRate(uuid, delta, tickIntervalTicks);
         }
     }
 

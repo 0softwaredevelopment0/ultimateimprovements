@@ -3,6 +3,31 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.18] - 2026-12-22
+
+### Added
+- **Sneak radiation-decay window**: when a player sneaks with radiation at or
+  above the first level threshold, a configurable window (default 10 s,
+  `sneak_window_ticks = 200`) opens. While actively sneaking inside the
+  window, decay is multiplied by a linear factor starting at
+  `sneak_decay_multiplier` (2x) and falling to 1x at the end of the window.
+  Stopping sneak pauses the effect; re-sneaking within the active window
+  restores it with the remaining time instead of resetting the multiplier,
+  and holding sneak past the window ends the effect. Sneak state is checked
+  every `sneak_check_interval_ticks` (default 20).
+- **Water radiation-decay bonus**: feet (`~ ~ ~`) or head (`~ ~1 ~`) block in
+  water gives `water_decay_multiplier` (2x); both blocks in water gives
+  `water_full_decay_multiplier` (3x instead of 2x). Checked every
+  `water_check_interval_ticks` (default 20). Water and sneak bonuses stack
+  additively (2x + 2x = 3x total).
+
+### Changed
+- **Signed dosimeter rate and full API delta tracking**: the dosimeter R value
+  now shows `+0.10` when radiation increases, `-0.10` when it decreases, and
+  `0.00` at zero. `RadiationManager` accumulates every radiation mutation
+  (decay, periodic sources, food/kills, reactor/antimatter, weapon events)
+  through the API into the per-tick rate sample.
+
 ## [1.45.0-alpha.17] - 2026-12-22
 
 ### Changed

@@ -98,6 +98,16 @@ public class DosimeterTask extends BukkitRunnable {
         LAST_RATE.remove(playerId);
     }
 
+    /**
+     * Formats the signed dosimeter rate: {@code +0.10} when radiation is
+     * increasing, {@code -0.10} when decreasing, and plain {@code 0.00} at zero.
+     */
+    static String formatSignedRate(double rate) {
+        double rounded = Math.round(rate * 100.0) / 100.0;
+        if (rounded == 0.0) return "0.00";
+        return String.format(Locale.US, "%+.2f", rounded);
+    }
+
     @Override
     public void run() {
         if (!registered) return;
@@ -121,7 +131,7 @@ public class DosimeterTask extends BukkitRunnable {
                         "<white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv/t%star%");
                 player.sendActionBar(MessageUtil.parse(message
                         .replace("%dose%", String.format(Locale.US, "%.1f", doseMs))
-                        .replace("%rate%", String.format(Locale.US, "%.2f", rateMs))
+                        .replace("%rate%", formatSignedRate(rateMs))
                         .replace("%star%", star)));
             } catch (Exception ignored) {
                 // Never let a readout error kill the task.

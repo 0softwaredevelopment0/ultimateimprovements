@@ -39,7 +39,22 @@ Documented exposure sources include:
   `dosimeter_interval_ticks`). Space radiation (`space_radiation`, default 10)
   is applied every main radiation tick while the player is in the space
   dimension.
-- A Dosimeter reports radiation level in the action bar.
+- **Sneak decay window**: while sneaking with radiation at or above the first
+  level threshold, natural decay uses a multiplier that starts at
+  `radiation.sneak_decay_multiplier` (default 2x) and falls linearly to 1x over
+  `radiation.sneak_window_ticks` (default 200 ticks / 10 s). The bonus applies
+  only while actually sneaking; stopping and re-sneaking during the active
+  window restores it with the remaining time (no reset), and holding sneak
+  past the window ends it. Sneak state is checked every
+  `radiation.sneak_check_interval_ticks` (default 20).
+- **Water decay bonus**: feet or head block in water gives
+  `radiation.water_decay_multiplier` (default 2x); both in water gives
+  `radiation.water_full_decay_multiplier` (default 3x). Checked every
+  `radiation.water_check_interval_ticks` (default 20). Water and sneak bonuses
+  stack additively (2x + 2x = 3x total).
+- A Dosimeter reports radiation level in the action bar; the R rate is signed
+  (`+0.10` increasing, `-0.10` decreasing, `0.00` at zero) and includes all
+  radiation factors tracked by the API.
 - Eating lowers radiation by `(nutrition + saturation) × radiation.food_reduction_multiplier` when the player's radiation is at or above the first level threshold (default 500). Nutrition and saturation come from the consumed item's `minecraft:food` component; the multiplier defaults to 1.0 and fractional reductions are kept.
 - Administrators can enable a persistent overlay with **/ui radview on** and disable it with **/ui radview off**.
 

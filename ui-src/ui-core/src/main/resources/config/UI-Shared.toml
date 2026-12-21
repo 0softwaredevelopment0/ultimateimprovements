@@ -16,6 +16,27 @@
 enabled = true
 # Default: 1
 natural_decay = 1
+# Interval in ticks between sneak-window checks (20 ticks = 1 second).
+# Default: 20
+sneak_check_interval_ticks = 20
+# Sneak window duration in ticks (200 = 10 seconds). While sneaking at or above
+# the first radiation level threshold, decay starts at sneak_decay_multiplier
+# and linearly falls to 1x at the end of the window. Releasing and re-pressing
+# sneak while the window is active does not reset it.
+# Default: 200
+sneak_window_ticks = 200
+# Decay multiplier at the start of the sneak window.
+# Default: 2.0
+sneak_decay_multiplier = 2.0
+# Interval in ticks between water-presence checks (20 ticks = 1 second).
+# Default: 20
+water_check_interval_ticks = 20
+# Decay multiplier when feet or head block is in water.
+# Default: 2.0
+water_decay_multiplier = 2.0
+# Decay multiplier when both feet and head blocks are in water.
+# Default: 3.0
+water_full_decay_multiplier = 3.0
 # Master switch (true = feature on).
 # Default: true
 effects_enabled = true
@@ -145,7 +166,7 @@ space_entry_worlds = ["world"]
 # MESSAGES
 # ==================================================================
 
-# radiation section. Placeholders: %amount%, %dose%, %rate%, %star%,
+# radiation section. Placeholders: %amount%, %dose%, %rate% (signed, e.g. +0.10 / -0.10 / 0.00), %star%,
 # %player%, %value%, %roentgen%, %percent%.
 [messages_ru.radiation]
 # Default: <green>✔ -%amount% Радиации (съедена еда)</green>
@@ -173,7 +194,7 @@ hazmat_template_lore_1 = "<i:false><gray>Наносит хазмат-отдел�
 # Default: <i:false><gray>Каждая деталь с отделкой: -%percent%% входящей радиации.</gray>
 hazmat_template_lore_2 = "<i:false><gray>Каждая деталь с отделкой: -%percent%% входящей радиации.</gray>"
 
-# radiation section. Placeholders: %amount%, %dose%, %rate%, %star%,
+# radiation section. Placeholders: %amount%, %dose%, %rate% (signed, e.g. +0.10 / -0.10 / 0.00), %star%,
 # %player%, %value%, %roentgen%, %percent%.
 [messages.radiation]
 # Default: <green>✔ -%amount% Radiation (ate food)</green>
