@@ -627,8 +627,8 @@ unknown_status = "<red>❌ Неизвестный статус! Доступны
 # Placeholders: %punisher%, %reason%, %duration%, %discord_url%, %player%
 [messages_ru.punishment]
 # URL.
-# Default: https://dsc.gg/softwaredev
-discord_url = "https://dsc.gg/softwaredev"
+# Default: https://discord.com/invite/ASfVV3gCcM
+discord_url = "https://discord.com/invite/ASfVV3gCcM"
 # Chat hint when the player presses Close / ESC while the block is still active
 # (the dialog is then re-opened). Placeholder: %duration%.
 # Default: ["<red>Ваша блокировка ещё не истекла! </red><gray>Осталось: </gray><white>%duration%</white>"]
@@ -1332,8 +1332,8 @@ unknown_status = "<red>❌ Unknown status! Available: </red><white>allgood, limi
 # Placeholders: %punisher%, %reason%, %duration%, %discord_url%, %player%
 [messages.punishment]
 # URL.
-# Default: https://dsc.gg/softwaredev
-discord_url = "https://dsc.gg/softwaredev"
+# Default: https://discord.com/invite/ASfVV3gCcM
+discord_url = "https://discord.com/invite/ASfVV3gCcM"
 # Chat hint when the player presses Close / ESC while the block is still active
 # (the dialog is then re-opened). Placeholder: %duration%.
 # Default: ["<red>Your block has not expired yet! </red><gray>Time remaining: </gray><white>%duration%</white>"]

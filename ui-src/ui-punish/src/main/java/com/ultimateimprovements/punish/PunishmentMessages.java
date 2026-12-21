@@ -461,6 +461,6 @@ public final class PunishmentMessages {
      * Returns the Discord appeal URL from the config.
      */
     public static String getDiscordUrl() {
-        return scalar("discord_url", "https://dsc.gg/softwaredev");
+        return scalar("discord_url", "https://discord.com/invite/ASfVV3gCcM");
     }
 }
