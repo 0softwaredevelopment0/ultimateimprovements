@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.16] - 2026-12-21
+
+### Changed
+- **Space radiation is now continuous**: players in the space dimension take
+  radiation on every main radiation tick (default 20 ticks / 1 s) instead of
+  once per `space_interval_ticks`. The `space_interval_ticks` config key was
+  removed; `radiation.space_radiation` default is now 10 per tick (steady
+  state ~1000 units, level 2). Wiki docs updated.
+
 ## [1.45.0-alpha.15] - 2026-12-21
 
 ### Changed

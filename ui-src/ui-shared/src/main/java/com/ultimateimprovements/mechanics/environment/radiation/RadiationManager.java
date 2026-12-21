@@ -99,8 +99,6 @@ public class RadiationManager implements Listener {
     private int reactorMeltdownCloseRad;
     private int reactorMeltdownFarRad;
     private int spaceRadiation;
-    private int spaceIntervalTicks;
-    private int spaceElapsedTicks = 0;
     private int tickIntervalTicks = 20;
     private int effectsIntervalTicks = 10;
 
@@ -150,8 +148,7 @@ public class RadiationManager implements Listener {
         reactorPressRad = cfg.getInt("radiation.reactor_pressure_radiation", 600);
         reactorMeltdownCloseRad = cfg.getInt("radiation.reactor_meltdown_close", 6400);
         reactorMeltdownFarRad = cfg.getInt("radiation.reactor_meltdown_far", 3200);
-        spaceRadiation = cfg.getInt("radiation.space_radiation", 199);
-        spaceIntervalTicks = Math.max(1, cfg.getInt("radiation.space_interval_ticks", 200));
+        spaceRadiation = cfg.getInt("radiation.space_radiation", 10);
         tickIntervalTicks = Math.max(1, cfg.getInt("radiation.tick_interval_ticks", 20));
         effectsIntervalTicks = Math.max(1, cfg.getInt("radiation.effects_interval_ticks", 10));
         effectDurationTicks = Math.max(1, cfg.getInt("radiation.effect_duration_ticks", 40));
@@ -460,16 +457,6 @@ public class RadiationManager implements Listener {
     public void tick() {
         if (!enabled) return;
 
-        // Space radiation fires once per configured tick interval; the counter
-        // advances by the actual main-tick interval so changing the interval
-        // does not desync the space source.
-        spaceElapsedTicks += tickIntervalTicks;
-        boolean fireSpace = false;
-        if (spaceElapsedTicks >= spaceIntervalTicks) {
-            spaceElapsedTicks = 0;
-            fireSpace = true;
-        }
-
         for (Player player : Bukkit.getOnlinePlayers()) {
             // Game mode does NOT matter — radiation is physics, not a privilege.
             // (Creative/Spectator are intentionally included.)
@@ -520,8 +507,8 @@ public class RadiationManager implements Listener {
                 incoming += endRad;
             }
 
-            // SPACE DIMENSION — RADIATION EVERY spaceIntervalTicks
-            if (fireSpace && com.ultimateimprovements.space.SpaceManager.isInSpace(player.getWorld())) {
+            // SPACE DIMENSION — constant radiation every main tick
+            if (com.ultimateimprovements.space.SpaceManager.isInSpace(player.getWorld())) {
                 incoming += spaceRadiation;
             }
 

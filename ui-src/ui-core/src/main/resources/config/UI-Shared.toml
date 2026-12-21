@@ -43,11 +43,9 @@ reactor_pressure_radiation = 600
 reactor_meltdown_close = 6400
 # Default: 3200
 reactor_meltdown_far = 3200
-# Default: 199
-space_radiation = 199
-# Interval in ticks (20 ticks = 1 second).
-# Default: 200
-space_interval_ticks = 200
+# Radiation added in the space dimension every main radiation tick.
+# Default: 10
+space_radiation = 10
 # Main radiation tick interval in ticks (sources, decay).
 # Default: 20
 tick_interval_ticks = 20
