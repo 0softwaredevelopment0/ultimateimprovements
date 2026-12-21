@@ -50,6 +50,44 @@ space_radiation = 199
 space_interval_ticks = 200
 # Default: 1.0
 dosimeter_ms_per_unit = 1.0
+# Radiation level thresholds (internal units; 100 units = 1 R/h).
+# Level N starts at threshold N; the last level extends to infinity.
+# Must contain 8 ascending positive numbers.
+# Default: [500, 1000, 2000, 3000, 4000, 5000, 6000, 6400]
+level_thresholds = [500, 1000, 2000, 3000, 4000, 5000, 6000, 6400]
+# Potion effects for each of the 8 levels: "effect:amplifier"
+# (0 = level I; vanilla effect ids such as hunger, slowness, weakness,
+# mining_fatigue, nausea, blindness, wither).
+# Level 1 (500-999, 5-10 R/h): hunger I
+# Default: ["hunger:0"]
+level_effects_1 = ["hunger:0"]
+# Level 2 (1000-1999, 10-20 R/h)
+# Default: ["hunger:0", "slowness:0"]
+level_effects_2 = ["hunger:0", "slowness:0"]
+# Level 3 (2000-2999, 20-30 R/h)
+# Default: ["hunger:1", "slowness:0", "weakness:0"]
+level_effects_3 = ["hunger:1", "slowness:0", "weakness:0"]
+# Level 4 (3000-3999, 30-40 R/h)
+# Default: ["hunger:1", "slowness:1", "weakness:0", "mining_fatigue:0"]
+level_effects_4 = ["hunger:1", "slowness:1", "weakness:0", "mining_fatigue:0"]
+# Level 5 (4000-4999, 40-50 R/h)
+# Default: ["hunger:1", "slowness:1", "weakness:1", "mining_fatigue:0", "nausea:0"]
+level_effects_5 = ["hunger:1", "slowness:1", "weakness:1", "mining_fatigue:0", "nausea:0"]
+# Level 6 (5000-5999, 50-60 R/h)
+# Default: ["hunger:2", "slowness:1", "weakness:1", "mining_fatigue:1", "nausea:0", "blindness:0"]
+level_effects_6 = ["hunger:2", "slowness:1", "weakness:1", "mining_fatigue:1", "nausea:0", "blindness:0"]
+# Level 7 (6000-6399, 60-64 R/h)
+# Default: ["hunger:2", "slowness:2", "weakness:1", "mining_fatigue:1", "nausea:1", "blindness:0", "wither:0"]
+level_effects_7 = ["hunger:2", "slowness:2", "weakness:1", "mining_fatigue:1", "nausea:1", "blindness:0", "wither:0"]
+# Level 8 (6400+, 64+ R/h)
+# Default: ["hunger:2", "slowness:2", "weakness:2", "mining_fatigue:2", "nausea:1", "blindness:0", "wither:1"]
+level_effects_8 = ["hunger:2", "slowness:2", "weakness:2", "mining_fatigue:2", "nausea:1", "blindness:0", "wither:1"]
+# Duration of one applied level effect, in ticks (20 ticks = 1 second).
+# Default: 40
+effect_duration_ticks = 40
+# Radiation removed by eating one food item (only at or above level 1).
+# Default: 10
+food_reduction = 10
 
 # Hazmat suit: radiation protection armor (leather base, lead ingot in the recipe).
 [hazmat]
@@ -93,3 +131,80 @@ oxygen_damage_per_second = 1
 # World name.
 # Default: ["world"]
 space_entry_worlds = ["world"]
+
+
+# ==================================================================
+# MESSAGES
+# ==================================================================
+
+# radiation section. Placeholders: %amount%, %dose%, %rate%, %star%,
+# %player%, %value%, %roentgen%, %percent%.
+[messages_ru.radiation]
+# Default: <green>✔ -%amount% Радиации (съедена еда)</green>
+food_reduction = "<green>✔ -%amount% Радиации (съедена еда)</green>"
+# Default: <white>D: <yellow>%dose%<white> мЗв R: <yellow>%rate%<white> мЗв/т%star%
+dosimeter = "<white>D: <yellow>%dose%<white> мЗв R: <yellow>%rate%<white> мЗв/т%star%"
+# Default: <dark_red>❌ <red>Использование: <white>/ui setrad <gray><player> <value>
+setrad_usage = "<dark_red>❌ <red>Использование: <white>/ui setrad <gray><player> <value>"
+# Default: <dark_red>❌ <red>Игрок <yellow>%player%<red> не в сети или не существует!
+setrad_player_not_found = "<dark_red>❌ <red>Игрок <yellow>%player%<red> не в сети или не существует!"
+# Default: <dark_red>❌ <red>Значение радиации должно быть положительным числом!
+setrad_value_positive = "<dark_red>❌ <red>Значение радиации должно быть положительным числом!"
+# Default: <dark_red>❌ <red>Неверное значение: <white>%value%
+setrad_invalid_number = "<dark_red>❌ <red>Неверное значение: <white>%value%"
+# Default: <green>✔ <white>Радиация игрока <yellow>%player%<white> установлена на <yellow>%value% <gray>(<white>%roentgen% r/h<gray>)
+setrad_success = "<green>✔ <white>Радиация игрока <yellow>%player%<white> установлена на <yellow>%value% <gray>(<white>%roentgen% r/h<gray>)"
+# Default: <green>☢</green> <white>Просмотр радиации (админ): </white><green>ВКЛ</green> <gray>(показания дозиметра перекрыты, отмечено <red>*</red>)</gray>
+radview_enabled = "<green>☢</green> <white>Просмотр радиации (админ): </white><green>ВКЛ</green> <gray>(показания дозиметра перекрыты, отмечено <red>*</red>)</gray>"
+# Default: <red>☢</red> <white>Просмотр радиации (админ): </white><red>ВЫКЛ</red>
+radview_disabled = "<red>☢</red> <white>Просмотр радиации (админ): </white><red>ВЫКЛ</red>"
+# Default: <i:false><white>Хазмат-шлем *</white>
+hazmat_helmet = "<i:false><white>Хазмат-шлем *</white>"
+# Default: <i:false><white>Хазмат-нагрудник *</white>
+hazmat_chestplate = "<i:false><white>Хазмат-нагрудник *</white>"
+# Default: <i:false><white>Хазмат-штаны *</white>
+hazmat_leggings = "<i:false><white>Хазмат-штаны *</white>"
+# Default: <i:false><white>Хазмат-ботинки *</white>
+hazmat_boots = "<i:false><white>Хазмат-ботинки *</white>"
+# Default: <i:false><white>Хазмат-деталь *</white>
+hazmat_piece = "<i:false><white>Хазмат-деталь *</white>"
+# Default: <i:false><gray>Защитный костюм от радиации.</gray>
+hazmat_lore_1 = "<i:false><gray>Защитный костюм от радиации.</gray>"
+# Default: <i:false><gray>Каждая надетая часть: -%percent%% входящей радиации.</gray>
+hazmat_lore_2 = "<i:false><gray>Каждая надетая часть: -%percent%% входящей радиации.</gray>"
+
+# radiation section. Placeholders: %amount%, %dose%, %rate%, %star%,
+# %player%, %value%, %roentgen%, %percent%.
+[messages.radiation]
+# Default: <green>✔ -%amount% Radiation (ate food)</green>
+food_reduction = "<green>✔ -%amount% Radiation (ate food)</green>"
+# Default: <white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv/t%star%
+dosimeter = "<white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv/t%star%"
+# Default: <dark_red>❌ <red>Usage: <white>/ui setrad <gray><player> <value>
+setrad_usage = "<dark_red>❌ <red>Usage: <white>/ui setrad <gray><player> <value>"
+# Default: <dark_red>❌ <red>Player <yellow>%player%<red> is offline or not exist!
+setrad_player_not_found = "<dark_red>❌ <red>Player <yellow>%player%<red> is offline or not exist!"
+# Default: <dark_red>❌ <red>Radiation value must be a positive number!
+setrad_value_positive = "<dark_red>❌ <red>Radiation value must be a positive number!"
+# Default: <dark_red>❌ <red>Incorrect value: <white>%value%
+setrad_invalid_number = "<dark_red>❌ <red>Incorrect value: <white>%value%"
+# Default: <green>✔ <white>Player radiation <yellow>%player%<white> was set to <yellow>%value% <gray>(<white>%roentgen% r/h<gray>)
+setrad_success = "<green>✔ <white>Player radiation <yellow>%player%<white> was set to <yellow>%value% <gray>(<white>%roentgen% r/h<gray>)"
+# Default: <green>☢</green> <white>Admin radiation view: </white><green>ON</green> <gray>(dosimeter readout overridden, marked with <red>*</red>)</gray>
+radview_enabled = "<green>☢</green> <white>Admin radiation view: </white><green>ON</green> <gray>(dosimeter readout overridden, marked with <red>*</red>)</gray>"
+# Default: <red>☢</red> <white>Admin radiation view: </white><red>OFF</red>
+radview_disabled = "<red>☢</red> <white>Admin radiation view: </white><red>OFF</red>"
+# Default: <i:false><white>Hazmat Helmet *</white>
+hazmat_helmet = "<i:false><white>Hazmat Helmet *</white>"
+# Default: <i:false><white>Hazmat Chestplate *</white>
+hazmat_chestplate = "<i:false><white>Hazmat Chestplate *</white>"
+# Default: <i:false><white>Hazmat Leggings *</white>
+hazmat_leggings = "<i:false><white>Hazmat Leggings *</white>"
+# Default: <i:false><white>Hazmat Boots *</white>
+hazmat_boots = "<i:false><white>Hazmat Boots *</white>"
+# Default: <i:false><white>Hazmat Piece *</white>
+hazmat_piece = "<i:false><white>Hazmat Piece *</white>"
+# Default: <i:false><gray>Protective suit against radiation.</gray>
+hazmat_lore_1 = "<i:false><gray>Protective suit against radiation.</gray>"
+# Default: <i:false><gray>Each worn piece: -%percent%% incoming radiation.</gray>
+hazmat_lore_2 = "<i:false><gray>Each worn piece: -%percent%% incoming radiation.</gray>"

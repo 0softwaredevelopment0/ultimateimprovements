@@ -1,7 +1,9 @@
 package com.ultimateimprovements.mechanics.environment.radiation;
 
+import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.DatabaseManager;
+import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 
 import org.bukkit.*;
@@ -28,7 +30,9 @@ import org.bukkit.potion.PotionEffectType;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -98,6 +102,34 @@ public class RadiationManager implements Listener {
     private int spaceIntervalTicks;
     private int spaceSecondCounter = 0;
 
+    // =========================
+    // RADIATION LEVELS (config: radiation.level_thresholds / level_effects_N)
+    // =========================
+    // 100 internal units = 1 R/h (see /ui setrad). Level N covers
+    // [threshold[N - 1], threshold[N]); the last level extends to infinity.
+    private static final int LEVEL_COUNT = 8;
+    private static final int[] DEFAULT_LEVEL_THRESHOLDS = {
+            500, 1000, 2000, 3000, 4000, 5000, 6000, 6400
+    };
+    private static final String[][] DEFAULT_LEVEL_EFFECTS = {
+            {"hunger:0"},
+            {"hunger:0", "slowness:0"},
+            {"hunger:1", "slowness:0", "weakness:0"},
+            {"hunger:1", "slowness:1", "weakness:0", "mining_fatigue:0"},
+            {"hunger:1", "slowness:1", "weakness:1", "mining_fatigue:0", "nausea:0"},
+            {"hunger:2", "slowness:1", "weakness:1", "mining_fatigue:1", "nausea:0", "blindness:0"},
+            {"hunger:2", "slowness:2", "weakness:1", "mining_fatigue:1", "nausea:1",
+                    "blindness:0", "wither:0"},
+            {"hunger:2", "slowness:2", "weakness:2", "mining_fatigue:2", "nausea:1",
+                    "blindness:0", "wither:1"}
+    };
+    private int[] levelThresholds = DEFAULT_LEVEL_THRESHOLDS.clone();
+    private List<List<EffectSpec>> levelEffects = List.of();
+    private int effectDurationTicks = 40;
+    private int foodReduction = 10;
+
+    private record EffectSpec(PotionEffectType type, int amplifier) {}
+
     private void loadConfig() {
         FileConfiguration cfg = Main.getInstance().getConfig();
 
@@ -118,6 +150,106 @@ public class RadiationManager implements Listener {
         reactorMeltdownFarRad = cfg.getInt("radiation.reactor_meltdown_far", 3200);
         spaceRadiation = cfg.getInt("radiation.space_radiation", 199);
         spaceIntervalTicks = Math.max(1, cfg.getInt("radiation.space_interval_ticks", 200));
+        effectDurationTicks = Math.max(1, cfg.getInt("radiation.effect_duration_ticks", 40));
+        foodReduction = Math.max(0, cfg.getInt("radiation.food_reduction", 10));
+        loadLevels(cfg);
+    }
+
+    private void loadLevels(FileConfiguration cfg) {
+        List<Integer> configuredThresholds = cfg.getIntegerList("radiation.level_thresholds");
+        if (isValidThresholds(configuredThresholds)) {
+            levelThresholds = new int[LEVEL_COUNT];
+            for (int i = 0; i < LEVEL_COUNT; i++) {
+                levelThresholds[i] = configuredThresholds.get(i);
+            }
+        } else {
+            levelThresholds = DEFAULT_LEVEL_THRESHOLDS.clone();
+            ConsoleLogger.warn("[Radiation] 'radiation.level_thresholds' must contain "
+                    + LEVEL_COUNT + " ascending non-negative numbers — using defaults.");
+        }
+
+        List<List<EffectSpec>> loaded = new ArrayList<>(LEVEL_COUNT);
+        for (int level = 0; level < LEVEL_COUNT; level++) {
+            String key = "radiation.level_effects_" + (level + 1);
+            List<String> raw = cfg.isSet(key)
+                    ? cfg.getStringList(key)
+                    : List.of(DEFAULT_LEVEL_EFFECTS[level]);
+            List<EffectSpec> specs = new ArrayList<>();
+            for (String entry : raw) {
+                EffectSpec spec = parseEffect(key, entry);
+                if (spec != null) specs.add(spec);
+            }
+            loaded.add(List.copyOf(specs));
+        }
+        levelEffects = List.copyOf(loaded);
+    }
+
+    private static boolean isValidThresholds(List<Integer> values) {
+        if (values == null || values.size() != LEVEL_COUNT) return false;
+        int previous = -1;
+        for (int i = 0; i < values.size(); i++) {
+            Integer value = values.get(i);
+            if (value == null || value < 0) return false;
+            if (i == 0) {
+                if (value <= 0) return false;
+            } else if (value <= previous) {
+                return false;
+            }
+            previous = value;
+        }
+        return true;
+    }
+
+    /** Parses an effect entry in the form {@code effect:amplifier} (e.g. {@code wither:1}). */
+    private static EffectSpec parseEffect(String configKey, String entry) {
+        if (entry == null || entry.isBlank()) return null;
+        String text = entry.trim();
+        int amplifier = 0;
+        String name = text;
+        int colon = text.lastIndexOf(':');
+        if (colon > 0) {
+            name = text.substring(0, colon).trim();
+            String ampText = text.substring(colon + 1).trim();
+            try {
+                amplifier = Integer.parseInt(ampText);
+            } catch (NumberFormatException e) {
+                ConsoleLogger.warn("[Radiation] " + configKey + ": invalid amplifier in '"
+                        + entry + "' — entry skipped.");
+                return null;
+            }
+        }
+        if (amplifier < 0 || amplifier > 255) {
+            ConsoleLogger.warn("[Radiation] " + configKey + ": amplifier out of range (0..255) in '"
+                    + entry + "' — entry skipped.");
+            return null;
+        }
+        PotionEffectType type = resolveEffect(name);
+        if (type == null) {
+            ConsoleLogger.warn("[Radiation] " + configKey + ": unknown effect '" + name
+                    + "' — entry skipped.");
+            return null;
+        }
+        return new EffectSpec(type, amplifier);
+    }
+
+    /** Resolves a potion effect by registry key (accepts {@code wither} and {@code minecraft:wither}). */
+    private static PotionEffectType resolveEffect(String name) {
+        if (name == null || name.isBlank()) return null;
+        String key = name.trim().toLowerCase(Locale.ROOT);
+        if (key.startsWith("minecraft:")) key = key.substring("minecraft:".length());
+        try {
+            for (PotionEffectType type : Registry.POTION_EFFECT_TYPE) {
+                if (type.getKey().getKey().equalsIgnoreCase(key)) return type;
+            }
+        } catch (Exception e) {
+            ConsoleLogger.warn("[Radiation] Effect registry lookup failed: " + e.getMessage());
+        }
+        return null;
+    }
+
+    /** First radiation value at which level 1 (and food/kill thresholds) starts. */
+    private int firstLevelThreshold() {
+        return levelThresholds.length > 0 ? levelThresholds[0] : 500;
     }
 
     public void reloadConfig() {
@@ -394,62 +526,19 @@ public class RadiationManager implements Listener {
             if (player.isDead() || player.getHealth() <= 0) continue;
 
             double rad = radiationMap.getOrDefault(player.getUniqueId(), 0.0);
-            if (rad < 500) continue;
+            if (rad < levelThresholds[0]) continue;
 
-            int duration = 40; // 2 seconds
-
-            if (rad < 1000) {
-                // Level 1: 500-999 (~1-10 R/h) - Almost nothing
-                giveEffect(player, PotionEffectType.HUNGER, duration, 0);
-            } else if (rad < 2000) {
-                // Level 2: 1000-1999 (~10-20 R/h) - Slight
-                giveEffect(player, PotionEffectType.HUNGER, duration, 1);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 0);
-            } else if (rad < 3000) {
-                // Level 3: 2000-2999 (~20-30 R/h) - Low
-                giveEffect(player, PotionEffectType.HUNGER, duration, 2);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 1);
-                giveEffect(player, PotionEffectType.WEAKNESS, duration, 0);
-            } else if (rad < 4000) {
-                // Level 4: 3000-3999 (~30-40 R/h) - Normal
-                giveEffect(player, PotionEffectType.HUNGER, duration, 3);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 2);
-                giveEffect(player, PotionEffectType.WEAKNESS, duration, 1);
-                giveEffect(player, PotionEffectType.MINING_FATIGUE, duration, 0);
-            } else if (rad < 5000) {
-                // Level 5: 4000-4999  (~40-50 R/h) - High
-                giveEffect(player, PotionEffectType.HUNGER, duration, 4);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 3);
-                giveEffect(player, PotionEffectType.WEAKNESS, duration, 2);
-                giveEffect(player, PotionEffectType.MINING_FATIGUE, duration, 1);
-                giveEffect(player, PotionEffectType.NAUSEA, duration, 0);
-            } else if (rad < 6000) {
-                // Level 6: 5000-5999 (~50-60 R/h) - Increased
-                giveEffect(player, PotionEffectType.HUNGER, duration, 5);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 4);
-                giveEffect(player, PotionEffectType.WEAKNESS, duration, 3);
-                giveEffect(player, PotionEffectType.MINING_FATIGUE, duration, 2);
-                giveEffect(player, PotionEffectType.NAUSEA, duration, 1);
-                giveEffect(player, PotionEffectType.BLINDNESS, duration, 0); // You're officially blind
-            } else if (rad < 7000) {
-                // Level 7: 6000-6999 (~60-70 R/h) - Amplified
-                giveEffect(player, PotionEffectType.HUNGER, duration, 6);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 5);
-                giveEffect(player, PotionEffectType.WEAKNESS, duration, 4);
-                giveEffect(player, PotionEffectType.MINING_FATIGUE, duration, 3);
-                giveEffect(player, PotionEffectType.NAUSEA, duration, 2);
-                giveEffect(player, PotionEffectType.BLINDNESS, duration, 1);
-                giveEffect(player, PotionEffectType.WITHER, duration, 0); // You're in big trouble
-            } else {
-                // Level 8: 7000+ (70+ R/h) - Extreme
-                giveEffect(player, PotionEffectType.HUNGER, duration, 7);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 6);
-                giveEffect(player, PotionEffectType.WEAKNESS, duration, 5);
-                giveEffect(player, PotionEffectType.MINING_FATIGUE, duration, 4);
-                giveEffect(player, PotionEffectType.NAUSEA, duration, 3);
-                giveEffect(player, PotionEffectType.BLINDNESS, duration, 2);
-                giveEffect(player, PotionEffectType.WITHER, duration, 1);
-                giveEffect(player, PotionEffectType.INSTANT_DAMAGE, duration, 0); // You're cooked...
+            int levelIndex = 0;
+            for (int i = 1; i < levelThresholds.length; i++) {
+                if (rad >= levelThresholds[i]) {
+                    levelIndex = i;
+                } else {
+                    break;
+                }
+            }
+            if (levelIndex >= levelEffects.size()) continue;
+            for (EffectSpec spec : levelEffects.get(levelIndex)) {
+                giveEffect(player, spec.type(), effectDurationTicks, spec.amplifier());
             }
         }
     }
@@ -465,7 +554,7 @@ public class RadiationManager implements Listener {
     public static void onPlayerKill(Player killer) {
         if (instance == null || !instance.enabled) return;
         double rad = instance.radiationMap.getOrDefault(killer.getUniqueId(), 0.0);
-        if (rad >= 500) {
+        if (rad >= instance.firstLevelThreshold()) {
             addRadiation(killer, -instance.killReduction);
         }
     }
@@ -473,7 +562,7 @@ public class RadiationManager implements Listener {
     public static void onMobKill(Player killer) {
         if (instance == null || !instance.enabled) return;
         double rad = instance.radiationMap.getOrDefault(killer.getUniqueId(), 0.0);
-        if (rad >= 500) {
+        if (rad >= instance.firstLevelThreshold()) {
             addRadiation(killer, -instance.killReduction);
         }
     }
@@ -508,11 +597,14 @@ public class RadiationManager implements Listener {
         if (!item.getType().isEdible()) return;
 
         double rad = radiationMap.getOrDefault(player.getUniqueId(), 0.0);
-        if (rad >= 500) {
-            int reduction = 10;
+        if (rad >= firstLevelThreshold()) {
+            int reduction = foodReduction;
             radiationMap.put(player.getUniqueId(), Math.max(0.0, rad - reduction));
             // Action bar, not chat: eating is frequent and a chat line per meal is spam.
-            player.sendActionBar(MessageUtil.parse("<green>✔ -10 Radiation (ate food)</green>"));
+            String message = MessagesManager.getString("radiation.food_reduction",
+                    "<green>✔ -%amount% Radiation (ate food)</green>");
+            player.sendActionBar(MessageUtil.parse(
+                    message.replace("%amount%", String.valueOf(reduction))));
         }
     }
 

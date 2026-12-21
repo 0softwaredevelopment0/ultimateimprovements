@@ -91,9 +91,13 @@ public final class MiscSubcommand {
         }
         RadiationManager.setRadView(player, want);
         if (want) {
-            player.sendMessage(MessageUtil.parse("<green>☢</green> <white>Admin radiation view: </white><green>ON</green> <gray>(dosimeter readout overridden, marked with <red>*</red>)</gray>"));
+            player.sendMessage(MessageUtil.parse(MessagesManager.getString(
+                    "radiation.radview_enabled",
+                    "<green>☢</green> <white>Admin radiation view: </white><green>ON</green> <gray>(dosimeter readout overridden, marked with <red>*</red>)</gray>")));
         } else {
-            player.sendMessage(MessageUtil.parse("<red>☢</red> <white>Admin radiation view: </white><red>OFF</red>"));
+            player.sendMessage(MessageUtil.parse(MessagesManager.getString(
+                    "radiation.radview_disabled",
+                    "<red>☢</red> <white>Admin radiation view: </white><red>OFF</red>")));
         }
         return true;
     }

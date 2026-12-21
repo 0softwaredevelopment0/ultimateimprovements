@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.environment.radiation;
 
+import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
@@ -106,9 +107,12 @@ public class DosimeterTask extends BukkitRunnable {
                 double rateMs = LAST_RATE.getOrDefault(player.getUniqueId(), 0.0) * msPerUnit;
 
                 String star = radView ? "<red>*" : "";
-                player.sendActionBar(MessageUtil.parse(String.format(Locale.US,
-                        "<white>D: <yellow>%.1f<white> mSv R: <yellow>%.2f<white> mSv/t%s",
-                        doseMs, rateMs, star)));
+                String message = MessagesManager.getString("radiation.dosimeter",
+                        "<white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv/t%star%");
+                player.sendActionBar(MessageUtil.parse(message
+                        .replace("%dose%", String.format(Locale.US, "%.1f", doseMs))
+                        .replace("%rate%", String.format(Locale.US, "%.2f", rateMs))
+                        .replace("%star%", star)));
             } catch (Exception ignored) {
                 // Never let a readout error kill the task.
             }

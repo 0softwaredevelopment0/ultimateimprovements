@@ -3,6 +3,21 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.13] - 2026-12-21
+
+### Changed
+- **Radiation levels and effects are configurable**: `[radiation]` in
+  `UI-Shared.toml` now has `level_thresholds`, `level_effects_1` …
+  `level_effects_8`, `effect_duration_ticks` and `food_reduction`. Default
+  levels run from 500 to 6400 units (5 to 64+ R/h), with the top level aligned
+  to the reactor meltdown threshold; effect lists scale gradually instead of
+  stacking extreme amplifiers and the instant-damage effect was removed.
+  Kill and food thresholds follow the first level threshold automatically.
+- **Radiation messages moved to config**: food reduction action bar,
+  Dosimeter readout, Hazmat item names/lore, `/ui setrad` responses and
+  `/ui radview` on/off messages now live under `[messages.radiation]` and
+  `[messages_ru.radiation]` in `UI-Shared.toml` instead of being hardcoded.
+
 ## [1.45.0-alpha.12] - 2026-12-21
 
 ### Changed

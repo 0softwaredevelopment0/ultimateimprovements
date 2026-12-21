@@ -4,9 +4,13 @@ UltimateImprovements includes player utilities, chat/display systems, environmen
 
 ## Radiation
 
-The radiation system exposes the following severity progression:
-
-**Safe → Mild → Moderate → High → Critical → Deadly → Lethal**
+Radiation is measured in internal units (100 units = 1 R/h). Below the first
+threshold (500 units, 5 R/h) the player is safe. Above it, eight severity
+levels apply escalating potion effects: 500, 1000, 2000, 3000, 4000, 5000,
+6000 and 6400 units (5 to 64+ R/h). The highest level starts at 6400 units,
+matching the reactor meltdown radiation values. Thresholds and the effect list
+of every level (`level_thresholds`, `level_effects_1` … `level_effects_8`,
+`effect_duration_ticks`) are configured in `UI-Shared.toml` under `[radiation]`.
 
 Documented exposure sources include:
 
@@ -20,12 +24,12 @@ Documented exposure sources include:
 - Each Hazmat Suit armor piece reduces radiation exposure by 20%.
 - A full four-piece set therefore provides 80% reduction.
 - A Dosimeter reports radiation level in the action bar.
-- Eating can lower radiation by 10 when the player's radiation is at or above the documented threshold (200).
+- Eating lowers radiation by the configured `radiation.food_reduction` amount (default 10) when the player's radiation is at or above the first level threshold (default 500).
 - Administrators can enable a persistent overlay with **/ui radview on** and disable it with **/ui radview off**.
 
 The overlay uses the Dosimeter-style readout and is controlled by **ui.command.radview**.
 
-Radiation-related values and sources are configured in the relevant shared/structure TOML files. The player-facing radiation level can be inspected and administered with the radiation commands; check **/ui help** for the currently registered forms.
+Radiation-related values and sources are configured in the relevant shared/structure TOML files. Player-facing radiation texts (food reduction, dosimeter readout, Hazmat item names/lore, and `/ui setrad` / `/ui radview` responses) live under `[messages.radiation]` and `[messages_ru.radiation]` in `UI-Shared.toml`. The player-facing radiation level can be inspected and administered with the radiation commands; check **/ui help** for the currently registered forms.
 
 ## Homes and teleportation
 
