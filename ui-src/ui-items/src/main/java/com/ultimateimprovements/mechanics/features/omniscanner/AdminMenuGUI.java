@@ -6,6 +6,7 @@ import com.ultimateimprovements.module.ModuleManager;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.util.StatsTracker;
 import com.ultimateimprovements.util.ConsoleLogger;
+import com.ultimateimprovements.mechanics.crafting.LeadIngotCraftListener;
 import com.ultimateimprovements.mechanics.features.world.ChunkLoaderItemListener;
 import com.ultimateimprovements.mechanics.particle.ParticleAcceleratorManager;
 
@@ -353,15 +354,10 @@ public class AdminMenuGUI implements Listener {
                 "<gray>Find nearby entities.</gray>"), Keys.RADAR));
 
         // 10. Lead Ingot
-        CUSTOM_ITEMS.add(tagPdc(createNamedItem(Material.NETHERITE_INGOT,
-                "<white>Lead Ingot *</white>",
-                "<gray>Used to craft the Hazmat suit.</gray>"), Keys.LEAD_INGOT));
+        CUSTOM_ITEMS.add(LeadIngotCraftListener.createLeadIngotStack());
 
-        // 11. Hazmat suit (helmet, chestplate, leggings, boots)
-        CUSTOM_ITEMS.add(com.ultimateimprovements.mechanics.environment.radiation.HazmatManager.createPiece(Material.LEATHER_HELMET));
-        CUSTOM_ITEMS.add(com.ultimateimprovements.mechanics.environment.radiation.HazmatManager.createPiece(Material.LEATHER_CHESTPLATE));
-        CUSTOM_ITEMS.add(com.ultimateimprovements.mechanics.environment.radiation.HazmatManager.createPiece(Material.LEATHER_LEGGINGS));
-        CUSTOM_ITEMS.add(com.ultimateimprovements.mechanics.environment.radiation.HazmatManager.createPiece(Material.LEATHER_BOOTS));
+        // 11. Hazmat armor trim smithing template
+        CUSTOM_ITEMS.add(com.ultimateimprovements.mechanics.environment.radiation.HazmatManager.createTemplate());
 
         // 12. Concrete Bucket
         CUSTOM_ITEMS.add(tagPdc(createNamedItem(Material.WATER_BUCKET,

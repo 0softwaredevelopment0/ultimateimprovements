@@ -3,6 +3,37 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.15] - 2026-12-21
+
+### Changed
+- **Hazmat suit replaced by the Hazmat armor trim**: the four leather Hazmat
+  suit pieces and their recipes were removed. The plugin now registers a custom
+  trim material (`ui:hazmat`, netherite palette) and trim pattern (`ui:hazmat`,
+  silence shape) through Paper `RegistryEvents` in the UI-Datapack bootstrap —
+  no datapack files. Protection requires BOTH the material and the pattern on
+  a worn armor piece.
+- **Trim protection values**: each matching worn piece reduces all incoming
+  radiation by 24% (config `hazmat.protection_per_piece`, default 0.24, max
+  96% for four pieces); armor trim scanning defaults to 20 ticks
+  (`hazmat.scan_interval_ticks`). Protection is applied to incoming radiation
+  only, not to the stored dose.
+- **Hazmat crafting**: the new Hazmat smithing template (silence-template
+  item base) is crafted only in a Crafter from 7 diamonds + Lead Ingot +
+  iron block, and applies the trim at a smithing table with any trimmable
+  armor + Lead Ingot (repurposed as the trim addition with the
+  `provides_trim_material` component). Vanilla trim smithing recipes keep
+  working; legacy Lead Ingots are upgraded in the smithing table.
+- **Single `RadiationApi`**: all radiation sources (periodic sources, reactor
+  core/meltdown, antimatter, weapon events) go through one API that applies
+  Hazmat trim protection to positive incoming amounts; reductions (food,
+  kills) and admin setters bypass protection.
+- **Configurable radiation intervals**: added `radiation.tick_interval_ticks`
+  and `radiation.effects_interval_ticks` (defaults 20 and 10) and
+  `radiation.dosimeter_interval_ticks` (default 10); space radiation timing
+  now advances with the evaluated main-tick interval instead of assuming
+  1 second per call. Messages and config template updated for the template
+  name/lore; tests and wiki docs updated.
+
 ## [1.45.0-alpha.13] - 2026-12-21
 
 ### Changed

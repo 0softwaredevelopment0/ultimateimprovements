@@ -30,7 +30,7 @@ public class TaskManager {
         if (tasksStarted) return;
         tasksStarted = true;
 
-        radiationTask = new RadiationTask().runTaskTimer(plugin, 20L, 1L);
+        radiationTask = new RadiationTask().runTaskTimer(plugin, 1L, 1L);
         sunburnTask = new SunburnTask().runTaskTimer(plugin, 0L, 1L);
         fishingTask = FishingListener.getInstance().runTaskTimer(plugin, 1L, 1L);
 

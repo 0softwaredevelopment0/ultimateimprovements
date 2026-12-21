@@ -100,7 +100,9 @@ public class RadiationManager implements Listener {
     private int reactorMeltdownFarRad;
     private int spaceRadiation;
     private int spaceIntervalTicks;
-    private int spaceSecondCounter = 0;
+    private int spaceElapsedTicks = 0;
+    private int tickIntervalTicks = 20;
+    private int effectsIntervalTicks = 10;
 
     // =========================
     // RADIATION LEVELS (config: radiation.level_thresholds / level_effects_N)
@@ -150,6 +152,8 @@ public class RadiationManager implements Listener {
         reactorMeltdownFarRad = cfg.getInt("radiation.reactor_meltdown_far", 3200);
         spaceRadiation = cfg.getInt("radiation.space_radiation", 199);
         spaceIntervalTicks = Math.max(1, cfg.getInt("radiation.space_interval_ticks", 200));
+        tickIntervalTicks = Math.max(1, cfg.getInt("radiation.tick_interval_ticks", 20));
+        effectsIntervalTicks = Math.max(1, cfg.getInt("radiation.effects_interval_ticks", 10));
         effectDurationTicks = Math.max(1, cfg.getInt("radiation.effect_duration_ticks", 40));
         foodReduction = Math.max(0, cfg.getInt("radiation.food_reduction", 10));
         loadLevels(cfg);
@@ -257,24 +261,62 @@ public class RadiationManager implements Listener {
     }
 
     // =========================
-    // PUBLIC API
+    // PUBLIC API (use {@link RadiationApi} from callers)
     // =========================
 
-    public static void addRadiation(Player player, double amount) {
-        if (instance == null || !instance.enabled || player == null) return;
-        double current = instance.radiationMap.getOrDefault(player.getUniqueId(), 0.0);
-        instance.radiationMap.put(player.getUniqueId(), Math.max(0.0, current + amount));
+    /** Configured interval between main radiation ticks. */
+    public int getTickIntervalTicks() {
+        return tickIntervalTicks;
     }
 
-    public static void addRadiationNear(Location loc, double radius, double amount) {
+    /** Configured interval between radiation effect pulses. */
+    public int getEffectsIntervalTicks() {
+        return effectsIntervalTicks;
+    }
+
+    /**
+     * Adds positive incoming radiation scaled by the player's Hazmat trim
+     * protection. Every radiation source goes through this method (via
+     * {@link RadiationApi#addIncoming}).
+     */
+    static double addIncoming(Player player, double amount) {
+        if (instance == null || !instance.enabled || player == null || amount <= 0.0) return 0.0;
+        double protection = HazmatManager.getProtection(player);
+        double scaled = amount * (1.0 - protection);
+        if (scaled <= 0.0) return 0.0;
+        double current = instance.radiationMap.getOrDefault(player.getUniqueId(), 0.0);
+        instance.radiationMap.put(player.getUniqueId(), Math.max(0.0, current + scaled));
+        return scaled;
+    }
+
+    static void addIncomingNear(Location loc, double radius, double amount) {
         if (instance == null || !instance.enabled || loc == null || loc.getWorld() == null) return;
         double radiusSq = radius * radius;
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (player.getWorld().equals(loc.getWorld())
                     && player.getLocation().distanceSquared(loc) <= radiusSq) {
-                addRadiation(player, amount);
+                addIncoming(player, amount);
             }
         }
+    }
+
+    /** Reduces stored radiation (food, kills) — never scaled by protection. */
+    static void reduce(Player player, double amount) {
+        if (instance == null || player == null || amount <= 0.0) return;
+        double current = instance.radiationMap.getOrDefault(player.getUniqueId(), 0.0);
+        instance.radiationMap.put(player.getUniqueId(), Math.max(0.0, current - amount));
+    }
+
+    public static void addRadiation(Player player, double amount) {
+        if (amount < 0.0) {
+            reduce(player, -amount);
+        } else {
+            addIncoming(player, amount);
+        }
+    }
+
+    public static void addRadiationNear(Location loc, double radius, double amount) {
+        addIncomingNear(loc, radius, amount);
     }
 
     public static double getRadiation(Player player) {
@@ -418,6 +460,16 @@ public class RadiationManager implements Listener {
     public void tick() {
         if (!enabled) return;
 
+        // Space radiation fires once per configured tick interval; the counter
+        // advances by the actual main-tick interval so changing the interval
+        // does not desync the space source.
+        spaceElapsedTicks += tickIntervalTicks;
+        boolean fireSpace = false;
+        if (spaceElapsedTicks >= spaceIntervalTicks) {
+            spaceElapsedTicks = 0;
+            fireSpace = true;
+        }
+
         for (Player player : Bukkit.getOnlinePlayers()) {
             // Game mode does NOT matter — radiation is physics, not a privilege.
             // (Creative/Spectator are intentionally included.)
@@ -426,92 +478,68 @@ public class RadiationManager implements Listener {
             if (player.isDead() || player.getHealth() <= 0) continue;
 
             UUID uuid = player.getUniqueId();
-            double rad = radiationMap.getOrDefault(uuid, 0.0);
-            double beforeSources = rad; // snapshot for the dosimeter rate readout
+            double before = radiationMap.getOrDefault(uuid, 0.0);
 
             // =========================
             // NATURAL DECAY — proportional to the current level, 1 unit/sec at
             // 100 rad. Small doses fade slowly; large doses decay proportionally
             // faster. Floor-cut at ~0 so the value actually reaches zero.
             // =========================
-            if (rad > 0.0) {
-                rad = Math.max(0.0, rad - naturalDecay * (rad / 100.0));
+            double decayed = before;
+            if (decayed > 0.0) {
+                decayed = Math.max(0.0, decayed - naturalDecay * (decayed / 100.0));
             }
+            radiationMap.put(uuid, decayed);
 
             // =========================
+            // PERIODIC INCOMING SOURCES — summed and then passed through the
+            // single RadiationApi entry point, which applies the Hazmat trim
+            // protection to the INCOMING amount only (stored dose is not
+            // multiplied again).
+            // =========================
+            double incoming = 0.0;
+
             // ANCIENT DEBRIS IN INVENTORY — radiation × amount.
             // 1 debris → 1x rate, 64 debris → 64x rate. Bundles do NOT shield
             // (debris inside still counts), shulker boxes DO shield.
-            // =========================
             int debrisCount = countInInventory(player, Material.ANCIENT_DEBRIS);
             if (debrisCount > 0) {
-                rad += ancientDebrisRad * debrisCount;
+                incoming += ancientDebrisRad * debrisCount;
             }
 
-            // =========================
             // BASALT_DELTAS BIOME
-            // =========================
             if (player.getLocation().getBlock().getBiome() == org.bukkit.block.Biome.BASALT_DELTAS) {
-                rad += basaltDeltasRad;
+                incoming += basaltDeltasRad;
             }
 
-            // =========================
             // THE END — RADIATION UNDER OPEN SKY
             // The End has no skylight engine, so "open sky" means no block above
             // the player up to the max build height (upward block ray trace).
-            // =========================
             if (player.getWorld().getEnvironment() == World.Environment.THE_END
                     && hasNoBlocksAbove(player)) {
-                rad += endRad;
+                incoming += endRad;
             }
 
-            // =========================
             // SPACE DIMENSION — RADIATION EVERY spaceIntervalTicks
-            // Config is in TICKS (200 = 10 sec). tick() runs once per second,
-            // so the counter tracks seconds and fires when the configured tick
-            // interval has elapsed. The old code compared ticks to seconds and
-            // fired 20x too rarely.
-            // =========================
-            if (com.ultimateimprovements.space.SpaceManager.isInSpace(player.getWorld())
-                    && spaceSecondCounter * 20 >= spaceIntervalTicks) {
-                rad += spaceRadiation;
+            if (fireSpace && com.ultimateimprovements.space.SpaceManager.isInSpace(player.getWorld())) {
+                incoming += spaceRadiation;
             }
 
-            // =========================
             // ELYTRA GLIDING ADDS RADIATION (elytra_use_radiation)
-            // =========================
             if (player.isGliding()) {
-                rad += elytraUseRad;
-            }
-
-            // =========================
-            // HAZMAT SUIT — reduces INCOMING radiation by a percentage
-            // (radiation is not removed, only weakened: rad *= 1 - protection).
-            // Protection level comes from the worn hazmat pieces (0..0.8);
-            // the manager scans the armor on its own 2-second cadence.
-            // =========================
-            double protection = com.ultimateimprovements.mechanics.environment.radiation.HazmatManager.getProtection(player);
-            if (protection > 0.0) {
-                rad = Math.max(0.0, rad * (1.0 - protection));
+                incoming += elytraUseRad;
             }
 
             // The admin radiation overlay (/ui radview) is rendered by DosimeterTask
             // in the dosimeter format (with a red '*' marker) so it can override the
             // dosimeter readout — see DosimeterTask.run().
+            RadiationApi.addIncoming(player, incoming);
 
-            radiationMap.put(uuid, Math.max(0.0, rad));
-
-            // Feed the dosimeter rate readout: net gain this second (sources
-            // minus decay), so R shows what the environment is doing to the
-            // player right now, not the stored dose.
-            DosimeterTask.recordRate(uuid, rad - beforeSources);
-        }
-
-        // Space radiation counter — 1 second per tick() call; fires when the
-        // configured tick interval elapses (see tick comment above).
-        spaceSecondCounter++;
-        if (spaceSecondCounter * 20 >= spaceIntervalTicks) {
-            spaceSecondCounter = 0;
+            double after = radiationMap.getOrDefault(uuid, 0.0);
+            // Feed the dosimeter rate readout: net gain this tick interval
+            // (sources minus decay), so R shows what the environment is doing
+            // to the player right now, not the stored dose.
+            DosimeterTask.recordRate(uuid, after - before, tickIntervalTicks);
         }
     }
 
@@ -555,7 +583,7 @@ public class RadiationManager implements Listener {
         if (instance == null || !instance.enabled) return;
         double rad = instance.radiationMap.getOrDefault(killer.getUniqueId(), 0.0);
         if (rad >= instance.firstLevelThreshold()) {
-            addRadiation(killer, -instance.killReduction);
+            reduce(killer, instance.killReduction);
         }
     }
 
@@ -563,23 +591,23 @@ public class RadiationManager implements Listener {
         if (instance == null || !instance.enabled) return;
         double rad = instance.radiationMap.getOrDefault(killer.getUniqueId(), 0.0);
         if (rad >= instance.firstLevelThreshold()) {
-            addRadiation(killer, -instance.killReduction);
+            reduce(killer, instance.killReduction);
         }
     }
 
     public static void onMaceUse(Player player) {
         if (instance == null || !instance.enabled) return;
-        addRadiation(player, instance.maceUseRad);
+        addIncoming(player, instance.maceUseRad);
     }
 
     public static void onTridentUse(Player player) {
         if (instance == null || !instance.enabled) return;
-        addRadiation(player, instance.tridentUseRad);
+        addIncoming(player, instance.tridentUseRad);
     }
 
     public static void onElytraUse(Player player) {
         if (instance == null || !instance.enabled) return;
-        addRadiation(player, instance.elytraUseRad);
+        addIncoming(player, instance.elytraUseRad);
     }
 
     // =========================
@@ -599,7 +627,7 @@ public class RadiationManager implements Listener {
         double rad = radiationMap.getOrDefault(player.getUniqueId(), 0.0);
         if (rad >= firstLevelThreshold()) {
             int reduction = foodReduction;
-            radiationMap.put(player.getUniqueId(), Math.max(0.0, rad - reduction));
+            reduce(player, reduction);
             // Action bar, not chat: eating is frequent and a chat line per meal is spam.
             String message = MessagesManager.getString("radiation.food_reduction",
                     "<green>✔ -%amount% Radiation (ate food)</green>");

@@ -1,7 +1,7 @@
 package com.ultimateimprovements.space;
 
 import com.ultimateimprovements.core.Main;
-import com.ultimateimprovements.mechanics.environment.radiation.RadiationManager;
+import com.ultimateimprovements.mechanics.environment.radiation.RadiationApi;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -10,7 +10,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 /**
- * Space dimension radiation — delegates to the global {@link RadiationManager}.
+ * Space dimension radiation — delegates to the global radiation manager (via {@link RadiationApi}).
  * <p>
  * When the player dies or quits while in space, radiation is reset
  * (handled by RadiationManager's death/quit listeners, but we also
@@ -36,14 +36,14 @@ public class SpaceRadiationListener implements Listener {
         // RadiationManager already resets on death via death_reset config
         // This is a safety net for space-specific cleanup
         if (SpaceManager.isInSpace(event.getEntity())) {
-            RadiationManager.resetRadiation(event.getEntity());
+            RadiationApi.reset(event.getEntity());
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         if (SpaceManager.isInSpace(event.getPlayer())) {
-            RadiationManager.resetRadiation(event.getPlayer());
+            RadiationApi.reset(event.getPlayer());
         }
     }
 }

@@ -13,14 +13,15 @@ public class RadiationTask extends BukkitRunnable {
 
         tick++;
 
-        // Main radiation tick (every 20 ticks = 1 sec)
-        // natural decay, ancient debris, biomes, dosimeter
-        if (tick % 20 == 0) {
+        // Main radiation tick (default every 20 ticks = 1 sec).
+        int mainInterval = Math.max(1, rad.getTickIntervalTicks());
+        if (tick % mainInterval == 0) {
             rad.tick();
         }
 
-        // Radiation effects (every 10 ticks = 0.5 sec, like in the datapack)
-        if (tick % 10 == 0) {
+        // Radiation effects (default every 10 ticks = 0.5 sec).
+        int effectsInterval = Math.max(1, rad.getEffectsIntervalTicks());
+        if (tick % effectsInterval == 0) {
             rad.tickEffects();
         }
     }

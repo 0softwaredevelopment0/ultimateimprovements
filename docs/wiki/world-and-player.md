@@ -21,15 +21,29 @@ Documented exposure sources include:
 
 ### Protection and measurement
 
-- Each Hazmat Suit armor piece reduces radiation exposure by 20%.
-- A full four-piece set therefore provides 80% reduction.
+- Hazmat protection is a custom armor trim registered by the plugin (no
+  datapack): trim material `ui:hazmat` (netherite palette) combined with trim
+  pattern `ui:hazmat` (silence shape). Only armor pieces carrying BOTH give
+  protection.
+- The Hazmat smithing template is crafted in a Crafter only (7 diamonds, 1
+  Lead Ingot in the center, 1 iron block) and applied at a smithing table with
+  any trimmable armor + a Lead Ingot as the addition item.
+- Each enabled armor-trim piece reduces all incoming radiation by 24% (max 96%
+  for a full set, so players still take some radiation). The armor trim scan
+  runs every 20 ticks by default (`hazmat.scan_interval_ticks`); per-piece
+  protection is `hazmat.protection_per_piece` (default 0.24).
+- All positive radiation sources go through `RadiationApi`; protection is
+  applied to the incoming amount only (stored dose is not multiplied again).
+- The main radiation tick, effect pulse, space check and dosimeter refresh are
+  configurable in `[radiation]` (`tick_interval_ticks`, `effects_interval_ticks`,
+  `space_interval_ticks`, `dosimeter_interval_ticks`).
 - A Dosimeter reports radiation level in the action bar.
 - Eating lowers radiation by the configured `radiation.food_reduction` amount (default 10) when the player's radiation is at or above the first level threshold (default 500).
 - Administrators can enable a persistent overlay with **/ui radview on** and disable it with **/ui radview off**.
 
 The overlay uses the Dosimeter-style readout and is controlled by **ui.command.radview**.
 
-Radiation-related values and sources are configured in the relevant shared/structure TOML files. Player-facing radiation texts (food reduction, dosimeter readout, Hazmat item names/lore, and `/ui setrad` / `/ui radview` responses) live under `[messages.radiation]` and `[messages_ru.radiation]` in `UI-Shared.toml`. The player-facing radiation level can be inspected and administered with the radiation commands; check **/ui help** for the currently registered forms.
+Radiation-related values and sources are configured in the relevant shared/structure TOML files. Player-facing radiation texts (food reduction, dosimeter readout, Hazmat template name/lore, and `/ui setrad` / `/ui radview` responses) live under `[messages.radiation]` and `[messages_ru.radiation]` in `UI-Shared.toml`. The player-facing radiation level can be inspected and administered with the radiation commands; check **/ui help** for the currently registered forms.
 
 ## Homes and teleportation
 

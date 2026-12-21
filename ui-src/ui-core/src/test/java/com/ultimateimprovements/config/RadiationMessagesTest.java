@@ -26,8 +26,7 @@ class RadiationMessagesTest {
             "setrad_usage", "setrad_player_not_found", "setrad_value_positive",
             "setrad_invalid_number", "setrad_success",
             "radview_enabled", "radview_disabled",
-            "hazmat_helmet", "hazmat_chestplate", "hazmat_leggings",
-            "hazmat_boots", "hazmat_piece", "hazmat_lore_1", "hazmat_lore_2"
+            "hazmat_template", "hazmat_template_lore_1", "hazmat_template_lore_2"
     };
 
     private static Map<String, Object> root() throws Exception {
@@ -67,7 +66,7 @@ class RadiationMessagesTest {
             assertTrue(success.contains("%player%"));
             assertTrue(success.contains("%value%"));
             assertTrue(success.contains("%roentgen%"));
-            assertTrue(String.valueOf(messages.get("hazmat_lore_2")).contains("%percent%"));
+            assertTrue(String.valueOf(messages.get("hazmat_template_lore_2")).contains("%percent%"));
         }
     }
 
@@ -87,5 +86,20 @@ class RadiationMessagesTest {
         }
         assertEquals(10L, radiation.get("food_reduction"));
         assertEquals(40L, radiation.get("effect_duration_ticks"));
+        assertEquals(20L, radiation.get("tick_interval_ticks"));
+        assertEquals(10L, radiation.get("effects_interval_ticks"));
+        assertEquals(10L, radiation.get("dosimeter_interval_ticks"));
+    }
+
+    @Test
+    @DisplayName("Bundled hazmat defaults: 20-tick scan and 24% per piece, no full-suit bonus")
+    void bundledHazmatDefaults() throws Exception {
+        Map<String, Object> root = root();
+        Map<String, Object> hazmat = (Map<String, Object>) root.get("hazmat");
+        assertNotNull(hazmat, "hazmat section missing");
+        assertEquals(true, hazmat.get("enabled"));
+        assertEquals(20L, hazmat.get("scan_interval_ticks"));
+        assertEquals(0.24, ((Number) hazmat.get("protection_per_piece")).doubleValue(), 0.0001);
+        assertTrue(!hazmat.containsKey("full_suit_bonus"), "full_suit_bonus must be removed");
     }
 }
