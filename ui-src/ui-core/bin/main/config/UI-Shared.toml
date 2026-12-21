@@ -43,11 +43,9 @@ reactor_pressure_radiation = 600
 reactor_meltdown_close = 6400
 # Default: 3200
 reactor_meltdown_far = 3200
-# Default: 199
-space_radiation = 199
-# Interval in ticks (20 ticks = 1 second).
-# Default: 200
-space_interval_ticks = 200
+# Radiation added in the space dimension every main radiation tick.
+# Default: 10
+space_radiation = 10
 # Main radiation tick interval in ticks (sources, decay).
 # Default: 20
 tick_interval_ticks = 20
@@ -94,9 +92,10 @@ level_effects_8 = ["hunger:2", "slowness:2", "weakness:2", "mining_fatigue:2", "
 # Duration of one applied level effect, in ticks (20 ticks = 1 second).
 # Default: 40
 effect_duration_ticks = 40
-# Radiation removed by eating one food item (only at or above level 1).
-# Default: 10
-food_reduction = 10
+# Multiplier applied to the radiation removed by eating food (only at or
+# above level 1): reduction = (nutrition + saturation) × multiplier.
+# Default: 1.0
+food_reduction_multiplier = 1.0
 
 # Hazmat armor trim: worn pieces with BOTH the ui:hazmat trim material and the
 # ui:hazmat trim pattern reduce incoming radiation. Each piece: -24% (max 96%).

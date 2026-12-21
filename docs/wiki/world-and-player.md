@@ -40,7 +40,7 @@ Documented exposure sources include:
   is applied every main radiation tick while the player is in the space
   dimension.
 - A Dosimeter reports radiation level in the action bar.
-- Eating lowers radiation by the configured `radiation.food_reduction` amount (default 10) when the player's radiation is at or above the first level threshold (default 500).
+- Eating lowers radiation by `(nutrition + saturation) × radiation.food_reduction_multiplier` when the player's radiation is at or above the first level threshold (default 500). Nutrition and saturation come from the consumed item's `minecraft:food` component; the multiplier defaults to 1.0 and fractional reductions are kept.
 - Administrators can enable a persistent overlay with **/ui radview on** and disable it with **/ui radview off**.
 
 The overlay uses the Dosimeter-style readout and is controlled by **ui.command.radview**.

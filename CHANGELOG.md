@@ -3,6 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.17] - 2026-12-22
+
+### Changed
+- **Food radiation reduction scales with the food's value**: eating now
+  removes `(nutrition + saturation) × radiation.food_reduction_multiplier`
+  (default 1.0) instead of a fixed 10 units, using the consumed item's
+  `minecraft:food` component. The reduction still applies only at or above
+  the first radiation level threshold, keeps fractional values, is capped at
+  the player's current radiation, and is shown trimmed in the action bar.
+  The obsolete `radiation.food_reduction` key is removed from existing
+  UI-Shared configs on load and replaced by `food_reduction_multiplier`.
+
 ## [1.45.0-alpha.16] - 2026-12-21
 
 ### Changed

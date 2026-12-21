@@ -568,6 +568,24 @@ public final class AddonConfigManager {
      * @return number of upgraded values
      */
     /**
+     * Drops the obsolete fixed {@code radiation.food_reduction} value from
+     * older UI-Shared configs. Eating now removes radiation equal to the
+     * food's own {@code (nutrition + saturation)} scaled by
+     * {@code radiation.food_reduction_multiplier}; the bundled template
+     * repair installs the new key, and the old one would otherwise linger
+     * unused in the file. Idempotent once the old key is gone.
+     *
+     * @return number of removed keys
+     */
+    private static int upgradeSharedRadiationFood(YamlConfiguration view) {
+        if (!view.isSet("radiation.food_reduction")) return 0;
+        view.set("radiation.food_reduction", null);
+        ConsoleLogger.info("[Config/UI-Shared] Removed obsolete radiation.food_reduction "
+                + "(use radiation.food_reduction_multiplier)");
+        return 1;
+    }
+
+    /**
      * UI-AI trigger list upgrade. Alpha.1 shipped {@code ["ai", "дипсик"]};
      * alpha.4 replaced it with the English whole-word trigger list. Repair only
      * fills missing keys, so untouched installations would keep the old list and
@@ -633,6 +651,7 @@ public final class AddonConfigManager {
         if ("UI-Essentials".equals(addon)) return upgradePowerMessages(view);
         if ("UI-Auth".equals(addon)) return upgradeAuthUsageLine(view) + upgradeAuthPasswordLength(view);
         if ("UI-Datapack".equals(addon)) return upgradeDatapackWorldgenOverrides(view);
+        if ("UI-Shared".equals(addon)) return upgradeSharedRadiationFood(view);
         if (!"UI-Core".equals(addon)) return 0;
         int upgraded = 0;
         for (String root : new String[]{"messages", "messages_ru"}) {

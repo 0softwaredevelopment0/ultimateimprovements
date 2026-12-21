@@ -465,7 +465,7 @@ final class ConfigRules {
             stringList("radiation.level_effects_7"),
             stringList("radiation.level_effects_8"),
             integer("radiation.effect_duration_ticks", 1, 1200),
-            integer("radiation.food_reduction", 0, Integer.MAX_VALUE),
+            dbl("radiation.food_reduction_multiplier", 0.0, 1000.0),
             integer("radiation.tick_interval_ticks", 1, 1200),
             integer("radiation.effects_interval_ticks", 1, 1200),
             integer("radiation.dosimeter_interval_ticks", 1, 1200),
