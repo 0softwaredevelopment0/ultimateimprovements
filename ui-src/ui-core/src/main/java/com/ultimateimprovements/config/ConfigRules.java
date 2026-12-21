@@ -469,6 +469,12 @@ final class ConfigRules {
             integer("radiation.tick_interval_ticks", 1, 1200),
             integer("radiation.effects_interval_ticks", 1, 1200),
             integer("radiation.dosimeter_interval_ticks", 1, 1200),
+            integer("radiation.sneak_check_interval_ticks", 1, 1200),
+            integer("radiation.water_check_interval_ticks", 1, 1200),
+            integer("radiation.sneak_window_ticks", 1, 72000),
+            dbl("radiation.sneak_decay_multiplier", 1.0, 100.0),
+            dbl("radiation.water_decay_multiplier", 1.0, 100.0),
+            dbl("radiation.water_full_decay_multiplier", 1.0, 100.0),
 
             bool("hazmat.enabled"),
             integer("hazmat.scan_interval_ticks", 1, 1200),

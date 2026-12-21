@@ -13,6 +13,9 @@ public class RadiationTask extends BukkitRunnable {
 
         tick++;
 
+        // Sneak-window and water-presence checks (default every 20 ticks each).
+        rad.tickEnvironmentChecks(tick);
+
         // Main radiation tick (default every 20 ticks = 1 sec).
         int mainInterval = Math.max(1, rad.getTickIntervalTicks());
         if (tick % mainInterval == 0) {
