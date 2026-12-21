@@ -3,6 +3,13 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.45.0-alpha.12] - 2026-12-21
+
+### Changed
+- **Discord invite links**: replaced `https://dsc.gg/softwaredev` with
+  `https://discord.com/invite/ASfVV3gCcM` in the bundled UI-Core config
+  defaults and the punishment message fallback.
+
 ## [1.45.0-alpha.11] - 2026-12-21
 
 ### Fixed
