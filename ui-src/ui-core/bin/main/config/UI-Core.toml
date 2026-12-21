@@ -32,6 +32,15 @@ commands_enabled = false
 # Default: 5
 read_timeout_sec = 5
 
+# Anonymous usage statistics sent to bStats
+# (https://bstats.org/plugin/bukkit/UltimateImprovements). Only aggregate server
+# data is collected (software, Minecraft/Java version, plugin version, ...).
+# Server owners can also opt out globally via plugins/bStats/config.yml.
+[bstats]
+# Master switch for bStats metrics reporting (true = enabled).
+# Default: true
+enabled = true
+
 # Diagnostic console logging. Everything here is OFF by default: the messages
 # are useful while debugging structures/energy rebuilds, but they repeat on
 # every world load and on every delayed rebuild pass, so they spam the startup

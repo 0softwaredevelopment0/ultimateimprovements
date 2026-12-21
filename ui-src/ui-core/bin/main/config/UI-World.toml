@@ -125,14 +125,14 @@ ancient = 0.5
 # Default: "range"
 mode = "range"
 # Cooldown used by mode = "static".
-# Default: "30m"
-static = "30m"
+# Default: "1d"
+static = "1d"
 # Possible cooldowns picked by mode = "list".
-# Default: ["15m", "10m", "5m", "20m"]
-list = ["15m", "10m", "5m", "20m"]
+# Default: ["10h", "15h", "20h", "30h"]
+list = ["10h", "15h", "20h", "30h"]
 # Cooldown range used by mode = "range"; the exact value is picked to the second.
-# Default: "40m-50m"
-range = "40m-50m"
+# Default: "1s-2d"
+range = "1s-2d"
 
 # spawn radius section.
 [meteor.spawn_radius]

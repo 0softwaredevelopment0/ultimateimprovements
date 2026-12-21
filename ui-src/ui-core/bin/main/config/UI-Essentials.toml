@@ -576,9 +576,32 @@ safety_dangerous = "<red>Опасные блоки рядом с телепор�
 safety_separator = "<gray>, </gray>"
 
 # power section.
-# Placeholders: %action%, %seconds%, %unit%, %by_player%, %reason%, %by%, %from%
+# Placeholders: %action%, %seconds%, %unit%, %by_player%, %reason%, %by%, %from%, %command%, %player%
 [messages_ru.power]
-# ── Vanilla /stop and /restart (deprecated, console confirmation) ──
+# ── /ui stop и /ui restart (подтверждение игроком, консоль — напрямую) ──
+# Использование при неизвестном аргументе. %command%
+usage = "<gray>Использование:</gray> <white>/ui %command% [confirm|undo]</white>"
+# Запрос подтверждения у игрока. %command%, %action%
+request_prompt = "<dark_gray>[<dark_red>⚠</dark_red>]</dark_gray> <red>Запрошено: %action%.</red> <gray>Нажмите кнопку подтверждения ниже или, если кнопка не работает, введите</gray> <white>/ui %command% confirm</white> <gray>вместо неё.</gray>"
+# Кнопка подтверждения. %command%, %action%
+confirm_button = "<dark_gray>[<dark_green>✔</dark_green> <green>Подтвердить</green><dark_gray>]</dark_gray>"
+# Кнопка отмены. %command%
+undo_button = "<dark_gray>[<dark_red>❌</dark_red> <red>Отмена</red><dark_gray>]</dark_gray>"
+# Уведомление консоли о запросе игрока. %player%, %command%
+request_console = "<yellow>%player%</yellow> <gray>запросил действие сервера</gray> <white>%command%</white><gray>.</gray> <gray>Подтвердить:</gray> <white>/ui %command% confirm</white> <gray>или отменить:</gray> <white>/ui %command% undo</white><gray>.</gray>"
+# Игрок подтвердил запрос; начался обратный отсчёт. %action%
+confirm_started = "<green>✔</green> <gray>Подтверждено — сервер начинает обратный отсчёт: %action%.</gray>"
+# Ожидающий запрос или отсчёт отменён. %action%
+undo_done = "<green>✔</green> <gray>Отменено: %action%.</gray>"
+# Ошибка 034 — уже есть активное действие. %command%, %action%
+error_already_pending = "<red>Другое действие сервера уже ожидает выполнения.</red> <gray>Дождитесь его завершения или отмените командой</gray> <white>/ui %command% undo</white><gray>.</gray>"
+# Ошибка 035 — нечего подтверждать или отменять. %action%
+error_no_request = "<red>Нет ожидающего запроса «%action%» для подтверждения или отмены.</red>"
+# Причина в cancelled_auto, когда окно подтверждения истекает.
+request_timeout_reason = "окно подтверждения истекло"
+# Ручной (не плановый) отсчёт отменён игроком или консолью. %action%, %by%
+cancelled_manual = "<dark_gray>[<dark_red>⚠</dark_red>]</dark_gray> <red>Сервер %action% — отменено</red> <white>%by%</white><red>.</red>"
+# ── Vanilla /stop и /restart (устарели, подтверждение консолью) ──
 # %command%
 vanilla_deprecated = "<yellow>⚠</yellow> <gray>Команда <white>%command%</white> устарела. Используйте <hover:show_text:'<gray>Нажмите, чтобы вставить /ui stop в чат</gray>'><click:suggest_command:'/ui stop'><white>/ui stop</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Нажмите, чтобы вставить /ui restart в чат</gray>'><click:suggest_command:'/ui restart'><white>/ui restart</white></click></hover>.</gray>"
 # %player%, %command%, %seconds%
@@ -724,11 +747,6 @@ vanish_enabled = "<green>✔</green> <white>Игрок</white> <yellow>%player%<
 vanish_offline_hint = "<gray>Игрок офлайн — ваниш применится при следующем входе.</gray>"
 # Default: <red>❌</red> <white>Игрок</white> <yellow>%player%</yellow> <white>больше не скрыт.</white>
 vanish_disabled = "<red>❌</red> <white>Игрок</white> <yellow>%player%</yellow> <white>больше не скрыт.</white>"
-# Default: <red>❌ Только игроки могут использовать заметки!</red>
-notes_player_only = "<red>❌ Только игроки могут использовать заметки!</red>"
-# Permission node.
-# Default: <red>❌ У вас нет прав для использования заметок!</red>
-notes_no_permission = "<red>❌ У вас нет прав для использования заметок!</red>"
 # Speed.
 # Default: <red>❌ Только игроки могут использовать эту команду!</red>
 speed_player_only = "<red>❌ Только игроки могут использовать эту команду!</red>"
@@ -1037,8 +1055,31 @@ safety_dangerous = "<red>Dangerous blocks near the teleport: %blocks%</red>"
 safety_separator = "<gray>, </gray>"
 
 # power section.
-# Placeholders: %action%, %seconds%, %unit%, %by_player%, %reason%, %by%, %from%
+# Placeholders: %action%, %seconds%, %unit%, %by_player%, %reason%, %by%, %from%, %command%, %player%
 [messages.power]
+# ── /ui stop and /ui restart (player confirmation, console direct) ──
+# Usage for an unknown argument. %command%
+usage = "<gray>Usage:</gray> <white>/ui %command% [confirm|undo]</white>"
+# Confirmation prompt shown to the requester. %command%, %action%
+request_prompt = "<dark_gray>[<dark_red>⚠</dark_red>]</dark_gray> <red>%action% requested.</red> <gray>Click the confirm button below, or if you can't use it, type</gray> <white>/ui %command% confirm</white> <gray>instead.</gray>"
+# Clickable confirm button. %command%, %action%
+confirm_button = "<dark_gray>[<dark_green>✔</dark_green> <green>Confirm</green><dark_gray>]</dark_gray>"
+# Clickable cancel button. %command%
+undo_button = "<dark_gray>[<dark_red>❌</dark_red> <red>Cancel</red><dark_gray>]</dark_gray>"
+# Console notification when a player requests an action. %player%, %command%
+request_console = "<yellow>%player%</yellow> <gray>requested server %command%.</gray> <gray>Confirm with</gray> <white>/ui %command% confirm</white> <gray>or cancel with</gray> <white>/ui %command% undo</white><gray>.</gray>"
+# The player confirmed the request; the countdown started. %action%
+confirm_started = "<green>✔</green> <gray>Confirmed — server %action% is starting the countdown.</gray>"
+# A pending request or countdown was cancelled. %action%
+undo_done = "<green>✔</green> <gray>%action% cancelled.</gray>"
+# Error 034 — another power action is pending. %command%, %action%
+error_already_pending = "<red>Another server power action is already pending.</red> <gray>Wait for it to finish, or cancel it with</gray> <white>/ui %command% undo</white><gray>.</gray>"
+# Error 035 — nothing to confirm or undo. %action%
+error_no_request = "<red>There is no pending %action% request to confirm or cancel.</red>"
+# Reason shown by cancelled_auto when the confirmation window expires.
+request_timeout_reason = "confirmation window expired"
+# A manual (non-scheduled) countdown cancelled by a player or console. %action%, %by%
+cancelled_manual = "<dark_gray>[<dark_red>⚠</dark_red>]</dark_gray> <red>Server %action% was cancelled</red> <white>%by%</white><red>.</red>"
 # ── Vanilla /stop and /restart (deprecated, console confirmation) ──
 # %command%
 vanilla_deprecated = "<yellow>⚠</yellow> <gray>The <white>%command%</white> command is deprecated. Use <hover:show_text:'<gray>Click to insert /ui stop into chat</gray>'><click:suggest_command:'/ui stop'><white>/ui stop</white></click></hover> <dark_gray>|</dark_gray> <hover:show_text:'<gray>Click to insert /ui restart into chat</gray>'><click:suggest_command:'/ui restart'><white>/ui restart</white></click></hover> instead.</gray>"
@@ -1188,11 +1229,6 @@ vanish_enabled = "<green>✔</green> <white>Player</white> <yellow>%player%</yel
 vanish_offline_hint = "<gray>Player is offline — vanish will apply on next login.</gray>"
 # Default: <red>❌</red> <white>Player</white> <yellow>%player%</yellow> <white>is no longer hidden.</white>
 vanish_disabled = "<red>❌</red> <white>Player</white> <yellow>%player%</yellow> <white>is no longer hidden.</white>"
-# Default: <red>❌ Only players can use notes!</red>
-notes_player_only = "<red>❌ Only players can use notes!</red>"
-# Permission node.
-# Default: <red>❌ You don't have permission to use notes!</red>
-notes_no_permission = "<red>❌ You don't have permission to use notes!</red>"
 # Speed.
 # Default: <red>❌ Only players can use this command!</red>
 speed_player_only = "<red>❌ Only players can use this command!</red>"

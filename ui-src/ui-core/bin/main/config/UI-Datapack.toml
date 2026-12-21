@@ -11,42 +11,30 @@
 # ==================================================================
 
 
-# Bundled datapack: which custom content is enabled.
-# The pack is built from the JAR as a single zip
-# (plugins/UltimateImprovements/datapack/ui-datapack.zip) and registered by
-# UI-Datapack's bootstrapper (Paper DATAPACK_DISCOVERY) BEFORE the worlds load and
-# auto-enabled on every start, so installing/updating the plugin no longer needs a
-# restart or /datapack enable. The zip is only rebuilt when its content changes
-# (hash.txt next to it); changing these toggles still requires a server restart
-# (discovery happens at startup only).
+# Zero-pack content switch: all former datapack content is now registered from
+# code (Paper registries/tags at bootstrap and NMS registry injection on enable).
+# No datapack zip is built or registered any more.
 [datapack]
 # Master switch (true = feature on).
-# false = the pack is not registered at all (no structures, worldgen,
-# advancements or item tags). Custom enchantments live in the registry and are
-# controlled by configs/UI-Enchantments.toml, not by this key.
+# false = no structures, worldgen, loot tables, dimension limits or advancements
+# are injected. Custom enchantments live in the registry and are controlled by
+# configs/UI-Enchantments.toml, not by this key.
 # Default: true
 enabled = true
 
-# Datapack message language: a language code such as "en"/"ru", or "auto".
-# The pack itself is language-neutral (one zip): the bootstrapper writes the
-# advancement names/descriptions and the pack description from the matching
-# [messages] / [messages_<code>] section below into the archive while building it.
-# "auto" follows messages.lang from UI-Core.toml.
-# Requires a server restart (the pack is built once, at startup).
+# Advancement message language: a language code such as "en"/"ru", or "auto".
+# The advancement names/descriptions come from the matching [messages] /
+# [messages_<code>] section below. "auto" follows messages.lang from UI-Core.toml.
+# Requires a server restart.
 # Default: "auto"
 lang = "auto"
 
-# Where the pack goes in the datapack stack, relative to the world's own packs
-# and other plugin-provided packs.
-#   "top"    — this pack wins every conflicting file (default)
-#   "bottom" — the world/datapack packs win conflicts instead
-# Requires a server restart.
+# Legacy key kept for config compatibility (no pack is registered any more).
 # Default: "top"
 position = "top"
 
-# Datapack parts. Each part covers the listed files inside the pack; a disabled
-# part is not written into the built zip and its plugin code modules are not registered.
-# Files that belong to no part are always written.
+# Content parts. Each part gates the corresponding code-side content; changes
+# require a server restart.
 #
 # Custom enchantments and achievements are NOT here: they have their own files,
 # configs/UI-Enchantments.toml and configs/UI-Advancements.toml (master switch,
@@ -77,6 +65,162 @@ dimension_limits = true
 # e.g. which blocks the vanilla tools can mine.
 # Default: true
 vanilla_tags = true
+
+# ==================================================================
+# WORLDGEN OVERRIDES (targeted patches)
+# ==================================================================
+# Instead of shipping full copies of vanilla worldgen JSON files (which break
+# when the data-pack format changes between Minecraft versions), each entry
+# below patches only the listed JSON paths on the registry value loaded from
+# the current server version.
+#
+# Entry syntax:  "<id> <json.path>=<value>"
+#   id       registry entry id; the namespace defaults to minecraft
+#   path     dot-separated object keys and [index] array access,
+#            for example: sea_level  or  placement[0].count;
+#            [+index] inserts before the existing array element
+#   value    JSON literal (number, true/false, "text", [..], {..});
+#            any other text is used as a plain string
+#
+# Every category is a list of such entries; add as many as needed. Changes are
+# applied during startup registry injection, so restart the server afterwards.
+# Worldgen edits affect newly generated chunks only unless the value is used
+# for existing worlds too (noise settings, dimension types, ...).
+[datapack.worldgen_overrides]
+# Noise settings (data/<ns>/worldgen/noise_settings/<id>.json).
+# Restores the former bundled noise settings: dry overworld/caves fluid,
+# overworld sea level -64 (kept as configured for now), caves sea level 0,
+# nether sea level 127, non-legacy random source.
+noise_settings = [
+    "minecraft:overworld sea_level = -64",
+    "minecraft:overworld default_fluid = \"minecraft:air\"",
+    "minecraft:overworld legacy_random_source = false",
+    "minecraft:caves default_fluid = \"minecraft:air\"",
+    "minecraft:caves sea_level = 0",
+    "minecraft:caves legacy_random_source = false",
+    "minecraft:nether sea_level = 127",
+    "minecraft:nether legacy_random_source = false",
+]
+# Configured features (worldgen/feature).
+# Ore vein sizes are 30% smaller than vanilla.
+feature = [
+    "minecraft:ore_ancient_debris_large size = 2",
+    "minecraft:ore_ancient_debris_small size = 1",
+    "minecraft:ore_andesite size = 45",
+    "minecraft:ore_blackstone size = 23",
+    "minecraft:ore_clay size = 23",
+    "minecraft:ore_coal size = 12",
+    "minecraft:ore_coal_buried size = 12",
+    "minecraft:ore_copper_large size = 14",
+    "minecraft:ore_copper_small size = 7",
+    "minecraft:ore_diamond_buried size = 6",
+    "minecraft:ore_diamond_large size = 8",
+    "minecraft:ore_diamond_medium size = 6",
+    "minecraft:ore_diamond_small size = 3",
+    "minecraft:ore_diorite size = 45",
+    "minecraft:ore_dirt size = 23",
+    "minecraft:ore_emerald size = 2",
+    "minecraft:ore_gold size = 6",
+    "minecraft:ore_gold_buried size = 6",
+    "minecraft:ore_granite size = 45",
+    "minecraft:ore_gravel size = 23",
+    "minecraft:ore_gravel_nether size = 23",
+    "minecraft:ore_infested size = 6",
+    "minecraft:ore_iron size = 6",
+    "minecraft:ore_iron_small size = 3",
+    "minecraft:ore_lapis size = 5",
+    "minecraft:ore_lapis_buried size = 5",
+    "minecraft:ore_magma size = 23",
+    "minecraft:ore_nether_gold size = 7",
+    "minecraft:ore_quartz size = 10",
+    "minecraft:ore_redstone size = 6",
+    "minecraft:ore_soul_sand size = 8",
+    "minecraft:ore_tuff size = 45",
+]
+# Placed features (worldgen/placed_feature).
+# Ore generation is 3x rarer than vanilla: a rarity_filter with chance 3 is
+# inserted after the count step, and features that already had a rarity_filter
+# get their chance tripled (6 -> 18, 9 -> 27).
+placed_feature = [
+    "minecraft:ore_ancient_debris_large placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_andesite_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_andesite_upper placement[0].chance = 18",
+    "minecraft:ore_blackstone placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_clay placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_coal_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_coal_upper placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_copper placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_copper_large placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_debris_small placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_diamond placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_diamond_buried placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_diamond_large placement[0].chance = 27",
+    "minecraft:ore_diamond_medium placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_diorite_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_diorite_upper placement[0].chance = 18",
+    "minecraft:ore_dirt placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_emerald placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gold placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gold_deltas placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gold_extra placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gold_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gold_nether placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_granite_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_granite_upper placement[0].chance = 18",
+    "minecraft:ore_gravel placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_gravel_nether placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_infested placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_iron_middle placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_iron_small placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_iron_upper placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_lapis placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_lapis_buried placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_magma placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_quartz_deltas placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_quartz_nether placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_redstone placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_redstone_lower placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_soul_sand placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+    "minecraft:ore_tuff placement[+1] = {\"type\":\"minecraft:rarity_filter\",\"chance\":3}",
+]
+# Structure sets (worldgen/structure_set).
+# End cities and trial chambers use spacing 80 / separation 1 instead of the
+# vanilla spacing (rarer structures).
+structure_set = [
+    "minecraft:end_cities placement.spacing = 80",
+    "minecraft:end_cities placement.separation = 1",
+    "minecraft:trial_chambers placement.spacing = 80",
+    "minecraft:trial_chambers placement.separation = 1",
+]
+# Structures (worldgen/structure).
+structure = []
+# Template pools (worldgen/template_pool).
+template_pool = []
+# Biomes (worldgen/biome).
+biome = []
+# Density functions (worldgen/density_function).
+density_function = []
+# Dimension types (dimension_type).
+# Tall world height (4064 total, min_y -2032) used by the Earth Core
+# achievement and the Space dimension. Existing chunks generated with this
+# height fail to load if it is removed (heightmap size / section index
+# errors), so keep these values consistent with any existing world.
+dimension_type = [
+    "minecraft:overworld height = 4064",
+    "minecraft:overworld logical_height = 4064",
+    "minecraft:overworld min_y = -2032",
+    "minecraft:overworld attributes.minecraft:visual/cloud_height = 4063",
+    "minecraft:overworld_caves height = 4064",
+    "minecraft:overworld_caves logical_height = 4064",
+    "minecraft:overworld_caves min_y = -2032",
+    "minecraft:overworld_caves attributes.minecraft:visual/cloud_height = 4063",
+    "minecraft:the_end height = 4064",
+    "minecraft:the_end logical_height = 4064",
+    "minecraft:the_end min_y = -2032",
+    "minecraft:the_nether height = 4064",
+    "minecraft:the_nether logical_height = 4064",
+    "minecraft:the_nether min_y = -2032",
+]
 
 # ==================================================================
 # MESSAGES
@@ -289,6 +433,11 @@ description = "Запустите DFC, что может пойти не так?
 [messages_ru.datapack.advancement.suicide]
 title = "Суицид"
 description = "Совершите суицид."
+
+# almost_9_lives
+[messages_ru.datapack.advancement.almost_9_lives]
+title = "Почти 9 жизней"
+description = "Совершите суицид 9 раз за 2 минуты."
 
 # the_space
 [messages_ru.datapack.advancement.the_space]
@@ -509,6 +658,11 @@ description = "Start the DFC, what could go wrong?"
 [messages.datapack.advancement.suicide]
 title = "Suicide"
 description = "Commit a suicide"
+
+# almost_9_lives
+[messages.datapack.advancement.almost_9_lives]
+title = "Almost 9 lives"
+description = "Use suicide on yourself 9 times in 2 minutes."
 
 # the_space
 [messages.datapack.advancement.the_space]

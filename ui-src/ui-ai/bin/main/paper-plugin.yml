@@ -1,0 +1,12 @@
+name: UI-AI
+version: '${project.version}'
+description: UltimateImprovements — AI server assistant (DeepSeek/OpenAI-compatible API)
+main: com.ultimateimprovements.ai.UIAi
+api-version: '26.3'
+author: rizer001
+dependencies:
+  server:
+    UI-Core:
+      load: BEFORE
+      required: true
+      join-classpath: true

@@ -124,13 +124,36 @@ bind_sound = "BLOCK_NOTE_BLOCK_PLING"
 # /ui wirelessbind. One opening spends one durability point; the last point
 # breaks the item. The base is a wooden spear with every spear component
 # removed, and attack packets are dropped while it is held.
+# The recipe (4 iron, 1 ender pearl, 4 redstone, 1 redstone block) is
+# Crafter-only; using /ui wirelessbind still requires ui.command.wirelessbind.
+# Item name, lore and menu texts live in [messages(_ru).wireless_binder].
 [wireless_binder]
 # Master switch (false = the item exists but reacts to nothing).
 # Default: true
 enabled = true
 # Item durability: one unit is spent per menu opening, at zero the item breaks.
-# Default: 128
+# Range: 1..10000. Default: 128
 max_uses = 128
+# How long one activation keeps /ui wirelessbind usable for that player.
+# A player acting on themselves must have opened the menu within this window;
+# typing the command without using the item is refused with error 007.
+# Console/RCON and staff acting on another player are not affected.
+# Format: <amount><unit>, units s = seconds, m = minutes, h = hours, d = days.
+# Spaces and combined values are accepted too: "30s", "5m", "2h", "1d", "1h 30m".
+# Already granted windows keep their deadline; a reload only affects new uses.
+# Invalid text is logged and falls back to the default.
+# Default: 1m
+unlock_window = "1m"
+# Cooldown between two menu openings of one player.
+# While it runs, Shift+RMB does nothing at all (no durability spent, no menu,
+# no command window) and only the action-bar "cooldown" line is shown.
+# Same format as unlock_window: 30s, 1s, 2m, 1h30m (units s / m / h / d).
+# Use 0 (with any unit, e.g. "0", "0s", "0m") to disable the cooldown.
+# Default: 1s
+cooldown = "1s"
+# Show the action-bar hint when the binder is right-clicked without Shift.
+# Default: true
+show_hint = true
 # Sound played when the menu opens (Bukkit Sound name).
 # Default: BLOCK_NOTE_BLOCK_PLING
 open_sound = "BLOCK_NOTE_BLOCK_PLING"
@@ -283,6 +306,7 @@ buttons = "<click:run_command:'/ui wirelessbind on'><hover:show_text:'<gray>Вк
 durability = "<gray>Прочность: <white>%current%</white><dark_gray>/</dark_gray><white>%max%</white>"
 broken = "<red>✧</red> <gray>WR Binder износился и сломался.</gray>"
 hint = "<yellow>Нажмите Shift+ПКМ, чтобы открыть меню беспроводной привязки.</yellow>"
+cooldown = "<yellow>✧</yellow> <gray>WR Binder перезаряжается: <white>%remaining%</white><dark_gray>/</dark_gray><white>%total%</white>"
 
 # ── Portable Workbench (Russian) ──
 [messages_ru.portable_workbench]
@@ -321,6 +345,7 @@ buttons = "<click:run_command:'/ui wirelessbind on'><hover:show_text:'<gray>Enab
 durability = "<gray>Durability: <white>%current%</white><dark_gray>/</dark_gray><white>%max%</white>"
 broken = "<red>✧</red> <gray>The WR Binder wore out and broke.</gray>"
 hint = "<yellow>Press Shift+RMB to open the wireless binding menu.</yellow>"
+cooldown = "<yellow>✧</yellow> <gray>WR Binder is recharging: <white>%remaining%</white><dark_gray>/</dark_gray><white>%total%</white>"
 
 # ── Portable Workbench (English) ──
 [messages.portable_workbench]
