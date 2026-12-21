@@ -55,6 +55,11 @@ second_report_from = "10s"
 # attempted action; expiry is still checked once per second).
 # Default: 20
 reopen_interval_ticks = 20
+# Hide "issued server command" console lines from blocked players. Blocked
+# players cannot run commands anyway; this only stops them from flooding the
+# server log (same behaviour as auth.hide_unauthenticated_command_logs).
+# Default: true
+hide_command_logs = true
 
 # Particle crash — /ui punish crash particle <player>.
 # Sends one ClientboundLevelParticlesPacket for EVERY registered particle type

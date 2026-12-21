@@ -633,6 +633,10 @@ discord_url = "https://discord.com/invite/ASfVV3gCcM"
 # (the dialog is then re-opened). Placeholder: %duration%.
 # Default: ["<red>Ваша блокировка ещё не истекла! </red><gray>Осталось: </gray><white>%duration%</white>"]
 block_still_active = ["<red>Ваша блокировка ещё не истекла! </red><gray>Осталось: </gray><white>%duration%</white>"]
+# Chat hint sent when a blocked player tries to run a command (the command is
+# cancelled). Placeholder: %duration%.
+# Default: ["<red>❌ Вы не можете использовать команды, пока заблокированы!</red> <gray>Осталось: </gray><white>%duration%</white>"]
+block_command_denied = ["<red>❌ Вы не можете использовать команды, пока заблокированы!</red> <gray>Осталось: </gray><white>%duration%</white>"]
 # Block — modal dialog shown to a blocked account: the player stays online but
 # cannot move or interact. Each list entry = ONE dialog line.
 # %duration% renders the remaining time, or the red “Permanent” label for a permanent block.
@@ -1338,6 +1342,10 @@ discord_url = "https://discord.com/invite/ASfVV3gCcM"
 # (the dialog is then re-opened). Placeholder: %duration%.
 # Default: ["<red>Your block has not expired yet! </red><gray>Time remaining: </gray><white>%duration%</white>"]
 block_still_active = ["<red>Your block has not expired yet! </red><gray>Time remaining: </gray><white>%duration%</white>"]
+# Chat hint sent when a blocked player tries to run a command (the command is
+# cancelled). Placeholder: %duration%.
+# Default: ["<red>❌ You cannot use commands while blocked!</red> <gray>Time remaining: </gray><white>%duration%</white>"]
+block_command_denied = ["<red>❌ You cannot use commands while blocked!</red> <gray>Time remaining: </gray><white>%duration%</white>"]
 # Block — modal dialog shown to a blocked account: the player stays online but
 # cannot move or interact. Each list entry = ONE dialog line.
 # %duration% renders the remaining time, or the red “Permanent” label for a permanent block.

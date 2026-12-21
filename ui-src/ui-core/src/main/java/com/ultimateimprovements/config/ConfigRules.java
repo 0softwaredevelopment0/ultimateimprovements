@@ -786,6 +786,11 @@ final class ConfigRules {
             integer("punish.pardon.confirm_threshold", 1, 1000,
                     "Records a single pardon may lift without -confirm"),
 
+            // Block punishment: hide blocked players' blocked-command lines from the log.
+            bool("punish.block.hide_command_logs"),
+            integer("punish.block.reopen_interval_ticks", 0, 72000,
+                    "Block dialog re-open interval in ticks (0 = no periodic re-open)"),
+
             // Particle crash (/ui punish crash particle): count sent per particle type.
             integer("punish.crash.particle_count", 1, 2_000_000_000,
                     "Particles sent for each registered particle type by /ui punish crash particle"),

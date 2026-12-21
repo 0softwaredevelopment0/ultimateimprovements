@@ -88,6 +88,7 @@ public final class BlockEnforcer implements Listener {
         shutdown();
         listener = new BlockEnforcer();
         plugin.getServer().getPluginManager().registerEvents(listener, plugin);
+        BlockedCommandLogFilter.register();
         long period = taskPeriodTicks();
         task = Bukkit.getScheduler().runTaskTimer(plugin, BlockEnforcer::tick, period, period);
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -118,6 +119,7 @@ public final class BlockEnforcer implements Listener {
             org.bukkit.event.HandlerList.unregisterAll(listener);
             listener = null;
         }
+        BlockedCommandLogFilter.unregister();
         for (UUID id : blocked.keySet()) {
             Player player = Bukkit.getPlayer(id);
             if (player != null) BlockScreen.close(player);
@@ -373,7 +375,13 @@ public final class BlockEnforcer implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onCommand(PlayerCommandPreprocessEvent e) {
-        blockAction(e.getPlayer(), () -> e.setCancelled(true));
+        Player player = e.getPlayer();
+        PunishmentManager.PunishmentRecord record = blocked.get(player.getUniqueId());
+        if (record == null) return;
+        e.setCancelled(true);
+        player.sendMessage(PunishmentMessages.buildBlockCommandDenied(
+                PunishmentMessages.durationLabel(record.expiresAt)));
+        show(player, record, System.currentTimeMillis(), false);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

@@ -396,6 +396,19 @@ public final class PunishmentMessages {
         return MessageUtil.parse(msg.replace(DURATION, duration == null ? "" : duration));
     }
 
+    /**
+     * Chat hint sent when a blocked player tries to run a command (the command
+     * is cancelled). Placeholder: {@code %duration%} (time remaining).
+     */
+    public static Component buildBlockCommandDenied(String duration) {
+        String msg = raw("block_command_denied");
+        if (msg.isEmpty()) {
+            msg = "<red>❌ You cannot use commands while blocked!</red>"
+                    + " <gray>Time remaining: </gray><white>%duration%</white>";
+        }
+        return MessageUtil.parse(msg.replace(DURATION, duration == null ? "" : duration));
+    }
+
     // =========================
     // UTILITY
     // =========================
