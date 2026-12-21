@@ -958,7 +958,6 @@ final class ConfigRules {
             dbl("space.gravity", 0, 10),
             dbl("space.oxygen_damage_per_second", 0, 1000),
             integer("radiation.space_radiation", 0, 10000),
-            integer("radiation.space_interval_ticks", 1, 6000),
             stringList("space.space_entry_worlds"),
 
             // Meteors (UI-World): worlds list is the modern selector, the single

@@ -34,9 +34,11 @@ Documented exposure sources include:
   protection is `hazmat.protection_per_piece` (default 0.24).
 - All positive radiation sources go through `RadiationApi`; protection is
   applied to the incoming amount only (stored dose is not multiplied again).
-- The main radiation tick, effect pulse, space check and dosimeter refresh are
+- The main radiation tick, effect pulse and dosimeter refresh are
   configurable in `[radiation]` (`tick_interval_ticks`, `effects_interval_ticks`,
-  `space_interval_ticks`, `dosimeter_interval_ticks`).
+  `dosimeter_interval_ticks`). Space radiation (`space_radiation`, default 10)
+  is applied every main radiation tick while the player is in the space
+  dimension.
 - A Dosimeter reports radiation level in the action bar.
 - Eating lowers radiation by the configured `radiation.food_reduction` amount (default 10) when the player's radiation is at or above the first level threshold (default 500).
 - Administrators can enable a persistent overlay with **/ui radview on** and disable it with **/ui radview off**.
