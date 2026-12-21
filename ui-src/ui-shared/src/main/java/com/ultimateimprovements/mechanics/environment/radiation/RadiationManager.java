@@ -23,6 +23,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.BundleContents;
+import io.papermc.paper.datacomponent.item.FoodProperties;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -126,7 +127,7 @@ public class RadiationManager implements Listener {
     private int[] levelThresholds = DEFAULT_LEVEL_THRESHOLDS.clone();
     private List<List<EffectSpec>> levelEffects = List.of();
     private int effectDurationTicks = 40;
-    private int foodReduction = 10;
+    private double foodReductionMultiplier = 1.0;
 
     private record EffectSpec(PotionEffectType type, int amplifier) {}
 
@@ -152,7 +153,8 @@ public class RadiationManager implements Listener {
         tickIntervalTicks = Math.max(1, cfg.getInt("radiation.tick_interval_ticks", 20));
         effectsIntervalTicks = Math.max(1, cfg.getInt("radiation.effects_interval_ticks", 10));
         effectDurationTicks = Math.max(1, cfg.getInt("radiation.effect_duration_ticks", 40));
-        foodReduction = Math.max(0, cfg.getInt("radiation.food_reduction", 10));
+        foodReductionMultiplier = Math.max(0.0,
+                cfg.getDouble("radiation.food_reduction_multiplier", 1.0));
         loadLevels(cfg);
     }
 
@@ -598,7 +600,7 @@ public class RadiationManager implements Listener {
     }
 
     // =========================
-    // FOOD REDUCES RADIATION (-10, if radiation > 200)
+    // FOOD REDUCES RADIATION ((nutrition + saturation) × multiplier, at/above level 1)
     // =========================
 
     @EventHandler
@@ -612,15 +614,40 @@ public class RadiationManager implements Listener {
         if (!item.getType().isEdible()) return;
 
         double rad = radiationMap.getOrDefault(player.getUniqueId(), 0.0);
-        if (rad >= firstLevelThreshold()) {
-            int reduction = foodReduction;
-            reduce(player, reduction);
-            // Action bar, not chat: eating is frequent and a chat line per meal is spam.
-            String message = MessagesManager.getString("radiation.food_reduction",
-                    "<green>✔ -%amount% Radiation (ate food)</green>");
-            player.sendActionBar(MessageUtil.parse(
-                    message.replace("%amount%", String.valueOf(reduction))));
-        }
+        if (rad < firstLevelThreshold()) return;
+
+        FoodProperties food = item.getData(DataComponentTypes.FOOD);
+        double reduction = foodRadiationReduction(food, foodReductionMultiplier);
+        if (reduction <= 0.0) return;
+
+        double removed = Math.min(reduction, rad);
+        reduce(player, removed);
+        // Action bar, not chat: eating is frequent and a chat line per meal is spam.
+        String message = MessagesManager.getString("radiation.food_reduction",
+                "<green>✔ -%amount% Radiation (ate food)</green>");
+        player.sendActionBar(MessageUtil.parse(
+                message.replace("%amount%", formatReduction(removed))));
+    }
+
+    /**
+     * Radiation removed by eating one food item:
+     * {@code (nutrition + saturation) × multiplier}, rounded to 3 decimals.
+     * Saturation is converted through its float string so {@code 14.4f}
+     * becomes {@code 14.4} instead of {@code 14.40000057220459}.
+     */
+    static double foodRadiationReduction(FoodProperties food, double multiplier) {
+        if (food == null || multiplier <= 0.0) return 0.0;
+        double saturation = Double.parseDouble(Float.toString(food.saturation()));
+        double raw = (food.nutrition() + saturation) * multiplier;
+        if (!(raw > 0.0)) return 0.0;
+        return Math.round(raw * 1000.0) / 1000.0;
+    }
+
+    /** Formats a fractional radiation amount without trailing zeros (e.g. 20.4). */
+    static String formatReduction(double amount) {
+        return java.math.BigDecimal.valueOf(amount)
+                .stripTrailingZeros()
+                .toPlainString();
     }
 
     /*

@@ -84,7 +84,9 @@ class RadiationMessagesTest {
             assertTrue(effects instanceof java.util.List && !((java.util.List<?>) effects).isEmpty(),
                     "radiation.level_effects_" + level + " must not be empty");
         }
-        assertEquals(10L, radiation.get("food_reduction"));
+        assertEquals(1.0, ((Number) radiation.get("food_reduction_multiplier")).doubleValue(), 0.0001);
+        assertTrue(!radiation.containsKey("food_reduction"),
+                "obsolete radiation.food_reduction must not remain in the template");
         assertEquals(40L, radiation.get("effect_duration_ticks"));
         assertEquals(20L, radiation.get("tick_interval_ticks"));
         assertEquals(10L, radiation.get("effects_interval_ticks"));
