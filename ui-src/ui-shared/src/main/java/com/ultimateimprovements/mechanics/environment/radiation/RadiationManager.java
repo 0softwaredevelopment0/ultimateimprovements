@@ -394,50 +394,62 @@ public class RadiationManager implements Listener {
             if (player.isDead() || player.getHealth() <= 0) continue;
 
             double rad = radiationMap.getOrDefault(player.getUniqueId(), 0.0);
-            if (rad < 200) continue;
+            if (rad < 500) continue;
 
             int duration = 40; // 2 seconds
 
-            if (rad < 400) {
-                // Level 1: 200-399  (~2-4 R/h)
+            if (rad < 1000) {
+                // Level 1: 500-999 (~1-10 R/h) - Almost nothing
                 giveEffect(player, PotionEffectType.HUNGER, duration, 0);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 0);
-            } else if (rad < 800) {
-                // Level 2: 400-799  (~4-8 R/h)
+            } else if (rad < 2000) {
+                // Level 2: 1000-1999 (~10-20 R/h) - Slight
                 giveEffect(player, PotionEffectType.HUNGER, duration, 1);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 1);
-                giveEffect(player, PotionEffectType.NAUSEA, duration, 0);
-                giveEffect(player, PotionEffectType.WEAKNESS, duration, 0);
-            } else if (rad < 1600) {
-                // Level 3: 800-1599  (~8-16 R/h)
+                giveEffect(player, PotionEffectType.SLOWNESS, duration, 0);
+            } else if (rad < 3000) {
+                // Level 3: 2000-2999 (~20-30 R/h) - Low
                 giveEffect(player, PotionEffectType.HUNGER, duration, 2);
+                giveEffect(player, PotionEffectType.SLOWNESS, duration, 1);
+                giveEffect(player, PotionEffectType.WEAKNESS, duration, 0);
+            } else if (rad < 4000) {
+                // Level 4: 3000-3999 (~30-40 R/h) - Normal
+                giveEffect(player, PotionEffectType.HUNGER, duration, 3);
                 giveEffect(player, PotionEffectType.SLOWNESS, duration, 2);
-                giveEffect(player, PotionEffectType.NAUSEA, duration, 0);
                 giveEffect(player, PotionEffectType.WEAKNESS, duration, 1);
-            } else if (rad < 3200) {
-                // Level 4: 1600-3199  (~16-32 R/h)
+                giveEffect(player, PotionEffectType.MINING_FATIGUE, duration, 0);
+            } else if (rad < 5000) {
+                // Level 5: 4000-4999  (~40-50 R/h) - High
                 giveEffect(player, PotionEffectType.HUNGER, duration, 4);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 4);
-                giveEffect(player, PotionEffectType.NAUSEA, duration, 1);
+                giveEffect(player, PotionEffectType.SLOWNESS, duration, 3);
                 giveEffect(player, PotionEffectType.WEAKNESS, duration, 2);
-                giveEffect(player, PotionEffectType.BLINDNESS, duration, 0);
-            } else if (rad < 6400) {
-                // Level 5: 3200-6399  (~32-64 R/h)
-                giveEffect(player, PotionEffectType.HUNGER, duration, 6);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 6);
-                giveEffect(player, PotionEffectType.NAUSEA, duration, 1);
-                giveEffect(player, PotionEffectType.WEAKNESS, duration, 3);
-                giveEffect(player, PotionEffectType.BLINDNESS, duration, 0);
                 giveEffect(player, PotionEffectType.MINING_FATIGUE, duration, 1);
-            } else {
-                // Level 6: 6400+  (64+ R/h)
-                giveEffect(player, PotionEffectType.HUNGER, duration, 10);
-                giveEffect(player, PotionEffectType.SLOWNESS, duration, 10);
-                giveEffect(player, PotionEffectType.NAUSEA, duration, 2);
-                giveEffect(player, PotionEffectType.WEAKNESS, duration, 5);
-                giveEffect(player, PotionEffectType.BLINDNESS, duration, 0);
+                giveEffect(player, PotionEffectType.NAUSEA, duration, 0);
+            } else if (rad < 6000) {
+                // Level 6: 5000-5999 (~50-60 R/h) - Increased
+                giveEffect(player, PotionEffectType.HUNGER, duration, 5);
+                giveEffect(player, PotionEffectType.SLOWNESS, duration, 4);
+                giveEffect(player, PotionEffectType.WEAKNESS, duration, 3);
+                giveEffect(player, PotionEffectType.MINING_FATIGUE, duration, 2);
+                giveEffect(player, PotionEffectType.NAUSEA, duration, 1);
+                giveEffect(player, PotionEffectType.BLINDNESS, duration, 0); // You're officially blind
+            } else if (rad < 7000) {
+                // Level 7: 6000-6999 (~60-70 R/h) - Amplified
+                giveEffect(player, PotionEffectType.HUNGER, duration, 6);
+                giveEffect(player, PotionEffectType.SLOWNESS, duration, 5);
+                giveEffect(player, PotionEffectType.WEAKNESS, duration, 4);
                 giveEffect(player, PotionEffectType.MINING_FATIGUE, duration, 3);
-                giveEffect(player, PotionEffectType.DARKNESS, duration, 0);
+                giveEffect(player, PotionEffectType.NAUSEA, duration, 2);
+                giveEffect(player, PotionEffectType.BLINDNESS, duration, 1);
+                giveEffect(player, PotionEffectType.WITHER, duration, 0); // You're in big trouble
+            } else {
+                // Level 8: 7000+ (70+ R/h) - Extreme
+                giveEffect(player, PotionEffectType.HUNGER, duration, 7);
+                giveEffect(player, PotionEffectType.SLOWNESS, duration, 6);
+                giveEffect(player, PotionEffectType.WEAKNESS, duration, 5);
+                giveEffect(player, PotionEffectType.MINING_FATIGUE, duration, 4);
+                giveEffect(player, PotionEffectType.NAUSEA, duration, 3);
+                giveEffect(player, PotionEffectType.BLINDNESS, duration, 2);
+                giveEffect(player, PotionEffectType.WITHER, duration, 1);
+                giveEffect(player, PotionEffectType.INSTANT_DAMAGE, duration, 0); // You're cooked...
             }
         }
     }
@@ -453,7 +465,7 @@ public class RadiationManager implements Listener {
     public static void onPlayerKill(Player killer) {
         if (instance == null || !instance.enabled) return;
         double rad = instance.radiationMap.getOrDefault(killer.getUniqueId(), 0.0);
-        if (rad >= 200) {
+        if (rad >= 500) {
             addRadiation(killer, -instance.killReduction);
         }
     }
@@ -461,7 +473,7 @@ public class RadiationManager implements Listener {
     public static void onMobKill(Player killer) {
         if (instance == null || !instance.enabled) return;
         double rad = instance.radiationMap.getOrDefault(killer.getUniqueId(), 0.0);
-        if (rad >= 200) {
+        if (rad >= 500) {
             addRadiation(killer, -instance.killReduction);
         }
     }
@@ -496,7 +508,7 @@ public class RadiationManager implements Listener {
         if (!item.getType().isEdible()) return;
 
         double rad = radiationMap.getOrDefault(player.getUniqueId(), 0.0);
-        if (rad >= 200) {
+        if (rad >= 500) {
             int reduction = 10;
             radiationMap.put(player.getUniqueId(), Math.max(0.0, rad - reduction));
             // Action bar, not chat: eating is frequent and a chat line per meal is spam.
