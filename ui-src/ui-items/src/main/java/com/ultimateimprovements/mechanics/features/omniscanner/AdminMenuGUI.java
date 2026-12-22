@@ -430,16 +430,7 @@ public class AdminMenuGUI implements Listener {
         });
         CUSTOM_ITEMS.add(elytraChest);        // 23. Totem with charges
         ItemStack totem = new ItemStack(Material.TOTEM_OF_UNDYING);
-        ItemMeta totemMeta = totem.getItemMeta();
-        if (totemMeta != null) {
-            totemMeta.displayName(MessageUtil.parse("<!italic><gold>✦ Тотем ✦</gold>"));
-            var pdc = totemMeta.getPersistentDataContainer();
-            pdc.set(Keys.TOTEM_CHARGE, PersistentDataType.INTEGER, 5);
-            totemMeta.lore(List.of(
-                MessageUtil.parse("<!italic><white>Charge: <gray>5</gray></white>")
-            ));
-            totem.setItemMeta(totemMeta);
-        }
+        com.ultimateimprovements.mechanics.features.items.TotemChargeListener.setCharge(totem, 5);
         CUSTOM_ITEMS.add(totem);
 
         // 24. Dosimeter — radiation readout (clock base, same build as the recipe result)

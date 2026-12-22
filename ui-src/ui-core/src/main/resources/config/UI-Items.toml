@@ -19,6 +19,13 @@ custom_recipes = true
 # Default: true
 vanilla_overrides = true
 
+# Totem charge system.
+[totem_charge]
+# Maximum charge of a charged totem (a vanilla totem counts as 1).
+# -1 removes the limit.
+# Default: 1024
+charge_limit = 1024
+
 # Concrete bucket: poured water turns into concrete after the delay.
 
 [concrete_bucket]

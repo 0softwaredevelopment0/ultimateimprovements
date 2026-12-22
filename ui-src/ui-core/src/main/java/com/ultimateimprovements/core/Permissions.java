@@ -386,6 +386,14 @@ public final class Permissions {
     /** /ui item view — read-only full item data viewer (open to everyone by default). */
     public static final String CMD_ITEM_VIEW = "ui.command.item.view";
     public static final String CMD_ENCHANT = "ui.command.enchant";
+    /** /ui totemcharge view — inspect totem charges. */
+    public static final String CMD_TOTEMCHARGE_VIEW = "ui.command.totemcharge.view";
+    /** /ui totemcharge add — add charge to totems. */
+    public static final String CMD_TOTEMCHARGE_ADD = "ui.command.totemcharge.add";
+    /** /ui totemcharge set — set a totem's charge. */
+    public static final String CMD_TOTEMCHARGE_SET = "ui.command.totemcharge.set";
+    /** /ui totemcharge remove — remove charge from totems. */
+    public static final String CMD_TOTEMCHARGE_REMOVE = "ui.command.totemcharge.remove";
     public static final String CMD_SETRAD = "ui.command.setrad";
     public static final String CMD_METEOR_SPAWN = "ui.command.meteor.spawn";
     /** /ui meteor status — time until the next meteor (everyone by default). */
@@ -813,6 +821,10 @@ public final class Permissions {
                 new Permission(CMD_ITEM_NBT, "Edit item data components / NBT (/ui item nbt …)", PermissionDefault.FALSE),
                 new Permission(CMD_ITEM_VIEW, "View the full data/NBT of an item (/ui item view <player> [slot]) — read-only, open to everyone", PermissionDefault.TRUE),
                 new Permission(CMD_ENCHANT, "Enchant items", PermissionDefault.FALSE),
+                new Permission(CMD_TOTEMCHARGE_VIEW, "View totem charges (/ui totemcharge view)", PermissionDefault.OP),
+                new Permission(CMD_TOTEMCHARGE_ADD, "Add charge to totems (/ui totemcharge add)", PermissionDefault.OP),
+                new Permission(CMD_TOTEMCHARGE_SET, "Set totem charge (/ui totemcharge set)", PermissionDefault.OP),
+                new Permission(CMD_TOTEMCHARGE_REMOVE, "Remove charge from totems (/ui totemcharge remove)", PermissionDefault.OP),
                 new Permission(CMD_SETRAD, "Set radiation levels", PermissionDefault.FALSE),
                 new Permission(CMD_METEOR_SPAWN, "Spawn meteors (/ui meteor spawn)", PermissionDefault.OP),
                 new Permission(CMD_METEOR_STATUS, "Show the time until the next meteor (/ui meteor status)", PermissionDefault.TRUE),

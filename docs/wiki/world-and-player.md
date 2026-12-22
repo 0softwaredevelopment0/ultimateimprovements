@@ -111,7 +111,7 @@ The player-oriented addons include:
 - armor-material and armor-trim potion effects;
 - configurable effect, amplifier, duration and update intervals;
 - item integrity (0–100%) with anvil repair/combination and XP-based mending;
-- charged totem mechanics;
+- charged totem mechanics (vanilla totems count as 1 charge; anvil-charged totems spend one charge per death and revert to vanilla at 1; controlled via `/ui totemcharge`);
 - elytra wear;
 - vanish system;
 - minecart speed and related effects;

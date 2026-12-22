@@ -3,6 +3,7 @@ package com.ultimateimprovements.core;
 import com.ultimateimprovements.command.CommandErrors;
 import com.ultimateimprovements.command.SubCommandRegistry;
 import com.ultimateimprovements.command.subcommands.LegacySubCommandAdapter;
+import com.ultimateimprovements.command.subcommands.TotemChargeSubcommand;
 import com.ultimateimprovements.mechanics.features.omniscanner.AdminMenuGUI;
 import com.ultimateimprovements.module.ModuleManager;
 import com.ultimateimprovements.util.ConsoleLogger;
@@ -98,6 +99,10 @@ public class UIItems extends JavaPlugin {
                 AdminMenuGUI.open(p);
                 return true;
             }));
+            registry.register(LegacySubCommandAdapter.of(
+                    "totemcharge",
+                    TotemChargeSubcommand::execute,
+                    TotemChargeSubcommand::tabComplete));
         } catch (Exception e) {
             ConsoleLogger.warn("[UI-Items] Failed to register commands: " + e.getMessage());
         }

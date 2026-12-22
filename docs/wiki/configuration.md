@@ -172,6 +172,16 @@ Recipes are registered by UI-Items through the Paper recipe API, not shipped as 
 
 Both switches are read at startup; restart after changing them. They replace the former \`datapack.modules.custom_recipes\` and \`datapack.modules.vanilla_recipes\` keys. Custom-item recipes registered by the per-item craft listeners use the same \`ui:\` namespace as \`BasicRecipes.java\`; the recipe key is visible in \`/ui showcraft\`, the recipe book and the logs.
 
+### Totem charge
+
+\`UI-Items.toml\` has a \`[totem_charge]\` section:
+
+| Key | Default | Effect |
+|---|---:|---|
+| \`totem_charge.charge_limit\` | \`1024\` | Maximum charge of a charged totem (a vanilla totem counts as 1). \`-1\` removes the limit. Anvil charging consumes only the scrap needed to reach the limit; command \`add\`/\`set\` refuse results above it with error \`038\`. |
+
+A vanilla totem behaves like vanilla and counts as charge 1. Charging it in an anvil consumes a stack of netherite scrap, adding +1 charge per scrap. A charged totem (charge >= 2) spends one charge per death and turns back into a plain vanilla totem when its charge reaches 1. Legacy totems with PDC charge <= 1 are converted back to plain vanilla totems automatically.
+
 ### Advancements
 
 \`UI-Advancements.toml\` controls the master switch and individual achievement nodes. Tunables include challenge goals/time limits and selected server-event thresholds. Restart after changing the content that is installed into the achievement tree.
