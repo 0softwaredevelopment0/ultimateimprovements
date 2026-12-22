@@ -149,6 +149,10 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui item durability [player] [raw] multiply\|divide <value>\` | Scale a player's held item vanilla durability (console must name the player) |
 | \`/ui item nbt ... [player] [slot]\` | Edit a player's item data components (NBT-level); nickname and slot are last (slot defaults to `mainhand`, player to yourself), console must name the player |
 | \`/ui item view <player> [slot]\` | Read-only item viewer; prints only the SNBT dump (id, count, set/removed components) |
+| \`/ui totemcharge view [player] [slot]\` | Show totem charges (vanilla totem = 1, empty/wrong-item slots reported individually); permissions \`ui.command.totemcharge.view\` |
+| \`/ui totemcharge add <points> [player] [slot]\` | Add charge to all totems in the selected slots; permission \`ui.command.totemcharge.add\` |
+| \`/ui totemcharge set <points> [player] [slot]\` | Set charge (1 turns it into a vanilla totem; < 1 / NaN / Inf / negative refused); permission \`ui.command.totemcharge.set\` |
+| \`/ui totemcharge remove <points> [player] [slot]\` | Remove charge (refused if the result would go below 1); permission \`ui.command.totemcharge.remove\` |
 | \`/ui log ctp <on\|off>\` | Runtime on/off switch for creative-tab (CT) packet logging (starts off) |
 | \`/ui log ctp status\` | Target, watch-list size, packet count and last packet |
 | \`/ui log ctp list [page]\` | Players whose creative-tab packets are currently recorded |

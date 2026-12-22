@@ -3,6 +3,24 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.46.0-alpha.1] - 2026-12-22
+
+### Added
+- **Totem charge rework**: plain vanilla totems now count as 1 implicit charge
+  and keep native behavior. Charging one in an anvil with a stack of netherite
+  scrap adds +1 charge per scrap (the whole stack is consumed in one craft,
+  capped by `totem_charge.charge_limit`, default 1024, `-1` = unlimited). A
+  charged totem gets the name `Charged totem`, the netherite-scrap lore lines
+  and its charge line; every death spends one charge and charge 1 turns it back
+  into a plain vanilla totem. Legacy totems with PDC charge <= 1 are converted
+  to vanilla automatically.
+- **`/ui totemcharge` commands**: `view [player] [slot]`,
+  `add <points> [player] [slot]`, `set <points> [player] [slot]` and
+  `remove <points> [player] [slot]` with enchant-style slot selectors,
+  per-action OP permissions (`ui.command.totemcharge.view|add|set|remove`),
+  sequential error codes 036-043, and refusal of charge < 1, NaN, Inf,
+  negatives or values over the configured limit.
+
 ## [1.45.0-alpha.18] - 2026-12-22
 
 ### Added
