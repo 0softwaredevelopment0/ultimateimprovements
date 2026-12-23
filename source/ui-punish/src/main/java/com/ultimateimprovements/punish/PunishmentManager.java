@@ -873,6 +873,11 @@ public class PunishmentManager {
             st.setLong(5, now);
             st.setLong(6, expiresAt);
             st.executeUpdate();
+
+            // Event log (/ui logs punish): warns live in their own table, so the
+            // punishment history has to be appended here explicitly.
+            logEvent(con, LogAction.PUNISH, PunishType.WARN, targetUuid, targetName,
+                    warner, reason, lastInsertId(con), now);
             return true;
         } catch (SQLException e) {
             Main.getInstance().getLogger().log(Level.WARNING, "[Punish] Failed to warn " + targetName, e);
