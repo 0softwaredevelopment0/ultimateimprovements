@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.48.0-alpha.4] - 2026-12-24
+
+### Changed
+- **Radiation tick defaults aligned**: `dosimeter_interval_ticks` now defaults
+  to `20` (matching the 20-tick main radiation tick) and
+  `effect_duration_ticks` now defaults to `21` (covers two 10-tick effect
+  pulses with a 1-tick margin, so effects stay continuous without lingering
+  for a full extra second). Code fallbacks, template comments, tests and wiki
+  updated.
+
 ## [1.48.0-alpha.3] - 2026-12-24
 
 ### Added

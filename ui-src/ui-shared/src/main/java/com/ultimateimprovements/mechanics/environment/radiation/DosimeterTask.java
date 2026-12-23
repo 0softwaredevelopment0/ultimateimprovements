@@ -40,8 +40,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class DosimeterTask extends BukkitRunnable {
 
-    /** Action bar refresh interval (config radiation.dosimeter_interval_ticks, default 10 ticks). */
-    private static long intervalTicks = 10L;
+    /** Action bar refresh interval (config radiation.dosimeter_interval_ticks, default 20 ticks). */
+    private static long intervalTicks = 20L;
 
     /** Internal radiation units → mSv multiplier (config radiation.dosimeter_ms_per_unit). */
     private static double msPerUnit = 1.0;
@@ -56,7 +56,7 @@ public class DosimeterTask extends BukkitRunnable {
     private static DosimeterTask running;
 
     public static void init(Main plugin, double msPerUnitConfig) {
-        init(plugin, msPerUnitConfig, 10L);
+        init(plugin, msPerUnitConfig, 20L);
     }
 
     public static void init(Main plugin, double msPerUnitConfig, long intervalTicksConfig) {

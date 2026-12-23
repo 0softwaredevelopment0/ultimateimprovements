@@ -111,10 +111,10 @@ class RadiationMessagesTest {
         assertEquals(1.0, ((Number) radiation.get("food_reduction_multiplier")).doubleValue(), 0.0001);
         assertTrue(!radiation.containsKey("food_reduction"),
                 "obsolete radiation.food_reduction must not remain in the template");
-        assertEquals(40L, radiation.get("effect_duration_ticks"));
+        assertEquals(21L, radiation.get("effect_duration_ticks"));
         assertEquals(20L, radiation.get("tick_interval_ticks"));
         assertEquals(10L, radiation.get("effects_interval_ticks"));
-        assertEquals(10L, radiation.get("dosimeter_interval_ticks"));
+        assertEquals(20L, radiation.get("dosimeter_interval_ticks"));
         assertEquals(20L, radiation.get("sneak_check_interval_ticks"));
         assertEquals(20L, radiation.get("water_check_interval_ticks"));
         assertEquals(200L, radiation.get("sneak_window_ticks"));
