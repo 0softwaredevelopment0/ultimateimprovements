@@ -31,16 +31,16 @@ A wildcard is not a universal bypass for every subsystem. Some security features
 
 ## Practical examples
 
-- For command access, grant the exact node used by the command, such as \`ui.command.radview\`.
+- For command access, grant the exact node used by the command, such as \`ui.command.radiation.check\`.
 - For a staff group, use a purpose-built set of nodes rather than automatically granting \`ui.*\`.
 - Keep destructive and security-sensitive powers separate: \`sudo\`, OP management, console lockdown, power management, offline inventory editing and punishment actions should not be bundled into an ordinary moderator role.
 - Confirm the effective node in LuckPerms and verify it in-game with a non-OP test account.
 
 ## Special cases documented by the implementation
 
-### Radiation overlay
+### Radiation commands
 
-\`/ui radview on|off\` uses \`ui.command.radview\`. It is an administrative overlay and is separate from the Dosimeter item.
+\`/ui radiation\` is an OP-by-default administrative command tree. Each action has its own permission: \`ui.command.radiation.show\`, \`.add\`, \`.set\`, \`.remove\`, \`.reset\` and \`.check\`; the umbrella \`ui.command.radiation\` grants all six. The \`show\` action controls the admin radiation overlay, which is separate from the Dosimeter item.
 
 ### Config reset and regeneration
 
@@ -283,7 +283,13 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.punish.pardon.unmute`
 - `ui.command.punish.pardon.unwarn`
 - `ui.command.punish.warn`
-- `ui.command.radview`
+- `ui.command.radiation`
+- `ui.command.radiation.add`
+- `ui.command.radiation.check`
+- `ui.command.radiation.remove`
+- `ui.command.radiation.reset`
+- `ui.command.radiation.set`
+- `ui.command.radiation.show`
 - `ui.command.redstone.list`
 - `ui.command.reload`
 - `ui.command.report`
@@ -299,7 +305,6 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.sculk.status`
 - `ui.command.sculk.stop`
 - `ui.command.sethome`
-- `ui.command.setrad`
 - `ui.command.setspawn`
 - `ui.command.sharepos`
 - `ui.command.showcraft`

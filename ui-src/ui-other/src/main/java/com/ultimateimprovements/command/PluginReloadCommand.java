@@ -87,6 +87,7 @@ public class PluginReloadCommand implements CommandExecutor, TabCompleter {
                 tc((s, a) -> ShowCraftCommand.tabComplete(a))));
         registry.register(new TurretSubcommand());
         registry.register(new KitSubcommand()); // /ui kit give|create|rename|delete|import|export|list
+        registry.register(new RadiationSubcommand()); // /ui radiation show|add|set|remove|reset|check
         registry.register(LegacySubCommandAdapter.of("reload",
                 (s, a) -> ReloadSubcommand.execute(s, a),
                 tc((s, a) -> a.length == 2 ? ReloadSubcommand.tabCompleteTargets(a.length >= 2 ? a[1] : "") : List.of())));
@@ -106,7 +107,6 @@ public class PluginReloadCommand implements CommandExecutor, TabCompleter {
         registry.register(LegacySubCommandAdapter.of("modules", ModulesSubcommand::execute));
         registry.register(LegacySubCommandAdapter.of("vanish",
                 (s, a) -> { MiscSubcommand.vanish(s, a); return true; }));
-        registry.register(LegacySubCommandAdapter.of("setrad", RadiationSubcommand::execute));
         // ── Renamed toggles (old names removed): on|off with dedicated permissions ──
         registry.register(LegacySubCommandAdapter.of("showspeed",
                 (s, a) -> { MiscSubcommand.showSpeed(s, a); return true; },
@@ -138,9 +138,6 @@ public class PluginReloadCommand implements CommandExecutor, TabCompleter {
                 (s, a) -> { RepStatusSubcommand.execute(s, a); return true; }));
         registry.register(LegacySubCommandAdapter.of("expsplit", ExpSplitSubcommand::execute,
                 tc(ExpSplitSubcommand::tabComplete)));
-        registry.register(LegacySubCommandAdapter.of("radview",
-                (s, a) -> { MiscSubcommand.radview(s, a); return true; },
-                tc((s, a) -> { if (a.length == 2) return List.of("on", "off"); return List.of(); })));
         registry.register(LegacySubCommandAdapter.of("fly",
                 (s, a) -> { MiscSubcommand.fly(s, a); return true; }));
         registry.register(LegacySubCommandAdapter.of("god",

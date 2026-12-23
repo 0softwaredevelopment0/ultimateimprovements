@@ -118,6 +118,21 @@ effect_duration_ticks = 40
 # Default: 1.0
 food_reduction_multiplier = 1.0
 
+# Settings for the /ui radiation administration command.
+[radiation.command]
+# Minimum radiation amount accepted by add, set and remove.
+# Default: 0.0
+min_amount = 0.0
+# Maximum radiation amount accepted by add, set and remove (-1 = unlimited).
+# Default: -1.0
+max_amount = -1.0
+# Decimal places shown for radiation values in command replies (0-6).
+# Default: 2
+display_decimals = 2
+# Internal radiation units per roentgen/hour used for the R/h display.
+# Default: 100.0
+units_per_roentgen = 100.0
+
 # Hazmat armor trim: worn pieces with BOTH the ui:hazmat trim material and the
 # ui:hazmat trim pattern reduce incoming radiation. Each piece: -24% (max 96%).
 [hazmat]
@@ -167,26 +182,68 @@ space_entry_worlds = ["world"]
 # ==================================================================
 
 # radiation section. Placeholders: %amount%, %dose%, %rate% (signed, e.g. +0.10 / -0.10 / 0.00), %star%,
-# %player%, %value%, %roentgen%, %percent%.
+# %player%, %value%, %roentgen%, %percent%, %min%, %max%, %count%, %sub%.
 [messages_ru.radiation]
 # Default: <green>✔ -%amount% Радиации (съедена еда)</green>
 food_reduction = "<green>✔ -%amount% Радиации (съедена еда)</green>"
 # Default: <white>D: <yellow>%dose%<white> мЗв R: <yellow>%rate%<white> мЗв/т%star%
 dosimeter = "<white>D: <yellow>%dose%<white> мЗв R: <yellow>%rate%<white> мЗв/т%star%"
-# Default: <dark_red>❌ <red>Использование: <white>/ui setrad <gray><player> <value>
-setrad_usage = "<dark_red>❌ <red>Использование: <white>/ui setrad <gray><player> <value>"
+# Default: <dark_red>❌ <red>Использование:\n<white>/ui radiation show <on|off> <player|all>...
+usage = "<dark_red>❌ <red>Использование:\n<white>/ui radiation show <on|off> <player|all>\n/ui radiation add <amount> <player|all>\n/ui radiation set <amount> <player|all>\n/ui radiation remove <amount> <player|all>\n/ui radiation reset <player|all>\n/ui radiation check <player|all>"
+# Default: <dark_red>❌ <red>Неизвестная подкоманда radiation: <white>%sub%
+unknown_sub = "<dark_red>❌ <red>Неизвестная подкоманда radiation: <white>%sub%"
 # Default: <dark_red>❌ <red>Игрок <yellow>%player%<red> не в сети или не существует!
-setrad_player_not_found = "<dark_red>❌ <red>Игрок <yellow>%player%<red> не в сети или не существует!"
-# Default: <dark_red>❌ <red>Значение радиации должно быть положительным числом!
-setrad_value_positive = "<dark_red>❌ <red>Значение радиации должно быть положительным числом!"
+player_not_found = "<dark_red>❌ <red>Игрок <yellow>%player%<red> не в сети или не существует!"
+# Default: <dark_red>❌ <red>На сервере нет игроков в сети.
+no_players_online = "<dark_red>❌ <red>На сервере нет игроков в сети."
 # Default: <dark_red>❌ <red>Неверное значение: <white>%value%
-setrad_invalid_number = "<dark_red>❌ <red>Неверное значение: <white>%value%"
-# Default: <green>✔ <white>Радиация игрока <yellow>%player%<white> установлена на <yellow>%value% <gray>(<white>%roentgen% r/h<gray>)
-setrad_success = "<green>✔ <white>Радиация игрока <yellow>%player%<white> установлена на <yellow>%value% <gray>(<white>%roentgen% r/h<gray>)"
-# Default: <green>☢</green> <white>Просмотр радиации (админ): </white><green>ВКЛ</green> <gray>(показания дозиметра перекрыты, отмечено <red>*</red>)</gray>
-radview_enabled = "<green>☢</green> <white>Просмотр радиации (админ): </white><green>ВКЛ</green> <gray>(показания дозиметра перекрыты, отмечено <red>*</red>)</gray>"
-# Default: <red>☢</red> <white>Просмотр радиации (админ): </white><red>ВЫКЛ</red>
-radview_disabled = "<red>☢</red> <white>Просмотр радиации (админ): </white><red>ВЫКЛ</red>"
+invalid_number = "<dark_red>❌ <red>Неверное значение: <white>%value%"
+# Default: <dark_red>❌ <red>Количество радиации должно быть от <white>%min%</white> до <white>%max%</white>!
+amount_out_of_range = "<dark_red>❌ <red>Количество радиации должно быть от <white>%min%</white> до <white>%max%</white>!"
+# Default: <dark_red>❌ <red>Ожидается <white>on</white> или <white>off</white>, получено: <white>%value%
+invalid_toggle = "<dark_red>❌ <red>Ожидается <white>on</white> или <white>off</white>, получено: <white>%value%"
+# Default: <dark_red>❌ <red>Использование: <white>/ui radiation show <on|off> <player|all>
+show_usage = "<dark_red>❌ <red>Использование: <white>/ui radiation show <on|off> <player|all>"
+# Default: <dark_red>❌ <red>Использование: <white>/ui radiation add <amount> <player|all>
+add_usage = "<dark_red>❌ <red>Использование: <white>/ui radiation add <amount> <player|all>"
+# Default: <dark_red>❌ <red>Использование: <white>/ui radiation set <amount> <player|all>
+set_usage = "<dark_red>❌ <red>Использование: <white>/ui radiation set <amount> <player|all>"
+# Default: <dark_red>❌ <red>Использование: <white>/ui radiation remove <amount> <player|all>
+remove_usage = "<dark_red>❌ <red>Использование: <white>/ui radiation remove <amount> <player|all>"
+# Default: <dark_red>❌ <red>Использование: <white>/ui radiation reset <player|all>
+reset_usage = "<dark_red>❌ <red>Использование: <white>/ui radiation reset <player|all>"
+# Default: <dark_red>❌ <red>Использование: <white>/ui radiation check <player|all>
+check_usage = "<dark_red>❌ <red>Использование: <white>/ui radiation check <player|all>"
+# Default: <green>☢</green> <white>Просмотр радиации (админ) включён для <yellow>%player%</yellow>.</white>
+show_enabled = "<green>☢</green> <white>Просмотр радиации (админ) включён для <yellow>%player%</yellow>.</white>"
+# Default: <red>☢</red> <white>Просмотр радиации (админ) выключен для <yellow>%player%</yellow>.</white>
+show_disabled = "<red>☢</red> <white>Просмотр радиации (админ) выключен для <yellow>%player%</yellow>.</white>"
+# Default: <green>☢</green> <white>Просмотр радиации (админ) включён для <yellow>%count%</yellow> игрок(ов).</white>
+show_enabled_all = "<green>☢</green> <white>Просмотр радиации (админ) включён для <yellow>%count%</yellow> игрок(ов).</white>"
+# Default: <red>☢</red> <white>Просмотр радиации (админ) выключен для <yellow>%count%</yellow> игрок(ов).</white>
+show_disabled_all = "<red>☢</red> <white>Просмотр радиации (админ) выключен для <yellow>%count%</yellow> игрок(ов).</white>"
+# Default: <green>✔</green> <white>Добавлено <yellow>%amount%</yellow> радиации игроку <yellow>%player%</yellow> <gray>(теперь <white>%value%</white>, <white>%roentgen%</white> R/h)</gray>
+add_success = "<green>✔</green> <white>Добавлено <yellow>%amount%</yellow> радиации игроку <yellow>%player%</yellow> <gray>(теперь <white>%value%</white>, <white>%roentgen%</white> R/h)</gray>"
+# Default: <green>✔</green> <white>Добавлено <yellow>%amount%</yellow> радиации <yellow>%count%</yellow> игрок(ам).</white>
+add_success_all = "<green>✔</green> <white>Добавлено <yellow>%amount%</yellow> радиации <yellow>%count%</yellow> игрок(ам).</white>"
+# Default: <green>✔</green> <white>Радиация игрока <yellow>%player%</yellow> установлена на <yellow>%value%</yellow> <gray>(<white>%roentgen%</white> R/h)</gray>
+set_success = "<green>✔</green> <white>Радиация игрока <yellow>%player%</yellow> установлена на <yellow>%value%</yellow> <gray>(<white>%roentgen%</white> R/h)</gray>"
+# Default: <green>✔</green> <white>Радиация установлена на <yellow>%amount%</yellow> для <yellow>%count%</yellow> игрок(ов).</white>
+set_success_all = "<green>✔</green> <white>Радиация установлена на <yellow>%amount%</yellow> для <yellow>%count%</yellow> игрок(ов).</white>"
+# Default: <green>✔</green> <white>Убрано <yellow>%amount%</yellow> радиации у <yellow>%player%</yellow> <gray>(теперь <white>%value%</white>, <white>%roentgen%</white> R/h)</gray>
+remove_success = "<green>✔</green> <white>Убрано <yellow>%amount%</yellow> радиации у <yellow>%player%</yellow> <gray>(теперь <white>%value%</white>, <white>%roentgen%</white> R/h)</gray>"
+# Default: <green>✔</green> <white>Убрано <yellow>%amount%</yellow> радиации у <yellow>%count%</yellow> игрок(ов).</white>
+remove_success_all = "<green>✔</green> <white>Убрано <yellow>%amount%</yellow> радиации у <yellow>%count%</yellow> игрок(ов).</white>"
+# Default: <green>✔</green> <white>Радиация игрока <yellow>%player%</yellow> сброшена до <yellow>0</yellow>.</white>
+reset_success = "<green>✔</green> <white>Радиация игрока <yellow>%player%</yellow> сброшена до <yellow>0</yellow>.</white>"
+# Default: <green>✔</green> <white>Радиация сброшена до <yellow>0</yellow> у <yellow>%count%</yellow> игрок(ов).</white>
+reset_success_all = "<green>✔</green> <white>Радиация сброшена до <yellow>0</yellow> у <yellow>%count%</yellow> игрок(ов).</white>"
+# Default: <green>☢</green> <yellow>%player%</yellow>: <white>%value%</white> <gray>(%roentgen% R/h)</gray>
+check = "<green>☢</green> <yellow>%player%</yellow>: <white>%value%</white> <gray>(%roentgen% R/h)</gray>"
+# Default: <gray> - <yellow>%player%</yellow>: <white>%value%</white> <gray>(%roentgen% R/h)</gray>
+check_line = "<gray> - <yellow>%player%</yellow>: <white>%value%</white> <gray>(%roentgen% R/h)</gray>"
+# Default: <gold>☢</gold> <white>Радиация <yellow>%count%</yellow> игрок(ов) в сети:</white>
+check_all_header = "<gold>☢</gold> <white>Радиация <yellow>%count%</yellow> игрок(ов) в сети:</white>"
 # Default: <i:false><white>Хазмат-шаблон брони *</white>
 hazmat_template = "<i:false><white>Хазмат-шаблон брони *</white>"
 # Default: <i:false><gray>Наносит хазмат-отделку брони на кузнечном столе.</gray>
@@ -195,26 +252,68 @@ hazmat_template_lore_1 = "<i:false><gray>Наносит хазмат-отдел�
 hazmat_template_lore_2 = "<i:false><gray>Каждая деталь с отделкой: -%percent%% входящей радиации.</gray>"
 
 # radiation section. Placeholders: %amount%, %dose%, %rate% (signed, e.g. +0.10 / -0.10 / 0.00), %star%,
-# %player%, %value%, %roentgen%, %percent%.
+# %player%, %value%, %roentgen%, %percent%, %min%, %max%, %count%, %sub%.
 [messages.radiation]
 # Default: <green>✔ -%amount% Radiation (ate food)</green>
 food_reduction = "<green>✔ -%amount% Radiation (ate food)</green>"
 # Default: <white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv/t%star%
 dosimeter = "<white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv/t%star%"
-# Default: <dark_red>❌ <red>Usage: <white>/ui setrad <gray><player> <value>
-setrad_usage = "<dark_red>❌ <red>Usage: <white>/ui setrad <gray><player> <value>"
-# Default: <dark_red>❌ <red>Player <yellow>%player%<red> is offline or not exist!
-setrad_player_not_found = "<dark_red>❌ <red>Player <yellow>%player%<red> is offline or not exist!"
-# Default: <dark_red>❌ <red>Radiation value must be a positive number!
-setrad_value_positive = "<dark_red>❌ <red>Radiation value must be a positive number!"
+# Default: <dark_red>❌ <red>Usage:\n<white>/ui radiation show <on|off> <player|all>...
+usage = "<dark_red>❌ <red>Usage:\n<white>/ui radiation show <on|off> <player|all>\n/ui radiation add <amount> <player|all>\n/ui radiation set <amount> <player|all>\n/ui radiation remove <amount> <player|all>\n/ui radiation reset <player|all>\n/ui radiation check <player|all>"
+# Default: <dark_red>❌ <red>Unknown radiation subcommand: <white>%sub%
+unknown_sub = "<dark_red>❌ <red>Unknown radiation subcommand: <white>%sub%"
+# Default: <dark_red>❌ <red>Player <yellow>%player%<red> is offline or does not exist!
+player_not_found = "<dark_red>❌ <red>Player <yellow>%player%<red> is offline or does not exist!"
+# Default: <dark_red>❌ <red>There are no online players.
+no_players_online = "<dark_red>❌ <red>There are no online players."
 # Default: <dark_red>❌ <red>Incorrect value: <white>%value%
-setrad_invalid_number = "<dark_red>❌ <red>Incorrect value: <white>%value%"
-# Default: <green>✔ <white>Player radiation <yellow>%player%<white> was set to <yellow>%value% <gray>(<white>%roentgen% r/h<gray>)
-setrad_success = "<green>✔ <white>Player radiation <yellow>%player%<white> was set to <yellow>%value% <gray>(<white>%roentgen% r/h<gray>)"
-# Default: <green>☢</green> <white>Admin radiation view: </white><green>ON</green> <gray>(dosimeter readout overridden, marked with <red>*</red>)</gray>
-radview_enabled = "<green>☢</green> <white>Admin radiation view: </white><green>ON</green> <gray>(dosimeter readout overridden, marked with <red>*</red>)</gray>"
-# Default: <red>☢</red> <white>Admin radiation view: </white><red>OFF</red>
-radview_disabled = "<red>☢</red> <white>Admin radiation view: </white><red>OFF</red>"
+invalid_number = "<dark_red>❌ <red>Incorrect value: <white>%value%"
+# Default: <dark_red>❌ <red>Radiation amount must be between <white>%min%</white> and <white>%max%</white>!
+amount_out_of_range = "<dark_red>❌ <red>Radiation amount must be between <white>%min%</white> and <white>%max%</white>!"
+# Default: <dark_red>❌ <red>Expected <white>on</white> or <white>off</white>, got: <white>%value%
+invalid_toggle = "<dark_red>❌ <red>Expected <white>on</white> or <white>off</white>, got: <white>%value%"
+# Default: <dark_red>❌ <red>Usage: <white>/ui radiation show <on|off> <player|all>
+show_usage = "<dark_red>❌ <red>Usage: <white>/ui radiation show <on|off> <player|all>"
+# Default: <dark_red>❌ <red>Usage: <white>/ui radiation add <amount> <player|all>
+add_usage = "<dark_red>❌ <red>Usage: <white>/ui radiation add <amount> <player|all>"
+# Default: <dark_red>❌ <red>Usage: <white>/ui radiation set <amount> <player|all>
+set_usage = "<dark_red>❌ <red>Usage: <white>/ui radiation set <amount> <player|all>"
+# Default: <dark_red>❌ <red>Usage: <white>/ui radiation remove <amount> <player|all>
+remove_usage = "<dark_red>❌ <red>Usage: <white>/ui radiation remove <amount> <player|all>"
+# Default: <dark_red>❌ <red>Usage: <white>/ui radiation reset <player|all>
+reset_usage = "<dark_red>❌ <red>Usage: <white>/ui radiation reset <player|all>"
+# Default: <dark_red>❌ <red>Usage: <white>/ui radiation check <player|all>
+check_usage = "<dark_red>❌ <red>Usage: <white>/ui radiation check <player|all>"
+# Default: <green>☢</green> <white>Admin radiation view enabled for <yellow>%player%</yellow>.</white>
+show_enabled = "<green>☢</green> <white>Admin radiation view enabled for <yellow>%player%</yellow>.</white>"
+# Default: <red>☢</red> <white>Admin radiation view disabled for <yellow>%player%</yellow>.</white>
+show_disabled = "<red>☢</red> <white>Admin radiation view disabled for <yellow>%player%</yellow>.</white>"
+# Default: <green>☢</green> <white>Admin radiation view enabled for <yellow>%count%</yellow> player(s).</white>
+show_enabled_all = "<green>☢</green> <white>Admin radiation view enabled for <yellow>%count%</yellow> player(s).</white>"
+# Default: <red>☢</red> <white>Admin radiation view disabled for <yellow>%count%</yellow> player(s).</white>
+show_disabled_all = "<red>☢</red> <white>Admin radiation view disabled for <yellow>%count%</yellow> player(s).</white>"
+# Default: <green>✔</green> <white>Added <yellow>%amount%</yellow> radiation to <yellow>%player%</yellow> <gray>(now <white>%value%</white>, <white>%roentgen%</white> R/h)</gray>
+add_success = "<green>✔</green> <white>Added <yellow>%amount%</yellow> radiation to <yellow>%player%</yellow> <gray>(now <white>%value%</white>, <white>%roentgen%</white> R/h)</gray>"
+# Default: <green>✔</green> <white>Added <yellow>%amount%</yellow> radiation to <yellow>%count%</yellow> player(s).</white>
+add_success_all = "<green>✔</green> <white>Added <yellow>%amount%</yellow> radiation to <yellow>%count%</yellow> player(s).</white>"
+# Default: <green>✔</green> <white>Radiation of <yellow>%player%</yellow> was set to <yellow>%value%</yellow> <gray>(<white>%roentgen%</white> R/h)</gray>
+set_success = "<green>✔</green> <white>Radiation of <yellow>%player%</yellow> was set to <yellow>%value%</yellow> <gray>(<white>%roentgen%</white> R/h)</gray>"
+# Default: <green>✔</green> <white>Radiation was set to <yellow>%amount%</yellow> for <yellow>%count%</yellow> player(s).</white>
+set_success_all = "<green>✔</green> <white>Radiation was set to <yellow>%amount%</yellow> for <yellow>%count%</yellow> player(s).</white>"
+# Default: <green>✔</green> <white>Removed <yellow>%amount%</yellow> radiation from <yellow>%player%</yellow> <gray>(now <white>%value%</white>, <white>%roentgen%</white> R/h)</gray>
+remove_success = "<green>✔</green> <white>Removed <yellow>%amount%</yellow> radiation from <yellow>%player%</yellow> <gray>(now <white>%value%</white>, <white>%roentgen%</white> R/h)</gray>"
+# Default: <green>✔</green> <white>Removed <yellow>%amount%</yellow> radiation from <yellow>%count%</yellow> player(s).</white>
+remove_success_all = "<green>✔</green> <white>Removed <yellow>%amount%</yellow> radiation from <yellow>%count%</yellow> player(s).</white>"
+# Default: <green>✔</green> <white>Radiation of <yellow>%player%</yellow> was reset to <yellow>0</yellow>.</white>
+reset_success = "<green>✔</green> <white>Radiation of <yellow>%player%</yellow> was reset to <yellow>0</yellow>.</white>"
+# Default: <green>✔</green> <white>Radiation reset to <yellow>0</yellow> for <yellow>%count%</yellow> player(s).</white>
+reset_success_all = "<green>✔</green> <white>Radiation reset to <yellow>0</yellow> for <yellow>%count%</yellow> player(s).</white>"
+# Default: <green>☢</green> <yellow>%player%</yellow>: <white>%value%</white> <gray>(%roentgen% R/h)</gray>
+check = "<green>☢</green> <yellow>%player%</yellow>: <white>%value%</white> <gray>(%roentgen% R/h)</gray>"
+# Default: <gray> - <yellow>%player%</yellow>: <white>%value%</white> <gray>(%roentgen% R/h)</gray>
+check_line = "<gray> - <yellow>%player%</yellow>: <white>%value%</white> <gray>(%roentgen% R/h)</gray>"
+# Default: <gold>☢</gold> <white>Radiation of <yellow>%count%</yellow> online player(s):</white>
+check_all_header = "<gold>☢</gold> <white>Radiation of <yellow>%count%</yellow> online player(s):</white>"
 # Default: <i:false><white>Hazmat Armor Trim Smithing Template *</white>
 hazmat_template = "<i:false><white>Hazmat Armor Trim Smithing Template *</white>"
 # Default: <i:false><gray>Applies the Hazmat armor trim at a smithing table.</gray>

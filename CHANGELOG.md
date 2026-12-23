@@ -3,6 +3,25 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.48.0-alpha.1] - 2026-12-24
+
+### Added
+- **Unified `/ui radiation` command tree**: replaces `/ui setrad` and
+  `/ui radview` with one manager exposing
+  `show <on|off> <player|all>`, `add <amount> <player|all>`,
+  `set <amount> <player|all>`, `remove <amount> <player|all>`,
+  `reset <player|all>` and `check <player|all>`. Targets resolve to an
+  online player or every online player via `all`. Adds and removes use raw
+  admin radiation values (bypassing Hazmat protection).
+- **Detailed OP-by-default permissions**: `ui.command.radiation` umbrella and
+  per-action `ui.command.radiation.show|add|set|remove|reset|check` nodes
+  (replacing `ui.command.setrad` and `ui.command.radview`).
+- **Configurable parameters and replies**: limits and display settings live
+  under `[radiation.command]` (`min_amount`, `max_amount`,
+  `display_decimals`, `units_per_roentgen`); every usage, success and error
+  reply lives under `[messages.radiation]` / `[messages_ru.radiation]` in
+  `UI-Shared.toml` in English and Russian.
+
 ## [1.47.0-alpha.1] - 2026-12-23
 
 ### Changed

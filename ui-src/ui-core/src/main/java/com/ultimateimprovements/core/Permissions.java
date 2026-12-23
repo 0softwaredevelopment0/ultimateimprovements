@@ -122,7 +122,6 @@ public final class Permissions {
     public static final String FIREBALL_USE = "ui.fireball.use";
     public static final String CMD_WIRELESSBIND = "ui.command.wirelessbind";
     public static final String CMD_CRAFTRECIPE = "ui.command.craftrecipe";
-    public static final String CMD_RADVIEW = "ui.command.radview";
     public static final String CMD_VANISH = "ui.command.vanish";
     public static final String CMD_UNLOCK = "ui.command.unlock";
     public static final String CMD_SUICIDE = "ui.command.suicide";
@@ -394,7 +393,20 @@ public final class Permissions {
     public static final String CMD_TOTEMCHARGE_SET = "ui.command.totemcharge.set";
     /** /ui totemcharge remove — remove charge from totems. */
     public static final String CMD_TOTEMCHARGE_REMOVE = "ui.command.totemcharge.remove";
-    public static final String CMD_SETRAD = "ui.command.setrad";
+    /** /ui radiation — umbrella node for the radiation command tree. */
+    public static final String CMD_RADIATION = "ui.command.radiation";
+    /** /ui radiation show <on|off> <player|all> — admin radiation overlay. */
+    public static final String CMD_RADIATION_SHOW = "ui.command.radiation.show";
+    /** /ui radiation add <amount> <player|all> — add radiation. */
+    public static final String CMD_RADIATION_ADD = "ui.command.radiation.add";
+    /** /ui radiation set <amount> <player|all> — override radiation. */
+    public static final String CMD_RADIATION_SET = "ui.command.radiation.set";
+    /** /ui radiation remove <amount> <player|all> — remove radiation. */
+    public static final String CMD_RADIATION_REMOVE = "ui.command.radiation.remove";
+    /** /ui radiation reset <player|all> — reset radiation to zero. */
+    public static final String CMD_RADIATION_RESET = "ui.command.radiation.reset";
+    /** /ui radiation check <player|all> — inspect radiation values. */
+    public static final String CMD_RADIATION_CHECK = "ui.command.radiation.check";
     public static final String CMD_METEOR_SPAWN = "ui.command.meteor.spawn";
     /** /ui meteor status — time until the next meteor (everyone by default). */
     public static final String CMD_METEOR_STATUS = "ui.command.meteor.status";
@@ -641,7 +653,6 @@ public final class Permissions {
                 new Permission(FIREBALL_USE, "Shoot a fireball with a vanilla Fire Charge (right-click in the air)", PermissionDefault.FALSE),
                 new Permission(CMD_WIRELESSBIND, "Wireless redstone bind mode and link status (/ui wirelessbind on|off|status)", PermissionDefault.FALSE),
                 new Permission(CMD_CRAFTRECIPE, "Free-craft any recipe without resources (/ui craftrecipe)", PermissionDefault.OP),
-                new Permission(CMD_RADVIEW, "Admin radiation view overlay (/ui radview on|off)", PermissionDefault.FALSE),
                 new Permission(CMD_VANISH, "Vanish players", PermissionDefault.FALSE),
                 new Permission(CMD_UNLOCK, "Unlock books and signs", PermissionDefault.FALSE),
                 new Permission(CMD_SUICIDE, "Kill yourself (with confirmation)", PermissionDefault.FALSE),
@@ -825,7 +836,13 @@ public final class Permissions {
                 new Permission(CMD_TOTEMCHARGE_ADD, "Add charge to totems (/ui totemcharge add)", PermissionDefault.OP),
                 new Permission(CMD_TOTEMCHARGE_SET, "Set totem charge (/ui totemcharge set)", PermissionDefault.OP),
                 new Permission(CMD_TOTEMCHARGE_REMOVE, "Remove charge from totems (/ui totemcharge remove)", PermissionDefault.OP),
-                new Permission(CMD_SETRAD, "Set radiation levels", PermissionDefault.FALSE),
+                new Permission(CMD_RADIATION, "Use the whole /ui radiation command tree (umbrella for show, add, set, remove, reset and check)", PermissionDefault.OP),
+                new Permission(CMD_RADIATION_SHOW, "Enable/disable the admin radiation overlay (/ui radiation show <on|off> <player|all>)", PermissionDefault.OP),
+                new Permission(CMD_RADIATION_ADD, "Add radiation to players (/ui radiation add <amount> <player|all>)", PermissionDefault.OP),
+                new Permission(CMD_RADIATION_SET, "Override player radiation (/ui radiation set <amount> <player|all>)", PermissionDefault.OP),
+                new Permission(CMD_RADIATION_REMOVE, "Remove radiation from players (/ui radiation remove <amount> <player|all>)", PermissionDefault.OP),
+                new Permission(CMD_RADIATION_RESET, "Reset player radiation to zero (/ui radiation reset <player|all>)", PermissionDefault.OP),
+                new Permission(CMD_RADIATION_CHECK, "Check player radiation (/ui radiation check <player|all>)", PermissionDefault.OP),
                 new Permission(CMD_METEOR_SPAWN, "Spawn meteors (/ui meteor spawn)", PermissionDefault.OP),
                 new Permission(CMD_METEOR_STATUS, "Show the time until the next meteor (/ui meteor status)", PermissionDefault.TRUE),
                 new Permission(CMD_METEOR_SKIP, "Skip the next meteor (/ui meteor skip)", PermissionDefault.OP),

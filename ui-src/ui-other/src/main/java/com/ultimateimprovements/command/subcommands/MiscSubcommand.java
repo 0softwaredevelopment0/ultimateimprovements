@@ -6,7 +6,6 @@ import com.ultimateimprovements.command.home.HomeCommand;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.database.PlayerSettingsDB;
-import com.ultimateimprovements.mechanics.environment.radiation.RadiationManager;
 import com.ultimateimprovements.util.Materials;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Bukkit;
@@ -68,36 +67,6 @@ public final class MiscSubcommand {
             player.sendMessage(MessageUtil.parse(MessagesManager.getString("misc.speed_enabled", "<green>⚡</green> <white>Speed display: </white><green>ON</green>")));
         } else {
             player.sendMessage(MessageUtil.parse(MessagesManager.getString("misc.speed_disabled", "<red>⚡</red> <white>Speed display: </white><red>OFF</red>")));
-        }
-        return true;
-    }
-
-    // =========================
-    // RADVIEW — /ui radview <on|off> (admin radiation overlay)
-    // =========================
-    // =========================
-    // RADVIEW — /ui radview <on|off> (admin radiation overlay)
-    // =========================
-    private static final String PERM_RADVIEW = "ui.command.radview";
-
-    public static boolean radview(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) { CommandErrors.playerOnly(sender); return true; }
-        if (!player.hasPermission(PERM_RADVIEW)) { CommandErrors.noPermission(player, PERM_RADVIEW); return true; }
-        Boolean want = parseOnOff(args);
-        if (want == null) {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString("general.on_off_usage",
-                    "<red>❌ Usage: </red><white>/%cmd% <on|off></white>").replace("%cmd%", "ui radview")));
-            return true;
-        }
-        RadiationManager.setRadView(player, want);
-        if (want) {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString(
-                    "radiation.radview_enabled",
-                    "<green>☢</green> <white>Admin radiation view: </white><green>ON</green> <gray>(dosimeter readout overridden, marked with <red>*</red>)</gray>")));
-        } else {
-            player.sendMessage(MessageUtil.parse(MessagesManager.getString(
-                    "radiation.radview_disabled",
-                    "<red>☢</red> <white>Admin radiation view: </white><red>OFF</red>")));
         }
         return true;
     }
