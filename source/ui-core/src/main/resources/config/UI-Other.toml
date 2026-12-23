@@ -197,6 +197,21 @@ danger_threshold = 8
 # Default: 5
 page_size = 5
 
+# Punishment logger section (/ui logs punish). Unlike the other loggers, it is
+# enabled by default and targets both console and admins with blacklist mode.
+[punish_logger]
+# Master switch (true = feature on). When off, every /ui logs punish action
+# answers with error 018 (module disabled).
+# Default: true
+enabled = true
+# Default destination: console, admins or both. The runtime /ui logs punish
+# target command can change this without editing the file.
+# Default: "both"
+target = "both"
+# Permission that receives punish log lines when the target is admins or both.
+# Default: "ui.punishlog.receive"
+receive_permission = "ui.punishlog.receive"
+
 # Watched-player death logger section (/ui logs death).
 [death_logger]
 # Master switch (true = feature on). When off, every /ui logs death action answers

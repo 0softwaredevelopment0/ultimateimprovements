@@ -3,6 +3,7 @@ package com.ultimateimprovements.command.loggers;
 import com.ultimateimprovements.command.CommandErrors;
 import com.ultimateimprovements.command.SubCommand;
 import com.ultimateimprovements.core.Permissions;
+import com.ultimateimprovements.logs.LoggerMode;
 import com.ultimateimprovements.listener.XrayLogger;
 import com.ultimateimprovements.listener.XrayLogger.ChangeResult;
 import com.ultimateimprovements.listener.XrayLogger.Target;
@@ -43,7 +44,7 @@ public final class XrayLogSubcommand implements SubCommand {
     private static final int LIST_PAGE_SIZE = 15;
 
     private static final List<String> ACTIONS = List.of(
-            "on", "off", "status", "list", "target", "add", "remove");
+            "on", "off", "status", "list", "target", "mode", "add", "remove");
 
     @Override
     public String getName() {
@@ -75,6 +76,7 @@ public final class XrayLogSubcommand implements SubCommand {
             case "status" -> status(sender, manager);
             case "list" -> list(sender, manager, args);
             case "target" -> target(sender, manager, args);
+            case "mode" -> mode(sender, manager, args);
             case "add" -> change(sender, manager, args, true);
             case "remove" -> change(sender, manager, args, false);
             default -> {
@@ -109,9 +111,7 @@ public final class XrayLogSubcommand implements SubCommand {
         String state = manager.isLoggingOn()
                 ? "<green>on</green>"
                 : "<red>off</red>";
-        String watched = manager.isAllPlayers()
-                ? "all online players <gray>(" + manager.watchedCount() + ")</gray>"
-                : manager.watchedCount() + " player(s)";
+        String watched = manager.watchedCount() + " player(s)";
         String last = manager.getLastSessionAt() == 0
                 ? "<gray>never</gray>"
                 : "<white>" + formatAge(System.currentTimeMillis() - manager.getLastSessionAt())
@@ -124,6 +124,8 @@ public final class XrayLogSubcommand implements SubCommand {
         sender.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>   <aqua>State:</aqua> " + state));
         sender.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>   <aqua>Target:</aqua> <white>"
                 + manager.getTarget().id() + "</white>"));
+        sender.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>   <aqua>Mode:</aqua> <white>"
+                + manager.getMode().id() + "</white>"));
         sender.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>   <aqua>Watch list:</aqua> <white>"
                 + watched + "</white>"));
         sender.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>   <aqua>Window:</aqua> <white>"
@@ -144,11 +146,11 @@ public final class XrayLogSubcommand implements SubCommand {
         List<String> names = manager.watchedNames();
         sender.sendMessage(MessageUtil.parse("<dark_gray>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓</dark_gray>"));
         sender.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray> <gold>✦</gold> <white>X-ray watch list</white>"
-                + (manager.isAllPlayers() ? " <gray>— all online players</gray>" : "")));
+                + " <gray>(" + manager.getMode().id() + ")</gray>"));
 
         if (names.isEmpty()) {
             sender.sendMessage(MessageUtil.parse("<dark_gray>┃</dark_gray>   <gray>"
-                    + (manager.isAllPlayers() ? "No online players are watched." : "The watch list is empty.")
+                    + "The watch list is empty."
                     + "</gray>"));
             sender.sendMessage(MessageUtil.parse("<dark_gray>┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛</dark_gray>"));
             return true;
@@ -186,6 +188,27 @@ public final class XrayLogSubcommand implements SubCommand {
         }
         manager.setTarget(parsed);
         sender.sendMessage(MessageUtil.parse("<green>✔ <white>X-ray log target set to </white><yellow>"
+                + parsed.id() + "</yellow><white>.</white>"));
+        return true;
+    }
+
+    private static boolean mode(CommandSender sender, XrayLogger manager, String[] args) {
+        if (!sender.hasPermission(Permissions.CMD_XRAYLOG_MODE)) {
+            CommandErrors.noPermission(sender, Permissions.CMD_XRAYLOG_MODE);
+            return true;
+        }
+        if (args.length < 3) {
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui logs xray mode <whitelist|blacklist></white>"));
+            return true;
+        }
+        LoggerMode parsed = LoggerMode.parse(args[2]);
+        if (parsed == null) {
+            sender.sendMessage(MessageUtil.parse("<red>❌ Unknown mode: </red><yellow>" + escape(args[2])
+                    + "</yellow><gray>. Use whitelist or blacklist.</gray>"));
+            return true;
+        }
+        manager.setMode(parsed);
+        sender.sendMessage(MessageUtil.parse("<green>✔ <white>X-ray log mode set to </white><yellow>"
                 + parsed.id() + "</yellow><white>.</white>"));
         return true;
     }
@@ -252,11 +275,12 @@ public final class XrayLogSubcommand implements SubCommand {
     // =========================
 
     private static void sendUsage(CommandSender sender) {
-        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui logs xray <on|off|status|list|target|add|remove></white>"));
+        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui logs xray <on|off|status|list|target|mode|add|remove></white>"));
         sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (starts off)</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray status</gray> <dark_gray>—</dark_gray> <gray>target, mode and statistics</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray list [page]</gray> <dark_gray>—</dark_gray> <gray>players on the watch list</gray>"));
         sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray target <console|admins|both></gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray mode <whitelist|blacklist></gray>"));
         sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray add|remove <all|player></gray>"));
     }
 
@@ -297,6 +321,9 @@ public final class XrayLogSubcommand implements SubCommand {
             String action = args[1].toLowerCase(Locale.ROOT);
             if (action.equals("target")) {
                 return List.of("console", "admins", "both");
+            }
+            if (action.equals("mode")) {
+                return List.of("whitelist", "blacklist");
             }
             if (action.equals("add") || action.equals("remove")) {
                 List<String> names = new ArrayList<>();

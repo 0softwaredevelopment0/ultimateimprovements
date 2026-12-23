@@ -19,6 +19,7 @@ public class UIPunish extends JavaPlugin {
     @Override
     public void onDisable() {
         // AccessListCheckTask is owned by UI-Other — do not stop it here.
+        PunishLogger.shutdown();
         BlockEnforcer.shutdown();
         org.bukkit.event.HandlerList.unregisterAll(this);
         com.ultimateimprovements.server.OpListsCheckTask.stop();
@@ -35,6 +36,7 @@ public class UIPunish extends JavaPlugin {
      */
         public void softReload() {
         getLogger().info("UI-Punish soft reload (in place)...");
+        PunishLogger.shutdown();
         BlockEnforcer.shutdown();
         org.bukkit.event.HandlerList.unregisterAll(this);
         runStartup();
@@ -50,6 +52,9 @@ public class UIPunish extends JavaPlugin {
         }
 
         var pm = getServer().getPluginManager();
+
+        // Punishment logger (/ui logs punish) — enabled, target both, blacklist by default.
+        PunishLogger.init(main);
 
         // Register punishment listener
         pm.registerEvents(new PunishJoinListener(), main);

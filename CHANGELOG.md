@@ -3,6 +3,30 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.50.0-alpha.1] - 2026-12-24
+
+### Added
+- **Whitelist/blacklist list mode for every `/ui logs` logger**:
+  `/ui logs <cmd|ctp|death|xray|punish> mode <whitelist|blacklist>`, with the
+  current mode shown by `status`. Whitelist logs only listed players; blacklist
+  logs everyone not on the list (so newly joined players are logged
+  automatically). The mode persists in the shared SQLite `ui_state` snapshot;
+  when no value is stored, the cmd/ctp/death/xray loggers default to and save
+  `whitelist`.
+- **`/ui logs punish` runtime controls**: `on|off`, `status`, `list`, `target`,
+  `mode`, `add`, `remove`, with defaults `enabled`, target `both` and mode
+  `blacklist` with an empty list. `punish_logger.enabled`, `target` and
+  `receive_permission` live in `UI-Other.toml`; `ui.punishlog.receive` is the
+  new OP-default receive node.
+- Punishment command notifications (ban, mute, kick, warn, block, crash,
+  pardon, automatic expiry) now go through the punishment logger as `[PUNISH]`
+  log lines to console/admins/both instead of the old staff alerts.
+
+### Changed
+- Logger snapshots use format version 2 (mode + unified list); version 1
+  snapshots migrate automatically (`allPlayers` becomes `blacklist` with the
+  former excluded players as its list).
+
 ## [1.49.0-alpha.1] - 2026-12-24
 
 ### Added

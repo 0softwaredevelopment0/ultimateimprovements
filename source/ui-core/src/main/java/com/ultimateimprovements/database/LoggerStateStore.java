@@ -1,5 +1,6 @@
 package com.ultimateimprovements.database;
 
+import com.ultimateimprovements.logs.LoggerMode;
 import com.ultimateimprovements.util.ConsoleLogger;
 
 import java.io.ByteArrayInputStream;
@@ -23,7 +24,8 @@ import java.util.UUID;
 public final class LoggerStateStore {
 
     private static final String STATE_KEY = "snapshot";
-    private static final int FORMAT_VERSION = 1;
+    private static final int FORMAT_VERSION = 2;
+    private static final int LEGACY_FORMAT_VERSION = 1;
     private static final int MAX_ENTRIES = 1_000_000;
 
     private LoggerStateStore() {}
@@ -40,7 +42,8 @@ public final class LoggerStateStore {
             boolean allPlayers,
             Map<UUID, String> watched,
             Set<UUID> excluded,
-            boolean persisted
+            boolean persisted,
+            LoggerMode mode
     ) {
         public Snapshot {
             target = target == null || target.isBlank() ? "console" : target;
@@ -48,14 +51,31 @@ public final class LoggerStateStore {
                     watched == null ? Map.of() : watched));
             excluded = Collections.unmodifiableSet(new LinkedHashSet<>(
                     excluded == null ? Set.of() : excluded));
+            mode = mode == null ? LoggerMode.WHITELIST : mode;
+        }
+
+        /** Backwards-compatible constructor: mode defaults to whitelist. */
+        public Snapshot(boolean enabled, String target, boolean targetOverridden,
+                        boolean allPlayers, Map<UUID, String> watched, Set<UUID> excluded,
+                        boolean persisted) {
+            this(enabled, target, targetOverridden, allPlayers, watched, excluded,
+                    persisted, LoggerMode.WHITELIST);
         }
     }
 
     /** Loads a logger snapshot, falling back to its config defaults on first use. */
     public static Snapshot load(String namespace, boolean defaultEnabled, String defaultTarget) {
+        return load(namespace, defaultEnabled, defaultTarget, LoggerMode.WHITELIST);
+    }
+
+    /** Loads a logger snapshot, falling back to the given mode on first use. */
+    public static Snapshot load(String namespace, boolean defaultEnabled, String defaultTarget,
+                                LoggerMode defaultMode) {
+        LoggerMode fallbackMode = defaultMode == null ? LoggerMode.WHITELIST : defaultMode;
         String stored = StateStore.get(namespace, STATE_KEY);
         if (stored == null || stored.isBlank()) {
-            return new Snapshot(defaultEnabled, defaultTarget, false, false, Map.of(), Set.of(), false);
+            return new Snapshot(defaultEnabled, defaultTarget, false, false,
+                    Map.of(), Set.of(), false, fallbackMode);
         }
 
         try {
@@ -63,7 +83,8 @@ public final class LoggerStateStore {
         } catch (Exception e) {
             ConsoleLogger.warn("[LoggerState] Invalid state for " + namespace
                     + "; using defaults: " + e.getMessage());
-            return new Snapshot(defaultEnabled, defaultTarget, false, false, Map.of(), Set.of(), false);
+            return new Snapshot(defaultEnabled, defaultTarget, false, false,
+                    Map.of(), Set.of(), false, fallbackMode);
         }
     }
 
@@ -82,6 +103,7 @@ public final class LoggerStateStore {
                 out.writeUTF(snapshot.target());
                 out.writeBoolean(snapshot.targetOverridden());
                 out.writeBoolean(snapshot.allPlayers());
+                out.writeUTF(snapshot.mode().id());
 
                 out.writeInt(snapshot.watched().size());
                 for (Map.Entry<UUID, String> entry : snapshot.watched().entrySet()) {
@@ -112,7 +134,7 @@ public final class LoggerStateStore {
 
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes))) {
             int version = in.readInt();
-            if (version != FORMAT_VERSION) {
+            if (version != FORMAT_VERSION && version != LEGACY_FORMAT_VERSION) {
                 throw new IOException("unsupported snapshot version " + version);
             }
 
@@ -120,6 +142,15 @@ public final class LoggerStateStore {
             String target = in.readUTF();
             boolean targetOverridden = in.readBoolean();
             boolean allPlayers = in.readBoolean();
+            LoggerMode mode = null;
+            if (version >= FORMAT_VERSION) {
+                try {
+                    mode = LoggerMode.parse(in.readUTF());
+                } catch (IllegalArgumentException e) {
+                    throw new IOException("invalid logger mode", e);
+                }
+                if (mode == null) throw new IOException("invalid logger mode");
+            }
 
             int watchedCount = readCount(in, "watched");
             Map<UUID, String> watched = new LinkedHashMap<>();
@@ -138,7 +169,23 @@ public final class LoggerStateStore {
             if (in.available() != 0) {
                 throw new IOException("unexpected trailing snapshot data");
             }
-            return new Snapshot(enabled, target, targetOverridden, allPlayers, watched, excluded, true);
+
+            if (version == LEGACY_FORMAT_VERSION) {
+                // Version 1 stored the blacklist as `allPlayers + excluded`.
+                // Convert it to the unified list + mode representation.
+                if (allPlayers) {
+                    LoggerMode legacyMode = LoggerMode.BLACKLIST;
+                    Map<UUID, String> list = new LinkedHashMap<>();
+                    for (UUID id : excluded) list.put(id, id.toString());
+                    return new Snapshot(enabled, target, targetOverridden, false,
+                            list, Set.of(), true, legacyMode);
+                }
+                return new Snapshot(enabled, target, targetOverridden, false,
+                        watched, Set.of(), true, LoggerMode.WHITELIST);
+            }
+
+            return new Snapshot(enabled, target, targetOverridden, allPlayers,
+                    watched, excluded, true, mode);
         } catch (IllegalArgumentException e) {
             throw new IOException("invalid UUID in snapshot", e);
         }

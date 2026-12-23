@@ -238,6 +238,8 @@ public final class Permissions {
     public static final String CMD_CMDLOG_LIST = "ui.command.cmdlog.list";
     /** /ui logs cmd target — console|admins|both. */
     public static final String CMD_CMDLOG_TARGET = "ui.command.cmdlog.target";
+    /** /ui logs cmd mode — whitelist|blacklist. */
+    public static final String CMD_CMDLOG_MODE = "ui.command.cmdlog.mode";
     /** /ui logs cmd add — watch-list add (umbrella). */
     public static final String CMD_CMDLOG_ADD = "ui.command.cmdlog.add";
     /** /ui logs cmd add <self>. */
@@ -266,6 +268,8 @@ public final class Permissions {
     public static final String CMD_DEATHLOG_LIST = "ui.command.deathlog.list";
     /** /ui logs death target — console|admins|both. */
     public static final String CMD_DEATHLOG_TARGET = "ui.command.deathlog.target";
+    /** /ui logs death mode — whitelist|blacklist. */
+    public static final String CMD_DEATHLOG_MODE = "ui.command.deathlog.mode";
     /** /ui logs death add — watch-list add (umbrella). */
     public static final String CMD_DEATHLOG_ADD = "ui.command.deathlog.add";
     /** /ui logs death add <self>. */
@@ -294,6 +298,8 @@ public final class Permissions {
     public static final String CMD_XRAYLOG_LIST = "ui.command.xraylog.list";
     /** /ui logs xray target — console|admins|both. */
     public static final String CMD_XRAYLOG_TARGET = "ui.command.xraylog.target";
+    /** /ui logs xray mode — whitelist|blacklist. */
+    public static final String CMD_XRAYLOG_MODE = "ui.command.xraylog.mode";
     /** /ui logs xray add — watch-list add (umbrella). */
     public static final String CMD_XRAYLOG_ADD = "ui.command.xraylog.add";
     /** /ui logs xray add <self>. */
@@ -334,6 +340,8 @@ public final class Permissions {
     public static final String CMD_CTPLOG_LIST = "ui.command.ctplog.list";
     /** /ui logs ctp target — console|admins|both. */
     public static final String CMD_CTPLOG_TARGET = "ui.command.ctplog.target";
+    /** /ui logs ctp mode — whitelist|blacklist. */
+    public static final String CMD_CTPLOG_MODE = "ui.command.ctplog.mode";
     /** /ui logs ctp add — watch-list add (umbrella). */
     public static final String CMD_CTPLOG_ADD = "ui.command.ctplog.add";
     /** /ui logs ctp add <self>. */
@@ -352,6 +360,36 @@ public final class Permissions {
     public static final String CMD_CTPLOG_REMOVE_ALL = "ui.command.ctplog.remove.all";
     /** Receive CT packet log lines when the target is admins/both (default: OP). */
     public static final String CTPLOG_RECEIVE = "ui.ctplog.receive";
+    /** /ui logs punish — punishment logger (main command). */
+    public static final String CMD_PUNISHLOG = "ui.command.punishlog";
+    /** /ui logs punish on|off — runtime logger switch. */
+    public static final String CMD_PUNISHLOG_TOGGLE = "ui.command.punishlog.toggle";
+    /** /ui logs punish status — state, target, mode and statistics. */
+    public static final String CMD_PUNISHLOG_STATUS = "ui.command.punishlog.status";
+    /** /ui logs punish list — show the current watch list. */
+    public static final String CMD_PUNISHLOG_LIST = "ui.command.punishlog.list";
+    /** /ui logs punish target — console|admins|both. */
+    public static final String CMD_PUNISHLOG_TARGET = "ui.command.punishlog.target";
+    /** /ui logs punish mode — whitelist|blacklist. */
+    public static final String CMD_PUNISHLOG_MODE = "ui.command.punishlog.mode";
+    /** /ui logs punish add — watch-list add (umbrella). */
+    public static final String CMD_PUNISHLOG_ADD = "ui.command.punishlog.add";
+    /** /ui logs punish add <self>. */
+    public static final String CMD_PUNISHLOG_ADD_SELF = "ui.command.punishlog.add.self";
+    /** /ui logs punish add <other-player>. */
+    public static final String CMD_PUNISHLOG_ADD_OTHER = "ui.command.punishlog.add.other";
+    /** /ui logs punish add all. */
+    public static final String CMD_PUNISHLOG_ADD_ALL = "ui.command.punishlog.add.all";
+    /** /ui logs punish remove — watch-list remove (umbrella). */
+    public static final String CMD_PUNISHLOG_REMOVE = "ui.command.punishlog.remove";
+    /** /ui logs punish remove <self>. */
+    public static final String CMD_PUNISHLOG_REMOVE_SELF = "ui.command.punishlog.remove.self";
+    /** /ui logs punish remove <other-player>. */
+    public static final String CMD_PUNISHLOG_REMOVE_OTHER = "ui.command.punishlog.remove.other";
+    /** /ui logs punish remove all. */
+    public static final String CMD_PUNISHLOG_REMOVE_ALL = "ui.command.punishlog.remove.all";
+    /** Receive punishment log lines when the target is admins/both (default: OP). */
+    public static final String PUNISHLOG_RECEIVE = "ui.punishlog.receive";
     public static final String CMD_MENU = "ui.command.menu";
     public static final String CMD_REPORT = "ui.command.report";
     public static final String CMD_REPORTS = "ui.command.reports";
@@ -757,6 +795,7 @@ public final class Permissions {
                 new Permission(CMD_CMDLOG_STATUS, "Show command logger state and statistics (/ui logs cmd status)", PermissionDefault.OP),
                 new Permission(CMD_CMDLOG_LIST, "Show the command logger watch list (/ui logs cmd list)", PermissionDefault.OP),
                 new Permission(CMD_CMDLOG_TARGET, "Choose where command logs go (/ui logs cmd target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_CMDLOG_MODE, "Choose the command logger list mode (/ui logs cmd mode whitelist|blacklist)", PermissionDefault.OP),
                 new Permission(CMD_CMDLOG_ADD, "Add players to the command logger watch list (/ui logs cmd add)", PermissionDefault.OP),
                 new Permission(CMD_CMDLOG_ADD_SELF, "Watch your own commands (/ui logs cmd add <yourself>)", PermissionDefault.OP),
                 new Permission(CMD_CMDLOG_ADD_OTHER, "Watch another player's commands (/ui logs cmd add <player>)", PermissionDefault.OP),
@@ -771,6 +810,7 @@ public final class Permissions {
                 new Permission(CMD_DEATHLOG_STATUS, "Show death logger state and statistics (/ui logs death status)", PermissionDefault.OP),
                 new Permission(CMD_DEATHLOG_LIST, "Show the death logger watch list (/ui logs death list)", PermissionDefault.OP),
                 new Permission(CMD_DEATHLOG_TARGET, "Choose where death logs go (/ui logs death target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_DEATHLOG_MODE, "Choose the death logger list mode (/ui logs death mode whitelist|blacklist)", PermissionDefault.OP),
                 new Permission(CMD_DEATHLOG_ADD, "Add players to the death logger watch list (/ui logs death add)", PermissionDefault.OP),
                 new Permission(CMD_DEATHLOG_ADD_SELF, "Watch your own deaths (/ui logs death add <yourself>)", PermissionDefault.OP),
                 new Permission(CMD_DEATHLOG_ADD_OTHER, "Watch another player's deaths (/ui logs death add <player>)", PermissionDefault.OP),
@@ -785,6 +825,7 @@ public final class Permissions {
                 new Permission(CMD_XRAYLOG_STATUS, "Show xray mining logger state and statistics (/ui logs xray status)", PermissionDefault.OP),
                 new Permission(CMD_XRAYLOG_LIST, "Show the xray mining logger watch list (/ui logs xray list)", PermissionDefault.OP),
                 new Permission(CMD_XRAYLOG_TARGET, "Choose where xray mining logs go (/ui logs xray target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_XRAYLOG_MODE, "Choose the xray mining logger list mode (/ui logs xray mode whitelist|blacklist)", PermissionDefault.OP),
                 new Permission(CMD_XRAYLOG_ADD, "Add players to the xray mining logger watch list (/ui logs xray add)", PermissionDefault.OP),
                 new Permission(CMD_XRAYLOG_ADD_SELF, "Watch your own ore mining sessions (/ui logs xray add <yourself>)", PermissionDefault.OP),
                 new Permission(CMD_XRAYLOG_ADD_OTHER, "Watch another player's ore mining sessions (/ui logs xray add <player>)", PermissionDefault.OP),
@@ -805,6 +846,7 @@ public final class Permissions {
                 new Permission(CMD_CTPLOG_STATUS, "Show creative-tab packet logger state and statistics (/ui logs ctp status)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG_LIST, "Show the creative-tab packet logger watch list (/ui logs ctp list)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG_TARGET, "Choose where creative-tab packet logs go (/ui logs ctp target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_CTPLOG_MODE, "Choose the creative-tab packet logger list mode (/ui logs ctp mode whitelist|blacklist)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG_ADD, "Add players to the creative-tab packet logger watch list (/ui logs ctp add)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG_ADD_SELF, "Watch your own creative-tab packets (/ui logs ctp add <yourself>)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG_ADD_OTHER, "Watch another player's creative-tab packets (/ui logs ctp add <player>)", PermissionDefault.OP),
@@ -814,6 +856,21 @@ public final class Permissions {
                 new Permission(CMD_CTPLOG_REMOVE_OTHER, "Stop watching another player's creative-tab packets (/ui logs ctp remove <player>)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG_REMOVE_ALL, "Clear the creative-tab packet logger watch list (/ui logs ctp remove all)", PermissionDefault.OP),
                 new Permission(CTPLOG_RECEIVE, "Receive creative-tab packet logs when the target is admins or both", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG, "Use the punishment logger (/ui logs punish …)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_TOGGLE, "Switch the punishment logger on/off at runtime (/ui logs punish on|off)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_STATUS, "Show punishment logger state and statistics (/ui logs punish status)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_LIST, "Show the punishment logger watch list (/ui logs punish list)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_TARGET, "Choose where punishment logs go (/ui logs punish target console|admins|both)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_MODE, "Choose the punishment logger list mode (/ui logs punish mode whitelist|blacklist)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_ADD, "Add players to the punishment logger watch list (/ui logs punish add)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_ADD_SELF, "Add yourself to the punishment logger watch list (/ui logs punish add <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_ADD_OTHER, "Add another player to the punishment logger watch list (/ui logs punish add <player>)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_ADD_ALL, "Add every online player to the punishment logger watch list (/ui logs punish add all)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_REMOVE, "Remove players from the punishment logger watch list (/ui logs punish remove)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_REMOVE_SELF, "Remove yourself from the punishment logger watch list (/ui logs punish remove <yourself>)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_REMOVE_OTHER, "Remove another player from the punishment logger watch list (/ui logs punish remove <player>)", PermissionDefault.OP),
+                new Permission(CMD_PUNISHLOG_REMOVE_ALL, "Clear the punishment logger watch list (/ui logs punish remove all)", PermissionDefault.OP),
+                new Permission(PUNISHLOG_RECEIVE, "Receive punishment logs when the target is admins or both", PermissionDefault.OP),
                 new Permission(CMD_MENU, "Open the admin menu", PermissionDefault.FALSE),
                 new Permission(CMD_REPORT, "Report a player", PermissionDefault.FALSE),
                 new Permission(CMD_REPORTS, "View reports", PermissionDefault.FALSE),

@@ -4,6 +4,7 @@ import com.ultimateimprovements.command.SubCommand;
 import com.ultimateimprovements.command.loggers.CmdLogSubcommand;
 import com.ultimateimprovements.command.loggers.CtplogSubcommand;
 import com.ultimateimprovements.command.loggers.DeathLogSubcommand;
+import com.ultimateimprovements.command.loggers.PunishLogSubcommand;
 import com.ultimateimprovements.command.loggers.XrayLogSubcommand;
 import com.ultimateimprovements.command.logs.ActionLogsCommand;
 import com.ultimateimprovements.command.logs.LogsMessages;
@@ -24,7 +25,7 @@ import java.util.Locale;
  *   /ui logs &lt;cmd|ctp|death|xray|punish&gt; export -t &lt;time&gt;
  *   /ui logs &lt;cmd|ctp|death|xray|punish&gt; purge -t &lt;time&gt;
  *   /ui logs confirm | cancel
- *   /ui logs &lt;cmd|ctp|death|xray&gt; &lt;on|off|status|list|target|add|remove&gt;
+ *   /ui logs &lt;cmd|ctp|death|xray|punish&gt; &lt;on|off|status|list|target|mode|add|remove&gt;
  * </pre>
  */
 public final class LogSubcommand implements SubCommand {
@@ -32,13 +33,14 @@ public final class LogSubcommand implements SubCommand {
     private static final List<String> TYPES = List.of("cmd", "ctp", "death", "xray", "punish");
     private static final List<String> ACTIONS = List.of("view", "export", "purge");
     private static final List<String> OTHER_ACTIONS =
-            List.of("on", "off", "status", "list", "target", "add", "remove");
+            List.of("on", "off", "status", "list", "target", "mode", "add", "remove");
     private static final List<String> TIME_VALUES = List.of("30s", "5m", "1h", "12h", "1d", "7d");
 
     private final CtplogSubcommand ctplog = new CtplogSubcommand();
     private final CmdLogSubcommand cmdlog = new CmdLogSubcommand();
     private final DeathLogSubcommand deathlog = new DeathLogSubcommand();
     private final XrayLogSubcommand xraylog = new XrayLogSubcommand();
+    private final PunishLogSubcommand punishlog = new PunishLogSubcommand();
 
     @Override
     public String getName() {
@@ -70,7 +72,7 @@ public final class LogSubcommand implements SubCommand {
             }
         }
 
-        // Old logger control actions (on/off/status/list/target/add/remove).
+        // Logger control actions (on/off/status/list/target/mode/add/remove).
         SubCommand delegate = loggerFor(type);
         if (delegate != null) {
             return delegate.execute(sender, shift(args));
@@ -89,13 +91,6 @@ public final class LogSubcommand implements SubCommand {
         }
         LogType type = LogType.parse(args[1]);
         if (type == null) return List.of();
-        if (type == LogType.PUNISH) {
-            if (args.length == 3) return ACTIONS;
-            String prev = args.length >= 2 ? args[args.length - 2].toLowerCase(Locale.ROOT) : "";
-            if (prev.equals("-t") || prev.equals("-t:")) return TIME_VALUES;
-            if (prev.equals("-p") || prev.equals("-p:")) return List.of("1");
-            return args.length >= 4 ? List.of("-t", "-p") : ACTIONS;
-        }
         if (args.length == 3) {
             List<String> out = new ArrayList<>(ACTIONS);
             out.addAll(OTHER_ACTIONS);
@@ -119,7 +114,7 @@ public final class LogSubcommand implements SubCommand {
             case CMD -> cmdlog;
             case DEATH -> deathlog;
             case XRAY -> xraylog;
-            case PUNISH -> null;
+            case PUNISH -> punishlog;
         };
     }
 
@@ -136,6 +131,6 @@ public final class LogSubcommand implements SubCommand {
         sender.sendMessage(MessageUtil.parse("<gray>  /ui logs <type> export -t <time></gray>"));
         sender.sendMessage(MessageUtil.parse("<gray>  /ui logs <type> purge -t <time></gray>"));
         sender.sendMessage(MessageUtil.parse("<gray>  /ui logs confirm | cancel</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs <cmd|ctp|death|xray> <on|off|status|list|target|add|remove></gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs <cmd|ctp|death|xray|punish> <on|off|status|list|target|mode|add|remove></gray>"));
     }
 }

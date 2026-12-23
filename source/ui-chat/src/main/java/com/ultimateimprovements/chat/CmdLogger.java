@@ -5,6 +5,7 @@ import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.LoggerStateStore;
 import com.ultimateimprovements.database.DatabaseManager;
 import com.ultimateimprovements.logs.ActionLogStore;
+import com.ultimateimprovements.logs.LoggerMode;
 import com.ultimateimprovements.logs.LogType;
 import com.ultimateimprovements.util.ConsoleLogger;
 import net.kyori.adventure.text.Component;
@@ -103,13 +104,12 @@ public final class CmdLogger implements Listener {
 
     private final Main plugin;
 
-    // ── runtime state (watch list/target not persisted; toggle persisted) ──
+    // ── runtime state (persisted through LoggerStateStore) ──
     private volatile boolean enabled = false;
     private Target target = Target.CONSOLE;
     private boolean targetInitialized = false;
-    private boolean allPlayers = false;
+    private LoggerMode mode = LoggerMode.WHITELIST;
     private final Map<UUID, String> watched = new LinkedHashMap<>();
-    private final Set<UUID> excluded = new LinkedHashSet<>();
 
     // ── statistics ──
     private long totalCommands = 0;
@@ -216,33 +216,25 @@ public final class CmdLogger implements Listener {
         persistState();
     }
 
+    public LoggerMode getMode() {
+        return mode;
+    }
+
+    public void setMode(LoggerMode mode) {
+        this.mode = mode == null ? LoggerMode.WHITELIST : mode;
+        persistState();
+    }
+
     // =========================
     // WATCH LIST
     // =========================
 
-    public boolean isAllPlayers() {
-        return allPlayers;
-    }
-
     public int watchedCount() {
-        if (!allPlayers) return watched.size();
-        int online = 0;
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!excluded.contains(player.getUniqueId())) online++;
-        }
-        return online;
+        return watched.size();
     }
 
-    /** Names currently watched, in a stable order. */
+    /** Names currently on the watch list, in a stable order. */
     public List<String> watchedNames() {
-        if (allPlayers) {
-            List<String> names = new ArrayList<>();
-            for (Player player : Bukkit.getOnlinePlayers()) {
-                if (!excluded.contains(player.getUniqueId())) names.add(player.getName());
-            }
-            names.sort(String.CASE_INSENSITIVE_ORDER);
-            return names;
-        }
         List<String> names = new ArrayList<>(watched.values());
         names.sort(String.CASE_INSENSITIVE_ORDER);
         return names;
@@ -253,11 +245,6 @@ public final class CmdLogger implements Listener {
         if (offline == null) return ChangeResult.NOT_FOUND;
 
         UUID id = offline.getUniqueId();
-        if (allPlayers) {
-            boolean wasExcluded = excluded.remove(id);
-            if (wasExcluded) persistState();
-            return wasExcluded ? ChangeResult.OK : ChangeResult.ALREADY;
-        }
         if (watched.containsKey(id)) return ChangeResult.ALREADY;
         watched.put(id, displayName(offline, name));
         persistState();
@@ -269,34 +256,26 @@ public final class CmdLogger implements Listener {
         if (offline == null) return ChangeResult.NOT_FOUND;
 
         UUID id = offline.getUniqueId();
-        if (allPlayers) {
-            if (excluded.contains(id)) return ChangeResult.NOT_LISTED;
-            excluded.add(id);
-            persistState();
-            return ChangeResult.OK;
-        }
         if (watched.remove(id) == null) return ChangeResult.NOT_LISTED;
         persistState();
         return ChangeResult.OK;
     }
 
     public void addAll() {
-        allPlayers = true;
         watched.clear();
-        excluded.clear();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            watched.put(player.getUniqueId(), player.getName());
+        }
         persistState();
     }
 
     public void removeAll() {
-        allPlayers = false;
         watched.clear();
-        excluded.clear();
         persistState();
     }
 
     private boolean isWatched(Player player) {
-        if (!allPlayers) return watched.containsKey(player.getUniqueId());
-        return !excluded.contains(player.getUniqueId());
+        return mode.includes(watched.containsKey(player.getUniqueId()));
     }
 
     private static OfflinePlayer resolvePlayer(String name) {
@@ -333,18 +312,18 @@ public final class CmdLogger implements Listener {
 
     private void loadFromDb() {
         LoggerStateStore.Snapshot state = LoggerStateStore.load(
-                STATE_NAMESPACE, false, configTarget.id());
+                STATE_NAMESPACE, false, configTarget.id(), LoggerMode.WHITELIST);
 
         enabled = state.persisted() ? state.enabled() : loadLegacyEnabled();
         target = state.targetOverridden() ? Target.parse(state.target()) : configTarget;
         if (target == null) target = configTarget;
         targetInitialized = state.targetOverridden();
-        allPlayers = state.allPlayers();
+        mode = state.mode() == null ? LoggerMode.WHITELIST : state.mode();
         watched.putAll(state.watched());
-        excluded.addAll(state.excluded());
 
-        // Migrate the legacy toggle on the first startup after this upgrade.
-        if (!state.persisted() && enabled) persistState();
+        // Persist the normalized state (also writes the default whitelist mode
+        // on a fresh install, or migrates a legacy snapshot).
+        persistState();
     }
 
     private boolean loadLegacyEnabled() {
@@ -363,8 +342,8 @@ public final class CmdLogger implements Listener {
 
     private void persistState() {
         LoggerStateStore.save(STATE_NAMESPACE, new LoggerStateStore.Snapshot(
-                enabled, target.id(), targetInitialized, allPlayers,
-                watched, excluded, true));
+                enabled, target.id(), targetInitialized, false,
+                watched, Set.of(), true, mode));
     }
 
     // =========================

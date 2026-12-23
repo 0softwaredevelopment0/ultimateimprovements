@@ -7,7 +7,7 @@ import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.punish.CrashExecutor;
 import com.ultimateimprovements.punish.PunishmentManager;
 import com.ultimateimprovements.punish.PunishJoinListener;
-import com.ultimateimprovements.util.AlertBroadcast;
+import com.ultimateimprovements.punish.PunishLogger;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.util.PlayerLookup;
 import net.kyori.adventure.text.Component;
@@ -66,12 +66,12 @@ public final class PunishSubcommand {
     // =========================
 
     /**
-     * Sends a punishment notification via {@link AlertBroadcast}
-     * to all players with the {@code ui.alerts} permission (or legacy {@code ui.punish.notify}).
-     * Console logging already happens in {@link PunishmentManager#punish}.
+     * Sends a punishment event to the {@code /ui logs punish} logger, which
+     * applies the enabled switch, delivery target (console/admins/both) and
+     * watch-list mode for the punished player.
      */
-    private static void broadcastToModerators(String message) {
-        AlertBroadcast.send(message);
+    private static void broadcastToModerators(String playerUuid, String playerName, String message) {
+        PunishLogger.emit(playerUuid, playerName, message);
     }
 
     public static boolean execute(CommandSender sender, String[] args) {
@@ -214,7 +214,7 @@ public final class PunishSubcommand {
 
         // Notify operators
         String duration = parsed.isPermanent ? "<red>permanent</red>" : "<yellow>" + parsed.timeStr + "</yellow>";
-        broadcastToModerators(
+        broadcastToModerators(uuid, name,
                 "<red>⛔</red> <yellow>" + name + "</yellow> <gray>banned by</gray> <white>" + sender.getName() + "</white>" +
                 "<gray> | Reason:</gray> <white>" + parsed.reason + "</white>" +
                 "<gray> | Duration:</gray> " + duration +
@@ -305,7 +305,7 @@ public final class PunishSubcommand {
 
         // Notify operators
         String duration = parsed.isPermanent ? "<red>permanent</red>" : "<yellow>" + parsed.timeStr + "</yellow>";
-        broadcastToModerators(
+        broadcastToModerators(uuid, name,
                 "<red>🔇</red> <yellow>" + name + "</yellow> <gray>muted by</gray> <white>" + sender.getName() + "</white>" +
                 "<gray> | Reason:</gray> <white>" + parsed.reason + "</white>" +
                 "<gray> | Duration:</gray> " + duration +
@@ -363,7 +363,7 @@ public final class PunishSubcommand {
         ));
 
         // Notify operators
-        broadcastToModerators(
+        broadcastToModerators(target.getUniqueId().toString(), target.getName(),
                 "<red>👢</red> <yellow>" + target.getName() + "</yellow> <gray>kicked by</gray> <white>" + sender.getName() + "</white>" +
                 "<gray> | Reason:</gray> <white>" + reason + "</white>"
         );
@@ -461,7 +461,7 @@ public final class PunishSubcommand {
 
         // Notify operators
         String duration = parsed.isPermanent ? "<red>permanent</red>" : "<yellow>" + parsed.timeStr + "</yellow>";
-        broadcastToModerators(
+        broadcastToModerators(uuid, name,
                 "<yellow>⚠</yellow> <yellow>" + name + "</yellow> <gray>warned by</gray> <white>" + sender.getName() + "</white>" +
                 "<gray> | Reason:</gray> <white>" + parsed.reason + "</white>" +
                 "<gray> | Duration:</gray> " + duration +
@@ -558,7 +558,7 @@ public final class PunishSubcommand {
 
         // Notify operators
         String duration = parsed.isPermanent ? "<red>permanent</red>" : "<yellow>" + parsed.timeStr + "</yellow>";
-        broadcastToModerators(
+        broadcastToModerators(uuid, name,
                 "<red>🚫</red> <yellow>" + name + "</yellow> <gray>blocked by</gray> <white>" + sender.getName() + "</white>" +
                 "<gray> | Reason:</gray> <white>" + parsed.reason + "</white>" +
                 "<gray> | Duration:</gray> " + duration +
@@ -1045,7 +1045,7 @@ public final class PunishSubcommand {
         ));
 
         // Notify operators
-        broadcastToModerators(
+        broadcastToModerators(target.getUniqueId().toString(), target.getName(),
                 "<red>💥</red> <yellow>" + target.getName() + "</yellow> <gray>crashed by</gray> <white>" + sender.getName() + "</white>" +
                 " <gray>| Method:</gray> <gold>" + pending.method() + "</gold>"
         );

@@ -248,14 +248,16 @@ public class HelpSubCommand implements SubCommand {
                 .u("<cmd|ctp|death|xray|punish> export -t <time>", "export logs to dated files in logs/")
                 .u("<cmd|ctp|death|xray|punish> purge -t <time>", "purge logs in the time window (confirm/cancel)")
                 .u("confirm | cancel", "confirm or cancel a pending purge")
-                .u("ctp <on|off|status|list|target|add|remove>", "creative-tab packet logger")
-                .u("cmd <on|off|status|list|target|add|remove>", "player command logger")
-                .u("death <on|off|status|list|target|add|remove>", "watched-player death logger")
-                .u("xray <on|off|status|list|target|add|remove>", "watched-player ore mining logger")
+                .u("ctp <on|off|status|list|target|mode|add|remove>", "creative-tab packet logger (whitelist by default)")
+                .u("cmd <on|off|status|list|target|mode|add|remove>", "player command logger (whitelist by default)")
+                .u("death <on|off|status|list|target|mode|add|remove>", "watched-player death logger (whitelist by default)")
+                .u("xray <on|off|status|list|target|mode|add|remove>", "watched-player ore mining logger (whitelist by default)")
+                .u("punish <on|off|status|list|target|mode|add|remove>", "punishment logger (enabled, target both, blacklist by default)")
                 .sub("ctp", "<…>", "creative-tab packet logger")
                 .sub("cmd", "<…>", "player command logger")
                 .sub("death", "<…>", "watched-player death logger")
-                .sub("xray", "<…>", "watched-player ore mining logger");
+                .sub("xray", "<…>", "watched-player ore mining logger")
+                .sub("punish", "<…>", "punishment logger");
         cmd("unlock", "Unlockables")
                 .u("book", "unlock the book crafting")
                 .u("sign", "unlock the sign crafting");
