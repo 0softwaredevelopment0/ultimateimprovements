@@ -26,8 +26,6 @@ import java.util.Locale;
  *   /ui logs confirm | cancel
  *   /ui logs &lt;cmd|ctp|death|xray&gt; &lt;on|off|status|list|target|add|remove&gt;
  * </pre>
- *
- * <p>The older {@code /ui log} name remains as an alias.</p>
  */
 public final class LogSubcommand implements SubCommand {
 
@@ -45,11 +43,6 @@ public final class LogSubcommand implements SubCommand {
     @Override
     public String getName() {
         return "logs";
-    }
-
-    @Override
-    public List<String> getAliases() {
-        return List.of("log");
     }
 
     @Override

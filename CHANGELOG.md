@@ -23,7 +23,7 @@ in this file.
   `xray.log`, `punish.log`.
 
 ### Changed
-- `/ui log` renamed to `/ui logs` (old name kept as alias).
+- `/ui log` renamed to `/ui logs` (old name removed; `/ui logs` is the only entry point).
 - `/ui punish logs` removed; punishment history moved to `/ui logs punish`.
 - Legacy `deaths.log` migration now targets `logs/deaths.log`.
 

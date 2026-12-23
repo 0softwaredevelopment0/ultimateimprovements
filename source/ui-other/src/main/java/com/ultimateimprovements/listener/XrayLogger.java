@@ -42,10 +42,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * XrayLogger — records burst ore mining sessions of watched players
- * ({@code /ui log xray …}).
+ * ({@code /ui logs xray …}).
  *
  * <p>Mirrors the control surface of the other loggers
- * ({@code /ui log ctp}, {@code /ui log cmd}, {@code /ui log death}): runtime
+ * ({@code /ui logs ctp}, {@code /ui logs cmd}, {@code /ui logs death}): runtime
  * on/off switch, watch list, delivery target (console, permission holders or
  * both) and statistics.</p>
  *
