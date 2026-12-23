@@ -442,6 +442,7 @@ final class ConfigRules {
 
             bool("radiation.enabled"),
             integer("radiation.natural_decay", 0, Integer.MAX_VALUE),
+            string("radiation.natural_decay_formula", true, 512),
             bool("radiation.effects_enabled"),
             integer("radiation.ancient_debris_radiation", 0, Integer.MAX_VALUE),
             integer("radiation.basalt_deltas_radiation", 0, Integer.MAX_VALUE),

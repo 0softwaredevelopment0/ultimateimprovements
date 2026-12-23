@@ -104,6 +104,8 @@ public class RadiationManager implements Listener {
     // =========================
     private boolean enabled;
     private int naturalDecay;
+    private RadiationDecayFormula decayFormula =
+            RadiationDecayFormula.compile(RadiationDecayFormula.DEFAULT_SOURCE);
     private boolean effectsEnabled;
     private int ancientDebrisRad;
     private int basaltDeltasRad;
@@ -161,6 +163,17 @@ public class RadiationManager implements Listener {
 
         enabled = cfg.getBoolean("radiation.enabled", true);
         naturalDecay = cfg.getInt("radiation.natural_decay", 1);
+        String decayFormulaSource = cfg.getString("radiation.natural_decay_formula",
+                RadiationDecayFormula.DEFAULT_SOURCE);
+        RadiationDecayFormula parsedFormula = RadiationDecayFormula.compile(decayFormulaSource);
+        if (parsedFormula.isValid()) {
+            decayFormula = parsedFormula;
+        } else {
+            decayFormula = RadiationDecayFormula.compile(RadiationDecayFormula.DEFAULT_SOURCE);
+            ConsoleLogger.warn("[Radiation] invalid 'radiation.natural_decay_formula' ("
+                    + parsedFormula.error() + ") — using default '"
+                    + RadiationDecayFormula.DEFAULT_SOURCE + "'.");
+        }
         effectsEnabled = cfg.getBoolean("radiation.effects_enabled", true);
         ancientDebrisRad = cfg.getInt("radiation.ancient_debris_radiation", 2);
         basaltDeltasRad = cfg.getInt("radiation.basalt_deltas_radiation", 2);
@@ -661,9 +674,10 @@ public class RadiationManager implements Listener {
             double before = radiationMap.getOrDefault(uuid, 0.0);
 
             // =========================
-            // NATURAL DECAY — proportional to the current level, 1 unit/sec at
-            // 100 rad. Small doses fade slowly; large doses decay proportionally
-            // faster. Floor-cut at ~0 so the value actually reaches zero.
+            // NATURAL DECAY — base decay comes from the configurable formula
+            // radiation.natural_decay_formula (variables rad / natural_decay,
+            // default: natural_decay * rad / 100). Non-finite or negative
+            // results fail closed to zero so bad config can never add radiation.
             // Sneak-window and water bonuses stack additively on the decay rate.
             // =========================
             double decayMultiplier = combineDecayMultipliers(
@@ -671,7 +685,9 @@ public class RadiationManager implements Listener {
                     waterDecayMultipliers.getOrDefault(uuid, 1.0));
             double decayed = before;
             if (decayed > 0.0) {
-                double decayAmount = naturalDecay * (decayed / 100.0) * decayMultiplier;
+                double baseDecay = decayFormula.evaluate(decayed, naturalDecay);
+                if (!Double.isFinite(baseDecay) || baseDecay < 0.0) baseDecay = 0.0;
+                double decayAmount = baseDecay * decayMultiplier;
                 decayed = Math.max(0.0, decayed - decayAmount);
             }
             setValue(uuid, decayed);
