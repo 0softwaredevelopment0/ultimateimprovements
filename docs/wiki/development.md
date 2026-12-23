@@ -3,24 +3,24 @@
 ## Repository layout
 
 The project is a Gradle multi-project build. The root `settings.gradle` discovers
-22 plugin projects under `ui-src/`: `ui-core` and 21 addons. The Gradle project
+22 plugin projects under `source/`: `ui-core` and 21 addons. The Gradle project
 names stay flat (`:ui-core`, `:ui-chat`, ...), only their directory differs.
 
 The main source areas are:
 
 | Path | Role |
 |---|---|
-| ui-src/ | All plugin modules (Gradle subprojects) |
-| ui-src/ui-core/ | Common runtime, config, database, permissions, command APIs, shared services |
-| ui-src/ui-shared/ | Shared feature implementations |
-| ui-src/ui-datapack/ | Datapack packaging and bootstrap-time registration |
-| ui-src/ui-mbs/ | Multiblock structure data and mechanics |
-| ui-src/ui-energy/ | Energy graph, storage and machinery |
-| ui-src/ui-auth/ | Authentication |
-| ui-src/ui-essentials/ | General commands and player utilities |
-| ui-src/ui-chat/, ui-src/ui-display/ | Communication and display features |
-| ui-src/ui-guard/, ui-src/ui-anticheat/, ui-src/ui-protection/ | Security/protection systems |
-| remaining ui-src/ui-*/ projects | Domain-specific addons |
+| source/ | All plugin modules (Gradle subprojects) |
+| source/ui-core/ | Common runtime, config, database, permissions, command APIs, shared services |
+| source/ui-shared/ | Shared feature implementations |
+| source/ui-datapack/ | Datapack packaging and bootstrap-time registration |
+| source/ui-mbs/ | Multiblock structure data and mechanics |
+| source/ui-energy/ | Energy graph, storage and machinery |
+| source/ui-auth/ | Authentication |
+| source/ui-essentials/ | General commands and player utilities |
+| source/ui-chat/, source/ui-display/ | Communication and display features |
+| source/ui-guard/, source/ui-anticheat/, source/ui-protection/ | Security/protection systems |
+| remaining source/ui-*/ projects | Domain-specific addons |
 | docs/ | Design notes and documentation |
 
 ## Toolchain

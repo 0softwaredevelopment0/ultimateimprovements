@@ -4,7 +4,6 @@ plugins {
 
 dependencies {
     implementation project(':ui-core')
-    implementation 'org.xerial:sqlite-jdbc:3.54.1.0'
 }
 
 tasks {
@@ -12,7 +11,7 @@ tasks {
         dependsOn(shadowJar)
     }
     shadowJar {
-        archiveBaseName.set('UI-Anticheat')
+        archiveBaseName.set('UI-Combat')
         archiveVersion.set(project.version.toString())
         configurations = [project.configurations.runtimeClasspath]
         // Do not bundle sibling UltimateImprovements plugin JARs (UI-Core, ...).
@@ -22,7 +21,7 @@ tasks {
         dependencies {
             exclude(dependency('com.ultimateimprovements:.*:.*'))
         }
-        // config.yml lives only in UI-Core (ui-src/ui-core/src/main/resources)
+        // config.yml lives only in UI-Core (source/ui-core/src/main/resources)
         exclude 'config.yml'
     }
 }
