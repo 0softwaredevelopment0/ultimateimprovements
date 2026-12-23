@@ -281,7 +281,7 @@ vanilla_confirm_seconds = 15
 # Delay before a confirmed vanilla /stop or /restart runs (ticks).
 # Default: 20
 vanilla_execute_delay_ticks = 20
-# Timeout.
+# Confirmation timeout for pending player and console power requests (seconds).
 # Default: 30
 request_timeout = 30
 # Duration.
@@ -578,7 +578,7 @@ safety_separator = "<gray>, </gray>"
 # power section.
 # Placeholders: %action%, %seconds%, %unit%, %by_player%, %reason%, %by%, %from%, %command%, %player%
 [messages_ru.power]
-# ── /ui stop и /ui restart (подтверждение игроком, консоль — напрямую) ──
+# ── /ui stop и /ui restart (подтверждение игроком и консолью) ──
 # Использование при неизвестном аргументе. %command%
 usage = "<gray>Использование:</gray> <white>/ui %command% [confirm|undo]</white>"
 # Запрос подтверждения у игрока. %command%, %action%
@@ -589,6 +589,10 @@ confirm_button = "<dark_gray>[<dark_green>✔</dark_green> <green>Подтвер
 undo_button = "<dark_gray>[<dark_red>❌</dark_red> <red>Отмена</red><dark_gray>]</dark_gray>"
 # Уведомление консоли о запросе игрока. %player%, %command%
 request_console = "<yellow>%player%</yellow> <gray>запросил действие сервера</gray> <white>%command%</white><gray>.</gray> <gray>Подтвердить:</gray> <white>/ui %command% confirm</white> <gray>или отменить:</gray> <white>/ui %command% undo</white><gray>.</gray>"
+# Запрос подтверждения у консоли (без кликабельных кнопок). %command%, %action%, %seconds%
+console_request = "<dark_gray>[<dark_red>⚠</dark_red>]</dark_gray> <red>Запрошено: %action%.</red> <gray>Введите</gray> <white>/ui %command% confirm</white> <gray>или</gray> <white>/ui %command% cancel</white> <gray>в течение</gray> <white>%seconds% сек</white><gray>.</gray>"
+# Консоль подтвердила запрос; действие выполняется. %action%
+console_confirm_started = "<green>✔</green> <gray>Подтверждено — сервер начинает действие: %action%.</gray>"
 # Игрок подтвердил запрос; начался обратный отсчёт. %action%
 confirm_started = "<green>✔</green> <gray>Подтверждено — сервер начинает обратный отсчёт: %action%.</gray>"
 # Ожидающий запрос или отсчёт отменён. %action%
@@ -1057,7 +1061,7 @@ safety_separator = "<gray>, </gray>"
 # power section.
 # Placeholders: %action%, %seconds%, %unit%, %by_player%, %reason%, %by%, %from%, %command%, %player%
 [messages.power]
-# ── /ui stop and /ui restart (player confirmation, console direct) ──
+# ── /ui stop and /ui restart (player and console confirmation) ──
 # Usage for an unknown argument. %command%
 usage = "<gray>Usage:</gray> <white>/ui %command% [confirm|undo]</white>"
 # Confirmation prompt shown to the requester. %command%, %action%
@@ -1068,6 +1072,10 @@ confirm_button = "<dark_gray>[<dark_green>✔</dark_green> <green>Confirm</green
 undo_button = "<dark_gray>[<dark_red>❌</dark_red> <red>Cancel</red><dark_gray>]</dark_gray>"
 # Console notification when a player requests an action. %player%, %command%
 request_console = "<yellow>%player%</yellow> <gray>requested server %command%.</gray> <gray>Confirm with</gray> <white>/ui %command% confirm</white> <gray>or cancel with</gray> <white>/ui %command% undo</white><gray>.</gray>"
+# Console confirmation prompt (no clickable buttons). %command%, %action%, %seconds%
+console_request = "<dark_gray>[<dark_red>⚠</dark_red>]</dark_gray> <red>%action% requested.</red> <gray>Type</gray> <white>/ui %command% confirm</white> <gray>or</gray> <white>/ui %command% cancel</white> <gray>within</gray> <white>%seconds% s</white><gray>.</gray>"
+# Console confirmed the request; the action is starting. %action%
+console_confirm_started = "<green>✔</green> <gray>Confirmed — server %action% is starting.</gray>"
 # The player confirmed the request; the countdown started. %action%
 confirm_started = "<green>✔</green> <gray>Confirmed — server %action% is starting the countdown.</gray>"
 # A pending request or countdown was cancelled. %action%
