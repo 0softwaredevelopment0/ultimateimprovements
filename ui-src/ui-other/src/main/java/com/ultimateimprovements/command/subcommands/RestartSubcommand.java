@@ -7,9 +7,10 @@ import org.bukkit.command.CommandSender;
 import java.util.List;
 
 /**
- * {@code /ui restart [confirm|undo]} — request a server restart with a
- * clickable chat confirmation. Players get the configured countdown; the
- * console restarts the server directly.
+ * {@code /ui restart [confirm|cancel|undo]} — request a server restart with a
+ * clickable chat confirmation for players. The console gets a plain-text
+ * confirmation prompt and must run {@code /ui restart confirm} within the
+ * configured timeout.
  */
 @SubCommandInfo(name = "restart")
 public final class RestartSubcommand implements SubCommand {

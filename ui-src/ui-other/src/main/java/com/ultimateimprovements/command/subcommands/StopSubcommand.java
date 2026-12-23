@@ -7,9 +7,10 @@ import org.bukkit.command.CommandSender;
 import java.util.List;
 
 /**
- * {@code /ui stop [confirm|undo]} — request a server shutdown with a clickable
- * chat confirmation. Players get the configured countdown; the console stops
- * the server directly.
+ * {@code /ui stop [confirm|cancel|undo]} — request a server shutdown with a
+ * clickable chat confirmation for players. The console gets a plain-text
+ * confirmation prompt and must run {@code /ui stop confirm} within the
+ * configured timeout.
  */
 @SubCommandInfo(name = "stop")
 public final class StopSubcommand implements SubCommand {

@@ -17,8 +17,12 @@ import java.util.Locale;
  * <p>
  * A player request creates a pending action and prints a clickable
  * confirmation prompt. Confirming starts the configured countdown and then
- * shuts the server down or restarts it. The console is trusted: its invocations
- * run directly, without a confirmation prompt or countdown.
+ * shuts the server down or restarts it. A console request creates a pending
+ * action too and prints a plain-text prompt (the console cannot click chat
+ * buttons) telling the operator to run {@code /ui <command> confirm} or
+ * {@code /ui <command> cancel}. The request expires after
+ * {@code power.request_timeout} seconds; console confirmation runs the action
+ * directly.
  * <p>
  * Error codes used here (command-specific, see {@link CommandErrors}):
  * <ul>
@@ -63,8 +67,24 @@ final class PowerActions {
     private static boolean request(CommandSender sender, PowerManager power,
                                    boolean restart, String command, String permission) {
         if (!(sender instanceof Player player)) {
-            // Console/RCON is trusted and runs the action without a timer.
-            power.executeDirect(restart);
+            if (power.hasPendingRequest() || power.hasActiveCountdown()) {
+                sendAlreadyPending(sender, command, actionTitle(restart));
+                return true;
+            }
+            if (restart) {
+                power.requestRestart(null, null);
+            } else {
+                power.requestStop(null, null);
+            }
+            String action = actionTitle(restart);
+            send(sender, message("power.console_request",
+                    "<dark_gray>[<dark_red>⚠</dark_red>]</dark_gray> <red>%action% requested.</red> "
+                            + "<gray>Type</gray> <white>/ui %command% confirm</white> "
+                            + "<gray>or</gray> <white>/ui %command% cancel</white> "
+                            + "<gray>within</gray> <white>%seconds% s</white><gray>.</gray>")
+                    .replace("%command%", command)
+                    .replace("%action%", action)
+                    .replace("%seconds%", String.valueOf(power.getRequestTimeout())));
             return true;
         }
 
@@ -106,7 +126,23 @@ final class PowerActions {
     private static boolean confirm(CommandSender sender, PowerManager power,
                                    boolean restart, String command, String permission) {
         if (!(sender instanceof Player player)) {
-            // A console confirmation is still a trusted direct action.
+            if (!power.hasPendingRequest()) {
+                sendNoPending(sender, restart);
+                return true;
+            }
+
+            PowerManager.RequestType expected = restart
+                    ? PowerManager.RequestType.RESTART
+                    : PowerManager.RequestType.STOP;
+            if (power.getCurrentRequestType() != expected
+                    || !power.consumePendingRequest()) {
+                sendAlreadyPending(sender, command, actionTitle(restart));
+                return true;
+            }
+
+            send(sender, message("power.console_confirm_started",
+                    "<green>✔</green> <gray>Confirmed — server %action% is starting.</gray>")
+                    .replace("%action%", actionTitle(restart)));
             power.executeDirect(restart);
             return true;
         }
@@ -126,6 +162,13 @@ final class PowerActions {
                 : PowerManager.RequestType.STOP;
         if (power.getCurrentRequestType() != expected) {
             sendAlreadyPending(player, command, actionTitle(restart));
+            return true;
+        }
+
+        if (power.getRequesterUuid() == null) {
+            // A console-originated pending request can only be confirmed from
+            // the console; a player must not bypass that step.
+            sendNoPending(player, restart);
             return true;
         }
 
