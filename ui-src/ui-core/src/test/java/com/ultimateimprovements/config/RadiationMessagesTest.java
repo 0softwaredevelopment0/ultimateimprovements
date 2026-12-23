@@ -106,6 +106,8 @@ class RadiationMessagesTest {
             assertEquals(expectedEffects.get(level - 1), effects,
                     "radiation.level_effects_" + level + " does not match the reworked defaults");
         }
+        assertEquals("natural_decay * rad / 100", radiation.get("natural_decay_formula"));
+        assertEquals(1L, radiation.get("natural_decay"));
         assertEquals(1.0, ((Number) radiation.get("food_reduction_multiplier")).doubleValue(), 0.0001);
         assertTrue(!radiation.containsKey("food_reduction"),
                 "obsolete radiation.food_reduction must not remain in the template");

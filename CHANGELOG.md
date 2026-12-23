@@ -3,6 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.48.0-alpha.3] - 2026-12-24
+
+### Added
+- **Configurable radiation decay formula**: `radiation.natural_decay_formula`
+  in `UI-Shared.toml` controls base natural decay per main tick as a safe math
+  expression of `rad` (current radiation) and `natural_decay`, supporting
+  arithmetic, comparisons, `&&`/`||`/`!`, ternary conditionals and math
+  functions (`abs`, `sqrt`, `min`, `max`, `clamp`, `floor`, `ceil`, `round`,
+  `pow`). Default `natural_decay * rad / 100` preserves the previous
+  proportional decay. Invalid formulas warn once and fall back to the default;
+  non-finite or negative results decay nothing.
+
 ## [1.48.0-alpha.2] - 2026-12-24
 
 ### Fixed

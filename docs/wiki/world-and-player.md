@@ -40,6 +40,15 @@ Documented exposure sources include:
   `dosimeter_interval_ticks`). Space radiation (`space_radiation`, default 10)
   is applied every main radiation tick while the player is in the space
   dimension.
+- **Natural decay formula**: base natural decay each main tick is computed by
+  `radiation.natural_decay_formula` (default `natural_decay * rad / 100`,
+  matching the proportional behavior where 100 units decay by 1 per second).
+  The expression has `rad` (current radiation) and `natural_decay` variables,
+  arithmetic and comparison operators, `&&`/`||`/`!`, ternary
+  `condition ? a : b`, and `abs`, `sqrt`, `min`, `max`, `clamp`, `floor`,
+  `ceil`, `round`, `pow` functions. Invalid formulas warn and fall back to the
+  default; non-finite or negative results decay nothing. Sneak/water bonuses
+  are applied after the formula.
 - **Sneak decay window**: while sneaking with radiation at or above the first
   level threshold, natural decay uses a multiplier that starts at
   `radiation.sneak_decay_multiplier` (default 2x) and falls linearly to 1x over
