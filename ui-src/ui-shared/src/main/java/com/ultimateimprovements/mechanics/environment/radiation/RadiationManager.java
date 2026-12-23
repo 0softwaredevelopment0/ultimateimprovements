@@ -121,7 +121,7 @@ public class RadiationManager implements Listener {
     private int reactorMeltdownFarRad;
     private int spaceRadiation;
     private int tickIntervalTicks = 20;
-    private int effectsIntervalTicks = 10;
+    private int effectsIntervalTicks = 20;
     private int sneakCheckIntervalTicks = 20;
     private int waterCheckIntervalTicks = 20;
     private int sneakWindowTicks = 200;
@@ -189,7 +189,7 @@ public class RadiationManager implements Listener {
         reactorMeltdownFarRad = cfg.getInt("radiation.reactor_meltdown_far", 3200);
         spaceRadiation = cfg.getInt("radiation.space_radiation", 10);
         tickIntervalTicks = Math.max(1, cfg.getInt("radiation.tick_interval_ticks", 20));
-        effectsIntervalTicks = Math.max(1, cfg.getInt("radiation.effects_interval_ticks", 10));
+        effectsIntervalTicks = Math.max(1, cfg.getInt("radiation.effects_interval_ticks", 20));
         sneakCheckIntervalTicks = Math.max(1, cfg.getInt("radiation.sneak_check_interval_ticks", 20));
         waterCheckIntervalTicks = Math.max(1, cfg.getInt("radiation.water_check_interval_ticks", 20));
         sneakWindowTicks = Math.max(1, cfg.getInt("radiation.sneak_window_ticks", 200));

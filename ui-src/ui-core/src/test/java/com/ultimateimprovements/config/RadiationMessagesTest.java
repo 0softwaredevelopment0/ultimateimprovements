@@ -113,7 +113,7 @@ class RadiationMessagesTest {
                 "obsolete radiation.food_reduction must not remain in the template");
         assertEquals(21L, radiation.get("effect_duration_ticks"));
         assertEquals(20L, radiation.get("tick_interval_ticks"));
-        assertEquals(10L, radiation.get("effects_interval_ticks"));
+        assertEquals(20L, radiation.get("effects_interval_ticks"));
         assertEquals(20L, radiation.get("dosimeter_interval_ticks"));
         assertEquals(20L, radiation.get("sneak_check_interval_ticks"));
         assertEquals(20L, radiation.get("water_check_interval_ticks"));
