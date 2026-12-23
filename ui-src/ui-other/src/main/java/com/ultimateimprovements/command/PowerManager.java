@@ -171,6 +171,26 @@ public class PowerManager {
     }
 
     /**
+     * Clears a pending request without starting a countdown or notifying anyone.
+     * Used when the console confirms its own request and runs the action
+     * directly.
+     *
+     * @return true when a pending request was actually cleared
+     */
+    public boolean consumePendingRequest() {
+        if (currentRequest == null) return false;
+
+        if (timeoutTask != null) {
+            timeoutTask.cancel();
+            timeoutTask = null;
+        }
+        currentRequest = null;
+        requesterName = null;
+        requesterUuid = null;
+        return true;
+    }
+
+    /**
      * Confirms the request and starts the countdown with:
      * - BossBar (decreasing bar)
      * - ActionBar (remaining seconds)

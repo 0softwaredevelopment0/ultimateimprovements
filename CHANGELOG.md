@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.47.0-alpha.1] - 2026-12-23
+
+### Changed
+- **Console confirmation for `/ui stop` and `/ui restart`**: running either
+  command from the console now creates a pending request instead of executing
+  immediately. The console receives a plain-text prompt (no clickable chat
+  buttons) instructing it to run `/ui <restart|stop> confirm` or
+  `/ui <restart|stop> cancel`. The request expires after
+  `power.request_timeout` seconds (default 30). Prompt texts are configurable
+  via `messages.power.console_request` and
+  `messages.power.console_confirm_started` (and their `messages_ru`
+  counterparts).
+
 ## [1.46.0-alpha.1] - 2026-12-22
 
 ### Added
