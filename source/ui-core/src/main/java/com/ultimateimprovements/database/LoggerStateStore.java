@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Persists the runtime configuration of a {@code /ui log} logger in the shared
+ * Persists the runtime configuration of a {@code /ui logs} logger in the shared
  * {@code ui_state} table. The complete snapshot is stored under one key so a
  * watch-list update cannot leave a partially written state behind.
  */

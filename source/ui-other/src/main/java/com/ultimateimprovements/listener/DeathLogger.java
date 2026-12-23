@@ -38,10 +38,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * DeathLogger — records the deaths of watched players
- * ({@code /ui log death …}).
+ * ({@code /ui logs death …}).
  *
  * <p>Mirrors the feature set of the creative-tab packet logger
- * ({@code /ui log ctp}) and the command logger ({@code /ui log cmd}): runtime
+ * ({@code /ui logs ctp}) and the command logger ({@code /ui logs cmd}): runtime
  * on/off switch, watch list, delivery target (console, permission holders or
  * both) and statistics. Only deaths of watched players are recorded.</p>
  *

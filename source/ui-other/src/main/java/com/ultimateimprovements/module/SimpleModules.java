@@ -277,7 +277,7 @@ public final class SimpleModules {
                 ItemDurabilityUtil.reloadConfig();
             }
         });
-        // DeathLogger — /ui log death (watched-player death logger, off at runtime by default)
+        // DeathLogger — /ui logs death (watched-player death logger, off at runtime by default)
         mm.register(new SimpleModule("DeathLogger", "mechanics/features/death_logger", false) {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
@@ -294,7 +294,7 @@ public final class SimpleModules {
                 com.ultimateimprovements.listener.DeathLogger.reloadConfig();
             }
         });
-        // XrayLogger — /ui log xray (ore mining burst logger, off at runtime by default)
+        // XrayLogger — /ui logs xray (ore mining burst logger, off at runtime by default)
         mm.register(new SimpleModule("XrayLogger", "mechanics/features/xray_logger", false) {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
@@ -361,7 +361,7 @@ public final class SimpleModules {
             }
         });
 
-        // CreativeTabLog — /ui log ctp (creative-tab packet logging, off at runtime by default)
+        // CreativeTabLog — /ui logs ctp (creative-tab packet logging, off at runtime by default)
         mm.register(new PluginModule("CreativeTabLog", "mechanics/features/creativetablog", false) {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
