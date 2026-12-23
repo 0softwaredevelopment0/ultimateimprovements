@@ -161,6 +161,13 @@ public final class LogsMessages {
                 .replace("%type%", typeLabel);
     }
 
+    public static String exportNoChanges(String typeLabel) {
+        return raw("export_no_changes",
+                "<yellow>⚠</yellow> <white>No changes since the last export of</white> "
+                + "<yellow>%type%</yellow> <white>logs — export refused.</white>")
+                .replace("%type%", typeLabel);
+    }
+
     public static String purgeUsage() {
         return raw("purge_usage",
                 "<red>❌ Usage:</red> <white>/ui logs <type> purge -t <time></white>");

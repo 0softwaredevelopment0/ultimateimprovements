@@ -11,13 +11,13 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -25,12 +25,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Database storage for the action loggers (command, creative-tab, death, xray)
  * plus shared export / size helpers. Punishment events use the dedicated
  * {@code punishment_log} table owned by UI-Punish, but export through the same
- * file writer ({@link #writeExport(String, List)}).
+ * file writer ({@link #writeExport(String, List, String)}).
  * <p>
  * The only files created at startup are empty placeholders in
  * {@code plugins/UltimateImprovements/logs/}. Actual export happens only when a
@@ -42,6 +44,9 @@ public final class ActionLogStore {
             DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneId.systemDefault());
     private static final DateTimeFormatter LINE_TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
+    private static final DateTimeFormatter HEADER_TIME =
+            DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
+    private static final Pattern EXPORT_HEADER = Pattern.compile("^Export (\\d+) at .+ by .+$");
 
     /** Base placeholder files kept in the logs directory. */
     private static final String[] BASE_FILES = {"cmd.log", "ctp.log", "deaths.log", "xray.log", "punish.log"};
@@ -56,8 +61,12 @@ public final class ActionLogStore {
     /** Result of a purge: removed rows and the approximate freed data size. */
     public record PurgeResult(int rows, long bytes) {}
 
-    /** Result of an export: entry count, bytes written and touched files. */
-    public record ExportResult(int entries, long bytes, List<File> files) {}
+    /** Result of an export: entry count, bytes written, touched files and no-change flag. */
+    public record ExportResult(int entries, long bytes, List<File> files, boolean noChanges) {
+        public ExportResult(int entries, long bytes, List<File> files) {
+            this(entries, bytes, files, false);
+        }
+    }
 
     // =========================
     // PLACEHOLDER FILES
@@ -245,43 +254,86 @@ public final class ActionLogStore {
     // =========================
 
     /** Exports all rows of a type within [sinceMillis, untilMillis]. */
-    public static ExportResult export(LogType type, long sinceMillis, long untilMillis) {
+    public static ExportResult export(LogType type, long sinceMillis, long untilMillis, String actor) {
         List<LogRow> rows = findRange(type, sinceMillis, untilMillis);
         List<ExportLine> lines = new ArrayList<>(rows.size());
         for (LogRow row : rows) {
             lines.add(new ExportLine(row.createdAt(), formatExportLine(row.content())));
         }
-        return writeExport(type.fileBase(), lines);
+        return writeExport(type.fileBase(), lines, actor);
     }
 
     /** One line destined for a dated export file. */
     public record ExportLine(long createdAt, String content) {}
 
+    /** Parsed state of an existing dated export file. */
+    private record ExistingExport(int lastNumber, List<String> lastBlock) {}
+
     /**
      * Writes lines grouped by local calendar day into
      * {@code logs/<fileBase>-YYYY-MM-DD.log}. Missing directories/files are
      * recreated automatically.
+     * <p>
+     * Every appended export is preceded by a divider
+     * {@code Export <n> at HH:MM:SS by <actor>}, where {@code n} counts exports
+     * in that daily file. When the whole export targets a single file that
+     * already has logs and the new block is identical to the last exported
+     * block, the export is refused with {@link ExportResult#noChanges()}.
      */
-    public static ExportResult writeExport(String fileBase, List<ExportLine> lines) {
+    public static ExportResult writeExport(String fileBase, List<ExportLine> lines, String actor) {
         ensureLogDirectoryAndFiles();
         if (lines == null || lines.isEmpty()) {
             return new ExportResult(0, 0, List.of());
         }
+        return writeExportToDir(UltimateDirs.logsDir(), fileBase, lines, actor,
+                System.currentTimeMillis());
+    }
 
-        ZoneId zone = ZoneId.systemDefault();
+    static ExportResult writeExportToDir(File dir, String fileBase, List<ExportLine> lines,
+                                         String actor, long exportTime) {
+        if (lines == null || lines.isEmpty()) {
+            return new ExportResult(0, 0, List.of());
+        }
+        if (!dir.exists() && !dir.mkdirs() && !dir.isDirectory()) {
+            ConsoleLogger.warn("[Logs] Cannot create logs directory: " + dir);
+            return new ExportResult(0, 0, List.of());
+        }
+
         Map<String, List<ExportLine>> byDay = new LinkedHashMap<>();
         for (ExportLine line : lines) {
             String day = FILE_DATE.format(Instant.ofEpochMilli(line.createdAt()));
             byDay.computeIfAbsent(day, k -> new ArrayList<>()).add(line);
         }
 
+        String safeActor = sanitizeActor(actor);
+        String headerTime = HEADER_TIME.format(Instant.ofEpochMilli(exportTime));
+        String nl = System.lineSeparator();
+
+        // Protection applies when this export goes into exactly one existing
+        // daily file: compare the block with the last exported block.
+        if (byDay.size() == 1) {
+            Map.Entry<String, List<ExportLine>> only = byDay.entrySet().iterator().next();
+            File file = new File(dir, fileBase + "-" + only.getKey() + ".log");
+            if (file.isFile() && file.length() > 0) {
+                try {
+                    ExistingExport existing = readExisting(file);
+                    List<String> newBlock = renderBlockLines(only.getValue());
+                    if (existing.lastBlock() != null && existing.lastBlock().equals(newBlock)) {
+                        return new ExportResult(0, 0, List.of(file), true);
+                    }
+                } catch (IOException ex) {
+                    ConsoleLogger.warn("[Logs] Failed to read existing export " + file.getName()
+                            + ": " + ex.getMessage());
+                }
+            }
+        }
+
         long bytesWritten = 0;
         int entries = 0;
         List<File> files = new ArrayList<>();
         for (Map.Entry<String, List<ExportLine>> e : byDay.entrySet()) {
-            File file = new File(UltimateDirs.logsDir(), fileBase + "-" + e.getKey() + ".log");
+            File file = new File(dir, fileBase + "-" + e.getKey() + ".log");
             try {
-                ensureLogsDir();
                 if (file.getParentFile() != null && !file.getParentFile().exists()) {
                     //noinspection ResultOfMethodCallIgnored
                     file.getParentFile().mkdirs();
@@ -290,23 +342,27 @@ public final class ActionLogStore {
                     //noinspection ResultOfMethodCallIgnored
                     file.createNewFile();
                 }
+                ExistingExport existing = file.length() > 0
+                        ? readExisting(file)
+                        : new ExistingExport(0, null);
+                int exportNumber = existing.lastNumber() + 1;
+                List<String> blockLines = renderBlockLines(e.getValue());
+                StringBuilder block = new StringBuilder();
+                block.append("Export ").append(exportNumber).append(" at ")
+                        .append(headerTime).append(" by ").append(safeActor);
+                for (String line : blockLines) {
+                    block.append(nl).append(line);
+                }
                 try (Writer writer = new OutputStreamWriter(
                         new FileOutputStream(file, true), StandardCharsets.UTF_8)) {
                     // Make sure an appended record starts on a fresh line.
                     if (file.length() > 0) {
-                        writer.write(System.lineSeparator());
-                    }
-                    StringBuilder block = new StringBuilder();
-                    for (int i = 0; i < e.getValue().size(); i++) {
-                        ExportLine line = e.getValue().get(i);
-                        if (i > 0) block.append(System.lineSeparator());
-                        block.append('[').append(LINE_TIME.format(Instant.ofEpochMilli(line.createdAt())))
-                                .append("] ").append(line.content());
-                        entries++;
+                        writer.write(nl);
                     }
                     writer.write(block.toString());
                     bytesWritten += block.toString().getBytes(StandardCharsets.UTF_8).length;
                 }
+                entries += e.getValue().size();
                 files.add(file);
             } catch (IOException ex) {
                 ConsoleLogger.warn("[Logs] Failed to write export " + file.getName()
@@ -314,6 +370,46 @@ public final class ActionLogStore {
             }
         }
         return new ExportResult(entries, bytesWritten, files);
+    }
+
+    private static List<String> renderBlockLines(List<ExportLine> lines) {
+        List<String> out = new ArrayList<>(lines.size());
+        for (ExportLine line : lines) {
+            out.add('[' + LINE_TIME.format(Instant.ofEpochMilli(line.createdAt())) + "] "
+                    + formatExportLine(line.content()));
+        }
+        return out;
+    }
+
+    private static ExistingExport readExisting(File file) throws IOException {
+        List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+        int lastNumber = 0;
+        int lastHeader = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            Matcher m = EXPORT_HEADER.matcher(lines.get(i));
+            if (m.matches()) {
+                try {
+                    lastNumber = Math.max(lastNumber, Integer.parseInt(m.group(1)));
+                } catch (NumberFormatException ignored) {
+                }
+                lastHeader = i;
+            }
+        }
+        if (lastHeader < 0) {
+            // Legacy file without dividers: existing logs cannot be compared.
+            return new ExistingExport(0, null);
+        }
+        List<String> block = new ArrayList<>(lines.subList(lastHeader + 1, lines.size()));
+        while (!block.isEmpty() && block.get(block.size() - 1).isBlank()) {
+            block.remove(block.size() - 1);
+        }
+        return new ExistingExport(lastNumber, block);
+    }
+
+    private static String sanitizeActor(String actor) {
+        if (actor == null) return "Console";
+        String cleaned = actor.replace('\n', ' ').replace('\r', ' ').trim();
+        return cleaned.isEmpty() ? "Console" : cleaned;
     }
 
     /** Plain text used inside exported files (one entry per line). */
