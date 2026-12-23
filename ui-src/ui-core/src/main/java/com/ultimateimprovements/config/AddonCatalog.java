@@ -82,7 +82,7 @@ public final class AddonCatalog {
         route("UI-Items", "crafting", "concrete_bucket", "netherite_upgrade", "particle_accelerator",
                 "remote_detonator", "fireball", "portable_workbench", "wireless_binder");
         // ── UI-Other (features umbrella + mechanics) ──
-        route("UI-Other", "features", "death_logger", "xray_logger", "changedimmension", "uninstall", "kits", "expsplit");
+        route("UI-Other", "features", "death_logger", "xray_logger", "changedimmension", "uninstall", "kits", "expsplit", "logs");
 
         // ── Sub-path routing ──
         // Some `features.*` blocks and a few standalone roots are owned by the
@@ -148,6 +148,7 @@ public final class AddonCatalog {
                 "server_lockdown", "stresstest");
         routeMsg("UI-World", "meteor", "nether_portal", "structure_integrity", "wireless_redstone");
         routeMsg("UI-Other", "changedimmension",
+                "logs",
                 "death_logger",
                 "structures", "space",
                 "kits", "expsplit",

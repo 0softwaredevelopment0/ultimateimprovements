@@ -2,6 +2,8 @@ package com.ultimateimprovements.listener;
 
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.LoggerStateStore;
+import com.ultimateimprovements.logs.ActionLogStore;
+import com.ultimateimprovements.logs.LogType;
 import com.ultimateimprovements.util.ConsoleLogger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -179,18 +181,8 @@ public class DeathLogger implements Listener {
     }
 
     private static void ensureLogFile() {
-        if (!logToFile || logFile != null) return;
-        // Shared family folder (deaths.log is migrated out of legacy plugin
-        // folders by UltimateDirs on startup).
-        File file = new File(com.ultimateimprovements.core.UltimateDirs.base(), "deaths.log");
-        try {
-            if (file.getParentFile() != null) file.getParentFile().mkdirs();
-            if (!file.exists()) file.createNewFile();
-            logFile = file;
-        } catch (IOException e) {
-            ConsoleLogger.warn("[DeathLogger] Cannot create deaths.log: " + e.getMessage());
-            logFile = null;
-        }
+        // Logs now live in the database; only empty placeholders exist in logs/.
+        ActionLogStore.ensureLogDirectoryAndFiles();
     }
 
     public static DeathLogger getInstance() {
@@ -412,15 +404,14 @@ public class DeathLogger implements Listener {
             lastDeathAt = System.currentTimeMillis();
             lastDeathPlayer = name;
 
-            String line = String.format(
-                    "[%s] %s | msg=\"%s\" | cause=%s | dmg=%.2f | fallDist=%s | world=%s | x=%.1f y=%.1f z=%.1f | attacker=%s",
-                    TS.format(new Date()), name, msg, cause, finalDamage, fallStr,
+            String body = String.format(
+                    "%s | msg=\"%s\" | cause=%s | dmg=%.2f | fallDist=%s | world=%s | x=%.1f y=%.1f z=%.1f | attacker=%s",
+                    name, msg, cause, finalDamage, fallStr,
                     world, loc.getX(), loc.getY(), loc.getZ(), attacker);
 
-            if (logToFile) {
-                ensureLogFile();
-                append(line);
-            }
+            // DB is the source of truth; .log files are only created empty
+            // and filled on explicit export.
+            ActionLogStore.insert(LogType.DEATH, name, body);
             emit(player, msg, cause, finalDamage, fallStr, world, loc, attacker);
         } catch (Exception e) {
             ConsoleLogger.warn("[DeathLogger] Failed to log death of " + name + ": " + e.getMessage());
@@ -458,12 +449,4 @@ public class DeathLogger implements Listener {
         }
     }
 
-    private static void append(String line) {
-        if (logFile == null) return;
-        try (PrintWriter pw = new PrintWriter(new FileWriter(logFile, true))) {
-            pw.println(line);
-        } catch (IOException e) {
-            ConsoleLogger.warn("[DeathLogger] Write failed: " + e.getMessage());
-        }
-    }
 }

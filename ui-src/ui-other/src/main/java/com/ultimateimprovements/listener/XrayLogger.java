@@ -2,6 +2,8 @@ package com.ultimateimprovements.listener;
 
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.LoggerStateStore;
+import com.ultimateimprovements.logs.ActionLogStore;
+import com.ultimateimprovements.logs.LogType;
 import com.ultimateimprovements.util.ConsoleLogger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -226,16 +228,8 @@ public class XrayLogger implements Listener {
     }
 
     private static void ensureLogFile() {
-        if (!logToFile || logFile != null) return;
-        File file = new File(com.ultimateimprovements.core.UltimateDirs.base(), "xray.log");
-        try {
-            if (file.getParentFile() != null) file.getParentFile().mkdirs();
-            if (!file.exists()) file.createNewFile();
-            logFile = file;
-        } catch (IOException e) {
-            ConsoleLogger.warn("[XrayLogger] Cannot create xray.log: " + e.getMessage());
-            logFile = null;
-        }
+        // Logs now live in the database; only empty placeholders exist in logs/.
+        ActionLogStore.ensureLogDirectoryAndFiles();
     }
 
     public static XrayLogger getInstance() {
@@ -469,15 +463,14 @@ public class XrayLogger implements Listener {
             lastSessionAt = System.currentTimeMillis();
             lastSessionPlayer = session.playerName;
 
-            String line = String.format(
-                    "[%s] %s | total=%d | ores=%s | window=%ds | world=%s | x=%.1f y=%.1f z=%.1f",
-                    TS.format(new Date()), session.playerName, total, breakdown,
+            String body = String.format(
+                    "%s | total=%d | ores=%s | window=%ds | world=%s | x=%.1f y=%.1f z=%.1f",
+                    session.playerName, total, breakdown,
                     session.windowSeconds, world, x, y, z);
 
-            if (logToFile) {
-                ensureLogFile();
-                append(line);
-            }
+            // DB is the source of truth; .log files are only created empty
+            // and filled on explicit export.
+            ActionLogStore.insert(LogType.XRAY, session.playerName, body);
             emit(session, total, breakdown, world, loc);
         } catch (Exception e) {
             ConsoleLogger.warn("[XrayLogger] Failed to log mining session of "
@@ -533,15 +526,6 @@ public class XrayLogger implements Listener {
                     online.sendMessage(message);
                 }
             }
-        }
-    }
-
-    private static void append(String line) {
-        if (logFile == null) return;
-        try (PrintWriter pw = new PrintWriter(new FileWriter(logFile, true))) {
-            pw.println(line);
-        } catch (IOException e) {
-            ConsoleLogger.warn("[XrayLogger] Write failed: " + e.getMessage());
         }
     }
 

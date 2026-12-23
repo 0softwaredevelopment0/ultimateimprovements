@@ -36,8 +36,8 @@ import java.util.stream.Collectors;
  * /ui punish block <player> <reason> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw]
  * /ui punish listwarns <player>
  * /ui punish pardon <ban|mute|block|warn|all> <player|all> [-r:<reason>] [-id:<n>] [-s] [-dry] [-confirm]
- * /ui punish logs view [-p <page>] [-t <type>] | purge -a|-t <time> — punishment event log
  * </pre>
+ * <p>The punishment event log moved to {@code /ui logs punish view|export|purge}.</p>
  * <p>
  * Flag rules:
  * <ul>
@@ -95,7 +95,6 @@ public final class PunishSubcommand {
             case "warn" -> handleWarn(sender, args);
             case "listwarns" -> handleListWarns(sender, args);
             case "pardon" -> PardonCommand.execute(sender, args);
-            case "logs" -> LogsCommand.execute(sender, args);
             case "crash" -> handleCrash(sender, args);
             default -> {
                 sendUsage(sender);
@@ -1092,8 +1091,6 @@ public final class PunishSubcommand {
                 "<white>/ui punish block <player> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw] -r \"<reason>\"</white>\n" +
                 "<white>/ui punish listwarns [player]</white>\n" +
                 "<white>/ui punish pardon <ban|mute|block|warn|all> <player|all> [-r:<reason>] [-id:<n>] [-s] [-dry] [-confirm]</white>\n" +
-                "<white>/ui punish logs view [-p <page>] [-t <type>]</white> <gray>(types: all, ban, mute, block, warn, kick)</gray>\n" +
-                "<white>/ui punish logs purge -a|-t <1h|30m|7d|2w> [-confirm]</white>\n" +
                 "<white>/ui punish crash <method> <player></white> <gray>(requires confirm)</gray>\n" +
                 "<gray>Flags: -time:<N>s|m|h|d, -permanent, -ip, -hw</gray>"
         ));
@@ -1107,7 +1104,7 @@ public final class PunishSubcommand {
 
         if (args.length == 2) {
             String prefix = args[1].toLowerCase();
-            for (String action : List.of("ban", "block", "mute", "kick", "warn", "listwarns", "pardon", "logs", "crash")) {
+            for (String action : List.of("ban", "block", "mute", "kick", "warn", "listwarns", "pardon", "crash")) {
                 if (action.startsWith(prefix)) {
                     completions.add(action);
                 }
@@ -1119,9 +1116,6 @@ public final class PunishSubcommand {
                 completions.addAll(CRASH_METHODS);
                 completions.add("confirm");
                 completions.add("cancel");
-            } else if (action.equals("logs")) {
-                // /ui punish logs <view|purge> [flags]
-                completions.addAll(LogsCommand.tabComplete(args));
             } else if (action.equals("pardon")) {
                 // /ui punish pardon <type> <player> [flags] — types, players, then flags
                 completions.addAll(PardonCommand.tabComplete(args));
@@ -1146,9 +1140,6 @@ public final class PunishSubcommand {
             } else if (action.equals("pardon")) {
                 // /ui punish pardon <type> <tab> → player names + "all"
                 completions.addAll(PardonCommand.tabComplete(args));
-            } else if (action.equals("logs")) {
-                // /ui punish logs <view|purge> <tab> → flags / values
-                completions.addAll(LogsCommand.tabComplete(args));
             } else {
                 // after the player name → punishment flags
                 addFlagCompletions(action, args, completions);
@@ -1156,9 +1147,7 @@ public final class PunishSubcommand {
         } else if (args.length >= 5) {
             // Flags
             String action = args[1].toLowerCase();
-            if (action.equals("logs")) {
-                completions.addAll(LogsCommand.tabComplete(args));
-            } else if (action.equals("pardon")) {
+            if (action.equals("pardon")) {
                 completions.addAll(PardonCommand.tabComplete(args));
             } else {
                 addFlagCompletions(action, args, completions);

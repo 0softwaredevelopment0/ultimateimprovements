@@ -160,7 +160,7 @@ public class PunishmentManager {
             ConsoleLogger.info("[Punish] " + type.name() + " " + targetName
                     + " by " + punisher + " reason: " + reason);
 
-            // Event log (/ui punish logs): one row per punishment handed out.
+            // Event log (/ui logs punish): one row per punishment handed out.
             logEvent(con, LogAction.PUNISH, type, targetUuid, targetName, punisher, reason,
                     lastInsertId(con), now);
 
@@ -530,7 +530,7 @@ public class PunishmentManager {
     }
 
     // =========================
-    // PUNISHMENT LOG (append-only event history for /ui punish logs)
+    // PUNISHMENT LOG (append-only event history for /ui logs punish)
     // =========================
 
     /** What happened to a punishment: it was handed out, pardoned, or expired. */
@@ -687,6 +687,97 @@ public class PunishmentManager {
             Main.getInstance().getLogger().log(Level.WARNING, "[Punish] Failed to purge the punishment log", e);
             return 0;
         }
+    }
+
+    /** Number of punishment log rows inside the inclusive [since, until] window. */
+    public static int countLogEntriesInWindow(long sinceMillis, long untilMillis) {
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement st = con.prepareStatement(
+                     "SELECT COUNT(*) FROM punishment_log WHERE created_at >= ? AND created_at <= ?")) {
+            st.setLong(1, sinceMillis);
+            st.setLong(2, untilMillis);
+            try (ResultSet rs = st.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            Main.getInstance().getLogger().log(Level.WARNING, "[Punish] Failed to count the punishment log", e);
+            return 0;
+        }
+    }
+
+    /** One page of punishment log rows inside the window, newest first. */
+    public static List<LogEntry> findLogEntriesInWindow(long sinceMillis, long untilMillis,
+                                                        int offset, int limit) {
+        List<LogEntry> result = new ArrayList<>();
+        String sql = "SELECT * FROM punishment_log"
+                + " WHERE created_at >= ? AND created_at <= ?"
+                + " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?";
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement st = con.prepareStatement(sql)) {
+            st.setLong(1, sinceMillis);
+            st.setLong(2, untilMillis);
+            st.setInt(3, Math.max(1, limit));
+            st.setInt(4, Math.max(0, offset));
+            try (ResultSet rs = st.executeQuery()) {
+                while (rs.next()) result.add(mapLogEntry(rs));
+            }
+        } catch (SQLException e) {
+            Main.getInstance().getLogger().log(Level.WARNING, "[Punish] Failed to read the punishment log", e);
+        }
+        return result;
+    }
+
+    /** All punishment log rows inside the window, oldest first (for export). */
+    public static List<LogEntry> findAllLogEntriesInWindow(long sinceMillis, long untilMillis) {
+        List<LogEntry> result = new ArrayList<>();
+        String sql = "SELECT * FROM punishment_log"
+                + " WHERE created_at >= ? AND created_at <= ?"
+                + " ORDER BY created_at ASC, id ASC";
+        try (Connection con = DatabaseManager.getConnection();
+             PreparedStatement st = con.prepareStatement(sql)) {
+            st.setLong(1, sinceMillis);
+            st.setLong(2, untilMillis);
+            try (ResultSet rs = st.executeQuery()) {
+                while (rs.next()) result.add(mapLogEntry(rs));
+            }
+        } catch (SQLException e) {
+            Main.getInstance().getLogger().log(Level.WARNING, "[Punish] Failed to export the punishment log", e);
+        }
+        return result;
+    }
+
+    /** Deletes punishment log rows inside the inclusive window and reports the freed data size. */
+    public static com.ultimateimprovements.logs.ActionLogStore.PurgeResult purgeLogsWithin(
+            long sinceMillis, long untilMillis) {
+        long bytes = 0;
+        int rows = 0;
+        try (Connection con = DatabaseManager.getConnection()) {
+            if (con == null) {
+                return new com.ultimateimprovements.logs.ActionLogStore.PurgeResult(0, 0);
+            }
+            try (PreparedStatement sum = con.prepareStatement(
+                    "SELECT COALESCE(SUM("
+                            + "LENGTH(CAST(action AS BLOB)) + LENGTH(CAST(type AS BLOB))"
+                            + " + LENGTH(CAST(player_uuid AS BLOB)) + LENGTH(CAST(player_name AS BLOB))"
+                            + " + LENGTH(CAST(actor AS BLOB)) + LENGTH(CAST(reason AS BLOB)) + 32), 0) "
+                            + "FROM punishment_log WHERE created_at >= ? AND created_at <= ?")) {
+                sum.setLong(1, sinceMillis);
+                sum.setLong(2, untilMillis);
+                try (ResultSet rs = sum.executeQuery()) {
+                    if (rs.next()) bytes = rs.getLong(1);
+                }
+            }
+            try (PreparedStatement del = con.prepareStatement(
+                    "DELETE FROM punishment_log WHERE created_at >= ? AND created_at <= ?")) {
+                del.setLong(1, sinceMillis);
+                del.setLong(2, untilMillis);
+                rows = del.executeUpdate();
+            }
+            ConsoleLogger.info("[Punish] Purged " + rows + " punishment log row(s) within the requested window");
+        } catch (SQLException e) {
+            Main.getInstance().getLogger().log(Level.WARNING, "[Punish] Failed to purge the punishment log", e);
+        }
+        return new com.ultimateimprovements.logs.ActionLogStore.PurgeResult(rows, bytes);
     }
 
     /**

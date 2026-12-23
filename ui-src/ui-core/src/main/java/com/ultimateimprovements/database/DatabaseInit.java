@@ -753,7 +753,7 @@ public class DatabaseInit {
         // =========================
         // Separate from the punishments/warns tables on purpose: the log is an
         // EVENT stream (a punishment produces one 'punish' row, its lifting one
-        // 'pardon'/'expire' row), so /ui punish logs can show both, and a purge
+        // 'pardon'/'expire' row), so /ui logs punish can show both, and a purge
         // never touches the records that actually enforce anything.
         st.execute("""
             CREATE TABLE IF NOT EXISTS punishment_log (
@@ -777,6 +777,26 @@ public class DatabaseInit {
         st.execute("""
             CREATE INDEX IF NOT EXISTS idx_punishment_log_type
             ON punishment_log(type, created_at);
+        """);
+
+        // =========================
+        // 🗂 ACTION LOGS — command, creative-tab, death and xray loggers
+        // =========================
+        // All watched-player logger events live here (no .log files by default).
+        // Export writes dated files into plugins/UltimateImprovements/logs/.
+        st.execute("""
+            CREATE TABLE IF NOT EXISTS action_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                log_type TEXT NOT NULL,
+                player_name TEXT NOT NULL DEFAULT '',
+                content TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            );
+        """);
+
+        st.execute("""
+            CREATE INDEX IF NOT EXISTS idx_action_logs_type_created
+            ON action_logs(log_type, created_at);
         """);
 
         // =========================

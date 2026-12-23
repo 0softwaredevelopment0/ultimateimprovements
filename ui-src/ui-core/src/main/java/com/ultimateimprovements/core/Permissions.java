@@ -155,10 +155,27 @@ public final class Permissions {
     public static final String CMD_PUNISH_CRASH = "ui.command.punish.crash";
     public static final String CMD_PUNISH_LISTWARNS_SELF = "ui.command.punish.listwarns.self";
     public static final String CMD_PUNISH_LISTWARNS_OTHER = "ui.command.punish.listwarns.other";
-    /** /ui punish logs view — read the punishment event log. */
-    public static final String CMD_PUNISH_LOGS = "ui.command.punish.logs";
-    /** /ui punish logs purge — delete punishment log entries. */
-    public static final String CMD_PUNISH_LOGS_PURGE = "ui.command.punish.logs.purge";
+    // ═══════════ Commands: unified logs (/ui logs) ═══════════
+    /** /ui logs — view, export and purge the DB-backed action logs. */
+    public static final String CMD_LOGS = "ui.command.logs";
+    /** Confirm/cancel a pending purge (/ui logs confirm|cancel). */
+    public static final String CMD_LOGS_CONFIRM = "ui.command.logs.confirm";
+    public static final String CMD_LOGS_CANCEL = "ui.command.logs.cancel";
+    public static final String CMD_LOGS_CMD_VIEW = "ui.command.logs.cmd.view";
+    public static final String CMD_LOGS_CMD_EXPORT = "ui.command.logs.cmd.export";
+    public static final String CMD_LOGS_CMD_PURGE = "ui.command.logs.cmd.purge";
+    public static final String CMD_LOGS_CTP_VIEW = "ui.command.logs.ctp.view";
+    public static final String CMD_LOGS_CTP_EXPORT = "ui.command.logs.ctp.export";
+    public static final String CMD_LOGS_CTP_PURGE = "ui.command.logs.ctp.purge";
+    public static final String CMD_LOGS_DEATH_VIEW = "ui.command.logs.death.view";
+    public static final String CMD_LOGS_DEATH_EXPORT = "ui.command.logs.death.export";
+    public static final String CMD_LOGS_DEATH_PURGE = "ui.command.logs.death.purge";
+    public static final String CMD_LOGS_XRAY_VIEW = "ui.command.logs.xray.view";
+    public static final String CMD_LOGS_XRAY_EXPORT = "ui.command.logs.xray.export";
+    public static final String CMD_LOGS_XRAY_PURGE = "ui.command.logs.xray.purge";
+    public static final String CMD_LOGS_PUNISH_VIEW = "ui.command.logs.punish.view";
+    public static final String CMD_LOGS_PUNISH_EXPORT = "ui.command.logs.punish.export";
+    public static final String CMD_LOGS_PUNISH_PURGE = "ui.command.logs.punish.purge";
     /** /ui punish pardon — base node of the unified pardon command (never granted by default). */
     public static final String CMD_PUNISH_PARDON = "ui.command.punish.pardon";
     /** /ui punish pardon ban — lift bans. */
@@ -683,8 +700,24 @@ public final class Permissions {
                 new Permission(CMD_PUNISH_CRASH, "Crash a player's client", PermissionDefault.FALSE),
                 new Permission(CMD_PUNISH_LISTWARNS_SELF, "View your own warnings", PermissionDefault.FALSE),
                 new Permission(CMD_PUNISH_LISTWARNS_OTHER, "View other players' warnings", PermissionDefault.FALSE),
-                new Permission(CMD_PUNISH_LOGS, "View the punishment event log (/ui punish logs view)", PermissionDefault.FALSE),
-                new Permission(CMD_PUNISH_LOGS_PURGE, "Delete punishment log entries (/ui punish logs purge)", PermissionDefault.FALSE),
+                new Permission(CMD_LOGS, "Use the unified /ui logs command", PermissionDefault.OP),
+                new Permission(CMD_LOGS_CONFIRM, "Confirm a pending /ui logs purge", PermissionDefault.OP),
+                new Permission(CMD_LOGS_CANCEL, "Cancel a pending /ui logs purge", PermissionDefault.OP),
+                new Permission(CMD_LOGS_CMD_VIEW, "View command logs (/ui logs cmd view)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_CMD_EXPORT, "Export command logs (/ui logs cmd export)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_CMD_PURGE, "Purge command logs (/ui logs cmd purge)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_CTP_VIEW, "View creative-tab logs (/ui logs ctp view)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_CTP_EXPORT, "Export creative-tab logs (/ui logs ctp export)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_CTP_PURGE, "Purge creative-tab logs (/ui logs ctp purge)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_DEATH_VIEW, "View death logs (/ui logs death view)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_DEATH_EXPORT, "Export death logs (/ui logs death export)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_DEATH_PURGE, "Purge death logs (/ui logs death purge)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_XRAY_VIEW, "View xray logs (/ui logs xray view)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_XRAY_EXPORT, "Export xray logs (/ui logs xray export)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_XRAY_PURGE, "Purge xray logs (/ui logs xray purge)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_PUNISH_VIEW, "View punishment logs (/ui logs punish view)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_PUNISH_EXPORT, "Export punishment logs (/ui logs punish export)", PermissionDefault.OP),
+                new Permission(CMD_LOGS_PUNISH_PURGE, "Purge punishment logs (/ui logs punish purge)", PermissionDefault.OP),
                 new Permission(CMD_PUNISH_PARDON, "Use the unified pardon command (/ui punish pardon)", PermissionDefault.FALSE),
                 new Permission(CMD_PUNISH_PARDON_UNBAN, "Pardon bans (/ui punish pardon ban)", PermissionDefault.FALSE),
                 new Permission(CMD_PUNISH_PARDON_UNMUTE, "Pardon mutes (/ui punish pardon mute)", PermissionDefault.FALSE),

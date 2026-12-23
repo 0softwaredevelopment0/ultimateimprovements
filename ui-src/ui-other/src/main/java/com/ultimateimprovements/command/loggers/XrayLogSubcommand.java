@@ -17,15 +17,15 @@ import java.util.Locale;
 
 /**
  * Handler for the X-ray ore mining logger, reachable only as
- * {@code /ui log xray …}.
+ * {@code /ui logs xray …}.
  *
  * <pre>
- *   /ui log xray &lt;on|off&gt;                    — runtime switch (starts off)
- *   /ui log xray status                      — target and statistics
- *   /ui log xray list [page]                 — players currently watched
- *   /ui log xray target &lt;console|admins|both&gt;
- *   /ui log xray add &lt;all|player&gt;
- *   /ui log xray remove &lt;all|player&gt;
+ *   /ui logs xray &lt;on|off&gt;                    — runtime switch (starts off)
+ *   /ui logs xray status                      — target and statistics
+ *   /ui logs xray list [page]                 — players currently watched
+ *   /ui logs xray target &lt;console|admins|both&gt;
+ *   /ui logs xray add &lt;all|player&gt;
+ *   /ui logs xray remove &lt;all|player&gt;
  * </pre>
  *
  * <p>When the feature is disabled in {@code UI-Other.toml}
@@ -175,7 +175,7 @@ public final class XrayLogSubcommand implements SubCommand {
             return true;
         }
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log xray target <console|admins|both></white>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui logs xray target <console|admins|both></white>"));
             return true;
         }
         Target parsed = Target.parse(args[2]);
@@ -193,7 +193,7 @@ public final class XrayLogSubcommand implements SubCommand {
     private static boolean change(CommandSender sender, XrayLogger manager,
                                   String[] args, boolean add) {
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log xray "
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui logs xray "
                     + (add ? "add" : "remove") + " <all|player></white>"));
             return true;
         }
@@ -252,12 +252,12 @@ public final class XrayLogSubcommand implements SubCommand {
     // =========================
 
     private static void sendUsage(CommandSender sender) {
-        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui log xray <on|off|status|list|target|add|remove></white>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log xray on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (starts off)</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log xray status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log xray list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log xray target <console|admins|both></gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log xray add|remove <all|player></gray>"));
+        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui logs xray <on|off|status|list|target|add|remove></white>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (starts off)</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray target <console|admins|both></gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs xray add|remove <all|player></gray>"));
     }
 
     private static int parsePage(String raw, int pages) {
