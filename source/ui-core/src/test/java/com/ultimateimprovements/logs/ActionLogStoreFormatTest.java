@@ -31,7 +31,12 @@ class ActionLogStoreFormatTest {
     }
 
     @Test
-    void fileBasesMatchPlaceholderFiles() {
+    void typesUseExpectedDirectoryAndFileNames() {
+        assertEquals("cmd", LogType.CMD.id());
+        assertEquals("ctp", LogType.CTP.id());
+        assertEquals("death", LogType.DEATH.id());
+        assertEquals("xray", LogType.XRAY.id());
+        assertEquals("punish", LogType.PUNISH.id());
         assertEquals("cmd", LogType.CMD.fileBase());
         assertEquals("ctp", LogType.CTP.fileBase());
         assertEquals("deaths", LogType.DEATH.fileBase());

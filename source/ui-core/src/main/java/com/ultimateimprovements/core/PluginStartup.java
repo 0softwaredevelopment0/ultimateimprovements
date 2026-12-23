@@ -90,7 +90,7 @@ public class PluginStartup {
                 UltimateDirs.base(), "UltimateImprovements");
         com.ultimateimprovements.util.FileLogger.ensureDirectory(
                 UltimateDirs.configsDir(), "Configs");
-        com.ultimateimprovements.logs.ActionLogStore.ensureLogDirectoryAndFiles();
+        com.ultimateimprovements.logs.ActionLogStore.ensureLogDirectories();
 
         loadConfigFile();
         ConsoleLogger.refreshDebugFlags();

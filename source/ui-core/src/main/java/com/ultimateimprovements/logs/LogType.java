@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /**
  * The log categories stored in the shared database and exported to
- * {@code plugins/UltimateImprovements/logs/}.
+ * {@code plugins/UltimateImprovements/logs/<id>/}.
  */
 public enum LogType {
     CMD("cmd", "cmd"),
@@ -21,12 +21,12 @@ public enum LogType {
         this.fileBase = fileBase;
     }
 
-    /** Command / message id, e.g. {@code cmd}. */
+    /** Command / message id and log subdirectory name, e.g. {@code cmd}. */
     public String id() {
         return id;
     }
 
-    /** Base file name used for empty placeholders and dated exports. */
+    /** Base file name used for dated exports inside the type's directory. */
     public String fileBase() {
         return fileBase;
     }

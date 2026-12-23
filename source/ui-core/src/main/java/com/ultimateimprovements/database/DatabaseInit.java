@@ -783,7 +783,7 @@ public class DatabaseInit {
         // 🗂 ACTION LOGS — command, creative-tab, death and xray loggers
         // =========================
         // All watched-player logger events live here (no .log files by default).
-        // Export writes dated files into plugins/UltimateImprovements/logs/.
+        // Export writes dated files into plugins/UltimateImprovements/logs/<type>/.
         st.execute("""
             CREATE TABLE IF NOT EXISTS action_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,

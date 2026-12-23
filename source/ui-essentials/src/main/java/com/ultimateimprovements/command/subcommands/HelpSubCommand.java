@@ -245,7 +245,7 @@ public class HelpSubCommand implements SubCommand {
                 .perm("ui.command.item", "ui.command.item.durability", "ui.command.item.nbt", "ui.command.item.view");
         cmd("logs", "Unified logger and DB-backed log viewer")
                 .u("<cmd|ctp|death|xray|punish> view [-t <time>] [-p <page>]", "view stored logs with clickable tabs/pages")
-                .u("<cmd|ctp|death|xray|punish> export -t <time>", "export logs to dated files in logs/")
+                .u("<cmd|ctp|death|xray|punish> export -t <time>", "export logs to dated files in logs/<type>/")
                 .u("<cmd|ctp|death|xray|punish> purge -t <time>", "purge logs in the time window (confirm/cancel)")
                 .u("confirm | cancel", "confirm or cancel a pending purge")
                 .u("ctp <on|off|status|list|target|mode|add|remove>", "creative-tab packet logger (whitelist by default)")

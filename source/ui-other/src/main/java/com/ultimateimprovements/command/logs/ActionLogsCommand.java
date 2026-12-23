@@ -350,7 +350,7 @@ public final class ActionLogsCommand {
                     + (e.reason == null || e.reason.isBlank() ? "" : " | " + e.reason);
             lines.add(new ExportLine(e.createdAt, body));
         }
-        return ActionLogStore.writeExport(LogType.PUNISH.fileBase(), lines, actor);
+        return ActionLogStore.writeExport(LogType.PUNISH, lines, actor);
     }
 
     // =========================
