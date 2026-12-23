@@ -193,9 +193,12 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui cmdblock delete <#N\|all> [-t T] [-w world,...]\` | Delete active command block(s), now or later (OP by default; `all` asks for confirmation) |
 | \`/ui cmdblock status\` | Active count, breaker state/pending action and pending deletions (OP by default) |
 | \`/ui netherportal status\|on\|off\|mode player\|entity\` | Nether portal breaking |
-| \`/ui radview on\|off\` | Admin radiation overlay |
-| \`/ui setrad <player> <mSv>\` | Set radiation level (administrative/debug) |
-| \`/ui checkrad [player]\` | Inspect radiation level |
+| \`/ui radiation show <on\|off> <player\|all>\` | Enable/disable the admin radiation overlay |
+| \`/ui radiation add <amount> <player\|all>\` | Add radiation |
+| \`/ui radiation set <amount> <player\|all>\` | Override radiation |
+| \`/ui radiation remove <amount> <player\|all>\` | Remove radiation |
+| \`/ui radiation reset <player\|all>\` | Reset radiation to 0 |
+| \`/ui radiation check <player\|all>\` | Show radiation values in chat |
 | \`/ui meteor spawn [count]\` | Spawn meteor(s) (OP by default) |
 | \`/ui meteor status\` | Time until the next meteor (everyone) |
 | \`/ui meteor skip\` \| \`unskip\` | Skip the next meteor / cancel that skip |
@@ -266,12 +269,12 @@ Most `/ui` commands work from both a player and the console. Where an action nee
 
 - teleports/state changes: `/ui home teleport <player> [name]`, `/ui home set <player> [name]`, `/ui warp teleport <name> <player> [confirm]`, `/ui spawn teleport <player>`, `/ui spawn set <player> [confirm]`, `/ui rtp <player>`, `/ui near <player> [radius]`, `/ui changedimmension <world> <player>`;
 - GUI/dialog renders become text: `/ui invsee`/`/ui endersee` print the inventory (online and offline snapshots), `/ui getpos <player>` prints coordinates, `/ui protection info|delete <world> <x> <y> <z>` works without aiming, and `/ui repstatus <player>` prints the report;
-- administration: `/ui home list <player>`, `/ui home delete <player> <name> [confirm]`, `/ui scoreboardnick <player> <text|on|off>`, `/ui craftrecipe <recipe|item> <player>`, `/ui clan clanlist [page]`, `/ui clan claninfo <clan>`;
+- administration: `/ui home list <player>`, `/ui home delete <player> <name> [confirm]`, `/ui scoreboardnick <player> <text|on|off>`, `/ui craftrecipe <recipe|item> <player>`, `/ui clan clanlist [page]`, `/ui clan claninfo <clan>`, `/ui radiation show|add|set|remove|reset|check ...`;
 - player-body editors and inspectors: `/ui item durability [player] ...`, `/ui item nbt ... [player] [slot]` (online inventory or offline `.dat`; slots `mainhand`, `offhand`, `bothhand`, `cursor`, `hotbar`, `armor`, `inventory`, `all`), `/ui wirelessbind [player] on|off|status` (status ray-traces from the named player's eyes), `/ui check <player>` (console becomes the inspector — no teleport, suspect sees "Console") and `/ui uncheck <player>` (may end any check; a still-online player inspector is teleported back).
 
 Destructive console actions run directly when the command's own syntax already includes a `confirm` token (for example `/ui warp delete all confirm`); console/RCON is treated as a trusted sender and does not use the player pending-confirmation map.
 
-Genuinely personal features stay player-only and answer with error `004`: personal dialogs and menus (auth login/2FA/logout/password change, admin menu, share/ask-position dialogs, mod-report input), held-item editors that need the sender's own inventory (`unlock`), own display toggles (`bossbar`, `scoreboard`, `showspeed`, `pingsound`, `radview`), self actions (`suicide`, `space`, `advancement`, `vote`, `askpos`), `turret`, and the membership half of `/ui clan`. `item durability`, `item nbt`, `check`/`uncheck` and `wirelessbind` now have console forms (see above).
+Genuinely personal features stay player-only and answer with error `004`: personal dialogs and menus (auth login/2FA/logout/password change, admin menu, share/ask-position dialogs, mod-report input), held-item editors that need the sender's own inventory (`unlock`), own display toggles (`bossbar`, `scoreboard`, `showspeed`, `pingsound`), self actions (`suicide`, `space`, `advancement`, `vote`, `askpos`), `turret`, and the membership half of `/ui clan`. `item durability`, `item nbt`, `check`/`uncheck` and `wirelessbind` now have console forms (see above).
 
 ## Permissions
 

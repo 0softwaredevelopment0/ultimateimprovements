@@ -23,9 +23,13 @@ class RadiationMessagesTest {
 
     private static final String[] KEYS = {
             "food_reduction", "dosimeter",
-            "setrad_usage", "setrad_player_not_found", "setrad_value_positive",
-            "setrad_invalid_number", "setrad_success",
-            "radview_enabled", "radview_disabled",
+            "usage", "unknown_sub", "player_not_found", "no_players_online",
+            "invalid_number", "amount_out_of_range", "invalid_toggle",
+            "show_usage", "add_usage", "set_usage", "remove_usage", "reset_usage", "check_usage",
+            "show_enabled", "show_disabled", "show_enabled_all", "show_disabled_all",
+            "add_success", "add_success_all", "set_success", "set_success_all",
+            "remove_success", "remove_success_all", "reset_success", "reset_success_all",
+            "check", "check_line", "check_all_header",
             "hazmat_template", "hazmat_template_lore_1", "hazmat_template_lore_2"
     };
 
@@ -62,10 +66,19 @@ class RadiationMessagesTest {
             assertTrue(dosimeter.contains("%dose%"));
             assertTrue(dosimeter.contains("%rate%"));
             assertTrue(dosimeter.contains("%star%"));
-            String success = String.valueOf(messages.get("setrad_success"));
+            String success = String.valueOf(messages.get("set_success"));
             assertTrue(success.contains("%player%"));
             assertTrue(success.contains("%value%"));
             assertTrue(success.contains("%roentgen%"));
+            String addSuccess = String.valueOf(messages.get("add_success"));
+            assertTrue(addSuccess.contains("%amount%"));
+            assertTrue(addSuccess.contains("%player%"));
+            String checkLine = String.valueOf(messages.get("check_line"));
+            assertTrue(checkLine.contains("%player%"));
+            assertTrue(checkLine.contains("%value%"));
+            assertTrue(checkLine.contains("%roentgen%"));
+            assertTrue(String.valueOf(messages.get("amount_out_of_range")).contains("%min%"));
+            assertTrue(String.valueOf(messages.get("amount_out_of_range")).contains("%max%"));
             assertTrue(String.valueOf(messages.get("hazmat_template_lore_2")).contains("%percent%"));
         }
     }
@@ -97,6 +110,12 @@ class RadiationMessagesTest {
         assertEquals(2.0, ((Number) radiation.get("sneak_decay_multiplier")).doubleValue(), 0.0001);
         assertEquals(2.0, ((Number) radiation.get("water_decay_multiplier")).doubleValue(), 0.0001);
         assertEquals(3.0, ((Number) radiation.get("water_full_decay_multiplier")).doubleValue(), 0.0001);
+        Map<String, Object> command = (Map<String, Object>) radiation.get("command");
+        assertNotNull(command, "radiation.command section missing");
+        assertEquals(0.0, ((Number) command.get("min_amount")).doubleValue(), 0.0001);
+        assertEquals(-1.0, ((Number) command.get("max_amount")).doubleValue(), 0.0001);
+        assertEquals(2L, command.get("display_decimals"));
+        assertEquals(100.0, ((Number) command.get("units_per_roentgen")).doubleValue(), 0.0001);
     }
 
     @Test

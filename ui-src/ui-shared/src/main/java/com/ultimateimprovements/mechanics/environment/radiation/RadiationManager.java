@@ -75,7 +75,7 @@ public class RadiationManager implements Listener {
         return instance.radViewEnabled.contains(player.getUniqueId());
     }
 
-    /** Admin radiation overlay: {@code /ui radview on|off}. */
+    /** Admin radiation overlay: {@code /ui radiation show <on|off> <player|all>}. */
     public static void setRadView(Player player, boolean enabled) {
         if (instance == null || player == null) return;
         UUID uuid = player.getUniqueId();
@@ -130,7 +130,7 @@ public class RadiationManager implements Listener {
     // =========================
     // RADIATION LEVELS (config: radiation.level_thresholds / level_effects_N)
     // =========================
-    // 100 internal units = 1 R/h (see /ui setrad). Level N covers
+    // 100 internal units = 1 R/h (see /ui radiation). Level N covers
     // [threshold[N - 1], threshold[N]); the last level extends to infinity.
     private static final int LEVEL_COUNT = 8;
     private static final int[] DEFAULT_LEVEL_THRESHOLDS = {
@@ -714,7 +714,7 @@ public class RadiationManager implements Listener {
                 incoming += elytraUseRad;
             }
 
-            // The admin radiation overlay (/ui radview) is rendered by DosimeterTask
+            // The admin radiation overlay (/ui radiation show) is rendered by DosimeterTask
             // in the dosimeter format (with a red '*' marker) so it can override the
             // dosimeter readout — see DosimeterTask.run().
             RadiationApi.addIncoming(player, incoming);

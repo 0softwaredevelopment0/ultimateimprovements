@@ -56,11 +56,11 @@ Documented exposure sources include:
   (`+0.10` increasing, `-0.10` decreasing, `0.00` at zero) and includes all
   radiation factors tracked by the API.
 - Eating lowers radiation by `(nutrition + saturation) × radiation.food_reduction_multiplier` when the player's radiation is at or above the first level threshold (default 500). Nutrition and saturation come from the consumed item's `minecraft:food` component; the multiplier defaults to 1.0 and fractional reductions are kept.
-- Administrators can enable a persistent overlay with **/ui radview on** and disable it with **/ui radview off**.
+- Administrators can enable a persistent overlay with **/ui radiation show on <player|all>** and disable it with **/ui radiation show off <player|all>**. The same command tree administers radiation levels: `/ui radiation add|set|remove <amount> <player|all>`, `/ui radiation reset <player|all>` and `/ui radiation check <player|all>`.
 
-The overlay uses the Dosimeter-style readout and is controlled by **ui.command.radview**.
+The overlay uses the Dosimeter-style readout. Command access uses the OP-by-default permission tree `ui.command.radiation` (umbrella) and `ui.command.radiation.show|add|set|remove|reset|check`.
 
-Radiation-related values and sources are configured in the relevant shared/structure TOML files. Player-facing radiation texts (food reduction, dosimeter readout, Hazmat template name/lore, and `/ui setrad` / `/ui radview` responses) live under `[messages.radiation]` and `[messages_ru.radiation]` in `UI-Shared.toml`. The player-facing radiation level can be inspected and administered with the radiation commands; check **/ui help** for the currently registered forms.
+Radiation-related values and sources are configured in the relevant shared/structure TOML files. Player-facing radiation texts (food reduction, dosimeter readout, Hazmat template name/lore, and all `/ui radiation` responses) live under `[messages.radiation]` and `[messages_ru.radiation]` in `UI-Shared.toml`; command parameter limits (`min_amount`, `max_amount`, `display_decimals`, `units_per_roentgen`) live under `[radiation.command]` in the same file.
 
 ## Homes and teleportation
 

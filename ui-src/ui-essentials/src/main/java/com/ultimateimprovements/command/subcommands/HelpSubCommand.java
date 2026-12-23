@@ -480,7 +480,16 @@ public class HelpSubCommand implements SubCommand {
         cmd("craftrecipe", "Free-craft any recipe (admin)")
                 .u("<namespace:key|item>", "result goes to your inventory, no resources; asks which recipe when the item has several")
                 .u("<namespace:key|item> <player>", "console: put the result into a named player's inventory");
-        cmd("radview", "Admin radiation view").u("on|off", "overrides the dosimeter readout, marks it with *");
+        cmd("radiation", "Radiation administration")
+                .u("show <on|off> <player|all>", "enable/disable the admin radiation overlay")
+                .u("add <amount> <player|all>", "add radiation")
+                .u("set <amount> <player|all>", "override radiation")
+                .u("remove <amount> <player|all>", "remove radiation")
+                .u("reset <player|all>", "reset radiation to 0")
+                .u("check <player|all>", "show radiation values in chat")
+                .perm("ui.command.radiation.show", "ui.command.radiation.add",
+                        "ui.command.radiation.set", "ui.command.radiation.remove",
+                        "ui.command.radiation.reset", "ui.command.radiation.check");
 
         // ── World / structures ──
         cmd("redstone", "Blocked redstone chunks").u("list|clear", "lagged chunks management");
@@ -516,7 +525,6 @@ public class HelpSubCommand implements SubCommand {
                 .u("status", "show the state, target and world filter")
                 .perm("ui.command.netherportal.toggle", "ui.command.netherportal.mode",
                         "ui.command.netherportal.status");
-        cmd("setrad", "Set a player's radiation").u("<player> <mSv>", "debug tool");
     }
 
     // =========================================================================

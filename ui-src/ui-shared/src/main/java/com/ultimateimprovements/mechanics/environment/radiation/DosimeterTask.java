@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *       picking up per tick right now (inventory debris, biomes, the End,
  *       space, reactors...), in mSv/tick.</li>
  * </ul>
- * Not holding the dosimeter → no action bar (the {@code /ui radview} toggle
+ * Not holding the dosimeter → no action bar (the {@code /ui radiation show} toggle
  * is a separate admin-ish display and is unaffected).
  * <p>
  * The rate sample is fed by {@link RadiationManager#tick()} via
@@ -115,7 +115,7 @@ public class DosimeterTask extends BukkitRunnable {
         for (Player player : Bukkit.getOnlinePlayers()) {
             try {
                 // Show for dosimeter holders AND for players who enabled the admin
-                // overlay (/ui radview on). The overlay takes precedence: even with a
+                // overlay (/ui radiation show on <player|all>). The overlay takes precedence: even with a
                 // dosimeter in hand, the admin readout wins and is marked with a red '*'.
                 boolean radView = RadiationManager.isRadViewEnabled(player);
                 if (!radView && !holdsDosimeter(player)) continue;
