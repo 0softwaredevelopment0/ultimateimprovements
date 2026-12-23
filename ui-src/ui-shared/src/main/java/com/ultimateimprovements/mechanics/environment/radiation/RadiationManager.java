@@ -197,7 +197,7 @@ public class RadiationManager implements Listener {
         waterDecayMultiplier = Math.max(1.0, cfg.getDouble("radiation.water_decay_multiplier", 2.0));
         waterFullDecayMultiplier = Math.max(1.0,
                 cfg.getDouble("radiation.water_full_decay_multiplier", 3.0));
-        effectDurationTicks = Math.max(1, cfg.getInt("radiation.effect_duration_ticks", 40));
+        effectDurationTicks = Math.max(1, cfg.getInt("radiation.effect_duration_ticks", 21));
         foodReductionMultiplier = Math.max(0.0,
                 cfg.getDouble("radiation.food_reduction_multiplier", 1.0));
         loadLevels(cfg);

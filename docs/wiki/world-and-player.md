@@ -37,7 +37,10 @@ Documented exposure sources include:
   applied to the incoming amount only (stored dose is not multiplied again).
 - The main radiation tick, effect pulse and dosimeter refresh are
   configurable in `[radiation]` (`tick_interval_ticks`, `effects_interval_ticks`,
-  `dosimeter_interval_ticks`). Space radiation (`space_radiation`, default 10)
+  `dosimeter_interval_ticks`). Defaults: radiation tick every 20 ticks (1 s),
+  effects pulsed every 10 ticks with a 21-tick duration (continuous, no gap,
+  minimal lingering), dosimeter refresh every 20 ticks matching the radiation
+  tick. Space radiation (`space_radiation`, default 10)
   is applied every main radiation tick while the player is in the space
   dimension.
 - **Natural decay formula**: base natural decay each main tick is computed by
