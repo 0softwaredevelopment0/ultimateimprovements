@@ -282,6 +282,12 @@ public final class BasicRecipes {
         goldenCarrot.setIngredient('C', Material.CARROT);
         register(goldenCarrot);
 
+        ShapedRecipe enchantedGoldenApple = vanillaShaped("enchanted_golden_apple", Material.ENCHANTED_GOLDEN_APPLE, 1,
+                "GGG", "GAG", "GGG");
+        enchantedGoldenApple.setIngredient('G', Material.GOLD_BLOCK);
+        enchantedGoldenApple.setIngredient('A', Material.APPLE);
+        register(enchantedGoldenApple);
+
         ShapedRecipe melon = vanillaShaped("melon", Material.MELON, 1,
                 "   ", "SS ", "SS ");
         melon.setIngredient('S', Material.MELON_SLICE);
