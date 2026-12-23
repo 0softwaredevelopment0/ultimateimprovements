@@ -34,5 +34,5 @@ scan_cyrillic.js
 scan_cyrillic.py
 *.class
 node_modules/
-ui-src/*/logs/
+source/*/logs/
 */bin/

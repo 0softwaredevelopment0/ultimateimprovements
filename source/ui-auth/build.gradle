@@ -4,10 +4,15 @@ plugins {
 
 dependencies {
     implementation project(':ui-core')
-    // DeepSeek/OpenAI-compatible chat completions use JSON. UI-Core already
-    // shades Gson through toml4j, but UI-AI bundles its own copy so the addon
-    // also works when it is loaded without joining UI-Core's library classpath.
-    implementation 'com.google.code.gson:gson:2.14.0'
+    implementation 'de.mkammerer:argon2-jvm:2.12'
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
 
 tasks {
@@ -15,14 +20,14 @@ tasks {
         dependsOn(shadowJar)
     }
     shadowJar {
-        archiveBaseName.set('UI-AI')
+        archiveBaseName.set('UI-Auth')
         archiveVersion.set(project.version.toString())
         configurations = [project.configurations.runtimeClasspath]
         // Do not bundle sibling UltimateImprovements plugin JARs (UI-Core, ...).
         dependencies {
             exclude(dependency('com.ultimateimprovements:.*:.*'))
         }
-        // config.yml lives only in UI-Core (ui-src/ui-core/src/main/resources)
+        // config.yml lives only in UI-Core (source/ui-core/src/main/resources)
         exclude 'config.yml'
     }
 }

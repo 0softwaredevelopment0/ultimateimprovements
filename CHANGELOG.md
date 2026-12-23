@@ -606,7 +606,7 @@ in this file.
 
 ### Fixed
 - Removed the remaining `/ui power` references from the tracked IDE config
-  copies (`ui-src/ui-core/bin/main/config/UI-Essentials.toml` and
+  copies (`source/ui-core/bin/main/config/UI-Essentials.toml` and
   `UI-Guard.toml`): the vanilla deprecation links now point to `/ui stop` /
   `/ui restart`, and `sudo.dangerous_commands` lists `ui stop` + `ui restart`.
   No `/ui power` command alias is registered anywhere in the plugin.

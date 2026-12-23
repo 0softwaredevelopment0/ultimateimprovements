@@ -4,7 +4,7 @@ plugins {
 
 // Root build.gradle — shared config for all subprojects
 group = 'com.ultimateimprovements'
-version = '1.49.0-alpha.1'
+version = '1.49.1-alpha.1'
 
 subprojects {
     apply plugin: 'java-library'
@@ -95,12 +95,25 @@ subprojects {
     // Copy the module's distributable shadow jar (-all) into the root
     // build/libs, so after `./gradlew build` every plugin jar lands in one
     // directory (<root>/build/libs/UI-<Name>-<version>-all.jar).
+    def moduleLibsDir = layout.buildDirectory.dir('libs')
     tasks.register('copyJarToRoot', Copy) {
         group = 'build'
         description = "Copies this module's -all (shadow) jar into the root build/libs."
         dependsOn tasks.named('shadowJar')
         from(tasks.named('shadowJar').map { it.archiveFile })
         into rootProject.layout.buildDirectory.dir('libs')
+    }
+
+    // Once the shadow jar has been copied, remove this module's own build/libs
+    // so only the aggregated jars in the root build/libs remain.
+    tasks.register('cleanModuleLibs', Delete) {
+        group = 'build'
+        description = "Deletes this module's build/libs after its jar is copied to the root build/libs."
+        delete moduleLibsDir
+    }
+
+    tasks.named('copyJarToRoot') {
+        finalizedBy 'cleanModuleLibs'
     }
 
     tasks.named('assemble') {

@@ -1,0 +1,28 @@
+plugins {
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+
+dependencies {
+    implementation project(':ui-core')
+    implementation 'org.xerial:sqlite-jdbc:3.54.1.0'
+}
+
+tasks {
+    assemble {
+        dependsOn(shadowJar)
+    }
+    shadowJar {
+        archiveBaseName.set('UI-Essentials')
+        archiveVersion.set(project.version.toString())
+        configurations = [project.configurations.runtimeClasspath]
+        // Do not bundle sibling UltimateImprovements plugin JARs (UI-Core, ...).
+        // Bundled duplicate core classes were loaded from this JAR instead of
+        // UI-Core, so static state (Main.getInstance()) was null in the module's
+        // copy and modules disabled themselves at startup.
+        dependencies {
+            exclude(dependency('com.ultimateimprovements:.*:.*'))
+        }
+        // config.yml lives only in UI-Core (source/ui-core/src/main/resources)
+        exclude 'config.yml'
+    }
+}

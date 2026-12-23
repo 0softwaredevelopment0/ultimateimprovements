@@ -242,4 +242,4 @@ A vanilla totem behaves like vanilla and counts as charge 1. Charging it in an a
 
 ## Source of truth
 
-The templates are bundled under \`ui-src/ui-core/src/main/resources/config/\`. For the precise accepted keys and defaults of a release, inspect the TOML template in that release rather than copying a config example from an older guide.
+The templates are bundled under \`source/ui-core/src/main/resources/config/\`. For the precise accepted keys and defaults of a release, inspect the TOML template in that release rather than copying a config example from an older guide.

@@ -4,6 +4,9 @@ plugins {
 
 dependencies {
     implementation project(':ui-core')
+    implementation project(':ui-shared')
+    implementation project(':ui-mbs')
+
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -18,7 +21,7 @@ tasks {
         dependsOn(shadowJar)
     }
     shadowJar {
-        archiveBaseName.set('UI-Shared')
+        archiveBaseName.set('UI-Energy')
         archiveVersion.set(project.version.toString())
         configurations = [project.configurations.runtimeClasspath]
         // Do not bundle sibling UltimateImprovements plugin JARs (UI-Core, ...).
@@ -28,7 +31,7 @@ tasks {
         dependencies {
             exclude(dependency('com.ultimateimprovements:.*:.*'))
         }
-        // config.yml lives only in UI-Core (ui-src/ui-core/src/main/resources)
+        // config.yml lives only in UI-Core (source/ui-core/src/main/resources)
         exclude 'config.yml'
     }
 }
