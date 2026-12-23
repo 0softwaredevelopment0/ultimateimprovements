@@ -19,6 +19,9 @@ target/
 /dist/
 /nbdist/
 /.nb-gradle/
+# Gradle build output (root build/libs and per-module build dirs)
+/build/
+/source/*/build/
 build/
 !scripts/build/
 !**/src/main/**/build/
