@@ -3,6 +3,30 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.49.0-alpha.1] - 2026-12-24
+
+### Added
+- **Database-backed action logs and `/ui logs`**: command, creative-tab, death,
+  xray and punishment logs are stored in the shared SQLite database instead of
+  plugin-folder `.log` files.
+- `/ui logs <type> view [-t <time>] [-p <page>]` with clickable type tabs and
+  page arrows, async lookups and configurable page size (`logs.page_size`, default 5).
+- `/ui logs <type> export -t <time>` writes dated files (`<type>-YYYY-MM-DD.log`)
+  into `plugins/UltimateImprovements/logs/` and reports exported size with
+  B/KB/MB/GB/TB/PB suffixes.
+- `/ui logs <type> purge -t <time>` with clickable confirmation (30s timeout,
+  `/ui logs confirm|cancel` fallback; console message without buttons) and
+  cleaned-size reporting. Purge removes entries inside the requested time window.
+- Detailed OP-default permissions `ui.command.logs.<type>.<view|export|purge>`
+  plus confirm/cancel nodes; messages live in `UI-Other.toml` (EN/RU).
+- Empty placeholder files in `logs/`: `cmd.log`, `ctp.log`, `deaths.log`,
+  `xray.log`, `punish.log`.
+
+### Changed
+- `/ui log` renamed to `/ui logs` (old name kept as alias).
+- `/ui punish logs` removed; punishment history moved to `/ui logs punish`.
+- Legacy `deaths.log` migration now targets `logs/deaths.log`.
+
 ## [1.48.0-alpha.5] - 2026-12-24
 
 ### Changed

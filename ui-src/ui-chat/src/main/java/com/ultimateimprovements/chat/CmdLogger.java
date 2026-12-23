@@ -4,6 +4,8 @@ import com.ultimateimprovements.command.CommandOutcomeTracker;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.LoggerStateStore;
 import com.ultimateimprovements.database.DatabaseManager;
+import com.ultimateimprovements.logs.ActionLogStore;
+import com.ultimateimprovements.logs.LogType;
 import com.ultimateimprovements.util.ConsoleLogger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -408,6 +410,9 @@ public final class CmdLogger implements Listener {
         };
         if (line2 == null) return;
 
+        ActionLogStore.insert(LogType.CMD, player.getName(),
+                player.getName() + " " + line2);
+
         Component message = Component.text("[CMD] ", NamedTextColor.DARK_AQUA)
                 .append(Component.text(player.getName(), NamedTextColor.YELLOW))
                 .append(Component.text(" " + line2, NamedTextColor.RED));
@@ -422,6 +427,9 @@ public final class CmdLogger implements Listener {
         totalCommands++;
         lastCommandAt = System.currentTimeMillis();
         lastCommandPlayer = player.getName();
+
+        ActionLogStore.insert(LogType.CMD, player.getName(),
+                player.getName() + " uses /" + command);
 
         Component message = Component.text("[CMD] ", NamedTextColor.DARK_AQUA)
                 .append(Component.text(player.getName(), NamedTextColor.YELLOW))

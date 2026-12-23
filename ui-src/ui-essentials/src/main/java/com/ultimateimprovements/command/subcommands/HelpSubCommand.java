@@ -243,13 +243,19 @@ public class HelpSubCommand implements SubCommand {
                 .sub("nbt", "<…> [player] [slot]", "edit a player's item data on the named slots (mainhand, offhand, hotbar, armor, inventory, all)")
                 .sub("view", "<player> [slot]", "read-only full item data viewer")
                 .perm("ui.command.item", "ui.command.item.durability", "ui.command.item.nbt", "ui.command.item.view");
-        cmd("log", "Unified logger entry point")
+        cmd("logs", "Unified logger and DB-backed log viewer")
+                .u("<cmd|ctp|death|xray|punish> view [-t <time>] [-p <page>]", "view stored logs with clickable tabs/pages")
+                .u("<cmd|ctp|death|xray|punish> export -t <time>", "export logs to dated files in logs/")
+                .u("<cmd|ctp|death|xray|punish> purge -t <time>", "purge logs in the time window (confirm/cancel)")
+                .u("confirm | cancel", "confirm or cancel a pending purge")
                 .u("ctp <on|off|status|list|target|add|remove>", "creative-tab packet logger")
                 .u("cmd <on|off|status|list|target|add|remove>", "player command logger")
                 .u("death <on|off|status|list|target|add|remove>", "watched-player death logger")
+                .u("xray <on|off|status|list|target|add|remove>", "watched-player ore mining logger")
                 .sub("ctp", "<…>", "creative-tab packet logger")
                 .sub("cmd", "<…>", "player command logger")
-                .sub("death", "<…>", "watched-player death logger");
+                .sub("death", "<…>", "watched-player death logger")
+                .sub("xray", "<…>", "watched-player ore mining logger");
         cmd("unlock", "Unlockables")
                 .u("book", "unlock the book crafting")
                 .u("sign", "unlock the sign crafting");

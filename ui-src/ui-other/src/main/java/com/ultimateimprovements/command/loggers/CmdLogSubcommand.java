@@ -17,15 +17,15 @@ import java.util.Locale;
 
 /**
  * Handler for the player command logger, reachable only as
- * {@code /ui log cmd …}.
+ * {@code /ui logs cmd …}.
  *
  * <pre>
- *   /ui log cmd &lt;on|off&gt;                    — runtime switch (persisted)
- *   /ui log cmd status                      — target and statistics
- *   /ui log cmd list [page]                 — players currently watched
- *   /ui log cmd target &lt;console|admins|both&gt;
- *   /ui log cmd add &lt;all|player&gt;
- *   /ui log cmd remove &lt;all|player&gt;
+ *   /ui logs cmd &lt;on|off&gt;                    — runtime switch (persisted)
+ *   /ui logs cmd status                      — target and statistics
+ *   /ui logs cmd list [page]                 — players currently watched
+ *   /ui logs cmd target &lt;console|admins|both&gt;
+ *   /ui logs cmd add &lt;all|player&gt;
+ *   /ui logs cmd remove &lt;all|player&gt;
  * </pre>
  *
  * <p>When the feature is disabled in {@code UI-Other.toml}
@@ -173,7 +173,7 @@ public final class CmdLogSubcommand implements SubCommand {
             return true;
         }
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log cmd target <console|admins|both></white>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui logs cmd target <console|admins|both></white>"));
             return true;
         }
         Target parsed = Target.parse(args[2]);
@@ -191,7 +191,7 @@ public final class CmdLogSubcommand implements SubCommand {
     private static boolean change(CommandSender sender, CmdLogger manager,
                                   String[] args, boolean add) {
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log cmd "
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui logs cmd "
                     + (add ? "add" : "remove") + " <all|player></white>"));
             return true;
         }
@@ -250,12 +250,12 @@ public final class CmdLogSubcommand implements SubCommand {
     // =========================
 
     private static void sendUsage(CommandSender sender) {
-        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui log cmd <on|off|status|list|target|add|remove></white>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log cmd on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (persisted)</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log cmd status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log cmd list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log cmd target <console|admins|both></gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log cmd add|remove <all|player></gray>"));
+        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui logs cmd <on|off|status|list|target|add|remove></white>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs cmd on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (persisted)</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs cmd status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs cmd list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs cmd target <console|admins|both></gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs cmd add|remove <all|player></gray>"));
     }
 
     private static int parsePage(String raw, int pages) {

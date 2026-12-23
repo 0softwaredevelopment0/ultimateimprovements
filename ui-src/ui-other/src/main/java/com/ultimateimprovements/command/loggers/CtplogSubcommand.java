@@ -17,15 +17,15 @@ import java.util.Locale;
 
 /**
  * Handler for the creative-tab (CT) packet logger, reachable only as
- * {@code /ui log ctp …}.
+ * {@code /ui logs ctp …}.
  *
  * <pre>
- *   /ui log ctp &lt;on|off&gt;                    — runtime switch (starts off)
- *   /ui log ctp status                      — target and statistics
- *   /ui log ctp list [page]                 — players currently watched
- *   /ui log ctp target &lt;console|admins|both&gt;
- *   /ui log ctp add &lt;all|player&gt;
- *   /ui log ctp remove &lt;all|player&gt;
+ *   /ui logs ctp &lt;on|off&gt;                    — runtime switch (starts off)
+ *   /ui logs ctp status                      — target and statistics
+ *   /ui logs ctp list [page]                 — players currently watched
+ *   /ui logs ctp target &lt;console|admins|both&gt;
+ *   /ui logs ctp add &lt;all|player&gt;
+ *   /ui logs ctp remove &lt;all|player&gt;
  * </pre>
  *
  * <p>When the feature is disabled in {@code UI-Other.toml}
@@ -176,7 +176,7 @@ public final class CtplogSubcommand implements SubCommand {
             return true;
         }
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log ctp target <console|admins|both></white>"));
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui logs ctp target <console|admins|both></white>"));
             return true;
         }
         Target parsed = Target.parse(args[2]);
@@ -194,7 +194,7 @@ public final class CtplogSubcommand implements SubCommand {
     private static boolean change(CommandSender sender, CreativeTabLogManager manager,
                                   String[] args, boolean add) {
         if (args.length < 3) {
-            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui log ctp "
+            sender.sendMessage(MessageUtil.parse("<red>❌ Usage: </red><white>/ui logs ctp "
                     + (add ? "add" : "remove") + " <all|player></white>"));
             return true;
         }
@@ -260,12 +260,12 @@ public final class CtplogSubcommand implements SubCommand {
     }
 
     private static void sendUsage(CommandSender sender) {
-        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui log ctp <on|off|status|list|target|add|remove></white>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log ctp on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (starts off)</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log ctp status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log ctp list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log ctp target <console|admins|both></gray>"));
-        sender.sendMessage(MessageUtil.parse("<gray>  /ui log ctp add|remove <all|player></gray>"));
+        sender.sendMessage(MessageUtil.parse("<red>❌ Usage:</red> <white>/ui logs ctp <on|off|status|list|target|add|remove></white>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs ctp on|off</gray> <dark_gray>—</dark_gray> <gray>runtime switch (starts off)</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs ctp status</gray> <dark_gray>—</dark_gray> <gray>target and statistics</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs ctp list [page]</gray> <dark_gray>—</dark_gray> <gray>players currently watched</gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs ctp target <console|admins|both></gray>"));
+        sender.sendMessage(MessageUtil.parse("<gray>  /ui logs ctp add|remove <all|player></gray>"));
     }
 
     private static int parsePage(String raw, int pages) {

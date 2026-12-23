@@ -44,9 +44,12 @@ public final class UltimateDirs {
     /** Name of the shared SQLite database file. */
     public static final String DB_FILE = "database.db";
 
+    /** Sub-folder holding placeholder/exported log files. */
+    public static final String LOGS = "logs";
+
     /** Loose files migrated from the legacy UI-Core folder on first start. */
     private static final String[] MIGRATE_FILES = {
-            "deaths.log", "server-icon.png", "op-whitelist.json", "structure-chunks.json",
+            "server-icon.png", "op-whitelist.json", "structure-chunks.json",
             "structure_integrity.dat", "config_backup.toml"
     };
 
@@ -88,6 +91,16 @@ public final class UltimateDirs {
     /** {@code plugins/UltimateImprovements/configs} */
     public static File configsDir() {
         return file(CONFIGS);
+    }
+
+    /** {@code plugins/UltimateImprovements/logs} */
+    public static File logsDir() {
+        return file(LOGS);
+    }
+
+    /** {@code plugins/UltimateImprovements/logs/<name>} */
+    public static File logFile(String name) {
+        return fileIn(LOGS, name);
     }
 
     /** {@code plugins/UltimateImprovements/database.db} */
@@ -162,6 +175,9 @@ public final class UltimateDirs {
             if (oldLogs.isDirectory()) {
                 moved |= moveTree(oldLogs, new File(base, "logs"));
             }
+            // Legacy death log now lives under logs/.
+            moved |= moveIfExists(new File(oldCore, "deaths.log"),
+                    new File(new File(base, "logs"), "deaths.log"));
         }
 
         // Other UI-* folders: move their known files too, then remove empties.
@@ -169,6 +185,13 @@ public final class UltimateDirs {
             File addonDir = new File(baseParent(), "UI-" + suffixCandidates(name));
             if (addonDir.isDirectory()) {
                 moved |= moveIfExists(new File(addonDir, name), new File(base, name));
+            }
+        }
+        // Legacy per-addon death logs also move into logs/deaths.log.
+        for (String addon : new String[]{"Other", "Core"}) {
+            File legacyDeaths = new File(new File(baseParent(), "UI-" + addon), "deaths.log");
+            if (legacyDeaths.isFile()) {
+                moved |= moveIfExists(legacyDeaths, new File(new File(base, "logs"), "deaths.log"));
             }
         }
 
@@ -190,7 +213,6 @@ public final class UltimateDirs {
     private static String suffixCandidates(String fileName) {
         return switch (fileName) {
             case "structure-chunks.json" -> "MBS";
-            case "deaths.log" -> "Other";
             default -> "Core";
         };
     }
@@ -198,6 +220,7 @@ public final class UltimateDirs {
     private static boolean moveIfExists(File from, File to) {
         if (!from.isFile()) return false;
         try {
+            if (to.getParentFile() != null) to.getParentFile().mkdirs();
             if (to.exists()) {
                 // Keep both: the newer file wins the canonical name.
                 File backup = new File(to.getParentFile(), to.getName() + ".migrated");

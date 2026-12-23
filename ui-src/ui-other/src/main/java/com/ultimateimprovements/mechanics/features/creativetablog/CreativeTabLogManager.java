@@ -382,6 +382,15 @@ public final class CreativeTabLogManager implements Listener {
                 ? safe.substring(0, maxDiffChars) + "… (truncated)"
                 : safe;
 
+        // Persist first (DB is the source of truth; export writes files).
+        com.ultimateimprovements.logs.ActionLogStore.insert(
+                com.ultimateimprovements.logs.LogType.CTP,
+                player.getName(),
+                player.getName() + " slot=" + event.getRawSlot()
+                        + " action=" + action
+                        + (cancelled ? " CANCELLED" : "")
+                        + " " + body);
+
         // One packet = one log record: the header and the SNBT diff are a
         // single message, so console logs and chat never split an event.
         Component message = Component.text("[CT] ", NamedTextColor.DARK_AQUA)
