@@ -7,10 +7,11 @@ UltimateImprovements includes player utilities, chat/display systems, environmen
 Radiation is measured in internal units (100 units = 1 R/h). Below the first
 threshold (500 units, 5 R/h) the player is safe. Above it, eight severity
 levels apply escalating potion effects: 500, 1000, 2000, 3000, 4000, 5000,
-6000 and 6400 units (5 to 64+ R/h). The highest level starts at 6400 units,
-matching the reactor meltdown radiation values. Thresholds and the effect list
-of every level (`level_thresholds`, `level_effects_1` … `level_effects_8`,
-`effect_duration_ticks`) are configured in `UI-Shared.toml` under `[radiation]`.
+6000 and 7000 units (5 to 70+ R/h). The highest level starts at 7000 units and
+adds instant damage on top of the escalating potion effects. Thresholds and the
+effect list of every level (`level_thresholds`, `level_effects_1` …
+`level_effects_8`, `effect_duration_ticks`) are configured in `UI-Shared.toml`
+under `[radiation]`.
 
 Documented exposure sources include:
 
