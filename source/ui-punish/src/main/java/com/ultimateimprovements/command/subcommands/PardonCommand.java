@@ -5,7 +5,7 @@ import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.punish.PardonManager;
 import com.ultimateimprovements.punish.PardonMessages;
 import com.ultimateimprovements.punish.PunishmentManager;
-import com.ultimateimprovements.util.AlertBroadcast;
+import com.ultimateimprovements.punish.PunishLogger;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.util.PlayerLookup;
 import org.bukkit.Bukkit;
@@ -268,8 +268,20 @@ public final class PardonCommand {
         notifyTargets(outcome);
 
         if (!flags.silent) {
-            AlertBroadcast.send(PardonMessages.broadcast(
-                    targetLabel, typesLabel, sender.getName(), reason));
+            if (target.allOnline()) {
+                Set<String> emitted = new HashSet<>();
+                for (PardonManager.Entry entry : outcome.matched()) {
+                    String key = entry.playerUuid() + "|" + entry.playerName();
+                    if (!emitted.add(key)) continue;
+                    PunishLogger.emit(entry.playerUuid(), entry.playerName(),
+                            PardonMessages.broadcast(entry.playerName(), typesLabel,
+                                    sender.getName(), reason));
+                }
+            } else {
+                String playerName = target.name() != null ? target.name() : target.uuid();
+                PunishLogger.emit(target.uuid(), playerName, PardonMessages.broadcast(
+                        targetLabel, typesLabel, sender.getName(), reason));
+            }
         }
     }
 

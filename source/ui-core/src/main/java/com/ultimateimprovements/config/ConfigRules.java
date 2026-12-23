@@ -550,6 +550,10 @@ final class ConfigRules {
             integer("xray_logger.duration_seconds", 1, 3600),
             stringList("xray_logger.allowed_gamemodes"),
 
+            bool("punish_logger.enabled"),
+            stringEnum("punish_logger.target", "console", "admins", "both"),
+            notBlank("punish_logger.receive_permission", 128),
+
             integer("power.vanilla_confirm_seconds", 1, 3600,
                     "Сколько секунд консоль может подтвердить ванильные /stop или /restart повторным вводом"),
             integer("power.vanilla_execute_delay_ticks", 1, 1200,

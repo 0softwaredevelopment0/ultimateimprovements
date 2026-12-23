@@ -154,29 +154,40 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui totemcharge set <points> [player] [slot]\` | Set charge (1 turns it into a vanilla totem; < 1 / NaN / Inf / negative refused); permission \`ui.command.totemcharge.set\` |
 | \`/ui totemcharge remove <points> [player] [slot]\` | Remove charge (refused if the result would go below 1); permission \`ui.command.totemcharge.remove\` |
 | \`/ui logs ctp <on\|off>\` | Runtime on/off switch for creative-tab (CT) packet logging (starts off) |
-| \`/ui logs ctp status\` | Target, watch-list size, packet count and last packet |
-| \`/ui logs ctp list [page]\` | Players whose creative-tab packets are currently recorded |
+| \`/ui logs ctp status\` | Target, mode (whitelist/blacklist), watch-list size, packet count and last packet |
+| \`/ui logs ctp list [page]\` | Players on the watch list |
 | \`/ui logs ctp target <console\|admins\|both>\` | Where recorded packets are delivered |
+| \`/ui logs ctp mode <whitelist\|blacklist>\` | Only listed players (whitelist) or everyone except listed players (blacklist); default whitelist |
 | \`/ui logs ctp add <all\|player>\` | Add a player (or all online players) to the watch list |
 | \`/ui logs ctp remove <all\|player>\` | Remove a player / clear the watch list |
 | \`/ui logs cmd <on\|off>\` | Runtime on/off switch for player command logging (persisted, starts off) |
-| \`/ui logs cmd status\` | Target, watch-list size, command count and last command |
-| \`/ui logs cmd list [page]\` | Players whose commands are currently recorded |
+| \`/ui logs cmd status\` | Target, mode (whitelist/blacklist), watch-list size, command count and last command |
+| \`/ui logs cmd list [page]\` | Players on the watch list |
 | \`/ui logs cmd target <console\|admins\|both>\` | Where recorded commands are delivered |
+| \`/ui logs cmd mode <whitelist\|blacklist>\` | Only listed players (whitelist) or everyone except listed players (blacklist); default whitelist |
 | \`/ui logs cmd add <all\|player>\` | Add a player (or all online players) to the watch list |
 | \`/ui logs cmd remove <all\|player>\` | Remove a player / clear the watch list |
 | \`/ui logs death <on\|off>\` | Runtime on/off switch for watched-player death logging (starts off) |
-| \`/ui logs death status\` | Target, watch-list size, death count and last death |
-| \`/ui logs death list [page]\` | Players whose deaths are currently recorded |
+| \`/ui logs death status\` | Target, mode (whitelist/blacklist), watch-list size, death count and last death |
+| \`/ui logs death list [page]\` | Players on the watch list |
 | \`/ui logs death target <console\|admins\|both>\` | Where recorded deaths are delivered |
+| \`/ui logs death mode <whitelist\|blacklist>\` | Only listed players (whitelist) or everyone except listed players (blacklist); default whitelist |
 | \`/ui logs death add <all\|player>\` | Add a player (or all online players) to the watch list |
 | \`/ui logs death remove <all\|player>\` | Remove a player / clear the watch list |
 | \`/ui logs xray <on\|off>\` | Runtime on/off switch for watched-player ore mining (xray) logging (starts off) |
-| \`/ui logs xray status\` | Target, watch-list size, countdown window, session count and last session |
-| \`/ui logs xray list [page]\` | Players whose ore mining sessions are currently recorded |
+| \`/ui logs xray status\` | Target, mode (whitelist/blacklist), watch-list size, countdown window, session count and last session |
+| \`/ui logs xray list [page]\` | Players on the watch list |
 | \`/ui logs xray target <console\|admins\|both>\` | Where mining session reports are delivered |
+| \`/ui logs xray mode <whitelist\|blacklist>\` | Only listed players (whitelist) or everyone except listed players (blacklist); default whitelist |
 | \`/ui logs xray add <all\|player>\` | Add a player (or all online players) to the watch list |
 | \`/ui logs xray remove <all\|player>\` | Remove a player / clear the watch list |
+| \`/ui logs punish <on\|off>\` | Runtime on/off switch for punishment logging (enabled by default) |
+| \`/ui logs punish status\` | Target, mode (whitelist/blacklist), watch-list size, event count and last event |
+| \`/ui logs punish list [page]\` | Players on the watch list |
+| \`/ui logs punish target <console\|admins\|both>\` | Where punishment logs are delivered (default both) |
+| \`/ui logs punish mode <whitelist\|blacklist>\` | Only listed players (whitelist) or everyone except listed players (blacklist); default blacklist |
+| \`/ui logs punish add <all\|player>\` | Add a player (or all online players) to the watch list |
+| \`/ui logs punish remove <all\|player>\` | Remove a player / clear the watch list |
 | \`/ui pdc ...\` | Inspect/edit item PersistentDataContainer |
 | \`/ui protection info|delete <world> <x> <y> <z>\` | Console form for protection blocks (players may aim or pass local coords) |
 | \`/ui advancement start <woodcutter\|teleport>\` | Start a timed challenge |
@@ -206,21 +217,25 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 
 ### Creative-tab packet logging
 
-\`/ui logs ctp\` records every creative-mode slot packet that belongs to a watched player. The feature has two separate switches: \`features.creative_tab_log.enabled\` in \`UI-Other.toml\` (on by default; when off every \`/ui logs ctp\` action answers with error \`014\`) and the in-game \`/ui logs ctp on|off\` switch (off on a fresh install). The runtime switch, delivery target override, watch list and all-player exclusions are saved to SQLite and restored after restart.
+\`/ui logs ctp\` records every creative-mode slot packet that belongs to a watched player. The feature has two separate switches: \`features.creative_tab_log.enabled\` in \`UI-Other.toml\` (on by default; when off every \`/ui logs ctp\` action answers with error \`014\`) and the in-game \`/ui logs ctp on|off\` switch (off on a fresh install). The runtime switch, delivery target override, list mode (whitelist by default), watch list and all-player exclusions are saved to SQLite and restored after restart.
 
 Every record is written to the configured target (\`console\` by default, \`admins\` for holders of \`ui.ctplog.receive\` — OP by default — or \`both\`) as [SNBT](https://minecraft.wiki/w/NBT_format). The log contains only a compact diff — \`new\`, \`changed\` and \`removed\` item tags — instead of the full NBT dump printed by \`/ui item view\`. Each record is a single message — the header and the whole SNBT diff never split across lines; the diff is capped at `max_diff_chars` characters (`features.creative_tab_log.max_diff_chars`, default `16000`, clamped to `100`–`100000`) and a longer one ends with `… (truncated)`.
 
 ### Player command logging
 
-\`/ui logs cmd\` records every command typed by a watched player and has the same control surface as \`/ui logs ctp\`: \`on|off\`, \`status\`, \`list\`, \`target\`, \`add\` and \`remove\`. The config-side master switch is \`features.command_log.enabled\` in \`UI-Other.toml\` (on by default; when off every action answers with error \`018\`); the in-game switch, delivery target override, watch list and all-player exclusions are persisted in SQLite and survive restarts (off on a fresh install). Existing installations migrate the previous \`cmdlog_meta.enabled\` value automatically. Each watched command is delivered to the configured target (\`console\` by default, \`admins\` for holders of \`ui.cmdlog.receive\` — OP by default — or \`both\`) as \`[CMD] <player> uses /<command>\`. For \`/ui\` commands a failed dispatch adds the real outcome line ("but don't have permission" or "with error: …").
+\`/ui logs cmd\` records every command typed by a watched player and has the same control surface as \`/ui logs ctp\`: \`on|off\`, \`status\`, \`list\`, \`target\`, \`mode\`, \`add\` and \`remove\`. The config-side master switch is \`features.command_log.enabled\` in \`UI-Other.toml\` (on by default; when off every action answers with error \`018\`); the in-game switch, delivery target override, list mode (whitelist by default), watch list and all-player exclusions are persisted in SQLite and survive restarts (off on a fresh install). Existing installations migrate the previous \`cmdlog_meta.enabled\` value automatically. Each watched command is delivered to the configured target (\`console\` by default, \`admins\` for holders of \`ui.cmdlog.receive\` — OP by default — or \`both\`) as \`[CMD] <player> uses /<command>\`. For \`/ui\` commands a failed dispatch adds the real outcome line ("but don't have permission" or "with error: …").
 
 ### Death logging
 
-\`/ui logs death\` records the deaths of watched players with the same control surface as the other loggers: \`on|off\`, \`status\`, \`list\`, \`target\`, \`add\` and \`remove\`. The config-side master switch is \`death_logger.enabled\` in \`UI-Other.toml\` (on by default in the bundled template; when off every action answers with error \`018\`); the in-game switch starts off on a fresh install; its state, delivery target override, watch list and all-player exclusions are persisted in SQLite. Each watched death is delivered to the configured target (\`console\` by default, \`admins\` for holders of \`ui.deathlog.receive\` — OP by default — or \`both\`) as a \`[DEATH]\` line with the death message, cause, final damage, fall distance, world, coordinates and attacker. When \`death_logger.log_to_file\` is on, the technical record is also appended to \`deaths.log\` in the shared family folder.
+\`/ui logs death\` records the deaths of watched players with the same control surface as the other loggers: \`on|off\`, \`status\`, \`list\`, \`target\`, \`mode\`, \`add\` and \`remove\`. The config-side master switch is \`death_logger.enabled\` in \`UI-Other.toml\` (on by default in the bundled template; when off every action answers with error \`018\`); the in-game switch starts off on a fresh install; its state, delivery target override, list mode (whitelist by default), watch list and all-player exclusions are persisted in SQLite. Each watched death is delivered to the configured target (\`console\` by default, \`admins\` for holders of \`ui.deathlog.receive\` — OP by default — or \`both\`) as a \`[DEATH]\` line with the death message, cause, final damage, fall distance, world, coordinates and attacker. When \`death_logger.log_to_file\` is on, the technical record is also appended to \`deaths.log\` in the shared family folder.
 
 ### X-ray ore mining logging
 
-\`/ui logs xray\` records ore mining bursts of watched players with the same control surface as the other loggers: \`on|off\`, \`status\`, \`list\`, \`target\`, \`add\` and \`remove\`. The config-side master switch is \`xray_logger.enabled\` in \`UI-Other.toml\` (on by default; when off every action answers with error \`018\`); the in-game switch starts off on a fresh install; its state, delivery target override, watch list and all-player exclusions are persisted in SQLite. When a watched player in an allowed gamemode (\`xray_logger.allowed_gamemodes\`, default \`["survival"]\`) breaks any ore, a countdown window starts (\`xray_logger.duration_seconds\`, default \`5\`). Additional ores broken during the window are counted by type, and when the window ends the total and per-type breakdown are delivered to the configured target (\`console\` by default, \`admins\` for holders of \`ui.xraylog.receive\` — OP by default — or \`both\`) as a \`[XRAY]\` line with world and coordinates. When \`xray_logger.log_to_file\` is on, the record is also appended to \`xray.log\` in the shared family folder.
+\`/ui logs xray\` records ore mining bursts of watched players with the same control surface as the other loggers: \`on|off\`, \`status\`, \`list\`, \`target\`, \`mode\`, \`add\` and \`remove\`. The config-side master switch is \`xray_logger.enabled\` in \`UI-Other.toml\` (on by default; when off every action answers with error \`018\`); the in-game switch starts off on a fresh install; its state, delivery target override, list mode (whitelist by default), watch list and all-player exclusions are persisted in SQLite. When a watched player in an allowed gamemode (\`xray_logger.allowed_gamemodes\`, default \`["survival"]\`) breaks any ore, a countdown window starts (\`xray_logger.duration_seconds\`, default \`5\`). Additional ores broken during the window are counted by type, and when the window ends the total and per-type breakdown are delivered to the configured target (\`console\` by default, \`admins\` for holders of \`ui.xraylog.receive\` — OP by default — or \`both\`) as a \`[XRAY]\` line with world and coordinates. When \`xray_logger.log_to_file\` is on, the record is also appended to \`xray.log\` in the shared family folder.
+
+### Punishment logging
+
+\`/ui logs punish\` records punishment events (ban, mute, kick, warn, block, pardon, automatic expiry) with the same control surface as the other loggers: \`on|off\`, \`status\`, \`list\`, \`target\`, \`mode\`, \`add\` and \`remove\`. Unlike the other loggers it is **enabled by default**, targets **both** console and admins (\`ui.punishlog.receive\`, OP by default), and uses **blacklist** mode with an empty list — so every player is logged until configured otherwise. Setting mode to \`whitelist\` logs only listed players; in \`blacklist\` mode a newly joined player is logged automatically unless listed. The config-side master switch is \`punish_logger.enabled\` in \`UI-Other.toml\` (on by default; when off every action answers with error \`018\`). State, target override, mode and watch list persist in SQLite; \`punish_logger.target\` and \`punish_logger.receive_permission\` set the config defaults. Staff chat alerts for punishment commands are replaced by these \`[PUNISH]\` log lines delivered to console and/or admins.
 
 ## Economy, chat and displays
 

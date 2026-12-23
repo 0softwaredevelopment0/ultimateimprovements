@@ -22,6 +22,7 @@ UltimateImprovements registers permission nodes in code. The full inventory belo
 | \`ui.cmdlog.receive\` | Receive player command logs (target admins/both; OP by default) |
 | \`ui.deathlog.receive\` | Receive watched-player death logs (target admins/both; OP by default) |
 | \`ui.xraylog.receive\` | Receive xray ore mining logs (target admins/both; OP by default) |
+| \`ui.punishlog.receive\` | Receive punishment logs (target admins/both; OP by default) |
 | \`ui.ai.errors\` | Receive AI error messages (OP by default) |
 | \`ui.ai.chat\` | Trigger the AI assistant from public chat with a trigger word (granted by default) |
 | \`ui.ai.console\` | Allow the AI assistant to run console commands on behalf of this sender (OP by default; the node is configurable via \`ai.console_permission\`) |
@@ -128,6 +129,7 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.cmdlog.add.other`
 - `ui.command.cmdlog.add.self`
 - `ui.command.cmdlog.list`
+- `ui.command.cmdlog.mode`
 - `ui.command.cmdlog.remove`
 - `ui.command.cmdlog.remove.all`
 - `ui.command.cmdlog.remove.other`
@@ -141,6 +143,7 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.deathlog.add.other`
 - `ui.command.deathlog.add.self`
 - `ui.command.deathlog.list`
+- `ui.command.deathlog.mode`
 - `ui.command.deathlog.remove`
 - `ui.command.deathlog.remove.all`
 - `ui.command.deathlog.remove.other`
@@ -154,6 +157,7 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.xraylog.add.other`
 - `ui.command.xraylog.add.self`
 - `ui.command.xraylog.list`
+- `ui.command.xraylog.mode`
 - `ui.command.xraylog.remove`
 - `ui.command.xraylog.remove.all`
 - `ui.command.xraylog.remove.other`
@@ -178,6 +182,7 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.ctplog.add.other`
 - `ui.command.ctplog.add.self`
 - `ui.command.ctplog.list`
+- `ui.command.ctplog.mode`
 - `ui.command.ctplog.remove`
 - `ui.command.ctplog.remove.all`
 - `ui.command.ctplog.remove.other`
@@ -343,6 +348,20 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.warp.teleport.other`
 - `ui.command.whitelist`
 - `ui.command.wirelessbind`
+- `ui.command.punishlog`
+- `ui.command.punishlog.add`
+- `ui.command.punishlog.add.all`
+- `ui.command.punishlog.add.other`
+- `ui.command.punishlog.add.self`
+- `ui.command.punishlog.list`
+- `ui.command.punishlog.mode`
+- `ui.command.punishlog.remove`
+- `ui.command.punishlog.remove.all`
+- `ui.command.punishlog.remove.other`
+- `ui.command.punishlog.remove.self`
+- `ui.command.punishlog.status`
+- `ui.command.punishlog.target`
+- `ui.command.punishlog.toggle`
 - `ui.cmdlog.receive`
 - `ui.creative.bypass`
 - `ui.ctplog.receive`
@@ -355,6 +374,7 @@ The current core source defines the following unique permission node values. Tre
 - `ui.packetguard.bypass`
 - `ui.proxy.server`
 - `ui.punish.notify`
+- `ui.punishlog.receive`
 - `ui.scoreboardnick.bypass.filter`
 - `ui.scoreboardnick.bypass.length`
 - `ui.scoreboardnick.bypass.length.max`

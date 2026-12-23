@@ -588,6 +588,7 @@ public class PunishmentManager {
     private static void logEvent(Connection con, LogAction action, PunishType type,
                                  String playerUuid, String playerName, String actor,
                                  String reason, int recordId, long when) {
+        if (!PunishLogger.shouldLogPlayer(playerUuid, playerName)) return;
         try (PreparedStatement st = con.prepareStatement("""
                 INSERT INTO punishment_log (action, type, player_uuid, player_name,
                     actor, reason, record_id, created_at)
@@ -604,6 +605,18 @@ public class PunishmentManager {
             st.executeUpdate();
         } catch (SQLException e) {
             Main.getInstance().getLogger().log(Level.FINE, "[Punish] Failed to write the punishment log", e);
+            return;
+        }
+        // Automatic expiry has no command layer to emit the log line, so emit
+        // it here. Manual punish/pardon calls emit their rich staff message
+        // from the command handlers (same logger, same filter).
+        if (action == LogAction.EXPIRE) {
+            String player = playerName == null ? "?" : playerName;
+            String msg = "<dark_gray>expired</dark_gray> <yellow>" + player + "</yellow> "
+                    + PardonMessages.typeLabel(type)
+                    + (reason == null || reason.isBlank() || reason.equalsIgnoreCase("expired")
+                        ? "" : " <gray>| Reason:</gray> <white>" + reason + "</white>");
+            PunishLogger.emit(playerUuid, playerName, msg);
         }
     }
 
