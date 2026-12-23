@@ -81,35 +81,35 @@ dosimeter_ms_per_unit = 1.0
 # Radiation level thresholds (internal units; 100 units = 1 R/h).
 # Level N starts at threshold N; the last level extends to infinity.
 # Must contain 8 ascending positive numbers.
-# Default: [500, 1000, 2000, 3000, 4000, 5000, 6000, 6400]
-level_thresholds = [500, 1000, 2000, 3000, 4000, 5000, 6000, 6400]
+# Default: [500, 1000, 2000, 3000, 4000, 5000, 6000, 7000]
+level_thresholds = [500, 1000, 2000, 3000, 4000, 5000, 6000, 7000]
 # Potion effects for each of the 8 levels: "effect:amplifier"
 # (0 = level I; vanilla effect ids such as hunger, slowness, weakness,
-# mining_fatigue, nausea, blindness, wither).
-# Level 1 (500-999, 5-10 R/h): hunger I
+# mining_fatigue, nausea, blindness, wither, instant_damage).
+# Level 1 (500-999, 5-10 R/h)
 # Default: ["hunger:0"]
 level_effects_1 = ["hunger:0"]
 # Level 2 (1000-1999, 10-20 R/h)
-# Default: ["hunger:0", "slowness:0"]
-level_effects_2 = ["hunger:0", "slowness:0"]
+# Default: ["hunger:1", "slowness:0"]
+level_effects_2 = ["hunger:1", "slowness:0"]
 # Level 3 (2000-2999, 20-30 R/h)
-# Default: ["hunger:1", "slowness:0", "weakness:0"]
-level_effects_3 = ["hunger:1", "slowness:0", "weakness:0"]
+# Default: ["hunger:2", "slowness:1", "weakness:0"]
+level_effects_3 = ["hunger:2", "slowness:1", "weakness:0"]
 # Level 4 (3000-3999, 30-40 R/h)
-# Default: ["hunger:1", "slowness:1", "weakness:0", "mining_fatigue:0"]
-level_effects_4 = ["hunger:1", "slowness:1", "weakness:0", "mining_fatigue:0"]
+# Default: ["hunger:3", "slowness:2", "weakness:1", "mining_fatigue:0"]
+level_effects_4 = ["hunger:3", "slowness:2", "weakness:1", "mining_fatigue:0"]
 # Level 5 (4000-4999, 40-50 R/h)
-# Default: ["hunger:1", "slowness:1", "weakness:1", "mining_fatigue:0", "nausea:0"]
-level_effects_5 = ["hunger:1", "slowness:1", "weakness:1", "mining_fatigue:0", "nausea:0"]
+# Default: ["hunger:4", "slowness:3", "weakness:2", "mining_fatigue:1", "nausea:0"]
+level_effects_5 = ["hunger:4", "slowness:3", "weakness:2", "mining_fatigue:1", "nausea:0"]
 # Level 6 (5000-5999, 50-60 R/h)
-# Default: ["hunger:2", "slowness:1", "weakness:1", "mining_fatigue:1", "nausea:0", "blindness:0"]
-level_effects_6 = ["hunger:2", "slowness:1", "weakness:1", "mining_fatigue:1", "nausea:0", "blindness:0"]
-# Level 7 (6000-6399, 60-64 R/h)
-# Default: ["hunger:2", "slowness:2", "weakness:1", "mining_fatigue:1", "nausea:1", "blindness:0", "wither:0"]
-level_effects_7 = ["hunger:2", "slowness:2", "weakness:1", "mining_fatigue:1", "nausea:1", "blindness:0", "wither:0"]
-# Level 8 (6400+, 64+ R/h)
-# Default: ["hunger:2", "slowness:2", "weakness:2", "mining_fatigue:2", "nausea:1", "blindness:0", "wither:1"]
-level_effects_8 = ["hunger:2", "slowness:2", "weakness:2", "mining_fatigue:2", "nausea:1", "blindness:0", "wither:1"]
+# Default: ["hunger:5", "slowness:4", "weakness:3", "mining_fatigue:2", "nausea:1", "blindness:0"]
+level_effects_6 = ["hunger:5", "slowness:4", "weakness:3", "mining_fatigue:2", "nausea:1", "blindness:0"]
+# Level 7 (6000-6999, 60-70 R/h)
+# Default: ["hunger:6", "slowness:5", "weakness:4", "mining_fatigue:3", "nausea:2", "blindness:1", "wither:0"]
+level_effects_7 = ["hunger:6", "slowness:5", "weakness:4", "mining_fatigue:3", "nausea:2", "blindness:1", "wither:0"]
+# Level 8 (7000+, 70+ R/h)
+# Default: ["hunger:7", "slowness:6", "weakness:5", "mining_fatigue:4", "nausea:3", "blindness:2", "wither:1", "instant_damage:0"]
+level_effects_8 = ["hunger:7", "slowness:6", "weakness:5", "mining_fatigue:4", "nausea:3", "blindness:2", "wither:1", "instant_damage:0"]
 # Duration of one applied level effect, in ticks (20 ticks = 1 second).
 # Default: 40
 effect_duration_ticks = 40

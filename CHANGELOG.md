@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.48.0-alpha.2] - 2026-12-24
+
+### Fixed
+- **Radiation level defaults restored from the pre-config rework**: the
+  configurable templates in `UI-Shared.toml` and the code fallbacks now match
+  the reworked eight-level ladder (thresholds `500, 1000, 2000, 3000, 4000,
+  5000, 6000, 7000`) with the full escalating percentages of each level and
+  `instant_damage:0` on level 8. The config migration commit had silently
+  flattened both thresholds and effect amplifiers.
+
 ## [1.48.0-alpha.1] - 2026-12-24
 
 ### Added

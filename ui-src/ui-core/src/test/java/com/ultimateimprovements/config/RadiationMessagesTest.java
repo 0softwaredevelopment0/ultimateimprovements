@@ -89,13 +89,22 @@ class RadiationMessagesTest {
         Map<String, Object> root = root();
         Map<String, Object> radiation = (Map<String, Object>) root.get("radiation");
         assertNotNull(radiation, "radiation section missing");
-        assertEquals(java.util.List.of(500L, 1000L, 2000L, 3000L, 4000L, 5000L, 6000L, 6400L),
+        assertEquals(java.util.List.of(500L, 1000L, 2000L, 3000L, 4000L, 5000L, 6000L, 7000L),
                 radiation.get("level_thresholds"));
+        java.util.List<java.util.List<String>> expectedEffects = java.util.List.of(
+                java.util.List.of("hunger:0"),
+                java.util.List.of("hunger:1", "slowness:0"),
+                java.util.List.of("hunger:2", "slowness:1", "weakness:0"),
+                java.util.List.of("hunger:3", "slowness:2", "weakness:1", "mining_fatigue:0"),
+                java.util.List.of("hunger:4", "slowness:3", "weakness:2", "mining_fatigue:1", "nausea:0"),
+                java.util.List.of("hunger:5", "slowness:4", "weakness:3", "mining_fatigue:2", "nausea:1", "blindness:0"),
+                java.util.List.of("hunger:6", "slowness:5", "weakness:4", "mining_fatigue:3", "nausea:2", "blindness:1", "wither:0"),
+                java.util.List.of("hunger:7", "slowness:6", "weakness:5", "mining_fatigue:4", "nausea:3", "blindness:2", "wither:1", "instant_damage:0"));
         for (int level = 1; level <= 8; level++) {
             Object effects = radiation.get("level_effects_" + level);
             assertNotNull(effects, "radiation.level_effects_" + level + " missing");
-            assertTrue(effects instanceof java.util.List && !((java.util.List<?>) effects).isEmpty(),
-                    "radiation.level_effects_" + level + " must not be empty");
+            assertEquals(expectedEffects.get(level - 1), effects,
+                    "radiation.level_effects_" + level + " does not match the reworked defaults");
         }
         assertEquals(1.0, ((Number) radiation.get("food_reduction_multiplier")).doubleValue(), 0.0001);
         assertTrue(!radiation.containsKey("food_reduction"),
