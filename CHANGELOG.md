@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.48.0-alpha.5] - 2026-12-24
+
+### Changed
+- **Radiation effect pulse matches main tick**: `effects_interval_ticks` now
+  defaults to `20` (was `10`), so effects are applied once per main radiation
+  tick together with the dosimeter refresh; `effect_duration_ticks = 21`
+  keeps the effect continuous with a 1-tick margin at the 20-tick boundary.
+  Code fallback, template comments, tests and wiki updated.
+
 ## [1.48.0-alpha.4] - 2026-12-24
 
 ### Changed

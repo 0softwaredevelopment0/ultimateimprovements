@@ -22,7 +22,7 @@ public class RadiationTask extends BukkitRunnable {
             rad.tick();
         }
 
-        // Radiation effects (default every 10 ticks = 0.5 sec).
+        // Radiation effects (default every 20 ticks = 1 sec).
         int effectsInterval = Math.max(1, rad.getEffectsIntervalTicks());
         if (tick % effectsInterval == 0) {
             rad.tickEffects();

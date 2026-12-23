@@ -82,9 +82,10 @@ space_radiation = 10
 # Main radiation tick interval in ticks (sources, decay).
 # Default: 20
 tick_interval_ticks = 20
-# Potion-effect pulse interval in ticks.
-# Default: 10
-effects_interval_ticks = 10
+# Potion-effect pulse interval in ticks. Matches the main radiation tick
+# (20 ticks = 1 second), so effects are applied once per radiation step.
+# Default: 20
+effects_interval_ticks = 20
 # Dosimeter action-bar refresh interval in ticks. Matches the main radiation
 # tick interval (20 ticks = 1 second) so the readout updates once per step.
 # Default: 20
@@ -124,8 +125,8 @@ level_effects_7 = ["hunger:6", "slowness:5", "weakness:4", "mining_fatigue:3", "
 # Default: ["hunger:7", "slowness:6", "weakness:5", "mining_fatigue:4", "nausea:3", "blindness:2", "wither:1", "instant_damage:0"]
 level_effects_8 = ["hunger:7", "slowness:6", "weakness:5", "mining_fatigue:4", "nausea:3", "blindness:2", "wither:1", "instant_damage:0"]
 # Duration of one applied level effect, in ticks (20 ticks = 1 second).
-# 21 covers two 10-tick pulses with a 1-tick margin, so effects stay continuous
-# between pulses without lingering for a full extra second.
+# 21 covers the 20-tick pulse interval with a 1-tick margin, so effects stay
+# continuous between pulses without lingering for a full extra second.
 # Default: 21
 effect_duration_ticks = 21
 # Multiplier applied to the radiation removed by eating food (only at or
