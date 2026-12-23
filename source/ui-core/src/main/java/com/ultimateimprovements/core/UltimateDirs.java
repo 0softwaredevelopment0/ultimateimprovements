@@ -21,7 +21,7 @@ import java.util.List;
  * │   ├── UI-MBS.toml
  * │   └── ...
  * ├── deaths.log, server-icon.png ...    ← addon-owned files, same folder as before
- * └── logs/
+ * └── logs/                              ← per-type log dirs: cmd, ctp, death, punish, xray
  * </pre>
  * Migration is idempotent: on first start after the rename, {@code database.db},
  * {@code logs/} and known loose files are moved out of the old
@@ -44,7 +44,7 @@ public final class UltimateDirs {
     /** Name of the shared SQLite database file. */
     public static final String DB_FILE = "database.db";
 
-    /** Sub-folder holding placeholder/exported log files. */
+    /** Sub-folder holding per-type log directories and exported log files. */
     public static final String LOGS = "logs";
 
     /** Loose files migrated from the legacy UI-Core folder on first start. */

@@ -32,11 +32,13 @@ import java.util.regex.Pattern;
  * Database storage for the action loggers (command, creative-tab, death, xray)
  * plus shared export / size helpers. Punishment events use the dedicated
  * {@code punishment_log} table owned by UI-Punish, but export through the same
- * file writer ({@link #writeExport(String, List, String)}).
+ * file writer ({@link #writeExport(LogType, List, String)}).
  * <p>
- * The only files created at startup are empty placeholders in
- * {@code plugins/UltimateImprovements/logs/}. Actual export happens only when a
- * user runs {@code /ui logs <type> export -t <time>}.
+ * At startup the {@code plugins/UltimateImprovements/logs/} directory is
+ * created with one subdirectory per log type ({@code xray}, {@code cmd},
+ * {@code ctp}, {@code death}, {@code punish}). No empty log files are created;
+ * each exported file is written into its type's subdirectory when a user runs
+ * {@code /ui logs <type> export -t <time>}.
  */
 public final class ActionLogStore {
 
@@ -47,9 +49,6 @@ public final class ActionLogStore {
     private static final DateTimeFormatter HEADER_TIME =
             DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
     private static final Pattern EXPORT_HEADER = Pattern.compile("^Export (\\d+) at .+ by .+$");
-
-    /** Base placeholder files kept in the logs directory. */
-    private static final String[] BASE_FILES = {"cmd.log", "ctp.log", "deaths.log", "xray.log", "punish.log"};
 
     private static final String[] SIZE_UNITS = {"B", "KB", "MB", "GB", "TB", "PB"};
 
@@ -69,26 +68,25 @@ public final class ActionLogStore {
     }
 
     // =========================
-    // PLACEHOLDER FILES
+    // LOG DIRECTORIES
     // =========================
 
-    /** Creates the logs directory and the empty per-type placeholder files if missing. */
-    public static synchronized void ensureLogDirectoryAndFiles() {
+    /** Creates the logs directory and one subdirectory per log type if missing. */
+    public static synchronized void ensureLogDirectories() {
         try {
             File dir = UltimateDirs.logsDir();
             if (!dir.exists() && !dir.mkdirs() && !dir.isDirectory()) {
                 ConsoleLogger.warn("[Logs] Cannot create logs directory: " + dir);
                 return;
             }
-            for (String name : BASE_FILES) {
-                File file = new File(dir, name);
-                if (!file.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    file.createNewFile();
+            for (LogType type : LogType.values()) {
+                File typeDir = new File(dir, type.id());
+                if (!typeDir.exists() && !typeDir.mkdirs() && !typeDir.isDirectory()) {
+                    ConsoleLogger.warn("[Logs] Cannot create log directory: " + typeDir);
                 }
             }
         } catch (Exception e) {
-            ConsoleLogger.warn("[Logs] Cannot create log placeholder files: " + e.getMessage());
+            ConsoleLogger.warn("[Logs] Cannot create log directories: " + e.getMessage());
         }
     }
 
@@ -260,7 +258,7 @@ public final class ActionLogStore {
         for (LogRow row : rows) {
             lines.add(new ExportLine(row.createdAt(), formatExportLine(row.content())));
         }
-        return writeExport(type.fileBase(), lines, actor);
+        return writeExport(type, lines, actor);
     }
 
     /** One line destined for a dated export file. */
@@ -271,7 +269,7 @@ public final class ActionLogStore {
 
     /**
      * Writes lines grouped by local calendar day into
-     * {@code logs/<fileBase>-YYYY-MM-DD.log}. Missing directories/files are
+     * {@code logs/<type>/<fileBase>-YYYY-MM-DD.log}. Missing directories are
      * recreated automatically.
      * <p>
      * Every appended export is preceded by a divider
@@ -280,12 +278,13 @@ public final class ActionLogStore {
      * already has logs and the new block is identical to the last exported
      * block, the export is refused with {@link ExportResult#noChanges()}.
      */
-    public static ExportResult writeExport(String fileBase, List<ExportLine> lines, String actor) {
-        ensureLogDirectoryAndFiles();
-        if (lines == null || lines.isEmpty()) {
+    public static ExportResult writeExport(LogType type, List<ExportLine> lines, String actor) {
+        ensureLogDirectories();
+        if (type == null || lines == null || lines.isEmpty()) {
             return new ExportResult(0, 0, List.of());
         }
-        return writeExportToDir(UltimateDirs.logsDir(), fileBase, lines, actor,
+        File typeDir = new File(UltimateDirs.logsDir(), type.id());
+        return writeExportToDir(typeDir, type.fileBase(), lines, actor,
                 System.currentTimeMillis());
     }
 

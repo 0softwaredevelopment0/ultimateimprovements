@@ -181,8 +181,8 @@ public class DeathLogger implements Listener {
     }
 
     private static void ensureLogFile() {
-        // Logs now live in the database; only empty placeholders exist in logs/.
-        ActionLogStore.ensureLogDirectoryAndFiles();
+        // Logs live in the database; ensure the per-type log directories exist.
+        ActionLogStore.ensureLogDirectories();
     }
 
     public static DeathLogger getInstance() {
