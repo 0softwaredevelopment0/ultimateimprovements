@@ -314,8 +314,14 @@ public final class ActionLogsCommand {
 
         long until = System.currentTimeMillis();
         long since = until - ms;
+        final String actor = sender instanceof Player player ? player.getName() : "Console";
         async(sender, () -> {
-            ExportResult result = exportNow(type, since, until);
+            ExportResult result = exportNow(type, since, until, actor);
+            if (result.noChanges()) {
+                String msg = LogsMessages.exportNoChanges(typeLabel(type));
+                main(() -> sender.sendMessage(MessageUtil.parse(msg)));
+                return;
+            }
             if (result.entries() == 0) {
                 String msg = LogsMessages.exportEmpty(typeLabel(type));
                 main(() -> sender.sendMessage(MessageUtil.parse(msg)));
@@ -330,9 +336,9 @@ public final class ActionLogsCommand {
         return true;
     }
 
-    private static ExportResult exportNow(LogType type, long since, long until) {
+    private static ExportResult exportNow(LogType type, long since, long until, String actor) {
         if (type != LogType.PUNISH) {
-            return ActionLogStore.export(type, since, until);
+            return ActionLogStore.export(type, since, until, actor);
         }
         List<PunishmentManager.LogEntry> entries =
                 PunishmentManager.findAllLogEntriesInWindow(since, until);
@@ -344,7 +350,7 @@ public final class ActionLogsCommand {
                     + (e.reason == null || e.reason.isBlank() ? "" : " | " + e.reason);
             lines.add(new ExportLine(e.createdAt, body));
         }
-        return ActionLogStore.writeExport(LogType.PUNISH.fileBase(), lines);
+        return ActionLogStore.writeExport(LogType.PUNISH.fileBase(), lines, actor);
     }
 
     // =========================
