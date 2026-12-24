@@ -8,8 +8,7 @@
           "type": "minecraft:item",
           "name": "minecraft:diamond",
           "weight": 1,
-          "quality": 1,
-          "conditions": []
+          "quality": 1
         }
       ]
     },
@@ -21,18 +20,14 @@
           "name": "minecraft:diamond",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 2
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          },
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 2
+          }
         }
       ]
     },
@@ -44,13 +39,10 @@
           "name": "minecraft:chorus_fruit",
           "weight": 1,
           "quality": 1,
-          "conditions": [],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 2
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 2
+          }
         }
       ]
     },
@@ -62,18 +54,14 @@
           "name": "minecraft:chorus_fruit",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 4
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          },
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 4
+          }
         }
       ]
     },
@@ -85,12 +73,10 @@
           "name": "minecraft:diamond_pickaxe",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.1
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.1
+          }
         }
       ]
     },
@@ -102,12 +88,10 @@
           "name": "minecraft:diamond_sword",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.1
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.1
+          }
         }
       ]
     },
@@ -119,12 +103,10 @@
           "name": "minecraft:diamond_axe",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.1
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.1
+          }
         }
       ]
     },
@@ -136,12 +118,10 @@
           "name": "minecraft:diamond_shovel",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.1
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.1
+          }
         }
       ]
     },
@@ -153,12 +133,10 @@
           "name": "minecraft:spire_armor_trim_smithing_template",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.2
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.2
+          }
         }
       ]
     },
@@ -170,13 +148,10 @@
           "name": "minecraft:spire_armor_trim_smithing_template",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.1
-            }
-          ],
-          "functions": []
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.1
+          }
         }
       ]
     },
@@ -188,12 +163,10 @@
           "name": "minecraft:dune_armor_trim_smithing_template",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.2
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.2
+          }
         }
       ]
     },
@@ -205,12 +178,10 @@
           "name": "minecraft:dune_armor_trim_smithing_template",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.1
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.1
+          }
         }
       ]
     },
@@ -222,13 +193,10 @@
           "name": "minecraft:iron_ingot",
           "weight": 1,
           "quality": 1,
-          "conditions": [],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 3
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 3
+          }
         }
       ]
     },
@@ -240,18 +208,14 @@
           "name": "minecraft:iron_ingot",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 3
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          },
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 3
+          }
         }
       ]
     },
@@ -263,21 +227,16 @@
           "name": "minecraft:iron_ingot",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.2
-            }
-          ],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 3
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.2
+          },
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 3
+          }
         }
       ]
     }
-  ],
-  "functions": []
+  ]
 }

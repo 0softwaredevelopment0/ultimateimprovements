@@ -76,7 +76,23 @@ final class NmsContentBootstrap {
     static synchronized void apply(JavaPlugin plugin) {
         if (applied) return;
         applied = true;
+        inject(plugin);
+    }
 
+    /**
+     * Re-applies the code resources after the server reloads its data-pack
+     * resources (for example via {@code /reload}). Reloadable registries
+     * (loot tables, advancements) and the structure template manager are
+     * rebuilt from the resource manager on reload, which drops the injected
+     * entries, so the NMS injection must run again against the fresh layers.
+     */
+    static synchronized void reapply(JavaPlugin plugin) {
+        applied = true;
+        if (!DatapackModules.isMasterEnabled()) return;
+        inject(plugin);
+    }
+
+    private static void inject(JavaPlugin plugin) {
         if (!DatapackModules.isMasterEnabled()) {
             plugin.getLogger().info("[NMS] datapack.enabled=false — no worldgen/loot/advancement content injected.");
             return;

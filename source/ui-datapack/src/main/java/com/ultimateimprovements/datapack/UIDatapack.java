@@ -3,6 +3,9 @@ package com.ultimateimprovements.datapack;
 import com.ultimateimprovements.datapack.module.DatapackModule;
 import com.ultimateimprovements.module.ModuleManager;
 import com.ultimateimprovements.util.ConsoleLogger;
+import io.papermc.paper.event.server.ServerResourcesReloadedEvent;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -22,6 +25,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public class UIDatapack extends JavaPlugin {
 
     private static UIDatapack instance;
+    private boolean nmsReloadListenerRegistered;
 
     public static UIDatapack getInstance() {
         return instance;
@@ -41,6 +45,7 @@ public class UIDatapack extends JavaPlugin {
             mm.shutdownAll();
         }
         ConsoleLogger.success("[UI-Datapack] Disabled!");
+        nmsReloadListenerRegistered = false;
         instance = null;
     }
 
@@ -78,12 +83,34 @@ public class UIDatapack extends JavaPlugin {
         // consults the gate when it registers enchantment/achievement modules.
         DatapackModules.init(this);
         NmsContentBootstrap.apply(this);
+        registerNmsReloadListener();
         mm.setDatapackGate(DatapackModules.gate());
 
         registerModules(mm);
         mm.initAll();
 
         ConsoleLogger.success("[UI-Datapack] All features enabled!");
+    }
+
+    /**
+     * Registers the NMS injection for server resource reloads. The reloadable
+     * registries (loot tables, advancements) and the structure template manager
+     * are rebuilt from the resource manager on {@code /reload}, so the injected
+     * code resources have to be applied again after every reload.
+     */
+    private void registerNmsReloadListener() {
+        if (nmsReloadListenerRegistered) return;
+        nmsReloadListenerRegistered = true;
+        getServer().getPluginManager().registerEvents(new Listener() {
+            @EventHandler
+            public void onServerResourcesReloaded(ServerResourcesReloadedEvent event) {
+                try {
+                    NmsContentBootstrap.reapply(UIDatapack.this);
+                } catch (Throwable t) {
+                    getLogger().warning("[NMS] Failed to re-apply code resources after resource reload: " + t);
+                }
+            }
+        }, this);
     }
 
     private void registerModules(ModuleManager mm) {
