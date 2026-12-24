@@ -666,6 +666,7 @@ final class ConfigRules {
             notBlank("chat.mode", 16),
             bool("chat.player_minimessage"),
             bool("chat.message_placeholders"),
+            bool("chat.console_colors"),
             string("chat.bypass_permission", false, 64),
             notBlank("chat.format", 512),
             bool("chat.hide_private_messages"),

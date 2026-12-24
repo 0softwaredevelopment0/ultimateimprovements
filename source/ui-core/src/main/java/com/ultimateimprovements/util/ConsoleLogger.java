@@ -86,6 +86,16 @@ public final class ConsoleLogger {
     }
 
     /**
+     * Logs an already-rendered component, keeping its colours, with the plugin
+     * prefix ({@link MessageUtil#PREFIX}) prepended automatically. Unlike
+     * {@link #info(String)} the content is not escaped and not wrapped in white.
+     */
+    public static void component(net.kyori.adventure.text.Component message) {
+        if (!initialized || message == null) return;
+        Bukkit.getConsoleSender().sendMessage(MM.deserialize(MessageUtil.PREFIX).append(message));
+    }
+
+    /**
      * Logs a fully-formatted MiniMessage string — tags are interpreted and
      * rendered as colors (Paper console with ANSI/VT support). The plugin
      * prefix ({@link MessageUtil#PREFIX}) is prepended automatically.

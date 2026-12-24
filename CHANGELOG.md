@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.52.0-alpha.1] - 2026-12-25
+
+### Added
+- **Coloured chat lines in the server console**: the line logged for a player
+  chat message is now the same rendered line players see (channel format +
+  player MiniMessage colours) instead of plain text. Private messages are not
+  affected. Controlled by `chat.console_colors` in `UI-Chat.toml` (default
+  `true`).
+
 ## [1.50.0-alpha.1] - 2026-12-24
 
 ### Added
