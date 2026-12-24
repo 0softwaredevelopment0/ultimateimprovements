@@ -50,6 +50,8 @@ public class ChatManager implements Listener {
     private Mode mode;
     private boolean playerMiniMessage;
     private boolean messagePlaceholders;
+    /** Print the rendered chat line (format + coloured message) to the console instead of plain text. */
+    private boolean consoleColors = true;
     private String bypassPermission;
 
     // ===== STATIC =====
@@ -139,6 +141,7 @@ public class ChatManager implements Listener {
         this.enabled = cfg.getBoolean("chat.enabled", false);
         this.playerMiniMessage = cfg.getBoolean("chat.player_minimessage", false);
         this.messagePlaceholders = cfg.getBoolean("chat.message_placeholders", true);
+        this.consoleColors = cfg.getBoolean("chat.console_colors", true);
         this.bypassPermission = cfg.getString("chat.bypass_permission", "ui.chat.custom.bypass");
 
         // Mode: static | channels
@@ -214,7 +217,8 @@ public class ChatManager implements Listener {
         ConsoleLogger.info("[Chat] Custom chat " + (enabled ? "enabled" : "disabled")
                 + " | mode=" + mode.name().toLowerCase()
                 + " | player-minimessage=" + playerMiniMessage
-                + " | message-placeholders=" + messagePlaceholders);
+                + " | message-placeholders=" + messagePlaceholders
+                + " | console-colors=" + consoleColors);
     }
 
     // ========================= EVENT HANDLERS =========================
@@ -582,6 +586,12 @@ public class ChatManager implements Listener {
 
         if (consoleInspector != null) {
             consoleInspector.sendMessage(broadcast);
+        } else if (consoleColors) {
+            // Console log with the rendered colours kept (the same line players
+            // see). Mirrors player_minimessage: tags stay literal when players
+            // see them literally, because the broadcast component already holds
+            // the final colours.
+            ConsoleLogger.component(broadcast);
         } else {
             // Console log (a console recipient already prints the message)
             ConsoleLogger.info(PlainTextComponentSerializer.plainText().serialize(broadcast));

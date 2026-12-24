@@ -52,6 +52,11 @@ player_minimessage = true
 # Message text (MiniMessage).
 # Default: true
 message_placeholders = true
+# Keep the rendered colours (MiniMessage tags) when a player's chat line is
+# written to the server console. Off = plain text, as before.
+# Private messages are logged separately as plain text.
+# Default: true
+console_colors = true
 # Permission node.
 # Default: ""
 bypass_permission = ""
