@@ -9,21 +9,19 @@
           "name": "minecraft:acacia_sign",
           "weight": 1,
           "quality": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_name",
-              "name": {
-                "text": "Металлический дисплей",
-                "type": "text",
-                "color": "white",
-                "bold": false,
-                "italic": false,
-                "underlined": false,
-                "strikethrough": false,
-                "obfuscated": false
-              }
+          "modifier": {
+            "type": "minecraft:set_name",
+            "name": {
+              "text": "Металлический дисплей",
+              "type": "text",
+              "color": "white",
+              "bold": false,
+              "italic": false,
+              "underlined": false,
+              "strikethrough": false,
+              "obfuscated": false
             }
-          ]
+          }
         }
       ]
     }

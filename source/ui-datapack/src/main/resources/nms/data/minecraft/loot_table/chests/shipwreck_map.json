@@ -9,13 +9,11 @@
           "name": "minecraft:lily_pad",
           "weight": 1,
           "quality": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 8,
-              "add": true
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 8,
+            "add": true
+          }
         }
       ]
     },
@@ -27,13 +25,11 @@
           "name": "minecraft:seagrass",
           "weight": 1,
           "quality": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 8,
-              "add": true
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 8,
+            "add": true
+          }
         }
       ]
     },
@@ -45,13 +41,11 @@
           "name": "minecraft:sea_pickle",
           "weight": 1,
           "quality": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 8,
-              "add": true
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 8,
+            "add": true
+          }
         }
       ]
     },
@@ -63,13 +57,11 @@
           "name": "minecraft:kelp",
           "weight": 1,
           "quality": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 8,
-              "add": true
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 8,
+            "add": true
+          }
         }
       ]
     }

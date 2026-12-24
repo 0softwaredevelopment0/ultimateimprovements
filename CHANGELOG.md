@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.52.0-alpha.2] - 2026-12-25
+
+### Fixed
+- **Loot table overrides now apply again on Minecraft 26.3**: the custom loot
+  table JSONs still used the old `functions`/`function`/`conditions` keys,
+  which the 26.3 codec silently ignores, so item modifiers and conditions had
+  no effect. All 21 affected loot tables (vanilla overrides and the airdrop
+  chest) now use `modifier`, `condition` and `type` as in vanilla 26.3; the
+  smoke test rejects legacy keys and verifies modifiers/conditions survive a
+  codec round-trip.
+- **NMS injection is registered for server resource reloads**: re-applies the
+  code-side loot tables, worldgen, advancements and structure templates after
+  `/reload` rebuilds the reloadable registries and template manager.
+
 ## [1.52.0-alpha.1] - 2026-12-25
 
 ### Added

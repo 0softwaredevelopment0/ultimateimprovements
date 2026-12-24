@@ -9,12 +9,10 @@
           "name": "minecraft:gold_ingot",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -26,12 +24,10 @@
           "name": "minecraft:netherite_scrap",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.01
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.01
+          }
         }
       ]
     },
@@ -43,12 +39,10 @@
           "name": "minecraft:coal",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -60,12 +54,10 @@
           "name": "minecraft:charcoal",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -77,12 +69,10 @@
           "name": "minecraft:quartz",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -94,13 +84,10 @@
           "name": "minecraft:bone",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ],
-          "functions": []
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -112,12 +99,10 @@
           "name": "minecraft:wither_skeleton_skull",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.1
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.1
+          }
         }
       ]
     },
@@ -129,12 +114,10 @@
           "name": "minecraft:blaze_rod",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.1
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.1
+          }
         }
       ]
     },
@@ -144,12 +127,10 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:ender_pearl",
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.1
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.1
+          }
         }
       ]
     },
@@ -161,12 +142,10 @@
           "name": "minecraft:glowstone_dust",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -178,12 +157,10 @@
           "name": "minecraft:nether_wart",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -195,12 +172,10 @@
           "name": "minecraft:magma_cream",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -212,12 +187,10 @@
           "name": "minecraft:ghast_tear",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -229,12 +202,10 @@
           "name": "minecraft:nether_brick",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -246,12 +217,10 @@
           "name": "minecraft:fire_charge",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -263,12 +232,10 @@
           "name": "minecraft:netherite_upgrade_smithing_template",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.01
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.01
+          }
         }
       ]
     },
@@ -280,14 +247,11 @@
           "name": "minecraft:netherrack",
           "weight": 1,
           "quality": 1,
-          "conditions": [],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 4,
-              "add": true
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 4,
+            "add": true
+          }
         }
       ]
     },
@@ -299,13 +263,11 @@
           "name": "minecraft:crimson_nylium",
           "weight": 1,
           "quality": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 4,
-              "add": true
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 4,
+            "add": true
+          }
         }
       ]
     },
@@ -317,13 +279,11 @@
           "name": "minecraft:nether_wart_block",
           "weight": 1,
           "quality": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 4,
-              "add": true
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 4,
+            "add": true
+          }
         }
       ]
     }
