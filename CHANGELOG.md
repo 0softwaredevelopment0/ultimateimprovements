@@ -3,6 +3,14 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.53.0-alpha.5] - 2026-12-25
+
+### Fixed
+- **Existing dosimeter messages now follow `radiation.dosimeter_mode`**: old
+  `UI-Shared.toml` files kept the hardcoded `/t` suffix in the `dosimeter`
+  message, so `seconds` mode still displayed `/t`. The config upgrade replaces
+  `mSv/t` / `мЗв/т` with the `%unit%` placeholder on load.
+
 ## [1.53.0-alpha.4] - 2026-12-25
 
 ### Changed
