@@ -1,13 +1,12 @@
 package com.ultimateimprovements.mechanics.features.blocks;
 
+import com.ultimateimprovements.advancement.Advancements;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.StructureIndicatorApi;
 import com.ultimateimprovements.mechanics.features.structure.StructureIntegrityManager;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -75,7 +74,7 @@ public class EnderChestManager implements Listener {
         // Structure Integrity — add stress
         StructureIntegrityManager sim = StructureIntegrityManager.getInstance();
         if (sim != null) {
-            sim.onEnderChestInteract(loc);
+            sim.onEnderChestInteract(loc, player);
         }
 
         lastOpenedChest.put(player.getUniqueId(), loc);
@@ -109,7 +108,7 @@ public class EnderChestManager implements Listener {
         if (sim != null) {
             Location chestLoc = lastOpenedChest.remove(player.getUniqueId());
             if (chestLoc != null) {
-                sim.onEnderChestInteract(chestLoc);
+                sim.onEnderChestInteract(chestLoc, player);
             }
         }
     }
@@ -131,15 +130,7 @@ public class EnderChestManager implements Listener {
         }
 
         // Award advancement
-        try {
-            var adv = Bukkit.getAdvancement(new NamespacedKey("ui", "datapack/unscheduled_disassembly"));
-            if (adv != null) {
-                var progress = player.getAdvancementProgress(adv);
-                if (!progress.isDone()) {
-                    progress.awardCriteria("1");
-                }
-            }
-        } catch (Exception ignored) {}
+        Advancements.grant(player, "unscheduled_disassembly");
 
         // Log the explosion
         ConsoleLogger.warn("[EnderChest] " + player.getName()

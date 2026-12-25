@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.55.0-beta.6] - 2026-12-26
+
+### Fixed
+- **"Unscheduled disassembly" advancement now granted for every ender
+  chest explosion**: structure-integrity explosions (0% integrity or a
+  break penalty reaching 0%) now award the advancement via
+  `Advancements.grant` to the player who broke the chest, the last player
+  who opened/closed it, and players within 12 blocks. The random-open
+  explosion in `EnderChestManager` also goes through `Advancements.grant`.
+
 ## [1.55.0-beta.5] - 2026-12-26
 
 ### Changed
