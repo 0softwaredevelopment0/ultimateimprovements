@@ -3,6 +3,14 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.53.0-alpha.6] - 2026-12-25
+
+### Changed
+- **Radiation level 6-8 defaults use poison instead of blindness**: replaces
+  `blindness` with `poison` in the built-in default effects (code, bundled
+  template, docs and tests stay in sync) because blindness displayed
+  incorrectly.
+
 ## [1.53.0-alpha.5] - 2026-12-25
 
 ### Fixed
