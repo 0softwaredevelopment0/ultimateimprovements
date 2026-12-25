@@ -3,6 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.55.0-beta.4] - 2026-12-26
+
+### Fixed
+- **Structure Indicator no longer degrades ender chests**: clicking an ender
+  chest while holding a Structure Indicator (in either hand) no longer deals
+  open damage, adds stress, advances degradation or rolls the random
+  explosion.
+- **Breaking a degraded ender chest now detonates it**: a `BlockBreakEvent`
+  on an ender chest whose integrity data is in the degradation state cancels
+  the break and triggers the same explosion as a 0% integrity failure, with
+  no block drop.
+
 ## [1.55.0-beta.3] - 2026-12-26
 
 ### Fixed

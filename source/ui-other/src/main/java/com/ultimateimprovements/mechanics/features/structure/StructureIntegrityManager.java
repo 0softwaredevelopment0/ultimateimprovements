@@ -11,6 +11,9 @@ import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.io.*;
@@ -36,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *       At 0% — explosion.</li>
  * </ul>
  */
-public class StructureIntegrityManager {
+public class StructureIntegrityManager implements Listener {
 
     private static StructureIntegrityManager instance;
     private final Map<String, StructureData> dataMap = new ConcurrentHashMap<>();
@@ -438,6 +441,25 @@ public class StructureIntegrityManager {
             dataMap.remove(key);
         }
         dataDirty = true;
+    }
+
+    /**
+     * Breaking a degraded ender chest detonates it instead of dropping it.
+     * The break event is cancelled and the chest is destroyed by the
+     * explosion, matching a 0% integrity failure.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onEnderChestBreak(BlockBreakEvent e) {
+        if (!enabled) return;
+        if (e.getBlock().getType() != Material.ENDER_CHEST) return;
+
+        Location loc = e.getBlock().getLocation();
+        if (!isDegrading(loc)) return;
+
+        e.setCancelled(true);
+        dataMap.remove(locationToKey(loc));
+        dataDirty = true;
+        explodeStructure(loc);
     }
 
     // =========================
