@@ -3,6 +3,14 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.55.0-beta.7] - 2026-12-26
+
+### Fixed
+- **Explosion advancement radius check**: the last player who opened/closed
+  a degraded ender chest now receives "Unscheduled disassembly" only if
+  they are within 12 blocks of the explosion (same world), matching the
+  nearby-player rule. The breaking player is always credited.
+
 ## [1.55.0-beta.6] - 2026-12-26
 
 ### Fixed

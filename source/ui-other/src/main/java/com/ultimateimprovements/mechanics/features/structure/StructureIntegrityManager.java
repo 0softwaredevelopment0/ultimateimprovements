@@ -503,18 +503,24 @@ public class StructureIntegrityManager implements Listener {
 
     /**
      * Grants {@code unscheduled_disassembly} to the player whose action caused
-     * the explosion, the last player who used the chest, and everyone within
-     * 12 blocks of the blast.
+     * the explosion and to everyone within 12 blocks of the blast. The last
+     * player who used the chest is included only when still within that
+     * radius.
      */
     private void awardExplosionAdvancement(Location loc, Player actor, StructureData data) {
         Set<UUID> granted = new HashSet<>();
         grantExplosionAdvancement(actor, granted);
+        double radiusSq = 12.0 * 12.0;
         if (data != null && data.lastPlayerId != null) {
-            grantExplosionAdvancement(Bukkit.getPlayer(data.lastPlayerId), granted);
+            Player last = Bukkit.getPlayer(data.lastPlayerId);
+            if (last != null && loc.getWorld() != null
+                    && last.getWorld().equals(loc.getWorld())
+                    && last.getLocation().distanceSquared(loc) <= radiusSq) {
+                grantExplosionAdvancement(last, granted);
+            }
         }
         World world = loc.getWorld();
         if (world == null) return;
-        double radiusSq = 12.0 * 12.0;
         for (Player nearby : world.getPlayers()) {
             if (nearby.getLocation().distanceSquared(loc) <= radiusSq) {
                 grantExplosionAdvancement(nearby, granted);
