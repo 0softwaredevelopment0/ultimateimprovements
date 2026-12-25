@@ -40,11 +40,59 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class DosimeterTask extends BukkitRunnable {
 
+    /**
+     * Time base for the R (rate) readout (config radiation.dosimeter_mode).
+     * Rates are sampled per tick internally and scaled to the chosen unit.
+     */
+    public enum Mode {
+        TICKS("ticks", "/t", 1.0),
+        SECONDS("seconds", "/s", 20.0),
+        MINUTES("minutes", "/m", 20.0 * 60.0),
+        HOURS("hours", "/h", 20.0 * 3600.0),
+        DAYS("days", "/d", 20.0 * 86400.0);
+
+        private final String configName;
+        private final String suffix;
+        private final double ticksPerUnit;
+
+        Mode(String configName, String suffix, double ticksPerUnit) {
+            this.configName = configName;
+            this.suffix = suffix;
+            this.ticksPerUnit = ticksPerUnit;
+        }
+
+        public String configName() {
+            return configName;
+        }
+
+        public String suffix() {
+            return suffix;
+        }
+
+        /** Converts a per-tick rate into this mode's rate. */
+        public double fromPerTick(double ratePerTick) {
+            return ratePerTick * ticksPerUnit;
+        }
+
+        /** Parses a config value case-insensitively; falls back to {@link #TICKS}. */
+        public static Mode parse(String value) {
+            if (value == null) return TICKS;
+            String key = value.trim().toLowerCase(Locale.ROOT);
+            for (Mode mode : values()) {
+                if (mode.configName.equals(key)) return mode;
+            }
+            return TICKS;
+        }
+    }
+
     /** Action bar refresh interval (config radiation.dosimeter_interval_ticks, default 20 ticks). */
     private static long intervalTicks = 20L;
 
     /** Internal radiation units → mSv multiplier (config radiation.dosimeter_ms_per_unit). */
     private static double msPerUnit = 1.0;
+
+    /** Rate time base (config radiation.dosimeter_mode, default ticks). */
+    private static Mode mode = Mode.TICKS;
 
     /** Last computed rate (internal units per tick) per player, sampled in RadiationManager.tick(). */
     private static final Map<UUID, Double> LAST_RATE = new ConcurrentHashMap<>();
@@ -60,9 +108,15 @@ public class DosimeterTask extends BukkitRunnable {
     }
 
     public static void init(Main plugin, double msPerUnitConfig, long intervalTicksConfig) {
+        init(plugin, msPerUnitConfig, intervalTicksConfig, Mode.TICKS.configName());
+    }
+
+    public static void init(Main plugin, double msPerUnitConfig, long intervalTicksConfig,
+                            String modeConfig) {
         // Idempotent init: cancel a previous instance first (module reload).
         shutdown();
         msPerUnit = msPerUnitConfig;
+        mode = Mode.parse(modeConfig);
         intervalTicks = Math.max(1L, intervalTicksConfig);
         registered = true;
         running = new DosimeterTask();
@@ -123,15 +177,17 @@ public class DosimeterTask extends BukkitRunnable {
                 // D — absorbed dose: current radiation value in mSv.
                 double doseMs = RadiationApi.get(player) * msPerUnit;
 
-                // R — current rate in mSv/tick.
-                double rateMs = LAST_RATE.getOrDefault(player.getUniqueId(), 0.0) * msPerUnit;
+                // R — current rate in mSv per configured time unit.
+                double rateMs = mode.fromPerTick(
+                        LAST_RATE.getOrDefault(player.getUniqueId(), 0.0)) * msPerUnit;
 
                 String star = radView ? "<red>*" : "";
                 String message = MessagesManager.getString("radiation.dosimeter",
-                        "<white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv/t%star%");
+                        "<white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv%unit%%star%");
                 player.sendActionBar(MessageUtil.parse(message
                         .replace("%dose%", String.format(Locale.US, "%.1f", doseMs))
                         .replace("%rate%", formatSignedRate(rateMs))
+                        .replace("%unit%", mode.suffix())
                         .replace("%star%", star)));
             } catch (Exception ignored) {
                 // Never let a readout error kill the task.

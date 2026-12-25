@@ -92,6 +92,15 @@ effects_interval_ticks = 20
 dosimeter_interval_ticks = 20
 # Default: 1.0
 dosimeter_ms_per_unit = 1.0
+# Time unit for the dosimeter rate readout: how much radiation the player
+# gains (+) or loses (-) per unit.
+# ticks   = /t (per tick, 20 per second)
+# seconds = /s (per second)
+# minutes = /m (per minute)  — NOT RECOMMENDED
+# hours   = /h (per hour)    — NOT RECOMMENDED
+# days    = /d (per day)     — NOT RECOMMENDED
+# Default: ticks
+dosimeter_mode = "ticks"
 # Radiation level thresholds (internal units; 100 units = 1 R/h).
 # Level N starts at threshold N; the last level extends to infinity.
 # Must contain 8 ascending positive numbers.
@@ -203,7 +212,7 @@ space_entry_worlds = ["world"]
 # Default: <green>✔ -%amount% Радиации (съедена еда)</green>
 food_reduction = "<green>✔ -%amount% Радиации (съедена еда)</green>"
 # Default: <white>D: <yellow>%dose%<white> мЗв R: <yellow>%rate%<white> мЗв/т%star%
-dosimeter = "<white>D: <yellow>%dose%<white> мЗв R: <yellow>%rate%<white> мЗв/т%star%"
+dosimeter = "<white>D: <yellow>%dose%<white> мЗв R: <yellow>%rate%<white> мЗв%unit%%star%"
 # Default: <dark_red>❌ <red>Использование:\n<white>/ui radiation show <on|off> <player|all>...
 usage = "<dark_red>❌ <red>Использование:\n<white>/ui radiation show <on|off> <player|all>\n/ui radiation add <amount> <player|all>\n/ui radiation set <amount> <player|all>\n/ui radiation remove <amount> <player|all>\n/ui radiation reset <player|all>\n/ui radiation check <player|all>"
 # Default: <dark_red>❌ <red>Неизвестная подкоманда radiation: <white>%sub%
@@ -273,7 +282,7 @@ hazmat_template_lore_2 = "<i:false><gray>Каждая деталь с отдел
 # Default: <green>✔ -%amount% Radiation (ate food)</green>
 food_reduction = "<green>✔ -%amount% Radiation (ate food)</green>"
 # Default: <white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv/t%star%
-dosimeter = "<white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv/t%star%"
+dosimeter = "<white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv%unit%%star%"
 # Default: <dark_red>❌ <red>Usage:\n<white>/ui radiation show <on|off> <player|all>...
 usage = "<dark_red>❌ <red>Usage:\n<white>/ui radiation show <on|off> <player|all>\n/ui radiation add <amount> <player|all>\n/ui radiation set <amount> <player|all>\n/ui radiation remove <amount> <player|all>\n/ui radiation reset <player|all>\n/ui radiation check <player|all>"
 # Default: <dark_red>❌ <red>Unknown radiation subcommand: <white>%sub%

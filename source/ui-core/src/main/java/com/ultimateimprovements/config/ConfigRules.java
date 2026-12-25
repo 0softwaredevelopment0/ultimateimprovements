@@ -470,6 +470,7 @@ final class ConfigRules {
             integer("radiation.tick_interval_ticks", 1, 1200),
             integer("radiation.effects_interval_ticks", 1, 1200),
             integer("radiation.dosimeter_interval_ticks", 1, 1200),
+            stringEnum("radiation.dosimeter_mode", "ticks", "seconds", "minutes", "hours", "days"),
             integer("radiation.sneak_check_interval_ticks", 1, 1200),
             integer("radiation.water_check_interval_ticks", 1, 1200),
             integer("radiation.sneak_window_ticks", 1, 72000),

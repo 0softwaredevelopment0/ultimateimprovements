@@ -168,8 +168,10 @@ public final class SimpleModules {
                         .getDouble("radiation.dosimeter_ms_per_unit", 1.0);
                 long dosimeterInterval = Math.max(1L, ((Main) plugin).getConfig()
                         .getLong("radiation.dosimeter_interval_ticks", 20L));
+                String dosimeterMode = ((Main) plugin).getConfig()
+                        .getString("radiation.dosimeter_mode", "ticks");
                 com.ultimateimprovements.mechanics.environment.radiation.DosimeterTask
-                        .init((Main) plugin, msPerUnit, dosimeterInterval);
+                        .init((Main) plugin, msPerUnit, dosimeterInterval, dosimeterMode);
             }
 
             @Override
@@ -181,8 +183,10 @@ public final class SimpleModules {
                         .getDouble("radiation.dosimeter_ms_per_unit", 1.0);
                 long dosimeterInterval = Math.max(1L, ((Main) plugin).getConfig()
                         .getLong("radiation.dosimeter_interval_ticks", 20L));
+                String dosimeterMode = ((Main) plugin).getConfig()
+                        .getString("radiation.dosimeter_mode", "ticks");
                 com.ultimateimprovements.mechanics.environment.radiation.DosimeterTask
-                        .init((Main) plugin, msPerUnit, dosimeterInterval);
+                        .init((Main) plugin, msPerUnit, dosimeterInterval, dosimeterMode);
             }
         });
 
