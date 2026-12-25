@@ -26,8 +26,8 @@ natural_decay = 1
 #   "natural_decay * rad / 100"             (proportional, default)
 #   "natural_decay"                         (constant per tick)
 #   "rad < 500 ? 0 : natural_decay * rad / 100 + 1"  (dead zone below 500)
-# Default: "natural_decay * rad / 100"
-natural_decay_formula = "natural_decay * rad / 100"
+# Default: "natural_decay * rad / 1000"
+natural_decay_formula = "natural_decay * rad / 1000"
 # Interval in ticks between sneak-window checks (20 ticks = 1 second).
 # Default: 20
 sneak_check_interval_ticks = 20
