@@ -130,14 +130,14 @@ level_effects_4 = ["hunger:3", "slowness:2", "weakness:1", "mining_fatigue:0"]
 # Default: ["hunger:4", "slowness:3", "weakness:2", "mining_fatigue:1", "nausea:0"]
 level_effects_5 = ["hunger:4", "slowness:3", "weakness:2", "mining_fatigue:1", "nausea:0"]
 # Level 6 (5000-5999, 50-60 R/h)
-# Default: ["hunger:5", "slowness:4", "weakness:3", "mining_fatigue:2", "nausea:1", "blindness:0"]
-level_effects_6 = ["hunger:5", "slowness:4", "weakness:3", "mining_fatigue:2", "nausea:1", "blindness:0"]
+# Default: ["hunger:5", "slowness:4", "weakness:3", "mining_fatigue:2", "nausea:1", "poison:0"]
+level_effects_6 = ["hunger:5", "slowness:4", "weakness:3", "mining_fatigue:2", "nausea:1", "poison:0"]
 # Level 7 (6000-6999, 60-70 R/h)
-# Default: ["hunger:6", "slowness:5", "weakness:4", "mining_fatigue:3", "nausea:2", "blindness:1", "wither:0"]
-level_effects_7 = ["hunger:6", "slowness:5", "weakness:4", "mining_fatigue:3", "nausea:2", "blindness:1", "wither:0"]
+# Default: ["hunger:6", "slowness:5", "weakness:4", "mining_fatigue:3", "nausea:2", "poison:1", "wither:0"]
+level_effects_7 = ["hunger:6", "slowness:5", "weakness:4", "mining_fatigue:3", "nausea:2", "poison:1", "wither:0"]
 # Level 8 (7000+, 70+ R/h)
-# Default: ["hunger:7", "slowness:6", "weakness:5", "mining_fatigue:4", "nausea:3", "blindness:2", "wither:1", "instant_damage:0"]
-level_effects_8 = ["hunger:7", "slowness:6", "weakness:5", "mining_fatigue:4", "nausea:3", "blindness:2", "wither:1", "instant_damage:0"]
+# Default: ["hunger:7", "slowness:6", "weakness:5", "mining_fatigue:4", "nausea:3", "poison:2", "wither:1", "instant_damage:0"]
+level_effects_8 = ["hunger:7", "slowness:6", "weakness:5", "mining_fatigue:4", "nausea:3", "poison:2", "wither:1", "instant_damage:0"]
 # Duration of one applied level effect, in ticks (20 ticks = 1 second).
 # 21 covers the 20-tick pulse interval with a 1-tick margin, so effects stay
 # continuous between pulses without lingering for a full extra second.
