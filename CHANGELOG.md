@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.54.0-alpha.2] - 2026-12-25
+
+### Fixed
+- **Admin radiation overlay now persists across restarts**: `/ui radiation
+  show on|off <player|all>` state is stored in `player_settings.radiation_view_enabled`
+  (new column with automatic migration for existing databases) instead of an
+  in-memory set. Quitting no longer clears the overlay; it is restored on login
+  and survives server restarts and `/ui reload`.
+
 ## [1.54.0-alpha.1] - 2026-12-25
 
 ### Added
