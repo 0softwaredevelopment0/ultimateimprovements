@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.environment.radiation;
 
+import com.ultimateimprovements.advancement.Advancements;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.DatabaseManager;
@@ -350,6 +351,17 @@ public class RadiationManager implements Listener {
     /** Configured hard radiation limit (stored radiation is clamped to it). */
     public static double getHardLimit() {
         return instance != null ? instance.hardLimit : RadiationLimits.DEFAULT_HARD_LIMIT;
+    }
+
+    /**
+     * Radiation value at which the given 1-based level starts
+     * ({@code radiation.level_thresholds[level - 1]}). Returns
+     * {@link Double#POSITIVE_INFINITY} for an out-of-range level.
+     */
+    public double getLevelThreshold(int level) {
+        int index = level - 1;
+        if (index < 0 || index >= levelThresholds.length) return Double.POSITIVE_INFINITY;
+        return levelThresholds[index];
     }
 
     /**
@@ -772,6 +784,41 @@ public class RadiationManager implements Listener {
             double delta = pendingRateDelta.getOrDefault(uuid, 0.0);
             pendingRateDelta.put(uuid, 0.0);
             DosimeterTask.recordRate(uuid, delta, tickIntervalTicks);
+
+            checkRadiationAdvancements(player);
+        }
+    }
+
+    // =========================
+    // RADIATION ADVANCEMENTS (checked once per main tick)
+    // =========================
+    // 360 units = 3.6 R/h (100 units = 1 R/h); 10000 and 19000 match the
+    // default soft and near-hard limits. The level-based achievements read the
+    // configured thresholds so retuned levels stay consistent.
+    private static final double ADV_FIRST_DOSE = 360.0;
+    private static final double ADV_NOT_SO_WEAK_DOSE = 10000.0;
+    private static final double ADV_OUT_OF_PROTOCOL_DOSE = 19000.0;
+
+    private void checkRadiationAdvancements(Player player) {
+        double rad = radiationMap.getOrDefault(player.getUniqueId(), 0.0);
+        if (rad <= 0.0) return;
+        if (rad >= ADV_FIRST_DOSE) {
+            Advancements.grant(player, "roentgen_36");
+        }
+        if (rad >= getLevelThreshold(1)) {
+            Advancements.grant(player, "radiation_level_1");
+        }
+        if (rad >= getLevelThreshold(5)) {
+            Advancements.grant(player, "still_alive_for_now");
+        }
+        if (rad >= getLevelThreshold(8)) {
+            Advancements.grant(player, "say_goodbye");
+        }
+        if (rad >= ADV_NOT_SO_WEAK_DOSE) {
+            Advancements.grant(player, "not_so_weak");
+        }
+        if (rad >= ADV_OUT_OF_PROTOCOL_DOSE) {
+            Advancements.grant(player, "out_of_protocol");
         }
     }
 

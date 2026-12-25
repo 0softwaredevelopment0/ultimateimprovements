@@ -379,6 +379,11 @@ description = "Убейте сущность, нанеся ей 1,000 урона
 title = "Время телепорта!"
 description = "Телепортируйтесь 60 раз за минуту."
 
+# not_so_weak
+[messages_ru.datapack.advancement.not_so_weak]
+title = "Ты не так слаб, как я думал"
+description = "Ты набрал так много, что теперь начнёшь страдать..."
+
 # operator_incompetence
 [messages_ru.datapack.advancement.operator_incompetence]
 title = "Некомпитентность операторов"
@@ -389,20 +394,40 @@ description = "Доведите DFC до остановки его работы.
 title = "java.lang.OutOfMemoryError"
 description = "Будьте на сервере когда он достигнет 95% использования ОЗУ."
 
+# out_of_protocol
+[messages_ru.datapack.advancement.out_of_protocol]
+title = "Вне протокола"
+description = "Ты перехитрил систему. Поздравляем."
+
 # power_of_fusion
 [messages_ru.datapack.advancement.power_of_fusion]
 title = "Сила слияния"
 description = "Будьте рядом с DFC, когда его слияние будет завершено."
+
+# radiation_level_1
+[messages_ru.datapack.advancement.radiation_level_1]
+title = "Мне так плохо"
+description = "Достигните 1-го уровня лучевой болезни."
 
 # react_with_antimatter
 [messages_ru.datapack.advancement.react_with_antimatter]
 title = "Сила распада"
 description = "Прореагируйте с антиматерией."
 
+# roentgen_36
+[messages_ru.datapack.advancement.roentgen_36]
+title = "3,6 рентгена"
+description = "Получите свою первую дозу радиации."
+
 # saved_from_extinction
 [messages_ru.datapack.advancement.saved_from_extinction]
 title = "Спасён от вымирания"
 description = "Успешно проведите процедуру экстренного отключения DFC."
+
+# say_goodbye
+[messages_ru.datapack.advancement.say_goodbye]
+title = "Скажи «прощай»"
+description = "Ты вот-вот умрёшь. Не забудь попрощаться."
 
 # senior_reactor_ops
 [messages_ru.datapack.advancement.senior_reactor_ops]
@@ -428,6 +453,11 @@ description = "Спасибо за использование этого пла�
 [messages_ru.datapack.advancement.start_dfc]
 title = "Высшие науки"
 description = "Запустите DFC, что может пойти не так?"
+
+# still_alive_for_now
+[messages_ru.datapack.advancement.still_alive_for_now]
+title = "Ещё жив... Пока что"
+description = "Ты уже так далеко зашёл — дальше я разберусь."
 
 # suicide
 [messages_ru.datapack.advancement.suicide]
@@ -604,6 +634,11 @@ description = "Kill the creature by dealing 1,000 damage to it with a mace."
 title = "Let me teleport!"
 description = "Teleport 60 times in a minute"
 
+# not_so_weak
+[messages.datapack.advancement.not_so_weak]
+title = "You're not so weak as i think"
+description = "You got so many, you'll now start struggling..."
+
 # operator_incompetence
 [messages.datapack.advancement.operator_incompetence]
 title = "Operator Incompetence"
@@ -614,20 +649,40 @@ description = "Bring the DFC to a potential reaction stall."
 title = "java.lang.OutOfMemoryError"
 description = "Stay on the server while it's reaches 95% RAM usage"
 
+# out_of_protocol
+[messages.datapack.advancement.out_of_protocol]
+title = "Out of protocol"
+description = "You outsmarted the system. Congratulations."
+
 # power_of_fusion
 [messages.datapack.advancement.power_of_fusion]
 title = "The power of fusion"
 description = "Be near DFC while the fusion process is completed."
+
+# radiation_level_1
+[messages.datapack.advancement.radiation_level_1]
+title = "I'm feeling so bad"
+description = "Reach the 1st level of radiation poison"
 
 # react_with_antimatter
 [messages.datapack.advancement.react_with_antimatter]
 title = "The force of decay"
 description = "React with antimatter"
 
+# roentgen_36
+[messages.datapack.advancement.roentgen_36]
+title = "3.6 roentgen"
+description = "Obtain you first dose of radiation"
+
 # saved_from_extinction
 [messages.datapack.advancement.saved_from_extinction]
 title = "Saved from extinction"
 description = "Successfully perform the DFC emergency shutdown procedure."
+
+# say_goodbye
+[messages.datapack.advancement.say_goodbye]
+title = "Say goodbye"
+description = "You're about to die. Don't forget to say goodbye"
 
 # senior_reactor_ops
 [messages.datapack.advancement.senior_reactor_ops]
@@ -653,6 +708,11 @@ description = "Thanks for using this plugin!"
 [messages.datapack.advancement.start_dfc]
 title = "Advanced Science"
 description = "Start the DFC, what could go wrong?"
+
+# still_alive_for_now
+[messages.datapack.advancement.still_alive_for_now]
+title = "Still alive... For now"
+description = "You're gone so far, I'll handle it."
 
 # suicide
 [messages.datapack.advancement.suicide]

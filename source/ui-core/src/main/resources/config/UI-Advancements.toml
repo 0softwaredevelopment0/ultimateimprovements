@@ -280,3 +280,35 @@ enabled = true
 [advancements.power_of_fusion]
 # Default: true
 enabled = true
+
+# ── Radiation exposure ──────────────────────────────────────────────────────
+
+# "3.6 roentgen" — receive your first dose of radiation (≥ 360 units).
+[advancements.roentgen_36]
+# Default: true
+enabled = true
+
+# "I'm feeling so bad" — reach radiation level 1.
+[advancements.radiation_level_1]
+# Default: true
+enabled = true
+
+# "Still alive... For now" — reach radiation level 5 (≥ 4000 units by default).
+[advancements.still_alive_for_now]
+# Default: true
+enabled = true
+
+# "Say goodbye" — reach radiation level 8 (≥ 7000 units by default).
+[advancements.say_goodbye]
+# Default: true
+enabled = true
+
+# "You're not so weak as i think" — accumulate 10000+ radiation units.
+[advancements.not_so_weak]
+# Default: true
+enabled = true
+
+# "Out of protocol" — accumulate 19000+ radiation units.
+[advancements.out_of_protocol]
+# Default: true
+enabled = true

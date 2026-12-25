@@ -60,7 +60,10 @@ public final class Advancements {
             "start_dfc", "dfc_self_destruct", "is_it_really_that_simple", "dfc_unstable",
             "critical_overload", "explode_dfc", "senior_reactor_ops", "inside_dfc",
             "burn_inside_dfc", "vaporised_in_plasma", "operator_incompetence",
-            "saved_from_extinction", "power_of_fusion");
+            "saved_from_extinction", "power_of_fusion",
+            // radiation exposure
+            "roentgen_36", "radiation_level_1", "still_alive_for_now",
+            "say_goodbye", "not_so_weak", "out_of_protocol");
 
     /** @return true when the id names a bundled achievement */
     public static boolean isKnown(String id) {
