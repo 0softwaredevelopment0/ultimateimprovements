@@ -3,6 +3,14 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.53.0-alpha.4] - 2026-12-25
+
+### Changed
+- **Lower passive radiation decay default**: `radiation.natural_decay_formula`
+  default is now `natural_decay * rad / 1000` (was `/ 100`), making radiation
+  decay ten times slower. Code default, bundled template, docs and tests are
+  kept in sync.
+
 ## [1.53.0-alpha.3] - 2026-12-25
 
 ### Added

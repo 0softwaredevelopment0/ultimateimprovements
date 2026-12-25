@@ -44,7 +44,7 @@ Documented exposure sources include:
   is applied every main radiation tick while the player is in the space
   dimension.
 - **Natural decay formula**: base natural decay each main tick is computed by
-  `radiation.natural_decay_formula` (default `natural_decay * rad / 100`,
+  `radiation.natural_decay_formula` (default `natural_decay * rad / 1000`,
   matching the proportional behavior where 100 units decay by 1 per second).
   The expression has `rad` (current radiation) and `natural_decay` variables,
   arithmetic and comparison operators, `&&`/`||`/`!`, ternary

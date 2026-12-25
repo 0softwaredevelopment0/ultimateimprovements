@@ -13,7 +13,7 @@ package com.ultimateimprovements.mechanics.environment.radiation;
  */
 final class RadiationDecayFormula {
 
-    static final String DEFAULT_SOURCE = "natural_decay * rad / 100";
+    static final String DEFAULT_SOURCE = "natural_decay * rad / 1000";
 
     private interface Expr {
         double eval(double rad, double naturalDecay);
