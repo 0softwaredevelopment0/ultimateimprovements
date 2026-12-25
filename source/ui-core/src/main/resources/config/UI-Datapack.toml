@@ -256,8 +256,8 @@ description = "Умрите из-за нехватки кислорода."
 
 # blowed_by_echest
 [messages_ru.datapack.advancement.blowed_by_echest]
-title = "Непредвиденные последствия"
-description = "Думайте, перед тем как сделать что-то..."
+title = "Внеплановая разборка"
+description = "КАК ВЫ ДОВЕЛИ МОЁ ВЕЛИЧАЙШЕЕ ИЗОБРЕТЕНИЕ ДО ВЗРЫВА?!"
 
 # burn_inside_dfc
 [messages_ru.datapack.advancement.burn_inside_dfc]
@@ -511,8 +511,8 @@ description = "Die because ran out of oxyden"
 
 # blowed_by_echest
 [messages.datapack.advancement.blowed_by_echest]
-title = "Unforeseen Consequences"
-description = "Think before you do anything..."
+title = "Unsheduled disassembly"
+description = "HOW YOU MANAGED MY GREATEST INVENTION TO EXPLOSION?!"
 
 # burn_inside_dfc
 [messages.datapack.advancement.burn_inside_dfc]
