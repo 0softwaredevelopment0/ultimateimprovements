@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.features.structure;
 
+import com.ultimateimprovements.advancement.Advancements;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.DatabaseManager;
 import com.ultimateimprovements.util.ConsoleLogger;
@@ -82,6 +83,7 @@ public class StructureIntegrityManager implements Listener {
         private double stress;            // 0–1000
         private double integrity;         // 0–100
         private int degradationTicks;     // how many ticks stress > 100% (for the time exponent)
+        private UUID lastPlayerId;        // last player who opened/closed the chest (advancement credit)
 
         public StructureData(Location location) {
             this.location = location;
@@ -166,10 +168,18 @@ public class StructureIntegrityManager implements Listener {
 
     /** Called when an ender chest is opened or closed — adds stress */
     public void onEnderChestInteract(Location chestLocation) {
+        onEnderChestInteract(chestLocation, null);
+    }
+
+    /** Called when a player opens or closes an ender chest — adds stress and remembers the player */
+    public void onEnderChestInteract(Location chestLocation, Player player) {
         if (!enabled) return;
         String key = locationToKey(chestLocation);
         StructureData data = dataMap.computeIfAbsent(key, k -> new StructureData(chestLocation));
         data.addStress(stressPerOpenClose, stressMax);
+        if (player != null) {
+            data.lastPlayerId = player.getUniqueId();
+        }
         dataDirty = true;
     }
 
@@ -423,7 +433,7 @@ public class StructureIntegrityManager implements Listener {
 
                 // Explosion at 0%
                 if (data.integrity <= 0) {
-                    explodeStructure(loc);
+                    explodeStructure(loc, null, data);
                     toRemove.add(key);
                 }
             } else {
@@ -471,23 +481,51 @@ public class StructureIntegrityManager implements Listener {
 
         if (data.integrity <= 0) {
             dataMap.remove(key);
-            explodeStructure(loc);
+            explodeStructure(loc, e.getPlayer(), data);
         }
     }
 
     // =========================
     // EXPLOSION
     // =========================
-    private void explodeStructure(Location loc) {
+    private void explodeStructure(Location loc, Player actor, StructureData data) {
         World world = loc.getWorld();
         if (world == null) return;
 
         loc.getBlock().setType(Material.AIR);
         world.createExplosion(loc, (float) explosionPower, false, true);
+        awardExplosionAdvancement(loc, actor, data);
 
         ConsoleLogger.warn("[StructureIntegrity] Ender chest at "
                 + loc.getBlockX() + " " + loc.getBlockY() + " " + loc.getBlockZ()
                 + " in " + world.getName() + " exploded due to 0% integrity!");
+    }
+
+    /**
+     * Grants {@code unscheduled_disassembly} to the player whose action caused
+     * the explosion, the last player who used the chest, and everyone within
+     * 12 blocks of the blast.
+     */
+    private void awardExplosionAdvancement(Location loc, Player actor, StructureData data) {
+        Set<UUID> granted = new HashSet<>();
+        grantExplosionAdvancement(actor, granted);
+        if (data != null && data.lastPlayerId != null) {
+            grantExplosionAdvancement(Bukkit.getPlayer(data.lastPlayerId), granted);
+        }
+        World world = loc.getWorld();
+        if (world == null) return;
+        double radiusSq = 12.0 * 12.0;
+        for (Player nearby : world.getPlayers()) {
+            if (nearby.getLocation().distanceSquared(loc) <= radiusSq) {
+                grantExplosionAdvancement(nearby, granted);
+            }
+        }
+    }
+
+    private static void grantExplosionAdvancement(Player player, Set<UUID> granted) {
+        if (player == null || !player.isOnline()) return;
+        if (!granted.add(player.getUniqueId())) return;
+        Advancements.grant(player, "unscheduled_disassembly");
     }
 
     // =========================
