@@ -208,6 +208,7 @@ Offline \`invsee\`/ \`endersee\` edits touch the player data file and make a bac
 | \`/ui radiation add <amount> <player\|all>\` | Add radiation |
 | \`/ui radiation set <amount> <player\|all>\` | Override radiation |
 | \`/ui radiation remove <amount> <player\|all>\` | Remove radiation |
+| \`/ui radiation add\|set\|remove\` hard limit | These commands refuse a target above \`radiation.hard_limit\` with error \`031\` (target value out of range, shows the max); admin commands bypass the soft limit |
 | \`/ui radiation reset <player\|all>\` | Reset radiation to 0 |
 | \`/ui radiation check <player\|all>\` | Show radiation values in chat |
 | \`/ui meteor spawn [count]\` | Spawn meteor(s) (OP by default) |

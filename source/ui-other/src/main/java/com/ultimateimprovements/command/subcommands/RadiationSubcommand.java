@@ -6,6 +6,7 @@ import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.mechanics.environment.radiation.RadiationApi;
+import com.ultimateimprovements.mechanics.environment.radiation.RadiationLimits;
 import com.ultimateimprovements.mechanics.environment.radiation.RadiationManager;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Bukkit;
@@ -48,6 +49,9 @@ public final class RadiationSubcommand implements SubCommand {
 
     private static final List<String> SUBCOMMANDS =
             List.of("show", "add", "set", "remove", "reset", "check");
+
+    /** 031 — add/set/remove target would exceed the configured hard radiation limit. */
+    public static final int ERR_TARGET_OUT_OF_RANGE = 31;
 
     private static final String DEFAULT_USAGE =
             "<dark_red>❌ <red>Usage:\n"
@@ -187,14 +191,19 @@ public final class RadiationSubcommand implements SubCommand {
             return true;
         }
 
+        double hardLimit = RadiationManager.getHardLimit();
+        // Validate every target before mutating anyone so `all` is atomic: if
+        // any target would exceed the hard limit, the whole command is refused.
+        for (Player target : targets) {
+            double next = targetValue(action, RadiationApi.get(target), amount);
+            if (RadiationLimits.exceedsHardLimit(next, hardLimit)) {
+                sendTargetOutOfRange(sender, target, next, hardLimit);
+                return true;
+            }
+        }
         for (Player target : targets) {
             double current = RadiationApi.get(target);
-            double next = switch (action) {
-                case ADD -> current + amount;
-                case SET -> amount;
-                case REMOVE -> Math.max(0.0, current - amount);
-            };
-            RadiationApi.set(target, next);
+            RadiationApi.set(target, targetValue(action, current, amount));
         }
 
         String formattedAmount = formatValue(amount);
@@ -332,6 +341,26 @@ public final class RadiationSubcommand implements SubCommand {
             this.successAllKey = successAllKey;
             this.successAllDefault = successAllDefault;
         }
+    }
+
+    private static double targetValue(AmountAction action, double current, double amount) {
+        return switch (action) {
+            case ADD -> current + amount;
+            case SET -> amount;
+            case REMOVE -> Math.max(0.0, current - amount);
+        };
+    }
+
+    private static void sendTargetOutOfRange(CommandSender sender, Player target,
+                                             double value, double max) {
+        String message = MessagesManager.getString("radiation.target_out_of_range",
+                "<red>Target radiation value <white>%value%</white> for <yellow>%player%</yellow> "
+                        + "is out of range (max <white>%max%</white>)!</red>");
+        message = message
+                .replace("%value%", formatValue(value))
+                .replace("%player%", target.getName())
+                .replace("%max%", formatValue(max));
+        CommandErrors.custom(sender, ERR_TARGET_OUT_OF_RANGE, message);
     }
 
     private static boolean hasPermission(CommandSender sender, String node) {

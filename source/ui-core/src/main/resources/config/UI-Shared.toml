@@ -147,6 +147,17 @@ effect_duration_ticks = 21
 # above level 1): reduction = (nutrition + saturation) × multiplier.
 # Default: 1.0
 food_reduction_multiplier = 1.0
+# Soft radiation limit. Above this value every normal radiation increase (all
+# sources through RadiationApi; admin commands bypass this) is reduced by 1%
+# for each 1% the current radiation is above the soft limit: at 1.5x soft it
+# is halved, at 2x soft it is blocked completely. Must be > 0; hard_limit must
+# be >= soft_limit.
+# Default: 10000.0
+soft_limit = 10000.0
+# Hard radiation limit. Stored radiation is clamped to this value everywhere;
+# /ui radiation add|set|remove refuses a target above it with error 031.
+# Default: 20000.0
+hard_limit = 20000.0
 
 # Settings for the /ui radiation administration command.
 [radiation.command]
@@ -230,6 +241,8 @@ no_players_online = "<dark_red>❌ <red>На сервере нет игроко�
 invalid_number = "<dark_red>❌ <red>Неверное значение: <white>%value%"
 # Default: <dark_red>❌ <red>Количество радиации должно быть от <white>%min%</white> до <white>%max%</white>!
 amount_out_of_range = "<dark_red>❌ <red>Количество радиации должно быть от <white>%min%</white> до <white>%max%</white>!"
+# Default: <red>Целевое значение радиации <white>%value%</white> для <yellow>%player%</yellow> вне допустимого диапазона (максимум <white>%max%</white>)!</red>
+target_out_of_range = "<red>Целевое значение радиации <white>%value%</white> для <yellow>%player%</yellow> вне допустимого диапазона (максимум <white>%max%</white>)!</red>"
 # Default: <dark_red>❌ <red>Ожидается <white>on</white> или <white>off</white>, получено: <white>%value%
 invalid_toggle = "<dark_red>❌ <red>Ожидается <white>on</white> или <white>off</white>, получено: <white>%value%"
 # Default: <dark_red>❌ <red>Использование: <white>/ui radiation show <on|off> <player|all>
@@ -300,6 +313,8 @@ no_players_online = "<dark_red>❌ <red>There are no online players."
 invalid_number = "<dark_red>❌ <red>Incorrect value: <white>%value%"
 # Default: <dark_red>❌ <red>Radiation amount must be between <white>%min%</white> and <white>%max%</white>!
 amount_out_of_range = "<dark_red>❌ <red>Radiation amount must be between <white>%min%</white> and <white>%max%</white>!"
+# Default: <red>Target radiation value <white>%value%</white> for <yellow>%player%</yellow> is out of range (max <white>%max%</white>)!</red>
+target_out_of_range = "<red>Target radiation value <white>%value%</white> for <yellow>%player%</yellow> is out of range (max <white>%max%</white>)!</red>"
 # Default: <dark_red>❌ <red>Expected <white>on</white> or <white>off</white>, got: <white>%value%
 invalid_toggle = "<dark_red>❌ <red>Expected <white>on</white> or <white>off</white>, got: <white>%value%"
 # Default: <dark_red>❌ <red>Usage: <white>/ui radiation show <on|off> <player|all>
