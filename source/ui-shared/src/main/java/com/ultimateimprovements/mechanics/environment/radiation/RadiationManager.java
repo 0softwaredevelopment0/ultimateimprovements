@@ -128,6 +128,10 @@ public class RadiationManager implements Listener {
     private double sneakDecayMultiplier = 2.0;
     private double waterDecayMultiplier = 2.0;
     private double waterFullDecayMultiplier = 3.0;
+    // Soft limit reduces normal incoming increases above it; hard limit clamps
+    // every stored value and is enforced by the /ui radiation command.
+    private double softLimit = RadiationLimits.DEFAULT_SOFT_LIMIT;
+    private double hardLimit = RadiationLimits.DEFAULT_HARD_LIMIT;
 
     // =========================
     // RADIATION LEVELS (config: radiation.level_thresholds / level_effects_N)
@@ -200,6 +204,20 @@ public class RadiationManager implements Listener {
         effectDurationTicks = Math.max(1, cfg.getInt("radiation.effect_duration_ticks", 21));
         foodReductionMultiplier = Math.max(0.0,
                 cfg.getDouble("radiation.food_reduction_multiplier", 1.0));
+        softLimit = cfg.getDouble("radiation.soft_limit", RadiationLimits.DEFAULT_SOFT_LIMIT);
+        if (!Double.isFinite(softLimit) || softLimit <= 0.0) {
+            softLimit = RadiationLimits.DEFAULT_SOFT_LIMIT;
+        }
+        hardLimit = cfg.getDouble("radiation.hard_limit", RadiationLimits.DEFAULT_HARD_LIMIT);
+        if (!Double.isFinite(hardLimit) || hardLimit <= 0.0) {
+            hardLimit = RadiationLimits.DEFAULT_HARD_LIMIT;
+        }
+        if (hardLimit < softLimit) {
+            ConsoleLogger.warn("[Radiation] 'radiation.hard_limit' (" + hardLimit
+                    + ") is below 'radiation.soft_limit' (" + softLimit
+                    + ") — raising hard_limit to soft_limit.");
+            hardLimit = softLimit;
+        }
         loadLevels(cfg);
     }
 
@@ -328,6 +346,16 @@ public class RadiationManager implements Listener {
         return waterCheckIntervalTicks;
     }
 
+    /** Configured soft radiation limit (normal increases are reduced above it). */
+    public static double getSoftLimit() {
+        return instance != null ? instance.softLimit : RadiationLimits.DEFAULT_SOFT_LIMIT;
+    }
+
+    /** Configured hard radiation limit (stored radiation is clamped to it). */
+    public static double getHardLimit() {
+        return instance != null ? instance.hardLimit : RadiationLimits.DEFAULT_HARD_LIMIT;
+    }
+
     /**
      * Records a radiation value change and accumulates it into the dosimeter
      * rate sample. Every mutation (including decay and incoming sources) goes
@@ -335,7 +363,7 @@ public class RadiationManager implements Listener {
      */
     private static void setValue(UUID uuid, double value) {
         if (instance == null) return;
-        double clamped = Math.max(0.0, value);
+        double clamped = RadiationLimits.clamp(value, instance.hardLimit);
         double old = instance.radiationMap.getOrDefault(uuid, 0.0);
         if (clamped == old) return;
         instance.radiationMap.put(uuid, clamped);
@@ -375,8 +403,15 @@ public class RadiationManager implements Listener {
         if (scaled <= 0.0) return 0.0;
         UUID uuid = player.getUniqueId();
         double current = instance.radiationMap.getOrDefault(uuid, 0.0);
-        setValue(uuid, current + scaled);
-        return scaled;
+        // Soft limit: reductions are computed from the current radiation before
+        // this increase, then the hard limit clamps the stored result.
+        double effective = RadiationLimits.applySoftLimit(current, scaled, instance.softLimit);
+        if (effective <= 0.0) return 0.0;
+        double target = RadiationLimits.clamp(current + effective, instance.hardLimit);
+        double added = target - current;
+        if (added <= 0.0) return 0.0;
+        setValue(uuid, target);
+        return added;
     }
 
     static void addIncomingNear(Location loc, double radius, double amount) {
@@ -534,7 +569,7 @@ public class RadiationManager implements Listener {
         Player player = e.getPlayer();
         UUID uuid = player.getUniqueId();
         double rad = loadFromDB(uuid);
-        radiationMap.put(uuid, Math.max(0.0, rad));
+        radiationMap.put(uuid, RadiationLimits.clamp(rad, hardLimit));
         pendingRateDelta.remove(uuid);
     }
 

@@ -24,7 +24,7 @@ class RadiationMessagesTest {
     private static final String[] KEYS = {
             "food_reduction", "dosimeter",
             "usage", "unknown_sub", "player_not_found", "no_players_online",
-            "invalid_number", "amount_out_of_range", "invalid_toggle",
+            "invalid_number", "amount_out_of_range", "target_out_of_range", "invalid_toggle",
             "show_usage", "add_usage", "set_usage", "remove_usage", "reset_usage", "check_usage",
             "show_enabled", "show_disabled", "show_enabled_all", "show_disabled_all",
             "add_success", "add_success_all", "set_success", "set_success_all",
@@ -80,6 +80,10 @@ class RadiationMessagesTest {
             assertTrue(checkLine.contains("%roentgen%"));
             assertTrue(String.valueOf(messages.get("amount_out_of_range")).contains("%min%"));
             assertTrue(String.valueOf(messages.get("amount_out_of_range")).contains("%max%"));
+            String targetOutOfRange = String.valueOf(messages.get("target_out_of_range"));
+            assertTrue(targetOutOfRange.contains("%value%"));
+            assertTrue(targetOutOfRange.contains("%player%"));
+            assertTrue(targetOutOfRange.contains("%max%"));
             assertTrue(String.valueOf(messages.get("hazmat_template_lore_2")).contains("%percent%"));
         }
     }
@@ -110,6 +114,8 @@ class RadiationMessagesTest {
         assertEquals("natural_decay * rad / 1000", radiation.get("natural_decay_formula"));
         assertEquals(1L, radiation.get("natural_decay"));
         assertEquals(1.0, ((Number) radiation.get("food_reduction_multiplier")).doubleValue(), 0.0001);
+        assertEquals(10000.0, ((Number) radiation.get("soft_limit")).doubleValue(), 0.0001);
+        assertEquals(20000.0, ((Number) radiation.get("hard_limit")).doubleValue(), 0.0001);
         assertTrue(!radiation.containsKey("food_reduction"),
                 "obsolete radiation.food_reduction must not remain in the template");
         assertEquals(21L, radiation.get("effect_duration_ticks"));

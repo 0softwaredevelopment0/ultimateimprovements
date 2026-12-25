@@ -3,6 +3,23 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.54.0-alpha.1] - 2026-12-25
+
+### Added
+- **Radiation soft and hard limits**: new `radiation.soft_limit` (default
+  `10000.0`) and `radiation.hard_limit` (default `20000.0`, must be ≥
+  `soft_limit`) in `UI-Shared.toml`. Above the soft limit every normal
+  increase through `RadiationApi` is reduced by 1% for each 1% the current
+  radiation is above it (50% at 1.5×, 25% at 1.75×, blocked at 2×); the
+  reduction uses the current radiation before the increase. Admin commands
+  bypass the soft limit. Stored radiation is clamped to the hard limit
+  everywhere (including login); `/ui radiation add|set|remove` refuses a
+  target above the hard limit with new error `031` ("target value out of
+  range", showing the max) and leaves `all` untouched when any target is out
+  of range. The Dosimeter keeps showing the real stored dose and post-reduction
+  rate. New `RadiationLimits` helper + tests, config template/messages (RU/EN),
+  docs and Command error codes note updated.
+
 ## [1.53.0-alpha.6] - 2026-12-25
 
 ### Changed
