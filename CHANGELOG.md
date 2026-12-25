@@ -3,6 +3,13 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.53.0-alpha.3] - 2026-12-25
+
+### Added
+- **Configurable dosimeter display precision**: `radiation.dosimeter_dose_decimals`
+  and `radiation.dosimeter_rate_decimals` (0-6, both default `2`) control how
+  many decimal places are shown for the `D:` (dose) and `R:` (rate) readouts.
+
 ## [1.53.0-alpha.2] - 2026-12-25
 
 ### Added
