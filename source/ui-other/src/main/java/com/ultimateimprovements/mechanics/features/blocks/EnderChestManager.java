@@ -2,6 +2,7 @@ package com.ultimateimprovements.mechanics.features.blocks;
 
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.ConsoleLogger;
+import com.ultimateimprovements.util.StructureIndicatorApi;
 import com.ultimateimprovements.mechanics.features.structure.StructureIntegrityManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -58,6 +59,12 @@ public class EnderChestManager implements Listener {
         if (e.getClickedBlock() == null || e.getClickedBlock().getType() != Material.ENDER_CHEST) return;
 
         Player player = e.getPlayer();
+
+        // Reading the chest with a Structure Indicator must not count as an
+        // open: no damage, no stress, no explosion roll. The off-hand event of
+        // the same click has no item, so check both hands.
+        if (StructureIndicatorApi.holdsStructureIndicator(player)) return;
+
         Location loc = e.getClickedBlock().getLocation();
 
         // Deal 1 damage on every open (configurable via features.enderchest.damage)

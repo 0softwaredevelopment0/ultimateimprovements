@@ -520,6 +520,7 @@ public final class SimpleModules {
 
                 // Initialize manager (starts ticker)
                 StructureIntegrityManager.init(main);
+                main.getServer().getPluginManager().registerEvents(StructureIntegrityManager.getInstance(), main);
 
                 // Register interaction listener — the Structure Indicator
                 // craft recipe lives in UI-Items together with the other tools.
@@ -532,6 +533,7 @@ public final class SimpleModules {
             protected void onDisable(JavaPlugin plugin) {
                 StructureIntegrityManager mgr = StructureIntegrityManager.getInstance();
                 if (mgr != null) {
+                    HandlerList.unregisterAll(mgr);
                     mgr.shutdown();
                 }
             }
