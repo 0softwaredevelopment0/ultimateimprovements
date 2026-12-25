@@ -3,6 +3,23 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.55.0-alpha.1] - 2026-12-26
+
+### Added
+- **Radiation exposure advancement branch**: six new achievements chained
+  under the root `start` node — "3.6 roentgen" (`roentgen_36`, ≥ 360 units),
+  "I'm feeling so bad" (`radiation_level_1`, radiation level 1 threshold),
+  "Still alive... For now" (`still_alive_for_now`, level 5 threshold, goal),
+  "Say goodbye" (`say_goodbye`, level 8 threshold, challenge),
+  "You're not so weak as i think" (`not_so_weak`, ≥ 10000 units, challenge)
+  and "Out of protocol" (`out_of_protocol`, ≥ 19000 units, challenge).
+  Dyes as icons, XP rewards 20/25/75/150/200/250. Thresholds are checked once
+  per main radiation tick (default 20 ticks) in `RadiationManager`; the
+  level-based ones follow `radiation.level_thresholds` so retuned levels stay
+  consistent. New advancement JSONs, EN/RU messages in `UI-Datapack.toml`,
+  per-achievement toggles in `UI-Advancements.toml`, and config validation
+  rules for the new keys.
+
 ## [1.54.0-alpha.2] - 2026-12-25
 
 ### Fixed

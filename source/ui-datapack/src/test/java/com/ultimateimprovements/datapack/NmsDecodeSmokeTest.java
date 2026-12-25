@@ -93,7 +93,7 @@ class NmsDecodeSmokeTest {
             assertTrue(result.error().isEmpty(), path + ": " + result.error().map(Object::toString).orElse(""));
             ok++;
         }
-        assertTrue(ok == 43, "expected 43 advancement JSONs to decode, got " + ok);
+        assertTrue(ok == 49, "expected 49 advancement JSONs to decode, got " + ok);
     }
 
     @Test
