@@ -99,8 +99,8 @@ dosimeter_ms_per_unit = 1.0
 # minutes = /m (per minute)  — NOT RECOMMENDED
 # hours   = /h (per hour)    — NOT RECOMMENDED
 # days    = /d (per day)     — NOT RECOMMENDED
-# Default: ticks
-dosimeter_mode = "ticks"
+# Default: seconds
+dosimeter_mode = "seconds"
 # Radiation level thresholds (internal units; 100 units = 1 R/h).
 # Level N starts at threshold N; the last level extends to infinity.
 # Must contain 8 ascending positive numbers.
