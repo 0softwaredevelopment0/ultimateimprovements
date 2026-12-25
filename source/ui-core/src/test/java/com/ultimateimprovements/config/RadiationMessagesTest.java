@@ -65,6 +65,7 @@ class RadiationMessagesTest {
             String dosimeter = String.valueOf(messages.get("dosimeter"));
             assertTrue(dosimeter.contains("%dose%"));
             assertTrue(dosimeter.contains("%rate%"));
+            assertTrue(dosimeter.contains("%unit%"));
             assertTrue(dosimeter.contains("%star%"));
             String success = String.valueOf(messages.get("set_success"));
             assertTrue(success.contains("%player%"));
@@ -115,6 +116,7 @@ class RadiationMessagesTest {
         assertEquals(20L, radiation.get("tick_interval_ticks"));
         assertEquals(20L, radiation.get("effects_interval_ticks"));
         assertEquals(20L, radiation.get("dosimeter_interval_ticks"));
+        assertEquals("ticks", radiation.get("dosimeter_mode"));
         assertEquals(20L, radiation.get("sneak_check_interval_ticks"));
         assertEquals(20L, radiation.get("water_check_interval_ticks"));
         assertEquals(200L, radiation.get("sneak_window_ticks"));

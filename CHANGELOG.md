@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.53.0-alpha.1] - 2026-12-25
+
+### Added
+- **Configurable dosimeter rate time base**: `radiation.dosimeter_mode` in
+  `UI-Shared.toml` chooses how the dosimeter rate readout shows radiation
+  gained/lost: `ticks` (`/t`, default), `seconds` (`/s`), `minutes` (`/m`,
+  not recommended), `hours` (`/h`, not recommended) or `days` (`/d`, not
+  recommended). The dosimeter message now uses the `%unit%` placeholder for
+  the unit suffix.
+
 ## [1.52.0-alpha.2] - 2026-12-25
 
 ### Fixed
