@@ -74,14 +74,14 @@ public class DosimeterTask extends BukkitRunnable {
             return ratePerTick * ticksPerUnit;
         }
 
-        /** Parses a config value case-insensitively; falls back to {@link #TICKS}. */
+        /** Parses a config value case-insensitively; falls back to {@link #SECONDS}. */
         public static Mode parse(String value) {
-            if (value == null) return TICKS;
+            if (value == null) return SECONDS;
             String key = value.trim().toLowerCase(Locale.ROOT);
             for (Mode mode : values()) {
                 if (mode.configName.equals(key)) return mode;
             }
-            return TICKS;
+            return SECONDS;
         }
     }
 
@@ -91,8 +91,8 @@ public class DosimeterTask extends BukkitRunnable {
     /** Internal radiation units → mSv multiplier (config radiation.dosimeter_ms_per_unit). */
     private static double msPerUnit = 1.0;
 
-    /** Rate time base (config radiation.dosimeter_mode, default ticks). */
-    private static Mode mode = Mode.TICKS;
+    /** Rate time base (config radiation.dosimeter_mode, default seconds). */
+    private static Mode mode = Mode.SECONDS;
 
     /** Last computed rate (internal units per tick) per player, sampled in RadiationManager.tick(). */
     private static final Map<UUID, Double> LAST_RATE = new ConcurrentHashMap<>();
@@ -108,7 +108,7 @@ public class DosimeterTask extends BukkitRunnable {
     }
 
     public static void init(Main plugin, double msPerUnitConfig, long intervalTicksConfig) {
-        init(plugin, msPerUnitConfig, intervalTicksConfig, Mode.TICKS.configName());
+        init(plugin, msPerUnitConfig, intervalTicksConfig, Mode.SECONDS.configName());
     }
 
     public static void init(Main plugin, double msPerUnitConfig, long intervalTicksConfig,
