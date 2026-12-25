@@ -112,7 +112,7 @@ public class EnderChestManager implements Listener {
      * - Destroys the chest block
      * - Creates an explosion with configured power
      * - Deals massive damage to the player
-     * - Awards the "blowed_by_echest" advancement
+     * - Awards the "unscheduled_disassembly" advancement
      */
     private static void explodeChest(Player player, Location loc, double roll) {
         // Destroy the chest block
@@ -125,7 +125,7 @@ public class EnderChestManager implements Listener {
 
         // Award advancement
         try {
-            var adv = Bukkit.getAdvancement(new NamespacedKey("ui", "datapack/blowed_by_echest"));
+            var adv = Bukkit.getAdvancement(new NamespacedKey("ui", "datapack/unscheduled_disassembly"));
             if (adv != null) {
                 var progress = player.getAdvancementProgress(adv);
                 if (!progress.isDone()) {

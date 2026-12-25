@@ -5,7 +5,7 @@
       "count": 1
     },
     "title": {
-      "text": "datapack.advancement.blowed_by_echest.title",
+      "text": "datapack.advancement.unscheduled_disassembly.title",
       "type": "text",
       "color": "white",
       "bold": false,
@@ -15,7 +15,7 @@
       "obfuscated": false
     },
     "description": {
-      "text": "datapack.advancement.blowed_by_echest.description",
+      "text": "datapack.advancement.unscheduled_disassembly.description",
       "type": "text",
       "color": "gray",
       "bold": false,

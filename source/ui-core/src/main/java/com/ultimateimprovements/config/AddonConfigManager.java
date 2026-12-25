@@ -371,7 +371,17 @@ public final class AddonConfigManager {
                     "messages_ru.structures.names.compact_energy_reactor"),
             new RenamedBlock("UI-Other",
                     "messages_ru.structures.names.nuclearreactor",
-                    "messages_ru.structures.names.compact_energy_reactor"));
+                    "messages_ru.structures.names.compact_energy_reactor"),
+            // The ender chest explosion advancement was renamed.
+            new RenamedBlock("UI-Advancements",
+                    "advancements.blowed_by_echest",
+                    "advancements.unscheduled_disassembly"),
+            new RenamedBlock("UI-Datapack",
+                    "messages.datapack.advancement.blowed_by_echest",
+                    "messages.datapack.advancement.unscheduled_disassembly"),
+            new RenamedBlock("UI-Datapack",
+                    "messages_ru.datapack.advancement.blowed_by_echest",
+                    "messages_ru.datapack.advancement.unscheduled_disassembly"));
 
     /**
      * Copies every renamed block from its old path to the new one (leaving an

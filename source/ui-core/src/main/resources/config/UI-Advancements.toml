@@ -34,8 +34,8 @@ enabled = true
 # Default: true
 enabled = true
 
-# "Unforeseen Consequences" — blow up an ender chest.
-[advancements.blowed_by_echest]
+# "Unsheduled disassembly" — blow up an ender chest.
+[advancements.unscheduled_disassembly]
 # Default: true
 enabled = true
 

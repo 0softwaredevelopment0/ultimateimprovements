@@ -30,7 +30,7 @@
     "announce_to_chat": true,
     "hidden": false
   },
-  "parent": "ui:datapack/blowed_by_echest",
+  "parent": "ui:datapack/unscheduled_disassembly",
   "criteria": {
     "1": {
       "trigger": "minecraft:impossible",
