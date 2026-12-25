@@ -117,6 +117,8 @@ class RadiationMessagesTest {
         assertEquals(20L, radiation.get("effects_interval_ticks"));
         assertEquals(20L, radiation.get("dosimeter_interval_ticks"));
         assertEquals("seconds", radiation.get("dosimeter_mode"));
+        assertEquals(2L, radiation.get("dosimeter_dose_decimals"));
+        assertEquals(2L, radiation.get("dosimeter_rate_decimals"));
         assertEquals(20L, radiation.get("sneak_check_interval_ticks"));
         assertEquals(20L, radiation.get("water_check_interval_ticks"));
         assertEquals(200L, radiation.get("sneak_window_ticks"));

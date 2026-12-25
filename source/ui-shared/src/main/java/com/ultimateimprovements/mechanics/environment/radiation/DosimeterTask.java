@@ -94,6 +94,12 @@ public class DosimeterTask extends BukkitRunnable {
     /** Rate time base (config radiation.dosimeter_mode, default seconds). */
     private static Mode mode = Mode.SECONDS;
 
+    /** Decimal places for the D (dose) readout (config radiation.dosimeter_dose_decimals, default 2). */
+    private static int doseDecimals = 2;
+
+    /** Decimal places for the R (rate) readout (config radiation.dosimeter_rate_decimals, default 2). */
+    private static int rateDecimals = 2;
+
     /** Last computed rate (internal units per tick) per player, sampled in RadiationManager.tick(). */
     private static final Map<UUID, Double> LAST_RATE = new ConcurrentHashMap<>();
 
@@ -113,10 +119,17 @@ public class DosimeterTask extends BukkitRunnable {
 
     public static void init(Main plugin, double msPerUnitConfig, long intervalTicksConfig,
                             String modeConfig) {
+        init(plugin, msPerUnitConfig, intervalTicksConfig, modeConfig, 2, 2);
+    }
+
+    public static void init(Main plugin, double msPerUnitConfig, long intervalTicksConfig,
+                            String modeConfig, int doseDecimalsConfig, int rateDecimalsConfig) {
         // Idempotent init: cancel a previous instance first (module reload).
         shutdown();
         msPerUnit = msPerUnitConfig;
         mode = Mode.parse(modeConfig);
+        doseDecimals = clampDecimals(doseDecimalsConfig);
+        rateDecimals = clampDecimals(rateDecimalsConfig);
         intervalTicks = Math.max(1L, intervalTicksConfig);
         registered = true;
         running = new DosimeterTask();
@@ -157,9 +170,26 @@ public class DosimeterTask extends BukkitRunnable {
      * increasing, {@code -0.10} when decreasing, and plain {@code 0.00} at zero.
      */
     static String formatSignedRate(double rate) {
-        double rounded = Math.round(rate * 100.0) / 100.0;
-        if (rounded == 0.0) return "0.00";
-        return String.format(Locale.US, "%+.2f", rounded);
+        return formatSignedRate(rate, 2);
+    }
+
+    /**
+     * Formats a signed value with {@code decimals} decimal places: {@code +0.10}
+     * when positive, {@code -0.10} when negative, and plain {@code 0.00} at zero.
+     */
+    static String formatSignedRate(double rate, int decimals) {
+        int places = clampDecimals(decimals);
+        java.math.BigDecimal rounded = java.math.BigDecimal.valueOf(rate)
+                .setScale(places, java.math.RoundingMode.HALF_UP);
+        if (rounded.signum() == 0) {
+            return java.math.BigDecimal.ZERO.setScale(places).toPlainString();
+        }
+        String magnitude = rounded.abs().toPlainString();
+        return (rounded.signum() > 0 ? "+" : "-") + magnitude;
+    }
+
+    private static int clampDecimals(int decimals) {
+        return Math.max(0, Math.min(6, decimals));
     }
 
     @Override
@@ -185,8 +215,9 @@ public class DosimeterTask extends BukkitRunnable {
                 String message = MessagesManager.getString("radiation.dosimeter",
                         "<white>D: <yellow>%dose%<white> mSv R: <yellow>%rate%<white> mSv%unit%%star%");
                 player.sendActionBar(MessageUtil.parse(message
-                        .replace("%dose%", String.format(Locale.US, "%.1f", doseMs))
-                        .replace("%rate%", formatSignedRate(rateMs))
+                        .replace("%dose%", String.format(Locale.US,
+                                "%." + doseDecimals + "f", doseMs))
+                        .replace("%rate%", formatSignedRate(rateMs, rateDecimals))
                         .replace("%unit%", mode.suffix())
                         .replace("%star%", star)));
             } catch (Exception ignored) {

@@ -101,6 +101,11 @@ dosimeter_ms_per_unit = 1.0
 # days    = /d (per day)     — NOT RECOMMENDED
 # Default: seconds
 dosimeter_mode = "seconds"
+# Decimal places shown for the dosimeter dose (D) and rate (R) readouts (0-6).
+# Default: 2
+dosimeter_dose_decimals = 2
+# Default: 2
+dosimeter_rate_decimals = 2
 # Radiation level thresholds (internal units; 100 units = 1 R/h).
 # Level N starts at threshold N; the last level extends to infinity.
 # Must contain 8 ascending positive numbers.

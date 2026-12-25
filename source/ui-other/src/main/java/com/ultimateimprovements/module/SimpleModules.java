@@ -170,8 +170,13 @@ public final class SimpleModules {
                         .getLong("radiation.dosimeter_interval_ticks", 20L));
                 String dosimeterMode = ((Main) plugin).getConfig()
                         .getString("radiation.dosimeter_mode", "seconds");
+                int doseDecimals = ((Main) plugin).getConfig()
+                        .getInt("radiation.dosimeter_dose_decimals", 2);
+                int rateDecimals = ((Main) plugin).getConfig()
+                        .getInt("radiation.dosimeter_rate_decimals", 2);
                 com.ultimateimprovements.mechanics.environment.radiation.DosimeterTask
-                        .init((Main) plugin, msPerUnit, dosimeterInterval, dosimeterMode);
+                        .init((Main) plugin, msPerUnit, dosimeterInterval, dosimeterMode,
+                                doseDecimals, rateDecimals);
             }
 
             @Override
@@ -185,8 +190,13 @@ public final class SimpleModules {
                         .getLong("radiation.dosimeter_interval_ticks", 20L));
                 String dosimeterMode = ((Main) plugin).getConfig()
                         .getString("radiation.dosimeter_mode", "seconds");
+                int doseDecimals = ((Main) plugin).getConfig()
+                        .getInt("radiation.dosimeter_dose_decimals", 2);
+                int rateDecimals = ((Main) plugin).getConfig()
+                        .getInt("radiation.dosimeter_rate_decimals", 2);
                 com.ultimateimprovements.mechanics.environment.radiation.DosimeterTask
-                        .init((Main) plugin, msPerUnit, dosimeterInterval, dosimeterMode);
+                        .init((Main) plugin, msPerUnit, dosimeterInterval, dosimeterMode,
+                                doseDecimals, rateDecimals);
             }
         });
 
