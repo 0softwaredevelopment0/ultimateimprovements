@@ -254,8 +254,8 @@ description = "Соберите 1 незеритовый блок."
 title = "Чёрт, где кислород?"
 description = "Умрите из-за нехватки кислорода."
 
-# blowed_by_echest
-[messages_ru.datapack.advancement.blowed_by_echest]
+# unscheduled_disassembly
+[messages_ru.datapack.advancement.unscheduled_disassembly]
 title = "Внеплановая разборка"
 description = "КАК ВЫ ДОВЕЛИ МОЁ ВЕЛИЧАЙШЕЕ ИЗОБРЕТЕНИЕ ДО ВЗРЫВА?!"
 
@@ -509,8 +509,8 @@ description = "Collect one netherite block"
 title = "Ah, where the oxyden?"
 description = "Die because ran out of oxyden"
 
-# blowed_by_echest
-[messages.datapack.advancement.blowed_by_echest]
+# unscheduled_disassembly
+[messages.datapack.advancement.unscheduled_disassembly]
 title = "Unsheduled disassembly"
 description = "HOW YOU MANAGED MY GREATEST INVENTION TO EXPLOSION?!"
 

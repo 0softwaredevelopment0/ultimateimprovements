@@ -45,7 +45,7 @@ public final class Advancements {
     public static final List<String> IDS = List.of(
             "start",
             // crafting chain
-            "craft_ender_chest", "blowed_by_echest", "craft_dosimeter", "craft_locator",
+            "craft_ender_chest", "unscheduled_disassembly", "craft_dosimeter", "craft_locator",
             "craft_healthmeter", "craft_nether_star", "craft_echo_shard",
             "craft_antimatter", "react_with_antimatter", "weaks_to_strongs",
             "craft_shoker", "craft_reinforced_deepslate",

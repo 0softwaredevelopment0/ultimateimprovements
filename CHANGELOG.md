@@ -3,6 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.55.0-beta.2] - 2026-12-26
+
+### Changed
+- **Ender chest explosion advancement renamed**: the id
+  `blowed_by_echest` became `unscheduled_disassembly` ("Unsheduled
+  disassembly" / "Внеплановая разборка"). Renamed the advancement JSON and
+  its translation keys, updated the parent reference in `craft_dosimeter`,
+  `Advancements.IDS`, config validation rules, the grant call in
+  `EnderChestManager`, and added config migration blocks so existing
+  `UI-Advancements.toml` / `UI-Datapack.toml` keys and customised texts are
+  moved to the new path automatically.
+
 ## [1.55.0-beta.1] - 2026-12-26
 
 ### Added

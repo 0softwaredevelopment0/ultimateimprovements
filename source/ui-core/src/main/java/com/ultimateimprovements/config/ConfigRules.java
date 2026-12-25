@@ -880,7 +880,7 @@ final class ConfigRules {
             bool("advancements.enabled"),
             bool("advancements.start.enabled"),
             bool("advancements.craft_ender_chest.enabled"),
-            bool("advancements.blowed_by_echest.enabled"),
+            bool("advancements.unscheduled_disassembly.enabled"),
             bool("advancements.craft_dosimeter.enabled"),
             bool("advancements.craft_locator.enabled"),
             bool("advancements.craft_healthmeter.enabled"),
