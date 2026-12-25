@@ -70,6 +70,9 @@ public class StructureIntegrityManager implements Listener {
     private double stressThreshold = 100.0;
     private double explosionPower = 10.0;
     private double integrityRecoveryPerSecond = 1.0 / 60.0;
+    private double breakIntegrityPenalty = 10.0;
+    private double particleSphereRadius = 1.2;
+    private int particleMaxCount = 200;
 
     // =========================
     // DATA MODEL
@@ -152,6 +155,9 @@ public class StructureIntegrityManager implements Listener {
         stressThreshold = cfg.getDouble("stress_threshold", 100.0);
         explosionPower = cfg.getDouble("explosion_power", 10.0);
         integrityRecoveryPerSecond = cfg.getDouble("integrity_recovery_per_second", 1.0 / 60.0);
+        breakIntegrityPenalty = Math.max(0, cfg.getDouble("break_integrity_penalty", 10.0));
+        particleSphereRadius = Math.max(0, cfg.getDouble("particle_sphere_radius", 1.2));
+        particleMaxCount = Math.max(0, cfg.getInt("particle_max_count", 200));
     }
 
     // =========================
@@ -444,9 +450,9 @@ public class StructureIntegrityManager implements Listener {
     }
 
     /**
-     * Breaking a degraded ender chest detonates it instead of dropping it.
-     * The break event is cancelled and the chest is destroyed by the
-     * explosion, matching a 0% integrity failure.
+     * Attempting to break a degraded ender chest is undone and costs
+     * integrity instead ({@code break_integrity_penalty} percent). If the
+     * penalty brings integrity to 0%, the chest detonates like a 0% failure.
      */
     @EventHandler(ignoreCancelled = true)
     public void onEnderChestBreak(BlockBreakEvent e) {
@@ -454,12 +460,19 @@ public class StructureIntegrityManager implements Listener {
         if (e.getBlock().getType() != Material.ENDER_CHEST) return;
 
         Location loc = e.getBlock().getLocation();
+        String key = locationToKey(loc);
+        StructureData data = dataMap.get(key);
+        if (data == null) return;
         if (!isDegrading(loc)) return;
 
         e.setCancelled(true);
-        dataMap.remove(locationToKey(loc));
+        data.integrity = Math.max(0, data.integrity - breakIntegrityPenalty);
         dataDirty = true;
-        explodeStructure(loc);
+
+        if (data.integrity <= 0) {
+            dataMap.remove(key);
+            explodeStructure(loc);
+        }
     }
 
     // =========================
@@ -659,33 +672,32 @@ public class StructureIntegrityManager implements Listener {
     // VISUAL: portal particles on the ender chest
     // =========================
     private void spawnIntegrityParticles(Location loc, double integrity) {
-        if (integrity >= 100.0) return;
+        double clamped = Math.max(0, Math.min(100, integrity));
+        if (clamped >= 100.0) return;
 
         World world = loc.getWorld();
         if (world == null) return;
+        if (particleSphereRadius <= 0 || particleMaxCount <= 0) return;
 
-        // Particle count: from 0 at 100% to ~50 at 0%
-        // Power 1.5 for a sharper rise at critical values
-        double damage = (100.0 - Math.max(0, integrity)) / 100.0;
-        int count = (int) Math.round(Math.pow(damage, 1.5) * 50);
+        // Linear density: 100% = 0, 50% = max/2, 0% = max.
+        double damage = (100.0 - clamped) / 100.0;
+        int count = (int) Math.round(damage * particleMaxCount);
         if (count <= 0) return;
 
-        // Block center from which particles fly
         Location center = loc.clone().add(0.5, 0.5, 0.5);
+        double radius = particleSphereRadius;
 
-        // Portal particles in the block volume — the lower the integrity, the more
-        world.spawnParticle(Particle.PORTAL, center, count, 0.4, 0.4, 0.4, 0.05);
-
-        // Below 25% integrity — extra particles fly OUT of the block
-        if (integrity < 25.0) {
-            int burstCount = (int) Math.round((25.0 - integrity) / 25.0 * 20) + 1;
-            world.spawnParticle(Particle.PORTAL, center, burstCount, 1.5, 1.5, 1.5, 0.1);
-        }
-
-        // Below 10% integrity — rare crimson sparks (critical particles)
-        if (integrity < 10.0 && integrity > 0) {
-            int sparkCount = (int) Math.round((10.0 - integrity) / 10.0 * 5) + 1;
-            world.spawnParticle(Particle.END_ROD, center, sparkCount, 1.0, 1.0, 1.0, 0.05);
+        // Golden-angle spiral distributes the points evenly over the sphere
+        // surface, so the same count always reads as a full sphere.
+        double goldenAngle = Math.PI * (3.0 - Math.sqrt(5.0));
+        for (int i = 0; i < count; i++) {
+            double y = 1.0 - (2.0 * (i + 0.5)) / count;
+            double ring = Math.sqrt(Math.max(0.0, 1.0 - y * y));
+            double theta = goldenAngle * i;
+            double x = Math.cos(theta) * ring;
+            double z = Math.sin(theta) * ring;
+            Location point = center.clone().add(x * radius, y * radius, z * radius);
+            world.spawnParticle(Particle.PORTAL, point, 1, 0.0, 0.0, 0.0, 0.02);
         }
     }
 

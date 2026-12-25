@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.55.0-beta.5] - 2026-12-26
+
+### Changed
+- **Breaking a degraded ender chest now costs integrity instead of
+  detonating immediately**: the break is cancelled and integrity drops by
+  the new `structure_integrity.break_integrity_penalty` (default `10.0`
+  percent). At 0% the chest still explodes; integrity is clamped at 0.
+- **Degradation particle sphere**: removed the `END_ROD` sparks and extra
+  portal bursts. Portal particles now form an evenly spaced sphere around
+  the chest (golden-angle distribution) with radius
+  `structure_integrity.particle_sphere_radius` (default `1.2` blocks) and
+  particle count `structure_integrity.particle_max_count` (default `200`),
+  scaled linearly by missing integrity — 100% = none, 50% = 100, 0% = 200.
+
 ## [1.55.0-beta.4] - 2026-12-26
 
 ### Fixed
