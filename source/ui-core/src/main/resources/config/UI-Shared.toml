@@ -23,7 +23,7 @@ natural_decay = 1
 # clamp, floor, ceil, round, pow. The sneak/water decay multipliers are applied
 # after this formula. Invalid formulas warn and fall back to the default.
 # Examples:
-#   "natural_decay * rad / 100"             (proportional, default)
+#   "natural_decay * rad / 1000"            (proportional, default)
 #   "natural_decay"                         (constant per tick)
 #   "rad < 500 ? 0 : natural_decay * rad / 100 + 1"  (dead zone below 500)
 # Default: "natural_decay * rad / 1000"

@@ -19,9 +19,9 @@ class RadiationDecayFormulaTest {
     @DisplayName("Default formula is proportional to current radiation and natural_decay")
     void defaultFormulaIsLinear() {
         assertEquals(0.0, eval(RadiationDecayFormula.DEFAULT_SOURCE, 0, 1), 0.0001);
-        assertEquals(1.0, eval(RadiationDecayFormula.DEFAULT_SOURCE, 100, 1), 0.0001);
-        assertEquals(5.0, eval(RadiationDecayFormula.DEFAULT_SOURCE, 500, 1), 0.0001);
-        assertEquals(6.0, eval(RadiationDecayFormula.DEFAULT_SOURCE, 300, 2), 0.0001);
+        assertEquals(0.1, eval(RadiationDecayFormula.DEFAULT_SOURCE, 100, 1), 0.0001);
+        assertEquals(0.5, eval(RadiationDecayFormula.DEFAULT_SOURCE, 500, 1), 0.0001);
+        assertEquals(0.6, eval(RadiationDecayFormula.DEFAULT_SOURCE, 300, 2), 0.0001);
     }
 
     @Test

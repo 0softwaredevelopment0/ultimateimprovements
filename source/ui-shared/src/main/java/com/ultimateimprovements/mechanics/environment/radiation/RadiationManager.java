@@ -676,7 +676,7 @@ public class RadiationManager implements Listener {
             // =========================
             // NATURAL DECAY — base decay comes from the configurable formula
             // radiation.natural_decay_formula (variables rad / natural_decay,
-            // default: natural_decay * rad / 100). Non-finite or negative
+            // default: natural_decay * rad / 1000). Non-finite or negative
             // results fail closed to zero so bad config can never add radiation.
             // Sneak-window and water bonuses stack additively on the decay rate.
             // =========================
