@@ -145,11 +145,11 @@ public class RadiationManager implements Listener {
             {"hunger:3", "slowness:2", "weakness:1", "mining_fatigue:0"},
             {"hunger:4", "slowness:3", "weakness:2", "mining_fatigue:1", "nausea:0"},
             {"hunger:5", "slowness:4", "weakness:3", "mining_fatigue:2", "nausea:1",
-                    "blindness:0"},
+                    "poison:0"},
             {"hunger:6", "slowness:5", "weakness:4", "mining_fatigue:3", "nausea:2",
-                    "blindness:1", "wither:0"},
+                    "poison:1", "wither:0"},
             {"hunger:7", "slowness:6", "weakness:5", "mining_fatigue:4", "nausea:3",
-                    "blindness:2", "wither:1", "instant_damage:0"}
+                    "poison:2", "wither:1", "instant_damage:0"}
     };
     private int[] levelThresholds = DEFAULT_LEVEL_THRESHOLDS.clone();
     private List<List<EffectSpec>> levelEffects = List.of();
