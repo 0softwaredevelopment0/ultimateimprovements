@@ -34,7 +34,7 @@ enabled = true
 # Default: true
 enabled = true
 
-# "Unsheduled disassembly" — blow up an ender chest.
+# "Unscheduled disassembly" — blow up an ender chest.
 [advancements.unscheduled_disassembly]
 # Default: true
 enabled = true

@@ -3,11 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.55.0-beta.3] - 2026-12-26
+
+### Fixed
+- Fixed the "Unscheduled disassembly" advancement title typo
+  ("Unsheduled" → "Unscheduled") in the bundled EN message and the
+  UI-Advancements comment.
+
 ## [1.55.0-beta.2] - 2026-12-26
 
 ### Changed
 - **Ender chest explosion advancement renamed**: the id
-  `blowed_by_echest` became `unscheduled_disassembly` ("Unsheduled
+  `blowed_by_echest` became `unscheduled_disassembly` ("Unscheduled
   disassembly" / "Внеплановая разборка"). Renamed the advancement JSON and
   its translation keys, updated the parent reference in `craft_dosimeter`,
   `Advancements.IDS`, config validation rules, the grant call in

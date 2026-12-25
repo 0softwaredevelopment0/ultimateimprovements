@@ -511,7 +511,7 @@ description = "Die because ran out of oxyden"
 
 # unscheduled_disassembly
 [messages.datapack.advancement.unscheduled_disassembly]
-title = "Unsheduled disassembly"
+title = "Unscheduled disassembly"
 description = "HOW YOU MANAGED MY GREATEST INVENTION TO EXPLOSION?!"
 
 # burn_inside_dfc
