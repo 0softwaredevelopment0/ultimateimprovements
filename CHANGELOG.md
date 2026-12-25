@@ -3,7 +3,7 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
-## [1.55.0-alpha.1] - 2026-12-26
+## [1.55.0-beta.1] - 2026-12-26
 
 ### Added
 - **Radiation exposure advancement branch**: six new achievements chained
