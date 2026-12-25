@@ -586,6 +586,35 @@ public final class AddonConfigManager {
     }
 
     /**
+     * Replaces the hardcoded per-tick suffix in older dosimeter messages with
+     * the {@code %unit%} placeholder, so {@code radiation.dosimeter_mode}
+     * actually changes the displayed unit on existing installations. Repair
+     * only fills missing keys, and the old message already exists with a
+     * literal {@code /t}. A message that already has {@code %unit%} (or does
+     * not contain the known suffixes) is left untouched. Idempotent.
+     *
+     * @return number of upgraded messages
+     */
+    private static int upgradeDosimeterUnit(YamlConfiguration view) {
+        int upgraded = 0;
+        for (String root : new String[]{"messages", "messages_ru"}) {
+            String path = root + ".dosimeter";
+            String value = view.getString(path, null);
+            if (value == null || value.contains("%unit%")) continue;
+            String updated = value
+                    .replace("mSv/t", "mSv%unit%")
+                    .replace("мЗв/т", "мЗв%unit%");
+            if (!updated.equals(value)) {
+                view.set(path, updated);
+                upgraded++;
+                ConsoleLogger.info("[Config/UI-Shared] Updated " + path
+                        + " to use %unit% for the dosimeter rate suffix");
+            }
+        }
+        return upgraded;
+    }
+
+    /**
      * UI-AI trigger list upgrade. Alpha.1 shipped {@code ["ai", "дипсик"]};
      * alpha.4 replaced it with the English whole-word trigger list. Repair only
      * fills missing keys, so untouched installations would keep the old list and
@@ -651,7 +680,9 @@ public final class AddonConfigManager {
         if ("UI-Essentials".equals(addon)) return upgradePowerMessages(view);
         if ("UI-Auth".equals(addon)) return upgradeAuthUsageLine(view) + upgradeAuthPasswordLength(view);
         if ("UI-Datapack".equals(addon)) return upgradeDatapackWorldgenOverrides(view);
-        if ("UI-Shared".equals(addon)) return upgradeSharedRadiationFood(view);
+        if ("UI-Shared".equals(addon)) {
+            return upgradeSharedRadiationFood(view) + upgradeDosimeterUnit(view);
+        }
         if (!"UI-Core".equals(addon)) return 0;
         int upgraded = 0;
         for (String root : new String[]{"messages", "messages_ru"}) {
