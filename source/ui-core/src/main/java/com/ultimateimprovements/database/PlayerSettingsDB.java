@@ -21,7 +21,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *   ping_enabled INTEGER DEFAULT 1,
  *   wireless_bind_enabled INTEGER DEFAULT 0 (bind is opt-in: /ui wirelessbind on),
  *   scoreboard_nick TEXT (custom scoreboard nickname, MiniMessage, NULL = none),
- *   scoreboard_nick_enabled INTEGER DEFAULT 1 (nickname switched off with /ui scoreboardnick off)
+ *   scoreboard_nick_enabled INTEGER DEFAULT 1 (nickname switched off with /ui scoreboardnick off),
+ *   radiation_view_enabled INTEGER DEFAULT 0 (/ui radiation show on|off persistence)
  */
 public class PlayerSettingsDB {
 
@@ -40,27 +41,32 @@ public class PlayerSettingsDB {
             boolean pingEnabled,
             boolean wirelessBindEnabled,
             String scoreboardNick,
-            boolean scoreboardNickEnabled
+            boolean scoreboardNickEnabled,
+            boolean radiationViewEnabled
     ) {
         public PlayerSettings withBossbar(boolean val) {
             return new PlayerSettings(uuid, val, scoreboardEnabled, pingEnabled, wirelessBindEnabled,
-                    scoreboardNick, scoreboardNickEnabled);
+                    scoreboardNick, scoreboardNickEnabled, radiationViewEnabled);
         }
         public PlayerSettings withScoreboard(boolean val) {
             return new PlayerSettings(uuid, bossbarEnabled, val, pingEnabled, wirelessBindEnabled,
-                    scoreboardNick, scoreboardNickEnabled);
+                    scoreboardNick, scoreboardNickEnabled, radiationViewEnabled);
         }
         public PlayerSettings withPing(boolean val) {
             return new PlayerSettings(uuid, bossbarEnabled, scoreboardEnabled, val, wirelessBindEnabled,
-                    scoreboardNick, scoreboardNickEnabled);
+                    scoreboardNick, scoreboardNickEnabled, radiationViewEnabled);
         }
         public PlayerSettings withWirelessBind(boolean val) {
             return new PlayerSettings(uuid, bossbarEnabled, scoreboardEnabled, pingEnabled, val,
-                    scoreboardNick, scoreboardNickEnabled);
+                    scoreboardNick, scoreboardNickEnabled, radiationViewEnabled);
         }
         public PlayerSettings withScoreboardNick(String nick, boolean enabled) {
             return new PlayerSettings(uuid, bossbarEnabled, scoreboardEnabled, pingEnabled,
-                    wirelessBindEnabled, nick, enabled);
+                    wirelessBindEnabled, nick, enabled, radiationViewEnabled);
+        }
+        public PlayerSettings withRadiationView(boolean val) {
+            return new PlayerSettings(uuid, bossbarEnabled, scoreboardEnabled, pingEnabled,
+                    wirelessBindEnabled, scoreboardNick, scoreboardNickEnabled, val);
         }
     }
 
@@ -84,7 +90,8 @@ public class PlayerSettingsDB {
                      "ping_enabled INTEGER DEFAULT 1," +
                      "wireless_bind_enabled INTEGER DEFAULT 0," +
                      "scoreboard_nick TEXT," +
-                     "scoreboard_nick_enabled INTEGER DEFAULT 1" +
+                     "scoreboard_nick_enabled INTEGER DEFAULT 1," +
+                     "radiation_view_enabled INTEGER DEFAULT 0" +
                      ")")) {
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -96,6 +103,7 @@ public class PlayerSettingsDB {
         migrateAddColumn("wireless_bind_enabled", 0);
         migrateAddTextColumn("scoreboard_nick");
         migrateAddColumn("scoreboard_nick_enabled", 1);
+        migrateAddColumn("radiation_view_enabled", 0);
     }
 
     /** Adds a nullable TEXT column (no default value) — used by the nickname migration. */
@@ -122,7 +130,7 @@ public class PlayerSettingsDB {
     private static void loadAll() {
         cache.clear();
         try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT uuid, bossbar_enabled, scoreboard_enabled, ping_enabled, wireless_bind_enabled, scoreboard_nick, scoreboard_nick_enabled FROM player_settings");
+             PreparedStatement ps = con.prepareStatement("SELECT uuid, bossbar_enabled, scoreboard_enabled, ping_enabled, wireless_bind_enabled, scoreboard_nick, scoreboard_nick_enabled, radiation_view_enabled FROM player_settings");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 try {
@@ -133,7 +141,8 @@ public class PlayerSettingsDB {
                     boolean wb = rs.getInt("wireless_bind_enabled") == 1;
                     String nick = rs.getString("scoreboard_nick");
                     boolean nickOn = rs.getInt("scoreboard_nick_enabled") == 1;
-                    cache.put(uuid, new PlayerSettings(uuid, bb, sb, ping, wb, nick, nickOn));
+                    boolean radiationView = rs.getInt("radiation_view_enabled") == 1;
+                    cache.put(uuid, new PlayerSettings(uuid, bb, sb, ping, wb, nick, nickOn, radiationView));
                 } catch (IllegalArgumentException ignored) {}
             }
             ConsoleLogger.info("[PlayerSettings] Loaded " + cache.size() + " player settings from DB");
@@ -180,7 +189,7 @@ public class PlayerSettingsDB {
 
     public static PlayerSettings get(UUID uuid) {
         return cache.computeIfAbsent(uuid, u ->
-                new PlayerSettings(u, true, true, true, false, null, true));
+                new PlayerSettings(u, true, true, true, false, null, true, false));
     }
 
     public static boolean isBossbarEnabled(UUID uuid) {
@@ -197,6 +206,11 @@ public class PlayerSettingsDB {
 
     public static boolean isWirelessBindEnabled(UUID uuid) {
         return get(uuid).wirelessBindEnabled();
+    }
+
+    /** Whether the admin radiation overlay (/ui radiation show) is enabled for this player. */
+    public static boolean isRadiationViewEnabled(UUID uuid) {
+        return get(uuid).radiationViewEnabled();
     }
 
     /**
@@ -277,6 +291,13 @@ public class PlayerSettingsDB {
         PlayerSettings cur = get(uuid);
         cache.put(uuid, cur.withWirelessBind(enabled));
         saveSetting(uuid, "wireless_bind_enabled", enabled);
+    }
+
+    /** Explicitly set the admin radiation overlay state (persisted across restarts). */
+    public static void setRadiationViewEnabled(UUID uuid, boolean enabled) {
+        PlayerSettings cur = get(uuid);
+        cache.put(uuid, cur.withRadiationView(enabled));
+        saveSetting(uuid, "radiation_view_enabled", enabled);
     }
 
     // =========================

@@ -3,6 +3,7 @@ package com.ultimateimprovements.mechanics.environment.radiation;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.DatabaseManager;
+import com.ultimateimprovements.database.PlayerSettingsDB;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 
@@ -34,11 +35,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -52,7 +51,6 @@ public class RadiationManager implements Listener {
     // Radiation is a smooth double value now: fractional sources accumulate
     // between whole seconds instead of being truncated away.
     private final Map<UUID, Double> radiationMap = new ConcurrentHashMap<>();
-    private final Set<UUID> radViewEnabled = new HashSet<>();
     // Per-player environment decay multipliers (1.0 = no bonus), refreshed by the
     // configurable sneak/water checks and consumed by the main radiation tick.
     private final Map<UUID, Double> sneakDecayMultipliers = new ConcurrentHashMap<>();
@@ -72,18 +70,16 @@ public class RadiationManager implements Listener {
 
     public static boolean isRadViewEnabled(Player player) {
         if (instance == null || player == null) return false;
-        return instance.radViewEnabled.contains(player.getUniqueId());
+        return PlayerSettingsDB.isRadiationViewEnabled(player.getUniqueId());
     }
 
-    /** Admin radiation overlay: {@code /ui radiation show <on|off> <player|all>}. */
+    /**
+     * Admin radiation overlay: {@code /ui radiation show <on|off> <player|all>}.
+     * Persisted per player in {@code player_settings.radiation_view_enabled}.
+     */
     public static void setRadView(Player player, boolean enabled) {
         if (instance == null || player == null) return;
-        UUID uuid = player.getUniqueId();
-        if (enabled) {
-            instance.radViewEnabled.add(uuid);
-        } else {
-            instance.radViewEnabled.remove(uuid);
-        }
+        PlayerSettingsDB.setRadiationViewEnabled(player.getUniqueId(), enabled);
     }
 
     public static RadiationManager getInstance() {
@@ -580,7 +576,6 @@ public class RadiationManager implements Listener {
         // Save to DB before removing from memory so radiation is not lost
         saveToDB(player);
         radiationMap.remove(uuid);
-        radViewEnabled.remove(uuid);
         clearRateTracking(uuid);
         HazmatManager.handleQuit(uuid);
     }
