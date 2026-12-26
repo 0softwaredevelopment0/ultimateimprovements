@@ -90,6 +90,63 @@ These close most High findings using existing config keys and safe hard-coded de
 
 All keys go in `[redstone_guard]`, `[emergency_entity_kill]`, `[server_overload_warning]`, `[stresstest]` of `ui-core/src/main/resources/config/UI-Guard.toml`, with `ConfigRules` entries and comment headers in the same style as existing keys. Existing installs get defaults through the normal config-repair path (no migration block needed; keys are additive).
 
+### C0 — Alert firing thresholds: current state and target model
+
+**What fires today** (all values are defaults; line refs in the audit):
+
+| Signal | Metric | Threshold | Sustain window | Cooldown / reset | Where configured |
+|---|---|---|---|---|---|
+| Overload high warning | `Bukkit.getAverageTickTime()` (smoothed) | `>= 40 ms` | none — edge on next 1 s check | re-alerts on re-crossing; chat cooldown `30 s` (shared static, overwritten by entity kill) | `[server_overload_warning] high_mspt` |
+| Overload critical warning | same | `>= 50 ms` | none — edge | same shared cooldown | `critical_mspt`, `notify_cooldown_seconds` |
+| Emergency entity kill | same | `>= 50 ms` and `totalEntities >= 1000` | none — fires every second while true | **no removal cooldown**; notification `30 s` | `[emergency_entity_kill] mspt_threshold`, `entity_limit` |
+| Redstone chunk block | same | `> 50 ms` and chunk iterations `> 10` in that tick | none — 1 chunk per tick | permanent, no cooldown, no cap | `[redstone_guard] mspt_threshold`, `chunk_iterations_limit` |
+| `server_overload` achievement | raw wall-clock tick gap | `> 50 ms` per tick | continuous accumulated `5000 ms`; one normal tick resets | re-arms after award (idempotent) | hard-coded (`ServerOverloadListener`) |
+| `server_not_responding` achievement | raw tick gap | `>= 10 s` single gap | single event | none | `[advancements] server_not_responding.freeze_seconds` |
+| `out_of_memory` achievement | heap used / max heap | `>= 95 %` | single 1 s sweep | none | `advancements.out_of_memory.threshold_percent` |
+| Stress-test abort | — | **none today** | — | duration only (`300 s`) | — |
+
+Problems this creates (ties to L1, L5, M2, H1, H5, M4): two different definitions of "MSPT" (smoothed server average vs raw per-tick gap), destructive actions have **no sustain window** (one 1 s average sample fires a kill/block/abort), alerts have no recovery hysteresis (flap/re-alert), thresholds live in 4 places and partially hard-coded, and the advancement threshold cannot be configured at all.
+
+**Target model — one meter, one meaning, explicit per-action gates:**
+
+1. **Single MSPT source** (`OverloadMeter`, Type A): sample the wall-clock gap between consecutive scheduler ticks, keep a ring buffer of the last `sample_window_ticks` (default `100` = 5 s — same meaning as Paper's average tick time), expose `averageMspt()`, `peakMspt()`, and `sustainedAbove(thresholdMs, seconds)`. Replace every `Bukkit.getAverageTickTime()` call (warning, emergency kill, redstone guard, stress test) and the raw-gap logic of `ServerOverloadListener` with this meter, so "MSPT" means the same thing everywhere (fixes L5).
+2. **Two kinds of thresholds, different firing rules:**
+   - **Advisory alerts** (high / critical warnings) — fire on the **first** sample that crosses the threshold (fast, what staff wants), but use **recovery hysteresis** before they can re-fire: consider the alert cleared only after `averageMspt() < threshold - recovery_hysteresis_mspt` (default `5 ms`) for `recovery_seconds` (default `10 s`). This replaces the current `warnedHigh = false` edge reset, which re-alerts on every oscillation. Per-channel cooldowns (M2) still deduplicate chat output.
+   - **Remediation actions** (entity kill, redstone block, stress-test abort) — require the threshold to be held for a **sustain window** (`sustain_seconds`, default `5 s`), so a single spike or a garbage-collection pause never triggers a destructive action. After acting, each action respects its own cooldown (`removal_cooldown_ms`, `block_cooldown_seconds`, abort ends the run).
+3. **Consistent, explicit keys** (existing keys keep their names and meaning; only new keys are listed):
+
+| New key | Default | Range | Applies to |
+|---|---|---|---|
+| `server_overload_warning.recovery_hysteresis_mspt` | `5.0` | `0..1000` | high + critical warning clearing |
+| `server_overload_warning.recovery_seconds` | `10` | `0..600` | high + critical warning clearing |
+| `server_overload_warning.metric` | `"average"` | `"average"` / `"raw"` | switch the meter to raw per-tick gaps (debug/compat) |
+| `emergency_entity_kill.sustain_seconds` | `5` | `0..600` | must hold `mspt_threshold` this long before cleanup |
+| `redstone_guard.sustain_seconds` | `5` | `0..600` | must hold `mspt_threshold` this long before a chunk is blocked |
+| `advancements.server_overload.threshold_mspt` | `50.0` | `0..10000` | `server_overload` achievement (replaces hard-coded 50) |
+| `advancements.server_overload.sustain_seconds` | `5` | `0..600` | continuous overload required for the achievement (replaces hard-coded 5000 ms) |
+
+4. **Validation rules** (`ConfigRules` + reload-time cross-field check):
+   - `critical_mspt >= high_mspt` (B7/L1).
+   - `recovery_hysteresis_mspt < high_mspt` (so the hysteresis never reaches 0).
+   - `emergency_entity_kill.mspt_threshold >= server_overload_warning.high_mspt` (optional warning if a remediation fires below the warning level).
+   - `stresstest.abort_mspt == 0` or `>= high_mspt`.
+   - `redstone_guard.mspt_threshold` and `emergency_entity_kill.mspt_threshold` remain independent keys (operators may tune them separately) but defaults stay aligned at 50 ms.
+5. **Alert vs. action during a stress test:** warnings keep firing (operators should see the load they asked for), remediation actions do not (`suspend_during_stresstest`, default true) — the stress test's own `abort_mspt` (default `100 ms` sustained `5 s`) is the only automatic stop.
+6. **Documentation:** units are milliseconds of the 5 s average unless `metric = "raw"`; the in-game `/ui modules`/wiki text and the audit checklist should state the exact thresholds. Recommend a small startup log line summarising the active thresholds on `/ui reload`.
+
+**Default firing timeline (recommended defaults):**
+
+| Condition (5 s average) | When it fires |
+|---|---|
+| `>= 40 ms` | high warning immediately (re-arms only after `< 35 ms` for `10 s`) |
+| `>= 50 ms` for `5 s` | critical warning (immediately on crossing) + redstone block allowed + emergency entity kill eligible (its own `30 s` removal cooldown, capped batch) |
+| `>= 100 ms` for `5 s` | stress test aborts with reason `overload` |
+| raw tick gap `> 50 ms` accumulated `5 s` | `server_overload` achievement (kept on the raw meter to preserve its "5 continuous seconds of laggy ticks" meaning, now configurable) |
+| raw tick gap `>= 10 s` | `server_not_responding` achievement |
+| heap `>= 95 %` | `out_of_memory` achievement |
+
+Open question for the owner: should the `server_overload` achievement stay on raw per-tick gaps (current behavior, more sensitive) or switch to the same 5 s average `>= 50 ms` used by the warnings? Keeping raw + configurable is the default proposal.
+
 | Key | Default | Type / range | Finding |
 |---|---|---|---|
 | `emergency_entity_kill.removal_cooldown_ms` | `30000` | int, `0..3600000` | H1 |
@@ -111,6 +168,7 @@ Decisions needed from the owner:
 1. Should `auto_unblock_after_seconds` default to `0` (preserve current behavior) or to e.g. `300` (change default to temporary)? Recommended: `300`, with `0` as the escape hatch — but it changes current behavior.
 2. Is the default `protected_types` set acceptable, or should it be empty and leave protection to the operator?
 3. Should the stress test default `max_duration_seconds` remain 300 and refuse `0` unless an explicit `allow_unlimited = true`?
+4. Alert threshold defaults (C0): keep `high = 40 ms`, `critical = 50 ms` on the 5 s average, with `recovery_hysteresis_mspt = 5`, `recovery_seconds = 10`, and `sustain_seconds = 5` for kill/block/abort? Should the `server_overload` achievement stay on raw per-tick gaps (configurable) or also move to the 5 s average?
 
 Also **ConfigRules / template tests** (ui-core): extend `ConfigRepairTest` or add a focused `GuardConfigTemplateTest` asserting every new key exists in `UI-Guard.toml` with the same default as `ConfigRules` / runtime default.
 
