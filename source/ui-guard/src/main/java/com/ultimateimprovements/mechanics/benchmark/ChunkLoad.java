@@ -45,6 +45,8 @@ public final class ChunkLoad implements StressLoad {
     private World world;
     private boolean wantLoad;
     private long work;
+    private boolean stopped;
+    private int restoreCursor;
 
     public ChunkLoad(StressPower power) {
         this.power = power;
@@ -56,6 +58,11 @@ public final class ChunkLoad implements StressLoad {
             throw new IllegalStateException("no world to run the chunk test in");
         }
         world = anchor.getWorld();
+        stopped = false;
+        restoreCursor = 0;
+        coords.clear();
+        initiallyLoaded.clear();
+        pendingUnloads.clear();
         int centerX = anchor.getBlockX() >> 4;
         int centerZ = anchor.getBlockZ() >> 4;
         int target = chunkCountFor(power);
@@ -84,7 +91,7 @@ public final class ChunkLoad implements StressLoad {
 
     @Override
     public void tick() {
-        if (world == null) return;
+        if (world == null || stopped) return;
 
         // 1. Credit unload requests of the previous cycle that actually
         //    unloaded (unloadChunkRequest is best-effort).
@@ -117,11 +124,20 @@ public final class ChunkLoad implements StressLoad {
         wantLoad = !wantLoad;
     }
 
+    /**
+     * Restores the initial loaded/unloaded state of up to {@code budget}
+     * chunks per call, so stopping a large run does not load/unload hundreds
+     * of chunks in one tick.
+     */
     @Override
-    public void stop() {
+    public void stopSlice(int budget) {
+        if (stopped) return;
+        int perCall = Math.max(1, budget);
+        int processed = 0;
         if (world != null) {
-            // Restore the initial loaded/unloaded state of every chunk we touched.
-            for (int[] chunk : coords) {
+            while (restoreCursor < coords.size() && processed < perCall) {
+                int[] chunk = coords.get(restoreCursor++);
+                processed++;
                 int x = chunk[0];
                 int z = chunk[1];
                 boolean wasLoaded = initiallyLoaded.contains(key(x, z));
@@ -139,11 +155,26 @@ public final class ChunkLoad implements StressLoad {
                 }
             }
         }
-        coords.clear();
-        initiallyLoaded.clear();
-        pendingUnloads.clear();
-        world = null;
-        wantLoad = false;
+        if (restoreCursor >= coords.size()) {
+            coords.clear();
+            initiallyLoaded.clear();
+            pendingUnloads.clear();
+            world = null;
+            wantLoad = false;
+            stopped = true;
+        }
+    }
+
+    @Override
+    public void stop() {
+        while (!stopped) {
+            stopSlice(Integer.MAX_VALUE);
+        }
+    }
+
+    @Override
+    public boolean isStopped() {
+        return stopped;
     }
 
     @Override

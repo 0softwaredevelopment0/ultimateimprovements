@@ -5,6 +5,7 @@ import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.ConsoleLogger;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
 
 /**
  * java.lang.OutOfMemoryError — grants the {@code ui:datapack/out_of_memory}
@@ -27,6 +28,9 @@ public final class OutOfMemoryListener {
 
     /** Default heap usage that counts as "RAM exhausted". */
     private static final double DEFAULT_THRESHOLD_PERCENT = 95.0;
+
+    /** Timer handle owned by this listener (cancelled on unregister). */
+    private static BukkitTask task;
 
     private OutOfMemoryListener() {}
 
@@ -54,13 +58,22 @@ public final class OutOfMemoryListener {
         }
     }
 
-    /** Starts the periodic RAM-usage sweep. */
+    /** Starts the periodic RAM-usage sweep (previous task, if any, is cancelled first). */
     public static void register(Main plugin) {
-        Bukkit.getScheduler().runTaskTimer(plugin, OutOfMemoryListener::sweep,
+        unregister();
+        task = Bukkit.getScheduler().runTaskTimer(plugin, OutOfMemoryListener::sweep,
                 SWEEP_INTERVAL_TICKS, SWEEP_INTERVAL_TICKS);
         double threshold = Advancements.getDouble(ACHIEVEMENT, "threshold_percent",
                 DEFAULT_THRESHOLD_PERCENT);
         ConsoleLogger.info("[OutOfMemory] Listener registered (heap ≥ " + (long) threshold
                 + "% check every 1s).");
+    }
+
+    /** Cancels the sweep task (module disable / reload). */
+    public static void unregister() {
+        if (task != null) {
+            task.cancel();
+            task = null;
+        }
     }
 }

@@ -5,6 +5,7 @@ import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.ConsoleLogger;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
 
 /**
  * The server has not responding! — grants the {@code ui:datapack/server_not_responding}
@@ -27,6 +28,9 @@ public final class ServerFreezeListener {
     private static final int DEFAULT_FREEZE_SECONDS = 10;
 
     private static long lastTickNanos = 0L;
+
+    /** Timer handle owned by this listener (cancelled on unregister). */
+    private static BukkitTask task;
 
     private ServerFreezeListener() {}
 
@@ -60,12 +64,24 @@ public final class ServerFreezeListener {
     }
 
     /**
-     * Starts the per-tick freeze detection.
+     * Starts the per-tick freeze detection. Any previous task is cancelled and
+     * the last-tick stamp is cleared, so the time while the module was disabled
+     * is never mistaken for a freeze.
      */
     public static void register(Main plugin) {
-        Bukkit.getScheduler().runTaskTimer(plugin, ServerFreezeListener::tick, 1L, 1L);
+        unregister();
+        task = Bukkit.getScheduler().runTaskTimer(plugin, ServerFreezeListener::tick, 1L, 1L);
         int seconds = Advancements.getInt(ACHIEVEMENT, "freeze_seconds", DEFAULT_FREEZE_SECONDS);
         ConsoleLogger.info("[ServerFreeze] Listener registered (main thread freeze ≥ "
                 + seconds + "s → The server has not responding!).");
+    }
+
+    /** Cancels the task and clears the last-tick stamp (module disable / reload). */
+    public static void unregister() {
+        if (task != null) {
+            task.cancel();
+            task = null;
+        }
+        lastTickNanos = 0L;
     }
 }

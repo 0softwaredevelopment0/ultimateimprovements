@@ -12,6 +12,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -53,11 +54,16 @@ public class PacketGuard implements Listener {
     // =========================
     private static final String HANDLER_NAME = ":ui_packet_guard";
     private final Map<UUID, Boolean> injected = new ConcurrentHashMap<>();
+    /** Players that already have a main-thread kick task pending (one per player). */
+    private final java.util.Set<UUID> kickPending = ConcurrentHashMap.newKeySet();
 
     // =========================
     // INIT / RELOAD
     // =========================
     public static void init(Main plugin) {
+        // A soft reload replaces the module: remove the previous listener and
+        // its injected pipeline handlers before installing the new instance.
+        shutdown();
         instance = new PacketGuard();
         reloadConfig();
         plugin.getServer().getPluginManager().registerEvents(instance, plugin);
@@ -68,6 +74,23 @@ public class PacketGuard implements Listener {
         }
 
         ConsoleLogger.info("[PacketGuard] Initialized. enabled=" + enabled);
+    }
+
+    /** Unregisters the listener and removes all injected Netty handlers (module disable / reload). */
+    public static void shutdown() {
+        PacketGuard current = instance;
+        instance = null;
+        if (current == null) return;
+        try {
+            HandlerList.unregisterAll(current);
+        } catch (Exception ignored) {
+            // Listener already unregistered.
+        }
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            current.removePlayer(player);
+        }
+        current.injected.clear();
+        current.kickPending.clear();
     }
 
     public static void reloadConfig() {
@@ -154,6 +177,7 @@ public class PacketGuard implements Listener {
 
     private void removePlayer(Player player) {
         injected.remove(player.getUniqueId());
+        kickPending.remove(player.getUniqueId());
         try {
             Channel channel = getNettyChannel(player);
             if (channel != null && channel.pipeline().get(HANDLER_NAME) != null) {
@@ -220,12 +244,23 @@ public class PacketGuard implements Listener {
         // Do NOT close the channel here — that would cause a default disconnect
         // with the "Connection closed" message. Instead, consume the exception
         // (do not call fireExceptionCaught) and kick the player on the main thread.
-        // player.kickPlayer() closes the channel itself with our custom message.
-        Bukkit.getScheduler().runTask(Main.getInstance(), () -> {
-            if (player.isOnline()) {
-                player.kick(MessageUtil.parse(kickMessage));
-            }
-        });
+        // player.kick() closes the channel itself with our custom message.
+        // Coalesce: a client can trigger the encoder error repeatedly, so only
+        // one pending kick task per player is ever queued.
+        UUID uuid = player.getUniqueId();
+        if (!kickPending.add(uuid)) {
+            return;
+        }
+        try {
+            Bukkit.getScheduler().runTask(Main.getInstance(), () -> {
+                kickPending.remove(uuid);
+                if (player.isOnline()) {
+                    player.kick(MessageUtil.parse(kickMessage));
+                }
+            });
+        } catch (Exception e) {
+            kickPending.remove(uuid);
+        }
     }
 
     // =========================

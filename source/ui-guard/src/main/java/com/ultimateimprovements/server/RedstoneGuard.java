@@ -3,6 +3,7 @@ package com.ultimateimprovements.server;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.database.DatabaseManager;
+import com.ultimateimprovements.mechanics.benchmark.StressTestManager;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Chunk;
@@ -12,41 +13,50 @@ import org.bukkit.entity.Player;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * RedstoneGuard — protection against redstone overload.
  * <p>
- * If a redstone tick loads the server more than {@code mspt_threshold} (50ms) —
- * the plugin scans all chunks, finds the chunk with the most iterations and
- * blocks its iterations COMPLETELY AND FOREVER (until manual unlock via
- * {@code /ui redstone unlock <number>}). Then the load is recomputed: if it's
- * still above the threshold — the next most loaded chunk is blocked, and so
- * on until the load drops below the threshold.
+ * If the shared overload meter ({@link OverloadMeter}) stays above
+ * {@code mspt_threshold} (default 50 ms) for {@code sustain_seconds}
+ * (default 5 s) — the plugin takes the most active unblocked chunk and blocks
+ * its redstone iterations until the chunk is released.
  * <p>
  * 🔎 ONLY chunks with real redstone activity are blocked (iterations above
- * {@code chunk_iterations_limit}, default 100). A chunk without redstone
- * iterations is not frozen — to not waste server resources.
+ * {@code chunk_iterations_limit}, default 100) in the current tick. A chunk
+ * without redstone iterations is not frozen — to not waste server resources.
  * <p>
  * ⏱ Auto-unblock: a blocked chunk is released automatically once it has been
  * blocked for {@code auto_unblock_after_seconds} (default 60) AND the current
- * average MSPT is not above {@code auto_unblock_max_mspt} (default 40).
+ * MSPT is not above {@code auto_unblock_max_mspt} (default 40).
  * {@code auto_unblock_after_seconds = 0} disables the automatic release.
  * {@code /ui redstone unlock <number>} always unblocks immediately (forces it).
+ * <p>
+ * 🧪 Both blocking and auto-unblocking are suspended while a stress test is
+ * running (the benchmark is the load source, not the players' redstone).
  * <p>
  * 📣 On blocking, all players inside that chunk are notified.
  * <p>
  * 💾 Blocked chunks are saved to the plugin DB (table {@code redstone_blocks})
- * and survive server restarts.
- * <p>
- * Blocked chunks are numbered (#1, #2, ...) and visible via
- * {@code /ui redstone list}.
+ * and survive server restarts. All DB reads/writes run on a dedicated
+ * single-thread executor — the main-thread tick never touches SQLite.
  */
 public final class RedstoneGuard {
 
     private static RedstoneGuard instance;
 
     private static final String DB_TABLE = "redstone_blocks";
+
+    /** Delay between DB load retries when the DB is not ready or the query failed. */
+    private static final long DB_RETRY_DELAY_MS = 5_000L;
 
     private final Main plugin;
 
@@ -55,24 +65,58 @@ public final class RedstoneGuard {
     private int chunkIterationsLimit = 100;
     private long autoUnblockAfterMs = 60_000L;
     private double autoUnblockMaxMspt = 40.0;
+    private int sustainSeconds = 5;
 
-    private final Map<ChunkKey, Integer> currentTickCounts = new HashMap<>();
+    private final SustainWindow blockSustain = new SustainWindow();
+
+    private final Map<ChunkKey, Integer> currentTickCounts = new java.util.HashMap<>();
     /** Number → blocked chunk (permanent block). */
     private final Map<Integer, BlockedChunk> blockedChunks = new LinkedHashMap<>();
     /** O(1) chunk-block check (mirror of blockedChunks). */
     private final Set<ChunkKey> blockedKeys = new HashSet<>();
     private int nextBlockNumber = 1;
+
+    /** Dedicated single-thread executor for all SQLite work of this guard. */
+    private ExecutorService dbExecutor;
     /** Flag: blocks already loaded from the DB. */
-    private boolean dbLoaded = false;
+    private volatile boolean dbLoaded = false;
+    /** Async load in flight. */
+    private boolean dbLoading = false;
+    /** Backoff: do not retry the DB load before this timestamp. */
+    private long nextDbRetryAtMs = 0L;
 
     private RedstoneGuard(Main plugin) {
         this.plugin = plugin;
     }
 
     public static void init(Main plugin) {
-        instance = new RedstoneGuard(plugin);
-        instance.reload();
-        instance.ensureDbLoaded();
+        if (instance != null) {
+            shutdown();
+        }
+        RedstoneGuard guard = new RedstoneGuard(plugin);
+        guard.dbExecutor = Executors.newSingleThreadExecutor(r -> {
+            Thread thread = new Thread(r, "UI-RedstoneGuard-DB");
+            thread.setDaemon(true);
+            return thread;
+        });
+        instance = guard;
+        guard.reload();
+        guard.ensureDbLoaded();
+    }
+
+    /** Stops the DB executor and clears the singleton (module disable / reload). */
+    public static void shutdown() {
+        RedstoneGuard current = instance;
+        instance = null;
+        if (current != null) {
+            current.dbLoaded = false;
+            current.dbLoading = false;
+            if (current.dbExecutor != null) {
+                // Graceful: queued persist/delete writes finish on the daemon thread.
+                current.dbExecutor.shutdown();
+                current.dbExecutor = null;
+            }
+        }
     }
 
     public static RedstoneGuard getInstance() {
@@ -93,6 +137,13 @@ public final class RedstoneGuard {
         chunkIterationsLimit = Math.max(1, cfg.getInt("redstone_guard.chunk_iterations_limit", 100));
         autoUnblockAfterMs = Math.max(0L, cfg.getLong("redstone_guard.auto_unblock_after_seconds", 60L)) * 1000L;
         autoUnblockMaxMspt = cfg.getDouble("redstone_guard.auto_unblock_max_mspt", 40.0);
+        sustainSeconds = Math.max(0, cfg.getInt("redstone_guard.sustain_seconds", 5));
+
+        long cooldownMs = Math.max(0L, cfg.getLong("server_overload_warning.notify_cooldown_seconds", 30)) * 1000L;
+        ServerOverloadNotify.setCooldown(ServerOverloadNotify.Channel.REDSTONE, cooldownMs);
+        ServerOverloadNotify.setCooldown(ServerOverloadNotify.Channel.UNLOCK, cooldownMs);
+        OverloadMeter.reloadMetric();
+        blockSustain.reset();
     }
 
     public boolean isEnabled() {
@@ -129,13 +180,25 @@ public final class RedstoneGuard {
         return iterations > chunkIterationsLimit;
     }
 
+    private static boolean isStressTestActive() {
+        StressTestManager manager = StressTestManager.getInstance();
+        return manager != null && manager.isActive();
+    }
+
     /**
-     * Called once per tick: if MSPT is above the threshold — blocks the chunk with
-     * the most iterations forever. On the following ticks the cycle repeats until
-     * the load drops below the threshold.
+     * Called once per tick: auto-unblocks expired chunks when calm, and blocks
+     * the chunk with the most iterations once the overloaded state has been
+     * held for {@code sustain_seconds}. On the following ticks the cycle
+     * repeats until the load drops below the threshold.
      */
     public void tick() {
         if (!enabled) {
+            // Do not keep stale iteration counts (or a partial sustain timer)
+            // across a disable/enable cycle.
+            synchronized (currentTickCounts) {
+                currentTickCounts.clear();
+            }
+            blockSustain.reset();
             return;
         }
         ensureDbLoaded();
@@ -145,21 +208,21 @@ public final class RedstoneGuard {
             if (currentTickCounts.isEmpty()) {
                 snapshot = null;
             } else {
-                snapshot = new HashMap<>(currentTickCounts);
+                snapshot = new java.util.HashMap<>(currentTickCounts);
                 currentTickCounts.clear();
             }
         }
 
-        double mspt = plugin.getServer().getAverageTickTime();
+        double mspt = OverloadMeter.currentMspt();
 
         // Auto-unblock runs regardless of new redstone activity: a chunk with no
         // current iterations must still be released once its time is up.
         autoUnblockExpired(mspt);
 
-        if (snapshot == null || snapshot.isEmpty()) {
-            return;
-        }
-        if (mspt <= msptThreshold) {
+        boolean overloaded = mspt > msptThreshold && !isStressTestActive();
+        boolean sustained = blockSustain.check(overloaded, System.nanoTime(),
+                sustainSeconds * 1_000_000_000L);
+        if (!sustained || snapshot == null || snapshot.isEmpty()) {
             return;
         }
 
@@ -184,7 +247,7 @@ public final class RedstoneGuard {
         BlockedChunk blocked = new BlockedChunk(number, hottest, System.currentTimeMillis(), hottestIterations);
         blockedChunks.put(number, blocked);
         blockedKeys.add(hottest);
-        persistBlock(blocked); // 💾 to the DB
+        persistBlock(blocked); // 💾 async to the DB
         notifyChunkBlocked(mspt, hottest, number, hottestIterations);
         notifyPlayersInChunk(hottest, number); // 📣 to players inside the chunk
     }
@@ -195,15 +258,15 @@ public final class RedstoneGuard {
 
     /**
      * Releases blocked chunks whose auto-unblock timer has expired, but only
-     * while the server is calm (average MSPT not above {@code auto_unblock_max_mspt}).
-     * Called every tick before the block decision so the release does not
-     * depend on new redstone activity in the chunk.
+     * while the server is calm (MSPT not above {@code auto_unblock_max_mspt}).
+     * Runs every tick before the block decision so the release does not depend
+     * on new redstone activity in the chunk. Suspended during a stress test.
      */
     private void autoUnblockExpired(double mspt) {
         if (autoUnblockAfterMs <= 0L || blockedChunks.isEmpty()) {
             return;
         }
-        if (mspt > autoUnblockMaxMspt) {
+        if (mspt > autoUnblockMaxMspt || isStressTestActive()) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -221,7 +284,7 @@ public final class RedstoneGuard {
             BlockedChunk removed = blockedChunks.remove(bc.number());
             if (removed == null) continue;
             blockedKeys.remove(removed.key);
-            deleteBlock(bc.number()); // 💾 from the DB
+            deleteBlock(bc.number()); // 💾 async from the DB
             ConsoleLogger.info("[REDSTONE_GUARD] Chunk #" + bc.number() + " auto-unblocked after "
                     + (autoUnblockAfterMs / 1000L) + "s: " + removed.key
                     + " (MSPT=" + String.format("%.1f", mspt) + " <= " + autoUnblockMaxMspt + ")");
@@ -234,7 +297,7 @@ public final class RedstoneGuard {
         BlockedChunk removed = blockedChunks.remove(number);
         if (removed == null) return false;
         blockedKeys.remove(removed.key);
-        deleteBlock(number); // 💾 from the DB
+        deleteBlock(number); // 💾 async from the DB
         ConsoleLogger.info("[REDSTONE_GUARD] Chunk #" + number + " unblocked: " + removed.key);
         announceUnblocked(removed);
         return true;
@@ -242,11 +305,12 @@ public final class RedstoneGuard {
 
     /** Notifies staff that a chunk was released (manual force or auto-unblock). */
     private void announceUnblocked(BlockedChunk removed) {
-        ServerOverloadNotify.broadcast(MessageUtil.PREFIX + MessagesManager.getString(
-                "redstone_guard.chunk_unlocked",
-                "<white>Chunk </white><yellow>#%number%</yellow> <gray>(%chunk%) </gray><green>unblocked</green>")
-                .replace("%number%", String.valueOf(removed.number()))
-                .replace("%chunk%", removed.key.toString()));
+        ServerOverloadNotify.broadcast(ServerOverloadNotify.Channel.UNLOCK,
+                MessageUtil.PREFIX + MessagesManager.getString(
+                        "redstone_guard.chunk_unlocked",
+                        "<white>Chunk </white><yellow>#%number%</yellow> <gray>(%chunk%) </gray><green>unblocked</green>")
+                        .replace("%number%", String.valueOf(removed.number()))
+                        .replace("%chunk%", removed.key.toString()));
     }
 
     /** List of all blocked chunks (in numbering order). */
@@ -268,7 +332,7 @@ public final class RedstoneGuard {
         String msptText = String.format("%.1f", mspt);
         ConsoleLogger.log(
                 "<red>MSPT=" + msptText
-                        + " → BLOCKED CHUNK #" + number + " " + key + " FOREVER</red>"
+                        + " → BLOCKED CHUNK #" + number + " " + key + "</red>"
                         + " <gray>(iterations=" + iterations + ", limit " + chunkIterationsLimit + ")</gray>"
         );
 
@@ -276,14 +340,15 @@ public final class RedstoneGuard {
         String message = MessagesManager.getString(
                         "redstone_guard.chunk_blocked",
                         "<white>MSPT </white><red>%mspt%</red> <gray>→ </gray><red>Chunk blocked </red>"
-                                + "<yellow>#%number%</yellow> <gray>(%chunk%) </gray><red>forever</red>"
+                                + "<yellow>#%number%</yellow> <gray>(%chunk%)</gray>"
                                 + " <dark_gray>| /ui redstone unlock %number%</dark_gray>")
                 .replace("%mspt%", msptText)
                 .replace("%number%", String.valueOf(number))
                 .replace("%chunk%", key.toString())
                 .replace("%iterations%", String.valueOf(iterations))
                 .replace("%limit%", String.valueOf(chunkIterationsLimit));
-        ServerOverloadNotify.broadcast(MessageUtil.PREFIX + message);
+        ServerOverloadNotify.broadcast(ServerOverloadNotify.Channel.REDSTONE,
+                MessageUtil.PREFIX + message);
     }
 
     /**
@@ -306,80 +371,127 @@ public final class RedstoneGuard {
     }
 
     // =========================
-    // 💾 PERSISTENCE (plugin DB)
+    // 💾 PERSISTENCE (plugin DB, async)
     // =========================
 
     /**
-     * Loads blocked chunks from the DB (survive restarts). Safe to call
-     * before the DB is initialized — it will retry on the next tick.
+     * Schedules an async load of blocked chunks from the DB when connected.
+     * Never blocks the main thread; retries are backed off by
+     * {@link #DB_RETRY_DELAY_MS}, so an unavailable/unhealthy DB does not turn
+     * into a per-tick query storm while the server is overloaded.
      */
     private void ensureDbLoaded() {
-        if (dbLoaded) return;
-        if (!DatabaseManager.isConnected()) return; // DB not ready yet — retry later
-
-        blockedChunks.clear();
-        blockedKeys.clear();
-        int maxNumber = 0;
-
-        String sql = "SELECT block_number, world, chunk_x, chunk_z, blocked_at, iterations FROM " + DB_TABLE;
-        try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement st = con.prepareStatement(sql);
-             ResultSet rs = st.executeQuery()) {
-
-            while (rs.next()) {
-                int number = rs.getInt("block_number");
-                ChunkKey key = new ChunkKey(
-                        rs.getString("world"),
-                        rs.getInt("chunk_x"),
-                        rs.getInt("chunk_z")
-                );
-                long blockedAt = rs.getLong("blocked_at");
-                int iterations = rs.getInt("iterations");
-
-                blockedChunks.put(number, new BlockedChunk(number, key, blockedAt, iterations));
-                blockedKeys.add(key);
-                if (number > maxNumber) maxNumber = number;
-            }
-            nextBlockNumber = maxNumber + 1;
-            dbLoaded = true;
-
-            ConsoleLogger.info("[REDSTONE_GUARD] Loaded " + blockedChunks.size()
-                    + " blocked chunk(s) from DB (next #" + nextBlockNumber + ")");
-
-        } catch (Exception e) {
-            ConsoleLogger.warn("[REDSTONE_GUARD] Failed to load blocked chunks from DB: " + e.getMessage());
+        if (dbLoaded || dbLoading) return;
+        long now = System.currentTimeMillis();
+        if (now < nextDbRetryAtMs) return;
+        if (!DatabaseManager.isConnected()) {
+            nextDbRetryAtMs = now + DB_RETRY_DELAY_MS;
+            return;
         }
+        ExecutorService executor = dbExecutor;
+        if (executor == null || executor.isShutdown()) return;
+
+        dbLoading = true;
+        executor.execute(() -> {
+            List<BlockedChunk> loaded = new ArrayList<>();
+            boolean ok = false;
+            String sql = "SELECT block_number, world, chunk_x, chunk_z, blocked_at, iterations FROM " + DB_TABLE;
+            try (Connection con = DatabaseManager.getConnection();
+                 PreparedStatement st = con.prepareStatement(sql);
+                 ResultSet rs = st.executeQuery()) {
+                while (rs.next()) {
+                    int number = rs.getInt("block_number");
+                    ChunkKey key = new ChunkKey(
+                            rs.getString("world"),
+                            rs.getInt("chunk_x"),
+                            rs.getInt("chunk_z")
+                    );
+                    loaded.add(new BlockedChunk(number, key,
+                            rs.getLong("blocked_at"), rs.getInt("iterations")));
+                }
+                ok = true;
+            } catch (Exception e) {
+                ConsoleLogger.warn("[REDSTONE_GUARD] Failed to load blocked chunks from DB: " + e.getMessage());
+            }
+            final boolean success = ok;
+            BukkitSchedulerBridge.runSync(plugin, () -> onDbLoaded(success, loaded));
+        });
     }
 
-    /** Saves a block to the DB. */
+    /** Main-thread continuation of the async DB load. */
+    private void onDbLoaded(boolean success, List<BlockedChunk> loaded) {
+        dbLoading = false;
+        if (instance != this) return;
+        if (!success) {
+            nextDbRetryAtMs = System.currentTimeMillis() + DB_RETRY_DELAY_MS;
+            return;
+        }
+        int maxNumber = 0;
+        for (BlockedChunk bc : loaded) {
+            // Merge instead of replacing: a chunk blocked while the async load
+            // was in flight must not be lost.
+            if (!blockedKeys.contains(bc.key())) {
+                blockedChunks.put(bc.number(), bc);
+                blockedKeys.add(bc.key());
+            }
+            if (bc.number() > maxNumber) maxNumber = bc.number();
+        }
+        nextBlockNumber = Math.max(nextBlockNumber, maxNumber + 1);
+        dbLoaded = true;
+        ConsoleLogger.info("[REDSTONE_GUARD] Loaded " + blockedChunks.size()
+                + " blocked chunk(s) from DB (next #" + nextBlockNumber + ")");
+    }
+
+    /** Saves a block to the DB asynchronously (ordering preserved by the single-thread executor). */
     private void persistBlock(BlockedChunk bc) {
         if (!DatabaseManager.isConnected()) return;
-        String sql = "INSERT OR REPLACE INTO " + DB_TABLE
-                + " (block_number, world, chunk_x, chunk_z, blocked_at, iterations) VALUES (?, ?, ?, ?, ?, ?)";
-        try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement st = con.prepareStatement(sql)) {
-            st.setInt(1, bc.number());
-            st.setString(2, bc.key().world());
-            st.setInt(3, bc.key().x());
-            st.setInt(4, bc.key().z());
-            st.setLong(5, bc.blockedAtMs());
-            st.setInt(6, bc.iterations());
-            st.executeUpdate();
-        } catch (Exception e) {
-            ConsoleLogger.warn("[REDSTONE_GUARD] Failed to save block #" + bc.number() + " to DB: " + e.getMessage());
-        }
+        ExecutorService executor = dbExecutor;
+        if (executor == null || executor.isShutdown()) return;
+        executor.execute(() -> {
+            String sql = "INSERT OR REPLACE INTO " + DB_TABLE
+                    + " (block_number, world, chunk_x, chunk_z, blocked_at, iterations) VALUES (?, ?, ?, ?, ?, ?)";
+            try (Connection con = DatabaseManager.getConnection();
+                 PreparedStatement st = con.prepareStatement(sql)) {
+                st.setInt(1, bc.number());
+                st.setString(2, bc.key().world());
+                st.setInt(3, bc.key().x());
+                st.setInt(4, bc.key().z());
+                st.setLong(5, bc.blockedAtMs());
+                st.setInt(6, bc.iterations());
+                st.executeUpdate();
+            } catch (Exception e) {
+                ConsoleLogger.warn("[REDSTONE_GUARD] Failed to save block #" + bc.number()
+                        + " to DB: " + e.getMessage());
+            }
+        });
     }
 
-    /** Removes a block from the DB on unlock. */
+    /** Removes a block from the DB asynchronously. */
     private void deleteBlock(int number) {
         if (!DatabaseManager.isConnected()) return;
-        String sql = "DELETE FROM " + DB_TABLE + " WHERE block_number = ?";
-        try (Connection con = DatabaseManager.getConnection();
-             PreparedStatement st = con.prepareStatement(sql)) {
-            st.setInt(1, number);
-            st.executeUpdate();
-        } catch (Exception e) {
-            ConsoleLogger.warn("[REDSTONE_GUARD] Failed to delete block #" + number + " from DB: " + e.getMessage());
+        ExecutorService executor = dbExecutor;
+        if (executor == null || executor.isShutdown()) return;
+        executor.execute(() -> {
+            String sql = "DELETE FROM " + DB_TABLE + " WHERE block_number = ?";
+            try (Connection con = DatabaseManager.getConnection();
+                 PreparedStatement st = con.prepareStatement(sql)) {
+                st.setInt(1, number);
+                st.executeUpdate();
+            } catch (Exception e) {
+                ConsoleLogger.warn("[REDSTONE_GUARD] Failed to delete block #" + number
+                        + " from DB: " + e.getMessage());
+            }
+        });
+    }
+
+    /** Tiny indirection so the DB callback uses the scheduler without importing Bukkit in tests. */
+    private static final class BukkitSchedulerBridge {
+        private static void runSync(Main plugin, Runnable task) {
+            try {
+                org.bukkit.Bukkit.getScheduler().runTask(plugin, task);
+            } catch (Exception ignored) {
+                // Plugin already disabled — drop the callback.
+            }
         }
     }
 

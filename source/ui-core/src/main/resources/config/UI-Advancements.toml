@@ -192,6 +192,12 @@ enabled = true
 [advancements.server_overload]
 # Default: true
 enabled = true
+# MSPT threshold (ms, 5-second average) that counts as overloaded.
+# Default: 50.0
+threshold_mspt = 50.0
+# Continuous overload time (seconds) before the achievement is awarded.
+# Default: 5
+sustain_seconds = 5
 
 # "Halt the plugin" — the plugin is shut down.
 [advancements.halt_the_plugin]

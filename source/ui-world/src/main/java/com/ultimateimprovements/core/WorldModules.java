@@ -166,6 +166,11 @@ public final class WorldModules {
             protected void onInit(JavaPlugin plugin) throws Exception {
                 OutOfMemoryListener.register((Main) plugin);
             }
+
+            @Override
+            protected void onDisable(JavaPlugin plugin) {
+                OutOfMemoryListener.unregister();
+            }
         });
 
         // The server has not responding!
@@ -173,6 +178,11 @@ public final class WorldModules {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
                 ServerFreezeListener.register((Main) plugin);
+            }
+
+            @Override
+            protected void onDisable(JavaPlugin plugin) {
+                ServerFreezeListener.unregister();
             }
         });
 

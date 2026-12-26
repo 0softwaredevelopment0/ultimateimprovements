@@ -2,6 +2,7 @@ package com.ultimateimprovements.server;
 
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.mechanics.benchmark.StressTestManager;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
 import org.bukkit.Bukkit;
@@ -31,13 +32,17 @@ import java.util.stream.Collectors;
  *   <li>at least one chunk in the configured worlds has strictly more than
  *       {@code chunk_entity_limit} non-player entities (default 500).</li>
  * </ul>
- * When both conditions are met the server waits {@code start_delay_seconds}
- * (default 5 s) before acting; if they stop being met during that wait the
- * countdown is cancelled. The procedure then works in steps separated by
- * {@code delay_ticks} (default 20 ticks): each step takes the chunk with the
- * most entities and removes every entity of the most common non-player type
- * in that chunk. The procedure ends as soon as the conditions are no longer
- * met.
+ * When both conditions are met the server waits for the longer of
+ * {@code sustain_seconds} (default 5 s, the shared sustain-window model) and
+ * {@code start_delay_seconds} (default 5 s) before acting; if they stop being
+ * met during that wait the countdown is cancelled. The procedure then works in
+ * steps separated by {@code delay_ticks} (default 20 ticks): each step takes
+ * the chunk with the most entities and removes every entity of the most common
+ * non-player type in that chunk. The procedure ends as soon as the conditions
+ * are no longer met. Everything is suspended while a stress test is running
+ * (the benchmark is the load source, not the players' entities).
+ * <p>
+ * MSPT comes from the shared {@link OverloadMeter} (5-second average by default).
  */
 public class EmergencyEntitiesKill extends BukkitRunnable {
 
@@ -49,6 +54,7 @@ public class EmergencyEntitiesKill extends BukkitRunnable {
     private int chunkEntityLimit = 500;
     private int delayTicks = 20;
     private int startDelaySeconds = 5;
+    private int sustainSeconds = 5;
     private Set<String> killWorlds = null;
     private boolean logEnabled = true;
     private boolean broadcastToAll = false;
@@ -83,6 +89,7 @@ public class EmergencyEntitiesKill extends BukkitRunnable {
         chunkEntityLimit = Math.max(1, cfg.getInt("emergency_entity_kill.chunk_entity_limit", 500));
         delayTicks = Math.max(1, cfg.getInt("emergency_entity_kill.delay_ticks", 20));
         startDelaySeconds = Math.max(0, cfg.getInt("emergency_entity_kill.start_delay_seconds", 5));
+        sustainSeconds = Math.max(0, cfg.getInt("emergency_entity_kill.sustain_seconds", 5));
         List<String> worlds = cfg.getStringList("emergency_entity_kill.kill_worlds");
         if (worlds.isEmpty()) {
             killWorlds = null;
@@ -94,6 +101,8 @@ public class EmergencyEntitiesKill extends BukkitRunnable {
         logEnabled = cfg.getBoolean("emergency_entity_kill.log", true);
         broadcastToAll = cfg.getBoolean("emergency_entity_kill.broadcast_to_all", false);
         cooldownMs = cfg.getLong("emergency_entity_kill.notification_cooldown_ms", 30_000L);
+        ServerOverloadNotify.setCooldown(ServerOverloadNotify.Channel.ENTITY_KILL, cooldownMs);
+        OverloadMeter.reloadMetric();
     }
 
     private static final class ChunkCount {
@@ -145,7 +154,7 @@ public class EmergencyEntitiesKill extends BukkitRunnable {
         if (tickCounter - lastCheckTick >= CHECK_INTERVAL_TICKS) {
             lastCheckTick = tickCounter;
             if (conditionsMet()) {
-                int wait = startDelaySeconds * 20;
+                int wait = Math.max(startDelaySeconds, sustainSeconds) * 20;
                 if (wait <= 0) {
                     startProcedure();
                 } else {
@@ -174,9 +183,15 @@ public class EmergencyEntitiesKill extends BukkitRunnable {
         waitTicksLeft = 0;
     }
 
+    private static boolean isStressTestActive() {
+        StressTestManager manager = StressTestManager.getInstance();
+        return manager != null && manager.isActive();
+    }
+
     /** Both trigger conditions: MSPT strictly above the threshold and some chunk above the entity limit. */
     private boolean conditionsMet() {
-        double mspt = Bukkit.getServer().getAverageTickTime();
+        if (isStressTestActive()) return false;
+        double mspt = OverloadMeter.currentMspt();
         if (!(mspt > msptThreshold)) return false;
         return !findOverloadedChunks().isEmpty();
     }
@@ -228,7 +243,11 @@ public class EmergencyEntitiesKill extends BukkitRunnable {
 
     /** One cleanup step: most populated overloaded chunk, most common non-player type in it. */
     private void performProcedureStep() {
-        double mspt = Bukkit.getServer().getAverageTickTime();
+        if (isStressTestActive()) {
+            endProcedure();
+            return;
+        }
+        double mspt = OverloadMeter.currentMspt();
         if (!(mspt > msptThreshold)) {
             endProcedure();
             return;
@@ -294,10 +313,9 @@ public class EmergencyEntitiesKill extends BukkitRunnable {
                 .replace("%mspt%", String.format("%.1f", mspt));
 
         if (broadcastToAll) {
-            ServerOverloadNotify.broadcastAll(message, cooldownMs);
+            ServerOverloadNotify.broadcastAll(ServerOverloadNotify.Channel.ENTITY_KILL, message, cooldownMs);
         } else {
-            ServerOverloadNotify.setCooldownMs(cooldownMs);
-            ServerOverloadNotify.broadcast(message);
+            ServerOverloadNotify.broadcast(ServerOverloadNotify.Channel.ENTITY_KILL, message, cooldownMs);
         }
     }
 }

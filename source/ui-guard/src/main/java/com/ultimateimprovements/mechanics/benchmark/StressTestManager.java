@@ -3,6 +3,9 @@ package com.ultimateimprovements.mechanics.benchmark;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.core.UIGuard;
+import com.ultimateimprovements.database.StateStore;
+import com.ultimateimprovements.server.OverloadMeter;
+import com.ultimateimprovements.server.SustainWindow;
 import com.ultimateimprovements.util.AlertBroadcast;
 import com.ultimateimprovements.util.ConsoleLogger;
 import com.ultimateimprovements.util.MessageUtil;
@@ -11,7 +14,9 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -23,20 +28,28 @@ import java.util.Locale;
 /**
  * StressTestManager — the engine behind {@code /ui stresstest start|stop}.
  * <p>
- * A run has two phases:
+ * A run has these phases:
  * <ul>
  *   <li><b>WARMUP</b> ({@code stresstest.warmup_seconds}) — the load generator
- *       is prepared but not ticking yet; MSPT/TPS/RAM samples taken here form
- *       the baseline the report is compared against;</li>
+ *       is validated but not ticking yet and has NOT modified the world;
+ *       MSPT/TPS/RAM samples taken here form the baseline;</li>
  *   <li><b>RUNNING</b> — a 1-tick repeating task drives
  *       {@link StressLoad#tick()} every {@code stresstest.interval_ticks} and
- *       samples the server every second until the run is stopped by the
- *       command, by {@code stresstest.max_duration_seconds} or by a reload /
- *       shutdown.</li>
+ *       samples the server every second. The run stops on the command, on
+ *       {@code stresstest.max_duration_seconds}, when the server stays above
+ *       {@code stresstest.abort_mspt} for {@code stresstest.abort_after_seconds}
+ *       (reason {@code overload}), on a generator error, or on reload/shutdown;</li>
+ *   <li><b>STOPPING</b> — cleanup runs in per-tick slices
+ *       ({@link StressLoad#stopSlice(int)}, budget from
+ *       {@code stresstest.cleanup_blocks_per_tick} /
+ *       {@code cleanup_entities_per_tick} / {@code cleanup_chunks_per_tick})
+ *       and the report is delivered when cleanup finishes. Module disable /
+ *       plugin shutdown uses the immediate synchronous fallback.</li>
  * </ul>
- * Everything the load generators touch (spawned entities, block snapshots,
- * chunk tickets) is released by {@link StressLoad#stop()}, which is always
- * called — on an explicit stop, on a timeout, on an error and on disable.
+ * Starting is refused while the server is already overloaded
+ * ({@code stresstest.refuse_when_overloaded}, MSPT above
+ * {@code server_overload_warning.high_mspt}). All overload decisions use the
+ * shared {@link OverloadMeter}.
  */
 public final class StressTestManager {
 
@@ -49,9 +62,11 @@ public final class StressTestManager {
         MANUAL("manual"),
         /** {@code stresstest.max_duration_seconds} elapsed */
         DURATION("duration"),
+        /** Server stayed above {@code stresstest.abort_mspt} for {@code abort_after_seconds} */
+        OVERLOAD("overload"),
         /** Plugin/module disabled (server shutdown, {@code /ui reload}) */
         DISABLE("disable"),
-        /** The load generator threw */
+        /** The load generator threw or failed to prepare */
         ERROR("error");
 
         private final String id;
@@ -65,7 +80,7 @@ public final class StressTestManager {
         }
     }
 
-    private enum Phase { IDLE, WARMUP, RUNNING }
+    private enum Phase { IDLE, WARMUP, RUNNING, STOPPING }
 
     /** One per-second server sample. */
     private record Sample(double mspt, double tps, double ram, int entities) {}
@@ -87,8 +102,23 @@ public final class StressTestManager {
     private long runStartedAt;
     private long loadStartedAt;
 
+    // Overload circuit breaker (RUNNING).
+    private double abortMspt;
+    private int abortAfterSeconds;
+    private final SustainWindow abortSustain = new SustainWindow();
+
+    // STOPPING-phase bookkeeping.
+    private Reason stopReason;
+    private boolean stopConsoleOnly;
+    private CommandSender stopExtra;
+    private int stopEndEntities;
+    private long stopWork;
+    private int stopBudget;
+
     private final List<Sample> baseline = new ArrayList<>();
     private final List<Sample> running = new ArrayList<>();
+
+    private static BukkitTask leftoverTask;
 
     private StressTestManager() {}
 
@@ -98,6 +128,7 @@ public final class StressTestManager {
 
     /** Called by the {@code StressTest} module on init. */
     public static void init() {
+        cancelLeftoverSweep();
         instance = new StressTestManager();
         instance.scheduleLeftoverSweep();
     }
@@ -106,12 +137,17 @@ public final class StressTestManager {
         return instance;
     }
 
-    /** Called by the {@code StressTest} module on disable/reload. */
+    /**
+     * Called by the {@code StressTest} module on disable/reload. Stops an active
+     * run and performs the cleanup synchronously (the plugin may be going away,
+     * so the sliced STOPPING phase cannot be relied on).
+     */
     public static void shutdown() {
+        cancelLeftoverSweep();
         StressTestManager current = instance;
         instance = null;
         if (current != null) {
-            current.finish(Reason.DISABLE, true, null);
+            current.forceStopImmediate();
         }
     }
 
@@ -119,17 +155,17 @@ public final class StressTestManager {
     // PUBLIC API
     // ============================================================
 
-    /** @return true while a run is in the warmup or running phase */
+    /** @return true while a run is warming up, running or stopping */
     public boolean isActive() {
         return phase != Phase.IDLE;
     }
 
     /**
-     * Starts a new run: prepares the load generator, collects the baseline
+     * Starts a new run: validates the load generator, collects the baseline
      * during the warmup and then starts producing load.
      *
-     * @return true when the run was accepted (already-running/failed starts
-     *         report their own message to the sender)
+     * @return true when the run was accepted (already-running/refused/failed
+     *         starts report their own message to the sender)
      */
     public boolean start(CommandSender sender, StressTestType newType, StressPower newPower) {
         if (phase != Phase.IDLE) {
@@ -139,6 +175,20 @@ public final class StressTestManager {
                             + "<white>/ui stresstest stop</white>",
                     "%type%", typeId(), "%power%", powerId());
             return false;
+        }
+
+        FileConfiguration cfg = cfg();
+        if (cfg.getBoolean("stresstest.refuse_when_overloaded", true)) {
+            double current = OverloadMeter.currentMspt();
+            double high = cfg.getDouble("server_overload_warning.high_mspt", 40.0);
+            if (current > high) {
+                send(sender, "stresstest.refused_overloaded",
+                        "<red>❌</red> <white>Stress test refused: the server is already overloaded</white>"
+                                + " <gray>(MSPT %mspt% &gt; %limit%)</gray>",
+                        "%mspt%", String.format(Locale.ROOT, "%.1f", current),
+                        "%limit%", String.format(Locale.ROOT, "%.1f", high));
+                return false;
+            }
         }
 
         Location newAnchor = resolveAnchor(sender);
@@ -154,6 +204,7 @@ public final class StressTestManager {
                 : newType == StressTestType.CHUNK ? new ChunkLoad(newPower)
                 : new SelectorLoad(newPower);
         try {
+            // Validation only — the generator must not touch the world until begin().
             newLoad.start(newAnchor);
         } catch (Throwable t) {
             try {
@@ -169,7 +220,6 @@ public final class StressTestManager {
             return false;
         }
 
-        FileConfiguration cfg = cfg();
         this.type = newType;
         this.power = newPower;
         this.load = newLoad;
@@ -180,9 +230,15 @@ public final class StressTestManager {
         this.intervalTicks = clamp(cfg.getInt("stresstest.interval_ticks", 1), 1, 20);
         int warmupSeconds = clamp(cfg.getInt("stresstest.warmup_seconds", 3), 0, 60);
         this.warmupLeft = warmupSeconds * 20;
-        this.maxDurationMillis = clamp(cfg.getInt("stresstest.max_duration_seconds", 300), 0, 86400) * 1000L;
+        this.maxDurationMillis = clamp(cfg.getInt("stresstest.max_duration_seconds", 300), 1, 86400) * 1000L;
+        this.abortMspt = Math.max(0.0D, cfg.getDouble("stresstest.abort_mspt", 100.0));
+        this.abortAfterSeconds = clamp(cfg.getInt("stresstest.abort_after_seconds", 5), 1, 300);
+        this.abortSustain.reset();
         this.baseline.clear();
         this.running.clear();
+        this.stopReason = null;
+        this.stopExtra = null;
+        this.stopConsoleOnly = false;
 
         JavaPlugin plugin = ownerPlugin();
         if (plugin == null) {
@@ -233,7 +289,8 @@ public final class StressTestManager {
 
     /**
      * Stops the active run and reports the outcome to the original initiator
-     * and to {@code caller} (when it is a different sender).
+     * and to {@code caller} (when it is a different sender). Cleanup is tick-
+     * sliced; the report arrives once the cleanup is complete.
      */
     public void stop(CommandSender caller) {
         finish(Reason.MANUAL, false, caller);
@@ -259,6 +316,29 @@ public final class StressTestManager {
             return;
         }
         tickCounter++;
+
+        if (phase == Phase.STOPPING) {
+            StressLoad currentLoad = load;
+            if (currentLoad == null || currentLoad.isStopped()) {
+                finalizeStopped();
+                return;
+            }
+            try {
+                currentLoad.stopSlice(stopBudget);
+            } catch (Throwable t) {
+                ConsoleLogger.error(LOG_PREFIX + "Cleanup slice failed: " + t);
+                try {
+                    currentLoad.stop();
+                } catch (Throwable ignored) {
+                    // Fall through to the report; nothing more can be done.
+                }
+            }
+            if (currentLoad.isStopped()) {
+                finalizeStopped();
+            }
+            return;
+        }
+
         if (tickCounter % 20 == 0) {
             sample();
         }
@@ -270,7 +350,15 @@ public final class StressTestManager {
             return;
         }
 
-        if (intervalTicks <= 1 || tickCounter % intervalTicks == 0) {
+        // RUNNING
+        String failure = load.failure();
+        if (failure != null) {
+            ConsoleLogger.error(LOG_PREFIX + "Load preparation failed: " + failure);
+            finish(Reason.ERROR, false, null);
+            return;
+        }
+
+        if (load.isReady() && (intervalTicks <= 1 || tickCounter % intervalTicks == 0)) {
             try {
                 load.tick();
             } catch (Throwable t) {
@@ -281,16 +369,42 @@ public final class StressTestManager {
             }
         }
 
+        // Circuit breaker: stop when the server stays overloaded.
+        if (abortMspt > 0.0D) {
+            boolean condition = OverloadMeter.currentMspt() >= abortMspt;
+            if (abortSustain.check(condition, System.nanoTime(),
+                    abortAfterSeconds * 1_000_000_000L)) {
+                ConsoleLogger.warn(LOG_PREFIX + "Auto-stopped: server overloaded (MSPT >= "
+                        + abortMspt + " ms for " + abortAfterSeconds + "s).");
+                finish(Reason.OVERLOAD, false, null);
+                return;
+            }
+        }
+
         if (maxDurationMillis > 0 && System.currentTimeMillis() - loadStartedAt >= maxDurationMillis) {
             ConsoleLogger.warn(LOG_PREFIX + "Auto-stopped after reaching stresstest.max_duration_seconds.");
             finish(Reason.DURATION, false, null);
         }
     }
 
-    /** Warmup is over — the load generator starts producing work. */
+    /** Warmup is over — the load generator starts producing/preparing work. */
     private void beginLoad() {
         phase = Phase.RUNNING;
         loadStartedAt = System.currentTimeMillis();
+        abortSustain.reset();
+        try {
+            load.begin();
+        } catch (Throwable t) {
+            ConsoleLogger.error(LOG_PREFIX + "Load begin failed: " + t);
+            finish(Reason.ERROR, false, null);
+            return;
+        }
+        String failure = load.failure();
+        if (failure != null) {
+            ConsoleLogger.error(LOG_PREFIX + "Load preparation failed: " + failure);
+            finish(Reason.ERROR, false, null);
+            return;
+        }
         send(initiator, "stresstest.started",
                 "<green>🔥</green> <white>Stress test </white><yellow>%type% / %power%"
                         + "</white> <green>is producing load</green><gray> — stop it with </gray>"
@@ -317,26 +431,16 @@ public final class StressTestManager {
     // ============================================================
 
     /**
-     * Ends the current run: cancels the task, stops the generator (restoring
-     * every world change) and reports the benchmark result.
-     *
-     * @param consoleOnly when true the report is only written to the console
-     *                    (used for shutdown/reload, when the initiator may be gone)
-     * @param extra       an additional sender that gets the report too (e.g. a
-     *                    second admin who ran {@code /ui stresstest stop});
-     *                    skipped when it is the initiator itself or null
+     * Starts stopping the current run: captures the final sample, the entity
+     * count and the work counter BEFORE cleanup, then lets the next ticks run
+     * the sliced cleanup ({@link #onTick()} STOPPING branch) and deliver the
+     * report when done.
      */
     private void finish(Reason reason, boolean consoleOnly, CommandSender extra) {
-        if (phase == Phase.IDLE) {
+        if (phase == Phase.IDLE || phase == Phase.STOPPING) {
             return;
         }
         Phase endedPhase = phase;
-        phase = Phase.IDLE;
-
-        if (task != null) {
-            task.cancel();
-            task = null;
-        }
         if (endedPhase == Phase.RUNNING) {
             sample();
         }
@@ -344,15 +448,34 @@ public final class StressTestManager {
         // entities, otherwise the report's "Entities" column is meaningless.
         int endEntities = countEntities();
 
-        StressLoad finished = load;
-        load = null;
+        StressLoad finishing = load;
         long work = 0;
-        if (finished != null) {
+        if (finishing != null) {
             try {
-                work = finished.work();
+                work = finishing.work();
             } catch (Throwable ignored) {
                 // A broken counter must not hide the cleanup below.
             }
+        }
+
+        stopReason = reason;
+        stopConsoleOnly = consoleOnly;
+        stopExtra = extra;
+        stopEndEntities = endEntities;
+        stopWork = work;
+        stopBudget = cleanupBudgetFor(type);
+        phase = Phase.STOPPING;
+
+        if (finishing == null || finishing.isStopped()) {
+            finalizeStopped();
+        }
+    }
+
+    /** Called once the generator's sliced cleanup reports {@link StressLoad#isStopped()} */
+    private void finalizeStopped() {
+        StressLoad finished = load;
+        load = null;
+        if (finished != null && !finished.isStopped()) {
             try {
                 finished.stop();
             } catch (Throwable t) {
@@ -361,40 +484,85 @@ public final class StressTestManager {
         }
 
         boolean reportEnabled = cfg().getBoolean("stresstest.log_report", true);
-        List<String> lines = buildReport(reason, work, endEntities);
+        List<String> lines = buildReport(stopReason == null ? Reason.MANUAL : stopReason,
+                stopWork, stopEndEntities);
         if (reportEnabled) {
             for (String line : lines) {
                 ConsoleLogger.info(LOG_PREFIX + stripMini(line));
             }
         }
-        if (!consoleOnly) {
+        if (!stopConsoleOnly) {
             deliverReport(initiator, lines);
-            if (extra != null && extra != initiator) {
-                deliverReport(extra, lines);
+            if (stopExtra != null && stopExtra != initiator) {
+                deliverReport(stopExtra, lines);
             }
         }
-
-        phase = Phase.IDLE;
-        type = null;
-        power = null;
-        initiator = null;
-        anchor = null;
-        warmupLeft = 0;
-        intervalTicks = 1;
-        maxDurationMillis = 0;
-        runStartedAt = 0L;
-        loadStartedAt = 0L;
-        baseline.clear();
-        running.clear();
+        resetRunState();
     }
 
-    /** Rolls every run field back after a start that never began ticking. */
-    private void resetAfterFailedStart() {
-        phase = Phase.IDLE;
-        task = null;
+    /**
+     * Immediate synchronous stop (module disable / plugin shutdown): cancels
+     * the task, runs the full cleanup right now and writes the report to the
+     * console only.
+     */
+    private void forceStopImmediate() {
+        if (phase == Phase.IDLE) {
+            resetRunState();
+            return;
+        }
+        Phase endedPhase = phase;
+        if (endedPhase == Phase.RUNNING) {
+            try {
+                sample();
+            } catch (Throwable ignored) {
+                // Reporting only.
+            }
+        }
+        int endEntities = 0;
+        try {
+            endEntities = endEntitiesForReport();
+        } catch (Throwable ignored) {
+            // Reporting only.
+        }
+        StressLoad finishing = load;
         load = null;
+        long work = 0;
+        if (finishing != null) {
+            try {
+                work = finishing.work();
+            } catch (Throwable ignored) {
+                // Reporting only.
+            }
+            try {
+                finishing.stop();
+            } catch (Throwable t) {
+                ConsoleLogger.error(LOG_PREFIX + "Cleanup failed: " + t);
+            }
+        }
+        List<String> lines = buildReport(Reason.DISABLE, work, endEntities);
+        if (cfg().getBoolean("stresstest.log_report", true)) {
+            for (String line : lines) {
+                ConsoleLogger.info(LOG_PREFIX + stripMini(line));
+            }
+        }
+        resetRunState();
+    }
+
+    /** Counts entities but tolerates a half-disabled server. */
+    private static int endEntitiesForReport() {
+        return countEntities();
+    }
+
+    /** Resets every per-run field and cancels the task. */
+    private void resetRunState() {
+        if (task != null) {
+            task.cancel();
+            task = null;
+        }
+        phase = Phase.IDLE;
         type = null;
         power = null;
+        load = null;
         initiator = null;
         anchor = null;
         tickCounter = 0;
@@ -403,8 +571,34 @@ public final class StressTestManager {
         maxDurationMillis = 0;
         runStartedAt = 0L;
         loadStartedAt = 0L;
+        abortMspt = 0.0D;
+        abortAfterSeconds = 1;
+        abortSustain.reset();
+        stopReason = null;
+        stopConsoleOnly = false;
+        stopExtra = null;
+        stopEndEntities = 0;
+        stopWork = 0;
+        stopBudget = 1;
         baseline.clear();
         running.clear();
+    }
+
+    /** Rolls every run field back after a start that never began ticking. */
+    private void resetAfterFailedStart() {
+        resetRunState();
+    }
+
+    /** Cleanup work units allowed per tick while STOPPING for the given generator. */
+    private static int cleanupBudgetFor(StressTestType type) {
+        if (type == null) return 64;
+        FileConfiguration cfg = cfg();
+        return switch (type) {
+            case BLOCK -> Math.max(1, cfg.getInt("stresstest.cleanup_blocks_per_tick", 128));
+            case ENTITY -> Math.max(1, cfg.getInt("stresstest.cleanup_entities_per_tick", 128));
+            case CHUNK -> Math.max(1, cfg.getInt("stresstest.cleanup_chunks_per_tick", 8));
+            case SELECTOR -> Integer.MAX_VALUE;
+        };
     }
 
     /** Sends the report lines to one recipient, tolerating a gone recipient. */
@@ -594,28 +788,119 @@ public final class StressTestManager {
         return input.replaceAll("<[^>]*>", "");
     }
 
-    /**
-     * Sweeps leftovers of a killed run a couple of seconds after startup:
-     * stress-test entities (PDC-marked) and the block-test region snapshot
-     * (DB record) can only exist when a previous run was killed before
-     * {@code stop()} could run (crash, {@code kill -9}).
-     */
+    // ============================================================
+    // LEFTOVER SWEEP (startup, after a crashed run)
+    // ============================================================
+
     private void scheduleLeftoverSweep() {
         JavaPlugin plugin = ownerPlugin();
-        if (plugin == null) {
-            return;
+        if (plugin == null) return;
+        if (!cfg().getBoolean("stresstest.enabled", true)) {
+            return; // disabled feature: do not touch anything at startup
         }
+        final int blockBudget = Math.max(1, cfg().getInt("stresstest.cleanup_blocks_per_tick", 128));
+        final int entityBudget = Math.max(1, cfg().getInt("stresstest.cleanup_entities_per_tick", 128));
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             StressTestManager current = instance;
-            if (current == null || current.isActive()) {
-                return;
-            }
-            int removed = EntityLoad.sweepAllWorlds();
-            if (removed > 0) {
-                ConsoleLogger.info(LOG_PREFIX + "Removed " + removed
-                        + " leftover stress-test entity(ies) from a previous run.");
-            }
-            BlockLoad.restoreLeftoverRegion();
+            if (current == null || current.isActive()) return;
+            // Read the leftover block record asynchronously, then run the sweep
+            // in per-tick slices.
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                String record;
+                try {
+                    record = StateStore.get("stresstest", "block_region");
+                } catch (Throwable t) {
+                    ConsoleLogger.warn(LOG_PREFIX + "Could not read the leftover block-region record: " + t);
+                    record = null;
+                }
+                final String payload = record;
+                try {
+                    Bukkit.getScheduler().runTask(plugin, () ->
+                            runLeftoverSweep(plugin, payload, entityBudget, blockBudget));
+                } catch (Throwable ignored) {
+                    // Plugin disabled before the sweep could start.
+                }
+            });
         }, 40L);
+    }
+
+    private void runLeftoverSweep(JavaPlugin plugin, String blockRecord,
+                                  int entityBudget, int blockBudget) {
+        if (instance == null || instance.isActive()) return;
+        if (!plugin.isEnabled()) return;
+
+        BukkitRunnable sweep = new BukkitRunnable() {
+            private final List<World> worlds = new ArrayList<>(Bukkit.getWorlds());
+            private int worldIndex = 0;
+            private List<Entity> pendingEntities = null;
+            private int entityIndex = 0;
+            private int removed = 0;
+            private boolean entitiesDone = false;
+            private boolean restorePrepared = false;
+            private BlockLoad.LeftoverRestore restore;
+
+            @Override
+            public void run() {
+                if (instance == null) {
+                    cancel();
+                    return;
+                }
+                if (!entitiesDone) {
+                    int budget = entityBudget;
+                    while (budget > 0 && !entitiesDone) {
+                        if (pendingEntities == null || entityIndex >= pendingEntities.size()) {
+                            if (worldIndex >= worlds.size()) {
+                                entitiesDone = true;
+                                break;
+                            }
+                            World world = worlds.get(worldIndex++);
+                            pendingEntities = new ArrayList<>(world.getEntities());
+                            entityIndex = 0;
+                        }
+                        while (budget > 0 && entityIndex < pendingEntities.size()) {
+                            Entity entity = pendingEntities.get(entityIndex++);
+                            budget--;
+                            try {
+                                if (entity.getPersistentDataContainer().has(EntityLoad.MARKER,
+                                        PersistentDataType.BYTE)) {
+                                    entity.remove();
+                                    removed++;
+                                }
+                            } catch (Throwable ignored) {
+                                // Exotic entity implementations may not expose a PDC.
+                            }
+                        }
+                    }
+                    if (removed > 0 && entitiesDone) {
+                        ConsoleLogger.info(LOG_PREFIX + "Removed " + removed
+                                + " leftover stress-test entity(ies) from a previous run.");
+                    }
+                }
+
+                if (entitiesDone && !restorePrepared) {
+                    restorePrepared = true;
+                    restore = BlockLoad.parseLeftoverRestore(blockRecord);
+                }
+                boolean restoreDone = true;
+                if (restore != null && !restore.done) {
+                    restoreDone = BlockLoad.stepLeftoverRestore(restore, blockBudget);
+                }
+                if (entitiesDone && restoreDone) {
+                    cancel();
+                }
+            }
+        };
+        leftoverTask = sweep.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    private static void cancelLeftoverSweep() {
+        if (leftoverTask != null) {
+            try {
+                leftoverTask.cancel();
+            } catch (Throwable ignored) {
+                // Task already cancelled / plugin disabled.
+            }
+            leftoverTask = null;
+        }
     }
 }

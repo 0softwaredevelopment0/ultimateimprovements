@@ -18,7 +18,13 @@ public class RedstoneGuardListener implements Listener {
         Chunk chunk = event.getBlock().getChunk();
 
         if (guard.isChunkBlocked(chunk)) {
-            event.setNewCurrent(0);
+            // BlockRedstoneEvent is not Cancellable in the Bukkit API: the event
+            // dispatch itself cannot be suppressed, but forcing the new current
+            // to 0 means old == new for a blocked chunk, so no power change and
+            // no neighbour updates are produced from it.
+            if (event.getNewCurrent() != 0) {
+                event.setNewCurrent(0);
+            }
             return; // Don't count iterations for blocked chunks
         }
 

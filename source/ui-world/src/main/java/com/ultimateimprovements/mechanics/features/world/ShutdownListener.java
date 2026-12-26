@@ -1,9 +1,8 @@
 package com.ultimateimprovements.mechanics.features.world;
 
+import com.ultimateimprovements.advancement.Advancements;
 import com.ultimateimprovements.util.ConsoleLogger;
 import org.bukkit.Bukkit;
-import org.bukkit.NamespacedKey;
-import org.bukkit.advancement.Advancement;
 import org.bukkit.entity.Player;
 
 /**
@@ -15,22 +14,21 @@ import org.bukkit.entity.Player;
  */
 public final class ShutdownListener {
 
-    /** The datapack advancement key (parent: {@code ui:datapack/server_overload}). */
-    private static final NamespacedKey ADVANCEMENT = new NamespacedKey("ui", "datapack/halt_the_plugin");
+    /** Achievement id (without the {@code datapack/} folder; parent: {@code server_overload}). */
+    private static final String ACHIEVEMENT = "halt_the_plugin";
 
     private ShutdownListener() {}
 
-    /** Grants the achievement to every currently online player. Idempotent. */
+    /**
+     * Grants the achievement to every currently online player. Goes through
+     * {@link Advancements#grant(Player, String)}, so the global
+     * {@code advancements.enabled} switch and {@code advancements.halt_the_plugin.enabled}
+     * are respected and already-granted players are skipped. Idempotent.
+     */
     public static void grantToAllOnline() {
-        Advancement adv = Bukkit.getAdvancement(ADVANCEMENT);
-        if (adv == null) return; // datapack not loaded yet
-
         for (Player player : Bukkit.getOnlinePlayers()) {
             try {
-                var progress = player.getAdvancementProgress(adv);
-                if (!progress.isDone()) {
-                    progress.awardCriteria("1");
-                }
+                Advancements.grant(player, ACHIEVEMENT);
             } catch (Exception e) {
                 ConsoleLogger.warn("[ShutdownListener] Award error for " + player.getName() + ": " + e.getMessage());
             }
