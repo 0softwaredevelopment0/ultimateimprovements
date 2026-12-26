@@ -15,6 +15,8 @@
 | Module wiring | `ui-guard/.../core/GuardModules.java`, `ui-world/.../core/WorldModules.java` |
 | Config defaults / validation | `ui-core/src/main/resources/config/UI-Guard.toml`, `ui-core/.../config/ConfigRules.java` |
 
+**Fix plan:** `docs/Server-Overload-Safety-Fix-Plan.md` (fix types A–F, config keys, delivery sequence).
+
 **Method:** static code review of the classes above plus their callers, scheduler registration, config validation and module lifecycle (soft reload / `/ui modules`). No live server run; findings marked *(verify in game)* need confirmation. Line numbers refer to the commit above and may drift.
 
 **Overall:** the subsystem is feature-complete and has good safety primitives (opt-in stress-test permission, duration/entity caps, crash-recovery snapshot, PDC cleanup), but there are **5 high-severity findings** where the "safety" mechanisms themselves can cause data loss, permanent world changes, or resource leaks on reload. Recommended to fix the High items before treating the overload guard as production-ready.
