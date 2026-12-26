@@ -25,8 +25,14 @@ import java.util.*;
  * on until the load drops below the threshold.
  * <p>
  * 🔎 ONLY chunks with real redstone activity are blocked (iterations above
- * {@code chunk_iterations_limit}). A chunk without redstone iterations is not frozen —
- * to not waste server resources.
+ * {@code chunk_iterations_limit}, default 100). A chunk without redstone
+ * iterations is not frozen — to not waste server resources.
+ * <p>
+ * ⏱ Auto-unblock: a blocked chunk is released automatically once it has been
+ * blocked for {@code auto_unblock_after_seconds} (default 60) AND the current
+ * average MSPT is not above {@code auto_unblock_max_mspt} (default 40).
+ * {@code auto_unblock_after_seconds = 0} disables the automatic release.
+ * {@code /ui redstone unlock <number>} always unblocks immediately (forces it).
  * <p>
  * 📣 On blocking, all players inside that chunk are notified.
  * <p>
@@ -46,7 +52,9 @@ public final class RedstoneGuard {
 
     private boolean enabled = true;
     private double msptThreshold = 50.0;
-    private int chunkIterationsLimit = 10;
+    private int chunkIterationsLimit = 100;
+    private long autoUnblockAfterMs = 60_000L;
+    private double autoUnblockMaxMspt = 40.0;
 
     private final Map<ChunkKey, Integer> currentTickCounts = new HashMap<>();
     /** Number → blocked chunk (permanent block). */
@@ -82,7 +90,9 @@ public final class RedstoneGuard {
         FileConfiguration cfg = plugin.getConfig();
         enabled = cfg.getBoolean("redstone_guard.enabled", true);
         msptThreshold = cfg.getDouble("redstone_guard.mspt_threshold", 50.0);
-        chunkIterationsLimit = Math.max(1, cfg.getInt("redstone_guard.chunk_iterations_limit", 10));
+        chunkIterationsLimit = Math.max(1, cfg.getInt("redstone_guard.chunk_iterations_limit", 100));
+        autoUnblockAfterMs = Math.max(0L, cfg.getLong("redstone_guard.auto_unblock_after_seconds", 60L)) * 1000L;
+        autoUnblockMaxMspt = cfg.getDouble("redstone_guard.auto_unblock_max_mspt", 40.0);
     }
 
     public boolean isEnabled() {
@@ -132,12 +142,23 @@ public final class RedstoneGuard {
 
         Map<ChunkKey, Integer> snapshot;
         synchronized (currentTickCounts) {
-            if (currentTickCounts.isEmpty()) return;
-            snapshot = new HashMap<>(currentTickCounts);
-            currentTickCounts.clear();
+            if (currentTickCounts.isEmpty()) {
+                snapshot = null;
+            } else {
+                snapshot = new HashMap<>(currentTickCounts);
+                currentTickCounts.clear();
+            }
         }
 
         double mspt = plugin.getServer().getAverageTickTime();
+
+        // Auto-unblock runs regardless of new redstone activity: a chunk with no
+        // current iterations must still be released once its time is up.
+        autoUnblockExpired(mspt);
+
+        if (snapshot == null || snapshot.isEmpty()) {
+            return;
+        }
         if (mspt <= msptThreshold) {
             return;
         }
@@ -172,19 +193,60 @@ public final class RedstoneGuard {
     // BLOCK MANAGEMENT
     // =========================
 
-    /** Unblocks a chunk by number. Returns true if the number was found. */
+    /**
+     * Releases blocked chunks whose auto-unblock timer has expired, but only
+     * while the server is calm (average MSPT not above {@code auto_unblock_max_mspt}).
+     * Called every tick before the block decision so the release does not
+     * depend on new redstone activity in the chunk.
+     */
+    private void autoUnblockExpired(double mspt) {
+        if (autoUnblockAfterMs <= 0L || blockedChunks.isEmpty()) {
+            return;
+        }
+        if (mspt > autoUnblockMaxMspt) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        List<BlockedChunk> expired = null;
+        for (BlockedChunk bc : blockedChunks.values()) {
+            if (now - bc.blockedAtMs() >= autoUnblockAfterMs) {
+                if (expired == null) expired = new ArrayList<>(1);
+                expired.add(bc);
+            }
+        }
+        if (expired == null) {
+            return;
+        }
+        for (BlockedChunk bc : expired) {
+            BlockedChunk removed = blockedChunks.remove(bc.number());
+            if (removed == null) continue;
+            blockedKeys.remove(removed.key);
+            deleteBlock(bc.number()); // 💾 from the DB
+            ConsoleLogger.info("[REDSTONE_GUARD] Chunk #" + bc.number() + " auto-unblocked after "
+                    + (autoUnblockAfterMs / 1000L) + "s: " + removed.key
+                    + " (MSPT=" + String.format("%.1f", mspt) + " <= " + autoUnblockMaxMspt + ")");
+            announceUnblocked(removed);
+        }
+    }
+
+    /** Unblocks a chunk by number immediately (forced, ignores auto-unblock conditions). */
     public boolean unlock(int number) {
         BlockedChunk removed = blockedChunks.remove(number);
         if (removed == null) return false;
         blockedKeys.remove(removed.key);
         deleteBlock(number); // 💾 from the DB
         ConsoleLogger.info("[REDSTONE_GUARD] Chunk #" + number + " unblocked: " + removed.key);
+        announceUnblocked(removed);
+        return true;
+    }
+
+    /** Notifies staff that a chunk was released (manual force or auto-unblock). */
+    private void announceUnblocked(BlockedChunk removed) {
         ServerOverloadNotify.broadcast(MessageUtil.PREFIX + MessagesManager.getString(
                 "redstone_guard.chunk_unlocked",
                 "<white>Chunk </white><yellow>#%number%</yellow> <gray>(%chunk%) </gray><green>unblocked</green>")
-                .replace("%number%", String.valueOf(number))
+                .replace("%number%", String.valueOf(removed.number()))
                 .replace("%chunk%", removed.key.toString()));
-        return true;
     }
 
     /** List of all blocked chunks (in numbering order). */

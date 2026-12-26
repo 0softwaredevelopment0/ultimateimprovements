@@ -123,7 +123,9 @@ public final class GuardModules {
             protected void onInit(JavaPlugin plugin) throws Exception {
                 Main main = (Main) plugin;
                 ServerOverloadListener.register(main);
-                overloadTask = new EmergencyEntitiesKill().runTaskTimer(main, 20L, 20L);
+                // Every tick: the cleanup state machine needs tick precision for
+                // the start delay and step delay; it only scans once per second.
+                overloadTask = new EmergencyEntitiesKill().runTaskTimer(main, 1L, 1L);
                 warningTask = new ServerOverloadWarning().runTaskTimer(main, 20L, 20L);
             }
 

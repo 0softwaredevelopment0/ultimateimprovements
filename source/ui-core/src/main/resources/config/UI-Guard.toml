@@ -36,8 +36,17 @@ enabled = true
 # Default: 50.0
 mspt_threshold = 50.0
 # Limit.
-# Default: 10
-chunk_iterations_limit = 10
+# Default: 100
+chunk_iterations_limit = 100
+# Seconds a blocked chunk stays blocked before it is unblocked automatically
+# once the server is calm again (MSPT not above auto_unblock_max_mspt).
+# 0 = disabled (chunks stay blocked until /ui redstone unlock).
+# Default: 60
+auto_unblock_after_seconds = 60
+# A blocked chunk is auto-unblocked only while the average MSPT is not
+# above this value (ms).
+# Default: 40.0
+auto_unblock_max_mspt = 40.0
 
 # Emergency cleanup of excessive entities.
 
@@ -46,10 +55,18 @@ chunk_iterations_limit = 10
 # Default: true
 enabled = true
 # Limit.
-# Default: 1000
-entity_limit = 1000
+# Default: 500
+chunk_entity_limit = 500
 # Default: 50.0
 mspt_threshold = 50.0
+# Ticks between two cleanup steps (each step removes one entity type from the
+# most populated chunk).
+# Default: 20
+delay_ticks = 20
+# Seconds both conditions (MSPT above the threshold and a chunk over the
+# entity limit) must stay true before the cleanup starts.
+# Default: 5
+start_delay_seconds = 5
 # World name.
 # Default: []
 kill_worlds = []
