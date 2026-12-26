@@ -3,6 +3,54 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.55.0-beta.9] - 2026-12-27
+
+### Changed — overload guard safety pass (audit H2–H4, M1–M7, L1–L6 + threshold model)
+
+- **Shared overload meter + threshold model**: new `OverloadMeter` (100-tick /
+  5-second ring buffer of raw tick gaps, `metric = "average"|"raw"`) is the
+  single MSPT source for overload warnings, emergency entity kill, redstone
+  guard, stress-test abort/refuse and the `server_overload` achievement. New
+  config keys: `server_overload_warning.recovery_hysteresis_mspt` (5.0),
+  `recovery_seconds` (10), `metric`, `console_log`; remediation sustain windows
+  `emergency_entity_kill.sustain_seconds` (5) and `redstone_guard.sustain_seconds`
+  (5); `advancements.server_overload.threshold_mspt` (50.0) and
+  `sustain_seconds` (5). Warning alerts fire on the first crossing and re-arm
+  only after hysteresis + recovery time; console lines obey the alert cooldown;
+  `high_mspt > critical_mspt` is clamped with a one-time warning.
+- **Alert notifications per channel**: `ServerOverloadNotify` now keeps a
+  cooldown/timestamp per channel (warning, critical, redstone, unlock, entity
+  kill) — the emergency entity kill no longer overwrites the warning cooldown
+  and broadcasts no longer suppress other alerts.
+- **Advancements respect gating**: `server_overload` and `halt_the_plugin` go
+  through `Advancements.grant` (works with `advancements.enabled` and the
+  per-achievement toggle); the overload check uses the shared meter + sustain
+  window instead of the hard-coded raw-gap timer.
+- **Lifecycle/task leaks fixed**: `ServerOverloadListener` task is stored and
+  cancelled; `OutOfMemory` and `ServerFreeze` modules cancel their timers on
+  disable and reset their last-tick state (no false awards after re-enable);
+  `PacketGuard` unregisters its listener and removes injected handlers on
+  disable, coalesces kick tasks (one per player) and its unused
+  `max_packet_size` key/rule was removed.
+- **Redstone guard**: DB reads/writes now run on a dedicated single-thread
+  executor with backed-off retries (main thread never blocks on SQLite);
+  blocking requires the MSPT threshold to be sustained for `sustain_seconds`;
+  blocking and auto-unblock are suspended during a stress test; stale
+  iteration counts are cleared when disabled; blocked events only force a
+  non-zero current to 0. Default messages no longer say "forever".
+- **Stress test safety**: new `block` footprint must be all air (validated at
+  start and again after warmup) and world edits start only after warmup;
+  restore/crash-restore only touches cells still holding test-placed blocks
+  and leaves player edits untouched; `stresstest.entity_type` is restricted by
+  `allowed_entity_types` (passive-only default: COW, SHEEP, PIG, CHICKEN);
+  `max_duration_seconds` no longer allows `0` (unlimited); new
+  `refuse_when_overloaded` (true), `abort_mspt` (100.0), `abort_after_seconds`
+  (5, new stop reason `overload`); cleanup is tick-sliced via
+  `cleanup_blocks_per_tick` (128), `cleanup_entities_per_tick` (128),
+  `cleanup_chunks_per_tick` (8) with a STOPPING phase; block snapshot/DB
+  writes and the leftover startup sweep (now gated by `stresstest.enabled`,
+  async record read, per-tick slices) moved off the main-thread hot path.
+
 ## [1.55.0-beta.8] - 2026-12-27
 
 ### Changed

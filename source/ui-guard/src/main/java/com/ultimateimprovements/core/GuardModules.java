@@ -18,12 +18,14 @@ import com.ultimateimprovements.module.ModuleManager;
 import com.ultimateimprovements.module.PluginModule;
 import com.ultimateimprovements.module.SimpleModule;
 import com.ultimateimprovements.server.EmergencyEntitiesKill;
+import com.ultimateimprovements.server.OverloadMeter;
 import com.ultimateimprovements.server.PacketGuard;
 import com.ultimateimprovements.server.ProxyServerListener;
 import com.ultimateimprovements.server.RedstoneGuard;
 import com.ultimateimprovements.server.RedstoneGuardListener;
 import com.ultimateimprovements.server.RedstoneGuardTask;
 import com.ultimateimprovements.server.ServerOverloadListener;
+import com.ultimateimprovements.server.ServerOverloadNotify;
 import com.ultimateimprovements.server.ServerOverloadWarning;
 import com.ultimateimprovements.util.ConsoleLogger;
 import org.bukkit.event.EventHandler;
@@ -49,6 +51,7 @@ public final class GuardModules {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
                 Main main = (Main) plugin;
+                OverloadMeter.acquire(main);
                 RedstoneGuard.init(main);
                 main.getServer().getPluginManager().registerEvents(new RedstoneGuardListener(), main);
                 task = new RedstoneGuardTask().runTaskTimer(main, 1L, 1L);
@@ -60,6 +63,8 @@ public final class GuardModules {
                     task.cancel();
                     task = null;
                 }
+                RedstoneGuard.shutdown();
+                OverloadMeter.release();
             }
 
             @Override
@@ -75,6 +80,11 @@ public final class GuardModules {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
                 PacketGuard.init((Main) plugin);
+            }
+
+            @Override
+            protected void onDisable(JavaPlugin plugin) {
+                PacketGuard.shutdown();
             }
         });
 
@@ -116,13 +126,15 @@ public final class GuardModules {
 
         // ServerOverload
         mm.register(new SimpleModule("ServerOverload", "mechanics/features/server_overload", false) {
+            private BukkitTask listenerTask;
             private BukkitTask overloadTask;
             private BukkitTask warningTask;
 
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
                 Main main = (Main) plugin;
-                ServerOverloadListener.register(main);
+                OverloadMeter.acquire(main);
+                listenerTask = ServerOverloadListener.register(main);
                 // Every tick: the cleanup state machine needs tick precision for
                 // the start delay and step delay; it only scans once per second.
                 overloadTask = new EmergencyEntitiesKill().runTaskTimer(main, 1L, 1L);
@@ -131,6 +143,11 @@ public final class GuardModules {
 
             @Override
             protected void onDisable(JavaPlugin plugin) {
+                ServerOverloadListener.unregister();
+                if (listenerTask != null) {
+                    listenerTask.cancel();
+                    listenerTask = null;
+                }
                 if (overloadTask != null) {
                     overloadTask.cancel();
                     overloadTask = null;
@@ -139,6 +156,8 @@ public final class GuardModules {
                     warningTask.cancel();
                     warningTask = null;
                 }
+                ServerOverloadNotify.reset();
+                OverloadMeter.release();
             }
         });
 
@@ -272,12 +291,16 @@ public final class GuardModules {
         mm.register(new SimpleModule("StressTest", "mechanics/benchmark/stresstest", false) {
             @Override
             protected void onInit(JavaPlugin plugin) throws Exception {
+                // The benchmark needs the shared overload meter for its MSPT
+                // refuse/abort checks even when the other Guard modules are off.
+                OverloadMeter.acquire((Main) plugin);
                 StressTestManager.init();
             }
 
             @Override
             protected void onDisable(JavaPlugin plugin) {
                 StressTestManager.shutdown();
+                OverloadMeter.release();
             }
         });
     }

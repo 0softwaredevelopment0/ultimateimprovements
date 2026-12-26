@@ -6,9 +6,6 @@ enabled = true
 # Permission node.
 # Default: "ui.packetguard.bypass"
 bypass_permission = "ui.packetguard.bypass"
-# Maximum value.
-# Default: 7000000
-max_packet_size = 7000000
 # Default: true
 log = true
 # Default: false
@@ -38,6 +35,10 @@ mspt_threshold = 50.0
 # Limit.
 # Default: 100
 chunk_iterations_limit = 100
+# Seconds the average MSPT must stay above mspt_threshold before a chunk is
+# blocked (sustain window).
+# Default: 5
+sustain_seconds = 5
 # Seconds a blocked chunk stays blocked before it is unblocked automatically
 # once the server is calm again (MSPT not above auto_unblock_max_mspt).
 # 0 = disabled (chunks stay blocked until /ui redstone unlock).
@@ -67,6 +68,10 @@ delay_ticks = 20
 # entity limit) must stay true before the cleanup starts.
 # Default: 5
 start_delay_seconds = 5
+# Sustained overload window (seconds) from the shared threshold model; the
+# effective wait is max(sustain_seconds, start_delay_seconds).
+# Default: 5
+sustain_seconds = 5
 # World name.
 # Default: []
 kill_worlds = []
@@ -91,6 +96,19 @@ critical_mspt = 50.0
 # Cooldown.
 # Default: 30
 notify_cooldown_seconds = 30
+# Recovery hysteresis: an alert level re-arms only after MSPT stayed below
+# threshold - recovery_hysteresis_mspt for recovery_seconds.
+# Default: 5.0
+recovery_hysteresis_mspt = 5.0
+# Default: 10
+recovery_seconds = 10
+# MSPT metric: "average" (5-second average of raw tick gaps) or "raw"
+# (last single tick gap).
+# Default: "average"
+metric = "average"
+# Write the alert to the console too (same cooldown as the chat alert).
+# Default: true
+console_log = true
 
 # Blocks bot-like joins/behaviour.
 
@@ -323,7 +341,7 @@ warmup_seconds = 3
 # Default: 1
 interval_ticks = 1
 # Auto-stop the run after this many seconds — the safety net against a run
-# that nobody stopped. 0 = unlimited (only /ui stresstest stop ends it).
+# that nobody stopped.
 # Default: 300
 max_duration_seconds = 300
 # Notify ui.alerts holders when a run starts.
@@ -333,12 +351,34 @@ alert_on_start = true
 # Default: true
 log_report = true
 # EntityType used by the "entity" load generator (a Bukkit enum name).
+# Must be listed in allowed_entity_types; anything else falls back to COW.
 # Default: "COW"
 entity_type = "COW"
+# Entity types the "entity" load generator may spawn (passive-only defaults).
+# Default: ["COW", "SHEEP", "PIG", "CHICKEN"]
+allowed_entity_types = ["COW", "SHEEP", "PIG", "CHICKEN"]
 # Hard cap on simultaneously living spawned entities; once reached, the
 # generator stops spawning and only the ticking load continues.
 # Default: 2000
 max_entities = 2000
+# Refuse to start while the server is already overloaded (average MSPT above
+# server_overload_warning.high_mspt).
+# Default: true
+refuse_when_overloaded = true
+# Abort a running stress test when the average MSPT stays at/above abort_mspt
+# for abort_after_seconds (0 = no MSPT abort).
+# Default: 100.0
+abort_mspt = 100.0
+# Default: 5
+abort_after_seconds = 5
+# Cleanup (stop) work done per tick: blocks restored / entities removed /
+# chunks restored.
+# Default: 128
+cleanup_blocks_per_tick = 128
+# Default: 128
+cleanup_entities_per_tick = 128
+# Default: 8
+cleanup_chunks_per_tick = 8
 
 # ---- MESSAGES ----
 
@@ -984,7 +1024,7 @@ scheduled_off = "<yellow>⏰</yellow> <white>Блокировка сервера
 [messages_ru.redstone_guard]
 # Alert to staff when a chunk is blocked forever.
 # Placeholders: %mspt%, %number%, %chunk%, %iterations%, %limit%.
-chunk_blocked = "<white>MSPT </white><red>%mspt% </red><gray>→ </gray><red>Заблокирован чанк </red><yellow>#%number% </yellow><gray>(%chunk%) </gray><red>навсегда</red> <dark_gray>| /ui redstone unlock %number%</dark_gray>"
+chunk_blocked = "<white>MSPT </white><red>%mspt% </red><gray>→ </gray><red>Заблокирован чанк </red><yellow>#%number% </yellow><gray>(%chunk%)</gray> <dark_gray>| /ui redstone unlock %number%</dark_gray>"
 # Message shown to every player standing in the blocked chunk.
 # Placeholders: %number%, %chunk%.
 chunk_frozen = "<red>⚠</red> <white>Ваш чанк </white><yellow>#%number% </yellow><white>заморожен</white> <gray>(%chunk%) — редстоун здесь отключён из-за перегрузки сервера.</gray>"
@@ -1043,6 +1083,8 @@ invalid_power = "<red>❌ Неизвестный уровень мощности
 already_running = "<yellow>⚠</yellow> <white>Стресс-тест уже выполняется (</white><yellow>%type% / %power%</yellow><white>). Остановите его: </white><white>/ui stresstest stop</white>"
 # The load generator refused to start.
 start_failed = "<red>❌</red> <white>Не удалось запустить стресс-тест: </white><gray>%error%</gray>"
+# The server is already overloaded, the run was refused. Placeholders: %mspt%, %limit%.
+refused_overloaded = "<red>❌</red> <white>Стресс-тест отклонён: сервер уже перегружен</white> <gray>(MSPT %mspt% &gt; %limit%)</gray>"
 # Warmup started: %seconds% of baseline sampling.
 warmup = "<yellow>⏳</yellow> <white>Стресс-тест </white><yellow>%type% / %power%</yellow><gray>: снимаю базовую линию </gray><yellow>%seconds%s</yellow><gray>…</gray>"
 # Warmup over, load is being produced.
@@ -1066,6 +1108,8 @@ report_work = "<gray>Работа:</gray> <yellow>%work%</yellow> <white>%unit%<
 manual = "<gray>остановлен вручную</gray>"
 # stresstest.max_duration_seconds elapsed
 duration = "<gray>лимит времени</gray>"
+# stresstest.abort_mspt sustained for abort_after_seconds
+overload = "<gray>перегрузка сервера</gray>"
 # Plugin/module disabled: shutdown or /ui reload
 disable = "<gray>перезагрузка / выключение</gray>"
 # The load generator threw
@@ -1118,7 +1162,7 @@ scheduled_off = "<yellow>⏰</yellow> <white>Server lockdown will be disabled in
 [messages.redstone_guard]
 # Alert to staff when a chunk is blocked forever.
 # Placeholders: %mspt%, %number%, %chunk%, %iterations%, %limit%.
-chunk_blocked = "<white>MSPT </white><red>%mspt% </red><gray>→ </gray><red>Chunk blocked </red><yellow>#%number% </yellow><gray>(%chunk%) </gray><red>forever</red> <dark_gray>| /ui redstone unlock %number%</dark_gray>"
+chunk_blocked = "<white>MSPT </white><red>%mspt% </red><gray>→ </gray><red>Chunk blocked </red><yellow>#%number% </yellow><gray>(%chunk%)</gray> <dark_gray>| /ui redstone unlock %number%</dark_gray>"
 # Message shown to every player standing in the blocked chunk.
 # Placeholders: %number%, %chunk%.
 chunk_frozen = "<red>⚠</red> <white>Your chunk </white><yellow>#%number% </yellow><white>is frozen</white> <gray>(%chunk%) — redstone is disabled here because the server is overloaded.</gray>"
@@ -1177,6 +1221,8 @@ invalid_power = "<red>❌ Unknown power level: </red><white>%value%</white><gray
 already_running = "<yellow>⚠</yellow> <white>A stress test is already running (</white><yellow>%type% / %power%</yellow><white>). Stop it first: </white><white>/ui stresstest stop</white>"
 # The load generator refused to start.
 start_failed = "<red>❌</red> <white>Could not start the stress test: </white><gray>%error%</gray>"
+# The server is already overloaded, the run was refused. Placeholders: %mspt%, %limit%.
+refused_overloaded = "<red>❌</red> <white>Stress test refused: the server is already overloaded</white> <gray>(MSPT %mspt% &gt; %limit%)</gray>"
 # Warmup started: %seconds% of baseline sampling.
 warmup = "<yellow>⏳</yellow> <white>Stress test </white><yellow>%type% / %power%</yellow><gray>: measuring the baseline for </gray><yellow>%seconds%s</yellow><gray>…</gray>"
 # Warmup over, load is being produced.
@@ -1200,6 +1246,8 @@ report_work = "<gray>Work:</gray> <yellow>%work%</yellow> <white>%unit%</white>"
 manual = "<gray>stopped manually</gray>"
 # stresstest.max_duration_seconds elapsed
 duration = "<gray>time limit reached</gray>"
+# stresstest.abort_mspt sustained for abort_after_seconds
+overload = "<gray>server overload</gray>"
 # Plugin/module disabled: shutdown or /ui reload
 disable = "<gray>reload / shutdown</gray>"
 # The load generator threw

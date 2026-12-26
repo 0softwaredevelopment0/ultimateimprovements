@@ -22,17 +22,25 @@ import java.util.List;
  * which is exactly the cascading {@code neighborChanged} traffic this type is
  * meant to measure.
  * <p>
- * The original blocks of both layers are snapshotted before the test and
- * restored by {@link #stop()}; the affected chunks are pinned with plugin chunk
- * tickets for the whole run so the region can never be saved in its modified
- * state and then disappear from memory before the restore.
- * <p>
- * The snapshot is additionally persisted to the database (namespace
- * {@code stresstest}, key {@code block_region}) BEFORE the first block is
- * modified: if the server crashes (kill -9) mid-run, the modified platform can
- * end up in the world save where no PDC marker can identify it — the next
- * startup reads the record and restores the region
- * ({@link #restoreLeftoverRegion()}), mirroring the entity PDC sweep.
+ * Safety rules:
+ * <ul>
+ *   <li><b>Air-only footprint</b>: {@link #start(Location)} refuses to run
+ *       unless all cells of both target layers (Y+8 and Y+9, {@code side × side})
+ *       are air — the test never rewrites terrain or builds. World changes only
+ *       happen in {@link #begin()}, i.e. after the warmup baseline is complete.</li>
+ *   <li><b>Snapshot before edit</b>: both layers are snapshotted and the
+ *       snapshot is persisted to the DB asynchronously BEFORE the first block
+ *       is modified; the platform is built only after that write succeeds.</li>
+ *   <li><b>Ownership-aware restore</b>: clean-up only restores cells that still
+ *       hold what the generator placed (stone on the platform layer, dust or
+ *       air on the dust layer) or already match the snapshot. Cells changed by
+ *       players in the meantime are left untouched and logged — player edits
+ *       are never overwritten. The same policy is used by the crash-recovery
+ *       restore of a leftover region at startup.</li>
+ *   <li><b>Sliced cleanup</b>: {@link #stopSlice(int)} restores up to
+ *       {@code budget} cells per tick; the chunks are pinned with plugin chunk
+ *       tickets until the restore is complete.</li>
+ * </ul>
  */
 public final class BlockLoad implements StressLoad {
 
@@ -57,11 +65,25 @@ public final class BlockLoad implements StressLoad {
     private int side;
     private boolean dustPlaced;
     private long work;
-    private boolean started;
+
+    // Lifecycle state machine.
+    private boolean started;     // start() validated the footprint
+    private boolean preparing;   // begin() is persisting the snapshot asynchronously
+    private boolean ready;       // platform built, tick() may load
+    private boolean stopped;
+    private String failure;
+
+    private int restoreCursor;
+    private int restoreFailures;
+    private int restoreSkipped;
 
     public BlockLoad(StressPower power) {
         this.power = power;
     }
+
+    // ============================================================
+    // LIFECYCLE
+    // ============================================================
 
     @Override
     public void start(Location anchor) throws Exception {
@@ -75,19 +97,90 @@ public final class BlockLoad implements StressLoad {
         y0 = anchor.getBlockY() + HEIGHT_OFFSET;
         y0 = Math.max(world.getMinHeight() + 1, Math.min(y0, world.getMaxHeight() - 2));
 
-        // 1. Snapshot both layers BEFORE touching anything.
+        // Air-only footprint: refuse to touch anything that is not air.
         for (int dx = 0; dx < side; dx++) {
             for (int dz = 0; dz < side; dz++) {
                 for (int layer = 0; layer < 2; layer++) {
                     Block block = world.getBlockAt(x0 + dx, y0 + layer, z0 + dz);
-                    snapshot.add(new Snapshot(block.getX(), block.getY(), block.getZ(), block.getBlockData()));
+                    if (!block.getType().isAir()) {
+                        throw new IllegalStateException("target region "
+                                + side + "x" + side + " at "
+                                + world.getName() + " " + x0 + "," + y0 + "," + z0
+                                + " is not empty (block " + block.getType()
+                                + " at " + block.getX() + "," + block.getY() + "," + block.getZ()
+                                + ") — choose a clear area above builds");
+                    }
+                }
+            }
+        }
+        started = true;
+        stopped = false;
+    }
+
+    @Override
+    public void begin() throws Exception {
+        if (!started || stopped) return;
+        if (world == null) throw new IllegalStateException("no world to run the block test in");
+
+        // 1. Snapshot both layers BEFORE touching anything. Re-check the
+        //    air-only rule: the world may have changed during the warmup.
+        snapshot.clear();
+        for (int dx = 0; dx < side; dx++) {
+            for (int dz = 0; dz < side; dz++) {
+                for (int layer = 0; layer < 2; layer++) {
+                    Block block = world.getBlockAt(x0 + dx, y0 + layer, z0 + dz);
+                    BlockData data = block.getBlockData();
+                    if (!data.getMaterial().isAir()) {
+                        snapshot.clear();
+                        throw new IllegalStateException("target region " + side + "x" + side
+                                + " at " + world.getName() + " " + x0 + "," + y0 + "," + z0
+                                + " is no longer empty (block " + data.getMaterial()
+                                + " at " + block.getX() + "," + block.getY() + "," + block.getZ()
+                                + ") — choose a clear area above builds");
+                    }
+                    snapshot.add(new Snapshot(block.getX(), block.getY(), block.getZ(), data));
                 }
             }
         }
 
-        // 2. Persist the snapshot to the DB BEFORE the first modification —
-        //    the crash-recovery record (restored at the next startup).
-        persistRegionRecord();
+        // 2. Persist the snapshot asynchronously BEFORE the first modification.
+        final String payload = buildRegionRecord();
+        Plugin owner = StressTestManager.ownerPlugin();
+        preparing = true;
+        Bukkit.getScheduler().runTaskAsynchronously(owner, () -> {
+            boolean ok;
+            try {
+                StateStore.put(DB_NAMESPACE, DB_KEY, payload);
+                ok = true;
+            } catch (Throwable t) {
+                ConsoleLogger.warn("[StressTest] Failed to persist the block snapshot: " + t);
+                ok = false;
+            }
+            final boolean success = ok;
+            try {
+                Bukkit.getScheduler().runTask(owner, () -> onPersisted(success));
+            } catch (Throwable ignored) {
+                // Plugin disabled while the write was in flight.
+            }
+        });
+    }
+
+    /** Main-thread continuation after the snapshot write: pin chunks and build the platform. */
+    private void onPersisted(boolean success) {
+        preparing = false;
+        if (stopped) {
+            // The run was stopped while the snapshot was being written — clean the record.
+            if (success) scheduleRecordDelete();
+            return;
+        }
+        if (!success) {
+            failure = "could not persist the block snapshot — the world was not modified";
+            return;
+        }
+        if (world == null) {
+            failure = "world is no longer available";
+            return;
+        }
 
         // 3. Pin the affected chunks so the modified state always stays in memory.
         Plugin owner = StressTestManager.ownerPlugin();
@@ -114,15 +207,25 @@ public final class BlockLoad implements StressLoad {
             }
         }
         dustPlaced = true;
-        started = true;
+        ready = true;
         ConsoleLogger.info("[StressTest] block region: " + side + "x" + side + " at "
                 + world.getName() + " " + x0 + "," + y0 + "," + z0 + " (chunks pinned: "
                 + pinnedChunks.size() + ")");
     }
 
     @Override
+    public boolean isReady() {
+        return ready;
+    }
+
+    @Override
+    public String failure() {
+        return failure;
+    }
+
+    @Override
     public void tick() {
-        if (!started || world == null) return;
+        if (!started || !ready || stopped || world == null) return;
         Material target = dustPlaced ? Material.AIR : Material.REDSTONE_WIRE;
         for (int dx = 0; dx < side; dx++) {
             for (int dz = 0; dz < side; dz++) {
@@ -135,44 +238,100 @@ public final class BlockLoad implements StressLoad {
     }
 
     @Override
-    public void stop() {
-        if (world == null) {
-            reset();
+    public void stopSlice(int budget) {
+        if (stopped) return;
+        if (!ready) {
+            // Never touched the world (still preparing or begin() never ran).
+            stopped = true;
+            snapshot.clear();
+            pinnedChunks.clear();
             return;
         }
-        // Restore the snapshot while the chunks are still pinned (loaded).
-        // applyPhysics = false: the snapshot IS the exact original state, and
-        // physics updates here would only cause one final neighbor-update
-        // storm across the whole region right after the load stopped.
-        int failures = 0;
-        for (Snapshot saved : snapshot) {
-            Block block = world.getBlockAt(saved.x(), saved.y(), saved.z());
+        if (world == null) {
+            finishRestore();
+            return;
+        }
+
+        int perCall = Math.max(1, budget);
+        int processed = 0;
+        while (restoreCursor < snapshot.size() && processed < perCall) {
+            Snapshot saved = snapshot.get(restoreCursor++);
+            processed++;
             try {
-                if (!block.getBlockData().matches(saved.data())) {
+                Block block = world.getBlockAt(saved.x(), saved.y(), saved.z());
+                BlockData current = block.getBlockData();
+                if (current.matches(saved.data())) {
+                    continue; // already back to the original state
+                }
+                int layer = saved.y() - y0;
+                Material expected = layer == 0
+                        ? Material.STONE
+                        : (dustPlaced ? Material.REDSTONE_WIRE : Material.AIR);
+                if (current.getMaterial() == expected) {
                     block.setBlockData(saved.data(), false);
+                } else {
+                    // A player changed this cell during the run — never overwrite edits.
+                    restoreSkipped++;
+                    ConsoleLogger.info("[StressTest] Left block at " + saved.x() + ","
+                            + saved.y() + "," + saved.z() + " untouched (modified by a player: "
+                            + current.getMaterial() + ")");
                 }
             } catch (Throwable t) {
-                failures++;
+                restoreFailures++;
                 ConsoleLogger.warn("[StressTest] Failed to restore block " + saved.x() + ","
                         + saved.y() + "," + saved.z() + ": " + t.getMessage());
             }
         }
-        if (failures == 0) {
-            clearRegionRecord();
+
+        if (restoreCursor >= snapshot.size()) {
+            finishRestore();
+        }
+    }
+
+    private void finishRestore() {
+        if (restoreFailures == 0) {
+            scheduleRecordDelete();
         } else {
             // The DB record stays, so the next startup retries the restore.
-            ConsoleLogger.warn("[StressTest] " + failures + " block(s) failed to restore"
+            ConsoleLogger.warn("[StressTest] " + restoreFailures + " block(s) failed to restore"
                     + " — the DB record is kept and retried at the next startup.");
         }
+        if (restoreSkipped > 0) {
+            ConsoleLogger.info("[StressTest] " + restoreSkipped
+                    + " block(s) inside the test region were modified by players and were left as-is.");
+        }
         Plugin owner = StressTestManager.ownerPlugin();
-        for (int[] chunk : pinnedChunks) {
-            try {
-                world.removePluginChunkTicket(chunk[0], chunk[1], owner);
-            } catch (Throwable ignored) {
-                // The world may already be closing during a full shutdown.
+        if (world != null) {
+            for (int[] chunk : pinnedChunks) {
+                try {
+                    world.removePluginChunkTicket(chunk[0], chunk[1], owner);
+                } catch (Throwable ignored) {
+                    // The world may already be closing during a full shutdown.
+                }
             }
         }
-        reset();
+        snapshot.clear();
+        pinnedChunks.clear();
+        ready = false;
+        stopped = true;
+        world = null;
+    }
+
+    @Override
+    public void stop() {
+        while (!stopped) {
+            stopSlice(Integer.MAX_VALUE);
+            if (preparing) {
+                // Snapshot write still in flight: callback cleans the record.
+                stopped = true;
+                snapshot.clear();
+            }
+        }
+    }
+
+    @Override
+    public boolean isStopped() {
+        return stopped;
     }
 
     @Override
@@ -180,29 +339,27 @@ public final class BlockLoad implements StressLoad {
         return work;
     }
 
-    private void reset() {
-        snapshot.clear();
-        pinnedChunks.clear();
-        started = false;
-        dustPlaced = false;
-        world = null;
+    private static void scheduleRecordDelete() {
+        Plugin owner = StressTestManager.ownerPlugin();
+        try {
+            Bukkit.getScheduler().runTaskAsynchronously(owner, () -> {
+                try {
+                    StateStore.remove(DB_NAMESPACE, DB_KEY);
+                } catch (Throwable t) {
+                    ConsoleLogger.warn("[StressTest] Failed to clear the block-region record: " + t);
+                }
+            });
+        } catch (Throwable ignored) {
+            // Plugin already disabled.
+        }
     }
 
     // ============================================================
     // CRASH-RECOVERY RECORD (DB)
     // ============================================================
 
-    /**
-     * Writes the region + full block snapshot to the DB (namespace
-     * {@code stresstest}, key {@code block_region}). Must be called BEFORE
-     * the first block is modified: a crash after this point leaves a record
-     * the next startup can restore from; a crash before it means nothing was
-     * modified yet, so there is nothing to restore.
-     * <p>
-     * Format: first line {@code world;x0;y0;z0;side}, then one line per
-     * block {@code x,y,z=block_data_as_string}.
-     */
-    private void persistRegionRecord() {
+    /** Builds the persisted region record: header + one line per block. */
+    private String buildRegionRecord() {
         StringBuilder sb = new StringBuilder(64 + snapshot.size() * 48);
         sb.append(world.getName()).append(';')
                 .append(x0).append(';').append(y0).append(';').append(z0).append(';')
@@ -211,43 +368,60 @@ public final class BlockLoad implements StressLoad {
             sb.append(saved.x()).append(',').append(saved.y()).append(',').append(saved.z())
                     .append('=').append(saved.data().getAsString()).append('\n');
         }
-        StateStore.put(DB_NAMESPACE, DB_KEY, sb.toString());
+        return sb.toString();
     }
 
-    /** Deletes the crash-recovery record (after a successful restore). */
-    private static void clearRegionRecord() {
-        StateStore.remove(DB_NAMESPACE, DB_KEY);
+    /** Parsed leftover-region record, restored incrementally by the startup sweep. */
+    static final class LeftoverRestore {
+        final World world;
+        final int y0;
+        final int side;
+        final List<Snapshot> entries;
+        int cursor;
+        int restored;
+        int skipped;
+        int failed;
+        boolean done;
+
+        LeftoverRestore(World world, int y0, int side, List<Snapshot> entries) {
+            this.world = world;
+            this.y0 = y0;
+            this.side = side;
+            this.entries = entries;
+        }
     }
 
     /**
-     * Restores a leftover region from the DB record left by a crashed run.
-     * Called once at startup (together with the entity PDC sweep). Blocks
-     * that already match the recorded data are skipped, so re-restoring an
-     * untouched world is cheap.
-     *
-     * @return true when a record existed and was processed
+     * Parses a leftover region record. Returns null (and drops the record) when
+     * the record is malformed or references an unknown world.
      */
-    static boolean restoreLeftoverRegion() {
-        String payload = StateStore.get(DB_NAMESPACE, DB_KEY);
-        if (payload == null || payload.isBlank()) {
-            return false;
-        }
+    static LeftoverRestore parseLeftoverRestore(String payload) {
+        if (payload == null || payload.isBlank()) return null;
         String[] lines = payload.split("\n");
         String[] header = lines[0].split(";");
         if (header.length < 5) {
             ConsoleLogger.warn("[StressTest] Leftover block-region record is malformed — dropping it.");
-            clearRegionRecord();
-            return true;
+            scheduleRecordDelete();
+            return null;
         }
         World regionWorld = Bukkit.getWorld(header[0]);
         if (regionWorld == null) {
             ConsoleLogger.warn("[StressTest] Leftover block-region record references unknown world '"
                     + header[0] + "' — dropping it.");
-            clearRegionRecord();
-            return true;
+            scheduleRecordDelete();
+            return null;
         }
-        int restored = 0;
-        int failed = 0;
+        int regionY0;
+        int regionSide;
+        try {
+            regionY0 = Integer.parseInt(header[2]);
+            regionSide = Integer.parseInt(header[4]);
+        } catch (NumberFormatException ex) {
+            ConsoleLogger.warn("[StressTest] Leftover block-region record has an invalid header — dropping it.");
+            scheduleRecordDelete();
+            return null;
+        }
+        List<Snapshot> entries = new ArrayList<>();
         for (int i = 1; i < lines.length; i++) {
             String line = lines[i];
             if (line.isBlank()) continue;
@@ -256,27 +430,76 @@ public final class BlockLoad implements StressLoad {
             String[] xyz = line.substring(0, eq).split(",");
             if (xyz.length < 3) continue;
             try {
-                Block block = regionWorld.getBlockAt(
-                        Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2]));
+                int x = Integer.parseInt(xyz[0]);
+                int y = Integer.parseInt(xyz[1]);
+                int z = Integer.parseInt(xyz[2]);
                 BlockData data = Bukkit.createBlockData(line.substring(eq + 1));
-                if (!block.getBlockData().matches(data)) {
-                    block.setBlockData(data, false);
-                }
-                restored++;
+                entries.add(new Snapshot(x, y, z, data));
             } catch (Throwable t) {
-                failed++;
-                ConsoleLogger.warn("[StressTest] Failed to restore leftover block " + line + ": " + t.getMessage());
+                ConsoleLogger.warn("[StressTest] Skipping malformed leftover-block line: " + t.getMessage());
             }
         }
-        if (failed == 0) {
-            clearRegionRecord();
-            ConsoleLogger.info("[StressTest] Restored " + restored
-                    + " block(s) of a region left by a crashed stress test (DB record cleared).");
-        } else {
-            ConsoleLogger.warn("[StressTest] Leftover block-region restore had " + failed
-                    + " failure(s) — the DB record is kept and retried at the next startup.");
+        return new LeftoverRestore(regionWorld, regionY0, regionSide, entries);
+    }
+
+    /**
+     * Restores up to {@code budget} leftover cells with the same ownership-aware
+     * policy as {@link #stopSlice(int)}: cells already matching the snapshot are
+     * skipped; platform-layer cells are restored only if they still hold STONE
+     * and dust-layer cells only if they still hold REDSTONE_WIRE or AIR; any
+     * other cell (a player's block) is left untouched.
+     *
+     * @return true when the restore is complete
+     */
+    static boolean stepLeftoverRestore(LeftoverRestore restore, int budget) {
+        if (restore == null) return true;
+        if (restore.done) return true;
+        int perCall = Math.max(1, budget);
+        int processed = 0;
+        while (restore.cursor < restore.entries.size() && processed < perCall) {
+            Snapshot saved = restore.entries.get(restore.cursor++);
+            processed++;
+            try {
+                Block block = restore.world.getBlockAt(saved.x(), saved.y(), saved.z());
+                BlockData current = block.getBlockData();
+                if (current.matches(saved.data())) {
+                    restore.restored++;
+                    continue;
+                }
+                int layer = saved.y() - restore.y0;
+                boolean owned = layer == 0
+                        ? current.getMaterial() == Material.STONE
+                        : current.getMaterial() == Material.REDSTONE_WIRE
+                          || current.getMaterial() == Material.AIR;
+                if (owned) {
+                    block.setBlockData(saved.data(), false);
+                    restore.restored++;
+                } else {
+                    restore.skipped++;
+                    ConsoleLogger.info("[StressTest] Leftover restore skipped block " + saved.x() + ","
+                            + saved.y() + "," + saved.z() + " (modified by a player: "
+                            + current.getMaterial() + ")");
+                }
+            } catch (Throwable t) {
+                restore.failed++;
+                ConsoleLogger.warn("[StressTest] Failed to restore leftover block at "
+                        + saved.x() + "," + saved.y() + "," + saved.z() + ": " + t.getMessage());
+            }
         }
-        return true;
+        if (restore.cursor >= restore.entries.size()) {
+            restore.done = true;
+            if (restore.failed == 0) {
+                scheduleRecordDelete();
+            } else {
+                ConsoleLogger.warn("[StressTest] Leftover block-region restore had " + restore.failed
+                        + " failure(s) — the DB record is kept and retried at the next startup.");
+            }
+            ConsoleLogger.info("[StressTest] Restored " + restore.restored
+                    + " block(s) of a region left by a crashed stress test"
+                    + (restore.skipped > 0 ? " (" + restore.skipped + " player-modified cell(s) left as-is)" : "")
+                    + ".");
+        }
+        return restore.done;
     }
 
     /** Region edge length (blocks) for a power level. */
