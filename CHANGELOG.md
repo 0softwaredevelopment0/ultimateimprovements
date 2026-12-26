@@ -3,6 +3,22 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.55.0-beta.8] - 2026-12-27
+
+### Changed
+- **Redstone guard**: default `chunk_iterations_limit` is now `100`. A blocked
+  chunk is auto-unblocked after `auto_unblock_after_seconds` (default `60`)
+  once the average MSPT is not above `auto_unblock_max_mspt` (default `40`);
+  `0` disables auto-unblock. `/ui redstone unlock` still force-unblocks
+  immediately and `/ui redstone list` lists the currently blocked chunks.
+- **Emergency entity kill reworked**: triggers only when average MSPT is
+  strictly above `mspt_threshold` (default `50`) and at least one chunk has
+  more than `chunk_entity_limit` non-player entities (default `500`, replaces
+  `entity_limit`). Both conditions must hold for `start_delay_seconds`
+  (default `5`) before cleanup starts, then every `delay_ticks` (default
+  `20`) it removes the most common non-player entity type from the most
+  populated overloaded chunk. Stops as soon as the conditions no longer hold.
+
 ## [1.55.0-beta.7] - 2026-12-26
 
 ### Fixed

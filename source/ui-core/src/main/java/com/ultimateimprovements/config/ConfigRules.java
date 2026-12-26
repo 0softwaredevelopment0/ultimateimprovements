@@ -612,10 +612,14 @@ final class ConfigRules {
             bool("redstone_guard.enabled"),
             dbl("redstone_guard.mspt_threshold", 0, 10000),
             integer("redstone_guard.chunk_iterations_limit", 1, Integer.MAX_VALUE),
+            integer("redstone_guard.auto_unblock_after_seconds", 0, 86400),
+            dbl("redstone_guard.auto_unblock_max_mspt", 0, 10000),
 
             bool("emergency_entity_kill.enabled"),
-            integer("emergency_entity_kill.entity_limit", 1, Integer.MAX_VALUE),
+            integer("emergency_entity_kill.chunk_entity_limit", 1, 1000000),
             dbl("emergency_entity_kill.mspt_threshold", 0, 10000),
+            integer("emergency_entity_kill.delay_ticks", 1, 1200),
+            integer("emergency_entity_kill.start_delay_seconds", 0, 3600),
             stringList("emergency_entity_kill.kill_worlds"),
             bool("emergency_entity_kill.log"),
 
