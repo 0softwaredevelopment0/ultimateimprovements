@@ -626,7 +626,8 @@ public final class AiService {
         sendInfo(sender, "<green>✔</green> <white>Unblocked</white> <yellow>"
                 + escapeMiniMessage(removed.name()) + "</yellow> <white>from AI usage.</white>"
                 + " <dark_gray>(reason: " + reason + ")</dark_gray>");
-        CoreHooks.emitPunishLog(removed.uuid(), removed.name(),
+        CoreHooks.recordPunishLog("pardon", "block", removed.uuid(), removed.name(),
+                sender.getName(), "AI usage unblock: " + reason,
                 "<green>✔</green> <yellow>" + escapeMiniMessage(removed.name())
                         + "</yellow> <gray>unblocked from AI usage by</gray> <white>"
                         + escapeMiniMessage(sender.getName()) + "</white><gray> | Reason:</gray> <white>"
@@ -1843,7 +1844,9 @@ public final class AiService {
         String durationText = entry.permanent()
                 ? "permanently"
                 : "for " + AiBlockManager.formatDuration(entry.remainingMs());
-        CoreHooks.emitPunishLog(entry.uuid(), entry.name(),
+        CoreHooks.recordPunishLog("punish", "block", entry.uuid(), entry.name(),
+                "AI (" + actor + ")",
+                "AI usage block (" + durationText + "): " + logReason,
                 "<red>⛔</red> <yellow>" + escapeMiniMessage(entry.name())
                         + "</yellow> <gray>blocked from AI usage by</gray> <white>AI</white>"
                         + " <dark_gray>(" + escapeMiniMessage(actor) + ")</dark_gray>"
