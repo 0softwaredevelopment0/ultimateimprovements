@@ -254,6 +254,15 @@ public final class AiService {
             ConsoleLogger.warn("[AI] Breaker is ON (default) — the AI assistant is offline. "
                     + "Run /ui ai breaker off to enable it.");
         }
+        if (toolExecuteTerminal) {
+            ConsoleLogger.warn("[AI] DANGER: execute_terminal is ENABLED (ai.tools.execute_terminal = true). "
+                    + "The AI can run real shell commands on the host machine with the server user's full "
+                    + "permissions (files, network, OS), not just inside Minecraft. Commands are not sandboxed "
+                    + "and their effects cannot be undone by the plugin. Whitelisted players: "
+                    + (terminalWhitelist.isEmpty() ? "none (console only)" : terminalWhitelist)
+                    + ", permission: " + terminalPermission + ". "
+                    + "Set ai.tools.execute_terminal = false unless you really need this.");
+        }
         if (apiKey == null || apiKey.isBlank()) {
             ConsoleLogger.warn("[AI] API key is not set in UI-AI.toml — the AI assistant cannot answer.");
             return;
@@ -1422,7 +1431,13 @@ public final class AiService {
             case "reply" -> replyTool(args, run);
             case "read_logs" -> readLogsTool(args);
             case "execute_console" -> executeConsoleTool(args);
-            case "execute_terminal" -> executeTerminalTool(args);
+            case "execute_terminal" -> {
+                String command = stringOr(args, "command", "");
+                String requester = run.sender == null ? "Console" : run.sender.getName();
+                ConsoleLogger.warn("[AI] execute_terminal by " + requester + " (HOST shell): "
+                        + (command == null ? "" : command.replace('\n', ' ').replace('\r', ' ')));
+                yield executeTerminalTool(args);
+            }
             default -> "Error: unknown tool '" + name + "'.";
         };
     }
