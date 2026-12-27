@@ -74,7 +74,7 @@ public final class AddonCatalog {
         // ── UI-Guard ──
         route("UI-Guard", "packet_guard", "proxy_server", "redstone_guard",
                 "emergency_entity_kill", "server_overload_warning", "bot_protection",
-                "check", "codepanel", "sudo", "gsit_spin_guard", "maintenance",
+                "check", "codepanel", "sudo", "gsit_spin_guard", "boat_guard", "maintenance",
                 "console_lockdown", "server_lockdown", "command_policy", "stresstest");
         // ── UI-World ──
         route("UI-World", "wireless_redstone", "meteor", "block_friction", "sculk", "nether_portal");
@@ -144,7 +144,7 @@ public final class AddonCatalog {
         routeMsg("UI-Player", "vanish", "elytra_wear", "sunburn");
         routeMsg("UI-Items", "crafting", "remote_detonator", "portable_workbench", "wireless_binder");
         routeMsg("UI-Guard", "packet_guard", "bot_protection",
-                "check", "codepanel", "sudo", "maintenance", "console_lockdown",
+                "check", "codepanel", "sudo", "boat_guard", "maintenance", "console_lockdown",
                 "server_lockdown", "stresstest");
         routeMsg("UI-World", "meteor", "nether_portal", "structure_integrity", "wireless_redstone");
         routeMsg("UI-Other", "changedimmension",

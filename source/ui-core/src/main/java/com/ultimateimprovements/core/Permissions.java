@@ -572,6 +572,8 @@ public final class Permissions {
      * against the GSit version-mismatch invisibility bug is active.
      */
     public static final String UI_GSIT_SPIN = "ui.gsit.spin";
+    /** Boat seat guard: enter a boat even when a non-soft block is directly above it. */
+    public static final String UI_BOAT_GUARD_BYPASS = "ui.boatguard.bypass";
     public static final String UI_ENCHANT_AOE_BYPASS = "ui.enchant.aoe.bypass";
     /** Immunity to sculk contact hazards (wither, fangs, slowness, mining fatigue). */
     public static final String UI_SCULK_HAZARDS_BYPASS = "ui.sculk.hazards.bypass";
@@ -983,6 +985,7 @@ public final class Permissions {
                 new Permission(UI_PACKETGUARD_BYPASS, "Bypass packet guard", PermissionDefault.FALSE),
                 new Permission(UI_PLUGIN_HIDE_BYPASS, "See vanilla /version and /help output while the plugin-hide filter is active", PermissionDefault.FALSE),
                 new Permission(UI_GSIT_SPIN, "Use /spin while the GSit version-mismatch guard is active (gsit_spin_guard mode 1)", PermissionDefault.FALSE),
+                new Permission(UI_BOAT_GUARD_BYPASS, "Enter a boat even when a non-soft block is directly above it (boat seat guard)", PermissionDefault.FALSE),
                 new Permission(UI_ENCHANT_AOE_BYPASS, "Bypass AOE enchantment restrictions", PermissionDefault.FALSE),
                 new Permission(UI_SCULK_HAZARDS_BYPASS, "Ignore the sculk contact hazards (wither, evoker fangs, slowness, mining fatigue)", PermissionDefault.FALSE),
                 new Permission(UI_OVERLOAD_LOGS, "Receive overload logs", PermissionDefault.FALSE),

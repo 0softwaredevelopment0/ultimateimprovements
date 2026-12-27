@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.57.0-alpha.1] - 2026-12-28
+
+### Added — boat seat guard (`UI-Guard`)
+
+- **Boat seat protection**: new `BoatSeatGuard` module
+  (`mechanics/security/boat`) listens to `VehicleEnterEvent` and cancels
+  seating when the block directly above the boat is not soft. Soft follows the
+  shared area-breaker visibility rule (air, liquids, plants, torches, carpets
+  and other non-solid blocks); solid blocks such as stone, planks and glass
+  reject seating. Covers boats, chest boats and bamboo rafts.
+- **Config**: `[boat_guard] enabled` (default `true`) in `UI-Guard.toml`;
+  bypass permission `ui.boatguard.bypass` (FALSE); rejection message
+  `messages[_ru].boat_guard.blocked`.
+
 ## [1.56.0-alpha.1] - 2026-12-27
 
 ### Changed — `/ui punish` space-separated flag syntax

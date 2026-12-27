@@ -285,6 +285,17 @@ enabled = false
 # Default: 1
 mode = 1
 
+# Boat seat guard — a player cannot seat in a boat when the block directly
+# above the boat is not soft. "Soft" means air, liquids, plants, torches,
+# carpets and other non-solid blocks; any solid block (stone, planks, glass,
+# ...) rejects seating. Covers boats, chest boats and bamboo rafts.
+# Players with ui.boatguard.bypass are not affected.
+
+[boat_guard]
+# Master switch (true = feature on).
+# Default: true
+enabled = true
+
 [maintenance]
 # Maintenance mode switch: non-staff players are kicked/blocked.
 # Default: true
@@ -840,6 +851,11 @@ example3 = "<gray> /ui codepane key add warp 4321 command:(say %entity% got acce
 # Default: <gray> /ui codepane key add warp 4321 command:(say %entity%),(mvwarp spawn)</gray>
 example4 = "<gray> /ui codepane key add warp 4321 command:(say %entity%),(mvwarp spawn)</gray>"
 
+[messages_ru.boat_guard]
+# Shown when seating in a boat is rejected because a non-soft block is above it.
+# Default: <red>❌</red> <white>Над лодкой находится блок — сесть в неё нельзя!</white>
+blocked = "<red>❌</red> <white>Над лодкой находится блок — сесть в неё нельзя!</white>"
+
 [messages_ru.maintenance]
 # Message text (MiniMessage).
 # Default: <red>⛏ Сервер находится на обслуживании!</red>\n<gray>Пожалуйста, зайдите позже.</gray>
@@ -945,6 +961,11 @@ teleported = "<gray>Teleported to suspect's new location.</gray>"
 timed_out = "<yellow>⏰</yellow> <white>Check for</white> <yellow>%suspect%</yellow> <white>timed out</white> <gray>(reason: Time out)</gray>"
 # Default: <gray>This console check ends automatically after</gray> <yellow>%time%</yellow><gray>.</gray>
 timeout_info = "<gray>This console check ends automatically after</gray> <yellow>%time%</yellow><gray>.</gray>"
+
+[messages.boat_guard]
+# Shown when seating in a boat is rejected because a non-soft block is above it.
+# Default: <red>❌</red> <white>There is a block above the boat — you can't sit in it!</white>
+blocked = "<red>❌</red> <white>There is a block above the boat — you can't sit in it!</white>"
 
 [messages.maintenance]
 # Message text (MiniMessage).
