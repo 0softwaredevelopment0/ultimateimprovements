@@ -22,7 +22,37 @@ public final class AiSubcommand implements SubCommand {
     @Override
     public List<String> tabComplete(CommandSender sender, String[] args) {
         if (args.length == 2) {
-            return List.of("trigger", "private", "status", "breaker");
+            return List.of("trigger", "private", "status", "breaker", "block");
+        }
+        if (args.length == 3 && args[1].equalsIgnoreCase("block")) {
+            return List.of("list", "unblock");
+        }
+        if (args.length == 4 && args[1].equalsIgnoreCase("block")
+                && args[2].equalsIgnoreCase("list")) {
+            return List.of("-p");
+        }
+        if (args.length == 5 && args[1].equalsIgnoreCase("block")
+                && args[2].equalsIgnoreCase("list") && args[3].equalsIgnoreCase("-p")) {
+            List<String> pages = new java.util.ArrayList<>();
+            for (int i = 1; i <= AiService.blockListPages(); i++) pages.add(String.valueOf(i));
+            return pages;
+        }
+        if (args.length >= 4 && args[1].equalsIgnoreCase("block")
+                && args[2].equalsIgnoreCase("unblock")) {
+            if (args.length >= 5 && args[args.length - 2].equalsIgnoreCase("-t")) {
+                List<String> names = new java.util.ArrayList<>();
+                for (org.bukkit.entity.Player player : org.bukkit.Bukkit.getOnlinePlayers()) {
+                    names.add(player.getName());
+                }
+                for (AiBlockManager.BlockEntry entry : AiBlockManager.list()) {
+                    if (!names.contains(entry.name())) names.add(entry.name());
+                }
+                return names;
+            }
+            if (args.length >= 5 && args[args.length - 2].equalsIgnoreCase("-r")) {
+                return List.of("");
+            }
+            return List.of("-t", "-r");
         }
         if (args.length == 3 && args[1].equalsIgnoreCase("breaker")) {
             return List.of("status", "on", "off", "on-temp", "off-temp");

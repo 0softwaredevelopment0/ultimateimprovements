@@ -129,6 +129,31 @@ public final class CoreHooks {
         }
     }
 
+    // ── Punishment log (installed by UI-Punish) ──────────────────────────
+
+    /**
+     * Forwards a punishment event into the punish logger without an addon
+     * depending on UI-Punish. {@code miniMessage} is rendered as MiniMessage.
+     */
+    public interface PunishLogSink {
+        void emit(String playerUuid, String playerName, String miniMessage);
+    }
+
+    private static volatile PunishLogSink punishLogSink;
+
+    /** Installed by UI-Punish at startup, cleared on its shutdown. */
+    public static void setPunishLogSink(PunishLogSink sink) {
+        punishLogSink = sink;
+    }
+
+    /** Emits one punishment log line (no-op when UI-Punish is absent). */
+    public static void emitPunishLog(String playerUuid, String playerName, String miniMessage) {
+        PunishLogSink sink = punishLogSink;
+        if (sink != null && miniMessage != null) {
+            sink.emit(playerUuid, playerName, miniMessage);
+        }
+    }
+
     // ── Block-break counters (timed challenges) ──────────────────────────
 
     /** Installed by the world/challenge addon. */

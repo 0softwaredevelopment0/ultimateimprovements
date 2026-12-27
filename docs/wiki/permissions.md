@@ -89,6 +89,7 @@ The current core source defines the following unique permission node values. Tre
 - `ui.command.*`
 - `ui.command.addons`
 - `ui.command.ai`
+- `ui.command.ai.block`
 - `ui.command.ai.breaker`
 - `ui.command.ai.private`
 - `ui.command.ai.status`
