@@ -583,6 +583,27 @@ public class PunishmentManager {
     }
 
     /**
+     * Appends one externally produced event (for example an AI usage block from
+     * UI-AI) to the punishment log without creating an enforcing punishment
+     * record. The live logger line is emitted by the caller.
+     */
+    public static boolean appendLogEvent(LogAction action, PunishType type,
+                                         String playerUuid, String playerName,
+                                         String actor, String reason) {
+        if (action == null || type == null) return false;
+        if (!PunishLogger.shouldLogPlayer(playerUuid, playerName)) return false;
+        try (Connection con = DatabaseManager.getConnection()) {
+            logEvent(con, action, type, playerUuid, playerName, actor, reason,
+                    0, System.currentTimeMillis());
+            return true;
+        } catch (SQLException e) {
+            Main.getInstance().getLogger().log(Level.WARNING,
+                    "[Punish] Failed to append the punishment log", e);
+            return false;
+        }
+    }
+
+    /**
      * Appends one event to the punishment log. Never throws: a failed log write must
      * not break the punishment itself (the log is history, not enforcement).
      */

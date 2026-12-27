@@ -95,7 +95,18 @@ public final class PunishLogger {
         instance = new PunishLogger();
         reloadConfig();
         instance.loadFromDb();
-        CoreHooks.setPunishLogSink(PunishLogger::emit);
+        CoreHooks.setPunishLogSink(new CoreHooks.PunishLogSink() {
+            @Override
+            public void emit(String playerUuid, String playerName, String miniMessage) {
+                PunishLogger.emit(playerUuid, playerName, miniMessage);
+            }
+
+            @Override
+            public void record(String action, String type, String playerUuid, String playerName,
+                               String actor, String reason, String miniMessage) {
+                PunishLogger.record(action, type, playerUuid, playerName, actor, reason, miniMessage);
+            }
+        });
         ConsoleLogger.info("[PunishLogger] Initialized. moduleEnabled=" + moduleEnabled
                 + " target=" + instance.target.id() + " mode=" + instance.mode.id()
                 + " enabled=" + instance.enabled);
@@ -311,6 +322,35 @@ public final class PunishLogger {
         PunishLogger logger = instance;
         if (logger == null || miniMessage == null) return;
         logger.emitInternal(playerUuid, playerName, miniMessage);
+    }
+
+    /**
+     * Appends one persistent punishment log event and emits its live line.
+     * Used by CoreHooks.recordPunishLog for events owned by other addons
+     * (such as AI usage blocks from UI-AI).
+     */
+    public static void record(String actionRaw, String typeRaw, String playerUuid,
+                              String playerName, String actor, String reason,
+                              String miniMessage) {
+        PunishLogger logger = instance;
+        if (logger == null) return;
+        PunishmentManager.LogAction action = PunishmentManager.LogAction.parse(actionRaw);
+        PunishmentManager.PunishType type = parsePunishType(typeRaw);
+        if (action != null && type != null) {
+            PunishmentManager.appendLogEvent(action, type, playerUuid, playerName, actor, reason);
+        }
+        if (miniMessage != null) {
+            logger.emitInternal(playerUuid, playerName, miniMessage);
+        }
+    }
+
+    private static PunishmentManager.PunishType parsePunishType(String raw) {
+        if (raw == null) return null;
+        try {
+            return PunishmentManager.PunishType.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private void emitInternal(String playerUuid, String playerName, String miniMessage) {

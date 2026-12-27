@@ -137,6 +137,14 @@ public final class CoreHooks {
      */
     public interface PunishLogSink {
         void emit(String playerUuid, String playerName, String miniMessage);
+
+        /**
+         * Appends one event to the persistent punishment log and emits the
+         * live line. {@code action} is {@code punish|pardon|expire}; {@code type}
+         * is {@code ban|mute|kick|warn|block}.
+         */
+        void record(String action, String type, String playerUuid, String playerName,
+                    String actor, String reason, String miniMessage);
     }
 
     private static volatile PunishLogSink punishLogSink;
@@ -151,6 +159,19 @@ public final class CoreHooks {
         PunishLogSink sink = punishLogSink;
         if (sink != null && miniMessage != null) {
             sink.emit(playerUuid, playerName, miniMessage);
+        }
+    }
+
+    /**
+     * Records one persistent punishment log event and emits its live line
+     * (no-op when UI-Punish is absent).
+     */
+    public static void recordPunishLog(String action, String type, String playerUuid,
+                                       String playerName, String actor, String reason,
+                                       String miniMessage) {
+        PunishLogSink sink = punishLogSink;
+        if (sink != null) {
+            sink.record(action, type, playerUuid, playerName, actor, reason, miniMessage);
         }
     }
 
