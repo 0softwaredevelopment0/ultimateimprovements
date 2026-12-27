@@ -112,12 +112,22 @@ write_private_limit = 600
 # Default: 1000
 execute_console_limit = 1000
 
+# ── DANGER: execute_terminal ────────────────────────────────────────
+# execute_terminal runs REAL shell commands on the machine hosting the
+# server (PowerShell on Windows, /bin/sh elsewhere) with the same user
+# account and full permissions as the server process. It is NOT restricted
+# to Minecraft: a command can read or delete any file the server user can
+# reach, install software, open network connections, change system settings
+# or shut the machine down. If the model is tricked (for example by a player
+# in chat), the damage is done outside Minecraft and cannot be undone by the
+# plugin. Keep execute_terminal = false unless you fully understand this risk.
 # Maximum number of characters the model may send to execute_terminal.
 # Default: 1000
 execute_terminal_limit = 1000
 
 # Timeout for one execute_terminal command, in seconds. A command still
-# running after this is killed (including child processes).
+# running after this is killed (including child processes). This only limits
+# how long a command runs, NOT what it is allowed to do.
 # Default: 15
 execute_terminal_timeout_sec = 15
 
@@ -188,9 +198,12 @@ private_allow_console = true
 # Default: "ui.ai.console"
 console_permission = "ui.ai.console"
 
-# Permission required for the AI to run host terminal commands on behalf of a
-# sender. This is in addition to ai.tools.execute_terminal and the whitelist.
-# Empty = no permission check beyond the tool switch and whitelist.
+# DANGER: Permission required for the AI to run host terminal commands on
+# behalf of a sender. Terminal commands run on the real host machine with the
+# server user's full permissions, not inside Minecraft — grant this node only
+# to people you trust with full control of that machine (and keep it FALSE for
+# regular players). This is in addition to ai.tools.execute_terminal and the
+# whitelist. Empty = no permission check beyond the tool switch and whitelist.
 # Default: "ui.ai.terminal"
 terminal_permission = "ui.ai.terminal"
 
@@ -321,6 +334,14 @@ Use the tools when needed. Your final message is shown only to %sender%. If the 
 # Per-tool switches. A disabled tool is neither advertised to the model nor
 # executed. All tools are on by default except execute_terminal (host shell),
 # which is OFF by default and must be explicitly enabled.
+#
+# WARNING: execute_terminal is EXTREMELY DANGEROUS. It lets the AI run real
+# shell commands directly on the machine that hosts the server, with the same
+# files and permissions as the server process. Unlike execute_console, it is
+# not limited to Minecraft: it can touch any file, the network and the whole
+# operating system, and its effects cannot be undone by the plugin. Only turn
+# it on if you accept that a wrong or manipulated model answer can damage the
+# host machine. Keep it false on public servers.
 [ai.tools]
 # Default: true
 server_status = true
@@ -332,11 +353,17 @@ reply = true
 read_logs = true
 # Default: true
 execute_console = true
-# Run real host shell commands (for example "ls /dev", "top"). Off by default.
+# DANGER: Run real host shell commands (for example "ls /dev", "top") on the
+# machine hosting the server, with the server user's full permissions. This is
+# arbitrary host-level command execution, not a Minecraft feature. Commands are
+# not sandboxed and can read, modify or delete anything the server user can
+# access. Leave false unless you truly need it and understand the risk.
 # Default: false
 execute_terminal = false
 # Player names allowed to use execute_terminal. Empty = no player may use it
-# (the console sender is unaffected while the tool is enabled). Requires
+# (the console sender is unaffected while the tool is enabled). Anyone listed
+# here can ask the AI to run host commands as the server user — only add
+# people you trust with the whole machine. Requires
 # ai.tools.execute_terminal = true and ai.terminal_permission.
 # Default: []
 execute_terminal_whitelist = []
