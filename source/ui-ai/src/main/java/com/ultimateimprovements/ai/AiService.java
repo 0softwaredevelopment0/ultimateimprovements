@@ -171,6 +171,16 @@ public final class AiService {
     private static int writeChatLimit = 512;
     private static int writePrivateLimit = 512;
     private static int executeConsoleLimit = 1024;
+    private static int executeTerminalLimit = 1024;
+    private static int executeTerminalTimeoutSec = 15;
+    private static boolean toolServerStatus = true;
+    private static boolean toolReadChat = true;
+    private static boolean toolReply = true;
+    private static boolean toolReadLogs = true;
+    private static boolean toolExecuteConsole = true;
+    private static boolean toolExecuteTerminal = false;
+    private static List<String> terminalWhitelist = List.of();
+    private static String terminalPermission = "ui.ai.terminal";
     private static int finalAnswerLimit = 700;
     private static int statusRecentMinutes = 10;
     private static int statusRecentLines = 15;
@@ -295,6 +305,17 @@ public final class AiService {
         writeChatLimit = Math.max(1, cfg.getInt("ai.write_chat_limit", 512));
         writePrivateLimit = Math.max(1, cfg.getInt("ai.write_private_limit", 512));
         executeConsoleLimit = Math.max(1, cfg.getInt("ai.execute_console_limit", 1024));
+        executeTerminalLimit = Math.max(1, cfg.getInt("ai.execute_terminal_limit", 1024));
+        executeTerminalTimeoutSec = clamp(cfg.getInt("ai.execute_terminal_timeout_sec", 15), 1, 120);
+        toolServerStatus = cfg.getBoolean("ai.tools.server_status", true);
+        toolReadChat = cfg.getBoolean("ai.tools.read_chat", true);
+        toolReply = cfg.getBoolean("ai.tools.reply", true);
+        toolReadLogs = cfg.getBoolean("ai.tools.read_logs", true);
+        toolExecuteConsole = cfg.getBoolean("ai.tools.execute_console", true);
+        toolExecuteTerminal = cfg.getBoolean("ai.tools.execute_terminal", false);
+        List<String> configuredTerminalWhitelist = cfg.getStringList("ai.tools.execute_terminal_whitelist");
+        terminalWhitelist = configuredTerminalWhitelist == null ? List.of() : new ArrayList<>(configuredTerminalWhitelist);
+        terminalPermission = cfg.getString("ai.terminal_permission", "ui.ai.terminal");
         finalAnswerLimit = Math.max(0, cfg.getInt("ai.final_answer_limit", 700));
         statusRecentMinutes = Math.max(1, cfg.getInt("ai.status_recent_minutes", 10));
         statusRecentLines = Math.max(1, cfg.getInt("ai.status_recent_lines", 15));
@@ -374,7 +395,7 @@ public final class AiService {
         } else {
             prompt = sender.getName() + " asked: " + message;
         }
-        startAgent(sender, prompt, true, allowConsole(sender, true), false);
+        startAgent(sender, prompt, true, allowConsole(sender, true), allowTerminal(sender, true), false);
         return true;
     }
 
@@ -398,7 +419,7 @@ public final class AiService {
                 ? "%message%"
                 : privatePrompt;
         prompt = prompt.replace("%sender%", sender.getName()).replace("%message%", message);
-        startAgent(sender, prompt, false, allowConsole(sender, false), false);
+        startAgent(sender, prompt, false, allowConsole(sender, false), allowTerminal(sender, false), false);
         return true;
     }
 
@@ -706,7 +727,8 @@ public final class AiService {
         CHAT_NAMES.put(player.getUniqueId(), player.getName());
         rememberChatRequest(now);
 
-        startAgent(player, buildChatPrompt(player.getName(), message), true, allowConsole(player, true), true);
+        startAgent(player, buildChatPrompt(player.getName(), message), true, allowConsole(player, true),
+                allowTerminal(player, true), true);
     }
 
     private static boolean isChatTrigger(String message) {
@@ -816,6 +838,38 @@ public final class AiService {
     private static boolean allowConsole(CommandSender sender, boolean publicRequest) {
         boolean enabled = publicRequest ? chatAllowConsole : privateAllowConsole;
         return enabled && canUseConsole(sender);
+    }
+
+    /**
+     * Terminal tool gate, stricter than the console gate: the tool must be
+     * enabled in {@code ai.tools.execute_terminal}, the matching per-request
+     * console switch must be on, the sender must hold
+     * {@code ai.terminal_permission}, and a player sender must be named in
+     * {@code ai.tools.execute_terminal_whitelist} (empty = no players).
+     */
+    private static boolean allowTerminal(CommandSender sender, boolean publicRequest) {
+        if (!toolExecuteTerminal) return false;
+        boolean enabled = publicRequest ? chatAllowConsole : privateAllowConsole;
+        if (!enabled) return false;
+        if (!canUseTerminal(sender)) return false;
+        if (sender instanceof Player player) {
+            return isTerminalWhitelisted(player.getName());
+        }
+        return true;
+    }
+
+    private static boolean canUseTerminal(CommandSender sender) {
+        if (sender == null) return false;
+        return terminalPermission == null || terminalPermission.isBlank()
+                || sender.hasPermission(terminalPermission);
+    }
+
+    private static boolean isTerminalWhitelisted(String playerName) {
+        if (playerName == null || terminalWhitelist == null || terminalWhitelist.isEmpty()) return false;
+        for (String entry : terminalWhitelist) {
+            if (entry != null && entry.strip().equalsIgnoreCase(playerName)) return true;
+        }
+        return false;
     }
 
     // ========================================================================
@@ -990,12 +1044,12 @@ public final class AiService {
     // ========================================================================
 
     private static void startAgent(CommandSender sender, String userContent, boolean defaultPublic,
-                                   boolean allowConsole, boolean chatReply) {
+                                   boolean allowConsole, boolean allowTerminal, boolean chatReply) {
         if (plugin == null || !plugin.isEnabled()) {
             RUNNING.set(false);
             return;
         }
-        AgentRun run = new AgentRun(sender, allowConsole, chatReply, defaultPublic);
+        AgentRun run = new AgentRun(sender, allowConsole, allowTerminal, chatReply, defaultPublic);
         String requester = sender == null ? "Console" : sender.getName();
         runningFor = requester;
         TOTAL_REQUESTS.incrementAndGet();
@@ -1203,47 +1257,68 @@ public final class AiService {
 
     private static JsonArray buildTools() {
         JsonArray tools = new JsonArray();
-        tools.add(function("server_status",
-                "Return live server state: TPS (1m/5m/15m), average tick time (MSPT), uptime, online players, "
-                        + "loaded worlds with player counts, and warnings/errors from the last "
-                        + statusRecentMinutes + " minutes. Use it whenever live server data helps answer the "
-                        + "request.",
-                props()));
-        tools.add(function("read_chat",
-                "Read recent public chat. Flags: -m last|first (default last), -l <1-" + readMaxLimit
-                        + "> (default " + readDefaultLimit + "), -o <offset> (default 0). "
-                        + "Mode last reads from the newest message; offset skips the newest messages. "
-                        + "Mode first reads from the oldest message.",
-                props(
-                        property("mode", "string", "last or first", "last", "first"),
-                        property("limit", "integer", "How many lines to return (1-" + readMaxLimit + ")"),
-                        property("offset", "integer", "How many lines to skip from the selected end"))));
-        tools.add(function("reply",
-                "Send the answer to a chosen channel. Use this only when the user asks for a channel different from "
-                        + "the default or for more than one channel. target: \"public\" = the whole server, "
-                        + "\"private\" = only the requester, \"both\" = the whole server plus a private copy to the "
-                        + "requester. The text is rendered as Minecraft MiniMessage (markdown is not supported). "
-                        + "After a successful call, do not repeat the answer in the final message.",
-                props(
-                        propertyRequired("target", "string", "public, private or both", "public", "private", "both"),
-                        propertyRequired("text", "string", "Answer text in MiniMessage (max "
-                                + finalAnswerLimit + " characters)"))));
-        tools.add(function("read_logs",
-                "Read the server log file. Flags: -m last|first (default last), -l <1-" + readMaxLimit
-                        + "> (default " + readDefaultLimit + "), -o <offset> (default 0). "
-                        + "Every line keeps its [HH:mm:ss] timestamp; use since_minutes to exclude older lines "
-                        + "such as startup errors. The line selection behavior is the same as read_chat.",
-                props(
-                        property("mode", "string", "last or first", "last", "first"),
-                        property("limit", "integer", "How many lines to return (1-" + readMaxLimit + ")"),
-                        property("offset", "integer", "How many lines to skip from the selected end"),
-                        property("since_minutes", "integer",
-                                "Only return lines from the last N minutes (0 = no time filter)"))));
-        tools.add(function("execute_console",
-                "Run a command in the server console (without the leading slash) and return the console output "
-                        + "it produced. Maximum " + executeConsoleLimit + " characters. Prefer safe, read-only commands.",
-                props(propertyRequired("command", "string",
-                        "Console command (max " + executeConsoleLimit + " characters)"))));
+        if (toolServerStatus) {
+            tools.add(function("server_status",
+                    "Return live server state: TPS (1m/5m/15m), average tick time (MSPT), uptime, online players, "
+                            + "loaded worlds with player counts, and warnings/errors from the last "
+                            + statusRecentMinutes + " minutes. Use it whenever live server data helps answer the "
+                            + "request.",
+                    props()));
+        }
+        if (toolReadChat) {
+            tools.add(function("read_chat",
+                    "Read recent public chat. Flags: -m last|first (default last), -l <1-" + readMaxLimit
+                            + "> (default " + readDefaultLimit + "), -o <offset> (default 0). "
+                            + "Mode last reads from the newest message; offset skips the newest messages. "
+                            + "Mode first reads from the oldest message.",
+                    props(
+                            property("mode", "string", "last or first", "last", "first"),
+                            property("limit", "integer", "How many lines to return (1-" + readMaxLimit + ")"),
+                            property("offset", "integer", "How many lines to skip from the selected end"))));
+        }
+        if (toolReply) {
+            tools.add(function("reply",
+                    "Send the answer to a chosen channel. Use this only when the user asks for a channel different from "
+                            + "the default or for more than one channel. target: \"public\" = the whole server, "
+                            + "\"private\" = only the requester, \"both\" = the whole server plus a private copy to the "
+                            + "requester. The text is rendered as Minecraft MiniMessage (markdown is not supported). "
+                            + "After a successful call, do not repeat the answer in the final message.",
+                    props(
+                            propertyRequired("target", "string", "public, private or both", "public", "private", "both"),
+                            propertyRequired("text", "string", "Answer text in MiniMessage (max "
+                                    + finalAnswerLimit + " characters)"))));
+        }
+        if (toolReadLogs) {
+            tools.add(function("read_logs",
+                    "Read the server log file. Flags: -m last|first (default last), -l <1-" + readMaxLimit
+                            + "> (default " + readDefaultLimit + "), -o <offset> (default 0). "
+                            + "Every line keeps its [HH:mm:ss] timestamp; use since_minutes to exclude older lines "
+                            + "such as startup errors. The line selection behavior is the same as read_chat.",
+                    props(
+                            property("mode", "string", "last or first", "last", "first"),
+                            property("limit", "integer", "How many lines to return (1-" + readMaxLimit + ")"),
+                            property("offset", "integer", "How many lines to skip from the selected end"),
+                            property("since_minutes", "integer",
+                                    "Only return lines from the last N minutes (0 = no time filter)"))));
+        }
+        if (toolExecuteConsole) {
+            tools.add(function("execute_console",
+                    "Run a command in the server console (without the leading slash) and return the console output "
+                            + "it produced. Maximum " + executeConsoleLimit + " characters. Prefer safe, read-only commands.",
+                    props(propertyRequired("command", "string",
+                            "Console command (max " + executeConsoleLimit + " characters)"))));
+        }
+        if (toolExecuteTerminal) {
+            tools.add(function("execute_terminal",
+                    "Run a command in the host operating-system terminal (shell) and return its output. This is a "
+                            + "real host shell command (for example \"ls /dev\" or \"top\"), not a Minecraft server "
+                            + "console command; use execute_console for Minecraft commands. Maximum "
+                            + executeTerminalLimit + " characters, timeout " + executeTerminalTimeoutSec
+                            + " seconds. Output is capped. Prefer safe, read-only commands and never run destructive "
+                            + "commands unless the user explicitly asked for them.",
+                    props(propertyRequired("command", "string",
+                            "Terminal command (max " + executeTerminalLimit + " characters)"))));
+        }
         return tools;
     }
 
@@ -1304,13 +1379,42 @@ public final class AiService {
         return property;
     }
 
+    private static boolean isToolEnabled(String name) {
+        return switch (name) {
+            case "server_status" -> toolServerStatus;
+            case "read_chat" -> toolReadChat;
+            case "reply" -> toolReply;
+            case "read_logs" -> toolReadLogs;
+            case "execute_console" -> toolExecuteConsole;
+            case "execute_terminal" -> toolExecuteTerminal;
+            default -> false;
+        };
+    }
+
     private static String executeTool(String name, JsonObject args, AgentRun run)
             throws Exception {
+        if (switch (name) {
+            case "server_status", "read_chat", "reply", "read_logs", "execute_console", "execute_terminal" -> false;
+            default -> true;
+        }) {
+            return "Error: unknown tool '" + name + "'.";
+        }
+        if (!isToolEnabled(name)) {
+            return "Error: tool '" + name + "' is disabled in UI-AI.toml (ai.tools." + name + " = false). "
+                    + "Answer from your own knowledge or other tools.";
+        }
         if ("execute_console".equals(name) && !run.allowConsole) {
             return "Error: console commands are disabled for this request. The matching switch is off "
                     + "(ai.chat_allow_console for public chat and /ui ai trigger, ai.private_allow_console for "
                     + "/ui ai private) or the sender lacks the ai.console_permission node (" + consolePermission
                     + "). Answer from your own knowledge or other tools, and offer the command to the player.";
+        }
+        if ("execute_terminal".equals(name) && !run.allowTerminal) {
+            return "Error: terminal commands are disabled for this request. execute_terminal is off by default; "
+                    + "it requires ai.tools.execute_terminal = true, the matching chat/private console switch "
+                    + "(ai.chat_allow_console or ai.private_allow_console), the ai.terminal_permission node ("
+                    + terminalPermission + "), and for a player sender a name in ai.tools.execute_terminal_whitelist. "
+                    + "Answer from your own knowledge or other tools, and offer the command to the player.";
         }
         return switch (name) {
             case "server_status" -> serverStatusTool();
@@ -1318,6 +1422,7 @@ public final class AiService {
             case "reply" -> replyTool(args, run);
             case "read_logs" -> readLogsTool(args);
             case "execute_console" -> executeConsoleTool(args);
+            case "execute_terminal" -> executeTerminalTool(args);
             default -> "Error: unknown tool '" + name + "'.";
         };
     }
@@ -1412,6 +1517,22 @@ public final class AiService {
             reply.append("\nOutput:\n").append(output);
         }
         return reply.toString();
+    }
+
+    private static String executeTerminalTool(JsonObject args) throws Exception {
+        String command = stringOr(args, "command", "");
+        if (command == null || command.isBlank()) return "Error: command is required.";
+        if (command.length() > executeTerminalLimit) {
+            return "Error: the command is " + command.length() + " characters, but the limit is "
+                    + executeTerminalLimit + ". Send a shorter command.";
+        }
+        try {
+            HostTerminalTool.Result result = HostTerminalTool.execute(command, executeTerminalTimeoutSec);
+            return HostTerminalTool.format(result, executeTerminalTimeoutSec);
+        } catch (Exception e) {
+            return "Error: failed to run terminal command: "
+                    + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+        }
     }
 
     private static String serverStatusTool() throws Exception {
@@ -1897,13 +2018,16 @@ public final class AiService {
     private static final class AgentRun {
         final CommandSender sender;
         final boolean allowConsole;
+        final boolean allowTerminal;
         final boolean chatReply;
         final boolean defaultPublic;
         boolean replied;
 
-        AgentRun(CommandSender sender, boolean allowConsole, boolean chatReply, boolean defaultPublic) {
+        AgentRun(CommandSender sender, boolean allowConsole, boolean allowTerminal,
+                 boolean chatReply, boolean defaultPublic) {
             this.sender = sender;
             this.allowConsole = allowConsole;
+            this.allowTerminal = allowTerminal;
             this.chatReply = chatReply;
             this.defaultPublic = defaultPublic;
         }
