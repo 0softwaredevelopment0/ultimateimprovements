@@ -37,13 +37,19 @@ public final class PardonMessages {
     public static String usage() {
         return raw("usage",
                 "<red>❌ Usage:</red> <white>/ui punish pardon <ban|mute|block|warn|all> "
-                + "<player|all> -r \"<reason>\" [-id:<n>] [-s] [-dry] [-confirm]</white>");
+                + "<player|all> -r \"<reason>\" [-id <n>] [-s] [-dry] [-confirm]</white>");
     }
 
     /** Error shown when the mandatory {@code -r} reason is missing. */
     public static String reasonRequired() {
         return raw("reason_required",
                 "<red>❌ A reason is required: </red><white>-r \"<reason>\"</white>");
+    }
+
+    /** Error shown when {@code -id} is given without a value. */
+    public static String idRequired() {
+        return raw("id_required",
+                "<red>❌ </red><white>-id</white><red> requires a value: </red><white>-id <n></white>");
     }
 
     public static String unknownType(String type) {

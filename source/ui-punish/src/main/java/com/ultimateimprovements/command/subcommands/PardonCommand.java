@@ -23,7 +23,7 @@ import java.util.UUID;
 /**
  * 🕊 PardonCommand — {@code /ui punish pardon}, the unified way to LIFT punishments.
  * <pre>
- * /ui punish pardon &lt;ban|mute|block|warn|all&gt; &lt;player|all&gt; [-r:reason] [-id:N] [-s] [-dry] [-confirm]
+ * /ui punish pardon &lt;ban|mute|block|warn|all&gt; &lt;player|all&gt; -r "&lt;reason&gt;" [-id &lt;N&gt;] [-s] [-dry] [-confirm]
  * </pre>
  * <p>
  * This command REPLACES {@code /ui punish unban|unmute|unblock|unwarn} (removed).
@@ -168,8 +168,9 @@ public final class PardonCommand {
     }
 
     /**
-     * Parses {@code -r:<reason>} (aliases {@code -reason:}), {@code -s}/{@code -silent},
-     * {@code -dry}/{@code -dryrun}, {@code -confirm} and {@code -id:<n>}.
+     * Parses space-separated flags: {@code -r "<reason>"}, {@code -id <n>},
+     * {@code -s}/{@code -silent}, {@code -dry}/{@code -dryrun} and
+     * {@code -confirm}/{@code -yes}.
      * Returns null after printing an error for a malformed flag.
      */
     private static Flags parseFlags(CommandSender sender, String[] args, int start) {
@@ -178,14 +179,7 @@ public final class PardonCommand {
             String arg = args[i];
             String lower = arg.toLowerCase(Locale.ROOT);
 
-            if (lower.startsWith("-r:") || lower.startsWith("-reason:")) {
-                String value = unquote(arg.substring(arg.indexOf(':') + 1)).trim();
-                if (value.isEmpty()) {
-                    sender.sendMessage(MessageUtil.parse(PardonMessages.reasonRequired()));
-                    return null;
-                }
-                flags.reason = flags.reason == null ? value : flags.reason + " " + value;
-            } else if (lower.equals("-r") || lower.equals("-reason")) {
+            if (lower.equals("-r")) {
                 // -r "<text>" — the value is the NEXT argument (quotes kept by the tokenizer)
                 if (i + 1 >= args.length) {
                     sender.sendMessage(MessageUtil.parse(PardonMessages.reasonRequired()));
@@ -203,8 +197,12 @@ public final class PardonCommand {
                 flags.dryRun = true;
             } else if (lower.equals("-confirm") || lower.equals("-yes")) {
                 flags.confirm = true;
-            } else if (lower.startsWith("-id:")) {
-                String raw = unquote(arg.substring(4)).trim();
+            } else if (lower.equals("-id")) {
+                if (i + 1 >= args.length) {
+                    sender.sendMessage(MessageUtil.parse(PardonMessages.idRequired()));
+                    return null;
+                }
+                String raw = unquote(args[++i]).trim();
                 try {
                     int id = Integer.parseInt(raw);
                     if (id <= 0) throw new NumberFormatException("non-positive");
@@ -343,14 +341,9 @@ public final class PardonCommand {
                     || lower.equals("-dry") || lower.equals("-dryrun") || lower.equals("-dry-run")) {
                 continue;
             }
-            if (lower.startsWith("-r:") || lower.startsWith("-reason:")) {
-                String value = unquote(arg.substring(arg.indexOf(':') + 1));
-                command.append(" -r:\"").append(value.replace("\"", "")).append('"');
-                continue;
-            }
-            if (lower.equals("-r") || lower.equals("-reason")) {
+            if (lower.equals("-r")) {
                 String value = i + 1 < args.length ? unquote(args[++i]) : "";
-                command.append(" -r:\"").append(value.replace("\"", "")).append('"');
+                command.append(" -r \"").append(value.replace("\"", "")).append('"');
                 continue;
             }
             command.append(' ').append(arg);
@@ -377,17 +370,29 @@ public final class PardonCommand {
             }
             completions.add("all");
         } else if (args.length >= 5) {
+            // Completing the value of -r / -id — no flag suggestions.
+            if (args.length >= 6) {
+                String prev = args[args.length - 2].toLowerCase(Locale.ROOT);
+                if (prev.equals("-r") || prev.equals("-id")) {
+                    return completions;
+                }
+            }
             boolean hasReason = false, hasId = false, hasSilent = false, hasDry = false, hasConfirm = false;
-            for (int i = 4; i < args.length; i++) {
+            // Skip the last (currently typed) token when checking which flags are already present.
+            for (int i = 4; i < args.length - 1; i++) {
                 String lower = args[i].toLowerCase(Locale.ROOT);
-                if (lower.startsWith("-r:") || lower.startsWith("-reason:")) hasReason = true;
-                else if (lower.startsWith("-id:")) hasId = true;
-                else if (lower.equals("-s") || lower.equals("-silent")) hasSilent = true;
+                if (lower.equals("-r")) {
+                    hasReason = true;
+                    i++; // skip the value
+                } else if (lower.equals("-id")) {
+                    hasId = true;
+                    i++; // skip the value
+                } else if (lower.equals("-s") || lower.equals("-silent")) hasSilent = true;
                 else if (lower.equals("-dry") || lower.equals("-dryrun") || lower.equals("-dry-run")) hasDry = true;
                 else if (lower.equals("-confirm") || lower.equals("-yes")) hasConfirm = true;
             }
-            if (!hasReason) completions.add("-r:");
-            if (!hasId) completions.add("-id:");
+            if (!hasReason) completions.add("-r");
+            if (!hasId) completions.add("-id");
             if (!hasSilent) completions.add("-s");
             if (!hasDry) completions.add("-dry");
             if (!hasConfirm) completions.add("-confirm");

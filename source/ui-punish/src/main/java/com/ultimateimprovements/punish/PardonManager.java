@@ -200,7 +200,7 @@ public final class PardonManager {
     }
 
     /**
-     * Collects one record addressed by {@code -id:<n>}. The row must still be active,
+     * Collects one record addressed by {@code -id <n>}. The row must still be active,
      * its type must be selected, and (unless the target is {@code all}) it must belong
      * to the target player — an ID alone never lifts someone else's punishment.
      */

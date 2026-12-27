@@ -66,12 +66,12 @@ UI-Punish includes:
 
 Example command shape:
 
-- **/ui punish <player> ban <reason> -time:7d**
-- **/ui punish <player> mute <reason> -time:30m**
+- **/ui punish ban <player> -t 7d -r "Abuse"**
+- **/ui punish mute <player> -t 30m -r "Spam"**
 - **/ui punish <player> warn <reason>**
 - **/ui punish actionlist**
 
-The command guide also documents **-permanent**, **-ip** and **-hw** options. Check **/ui help punish** for exact current syntax and subcommands.
+The command guide also documents **-t inf** (permanent), **-ip** and **-hw** options. All flags use space-separated values (`-t 1h -r "<white>Abuse"`). Check **/ui help punish** for exact current syntax and subcommands.
 
 Punishment messages are MiniMessage templates in **UI-Punish.toml**; documented substitutions include **%player%**, **%punisher%**, **%reason%**, **%duration%** and **%discord_url%**.
 

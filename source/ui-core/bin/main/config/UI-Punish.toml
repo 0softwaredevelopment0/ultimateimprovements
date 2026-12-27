@@ -72,7 +72,7 @@ hide_command_logs = true
 particle_count = 999999999
 
 # Unified pardon — lifting punishments (bans, mutes, blocks, warnings).
-# /ui punish pardon <ban|mute|block|warn|all> <player|all> [-r:<reason>] [-id:<n>] [-s] [-dry] [-confirm]
+# /ui punish pardon <ban|mute|block|warn|all> <player|all> -r "<reason>" [-id <n>] [-s] [-dry] [-confirm]
 # Every removal path goes through one manager: the audit trail (who lifted the
 # punishment, when and why) is written to the punishments/warns tables.
 [punish.pardon]
@@ -114,7 +114,8 @@ enabled = true
 # notices sent to the pardoned player.
 # Placeholders: %player%, %actor%, %type%, %types%, %reason%, %count%, %id%, %flag%, %command%
 [messages_ru.punish.pardon]
-usage = "<red>❌ Использование:</red> <white>/ui punish pardon <ban|mute|block|warn|all> <игрок|all> -r \"<причина>\" [-id:<n>] [-s] [-dry] [-confirm]</white>"
+usage = "<red>❌ Использование:</red> <white>/ui punish pardon <ban|mute|block|warn|all> <игрок|all> -r \"<причина>\" [-id <n>] [-s] [-dry] [-confirm]</white>"
+id_required = "<red>❌ </red><white>-id</white><red> требует значение: </red><white>-id <n></white>"
 unknown_type = "<red>❌ Неизвестный тип наказания: </red><yellow>%type%</yellow><red>.</red> <gray>Доступно: </gray><white>ban, mute, block, warn, all</white>"
 unknown_flag = "<red>❌ Неизвестный флаг: </red><yellow>%flag%</yellow>"
 kick_not_pardonable = "<red>❌ Кики — записи лога, их нельзя снять.</red> <gray>Доступно: </gray><white>ban, mute, block, warn, all</white>"
@@ -164,7 +165,8 @@ purge_invalid_time = "<red>❌ Неверное время: </red><yellow>%value
 # ==================================================================
 
 [messages.punish.pardon]
-usage = "<red>❌ Usage:</red> <white>/ui punish pardon <ban|mute|block|warn|all> <player|all> -r \"<reason>\" [-id:<n>] [-s] [-dry] [-confirm]</white>"
+usage = "<red>❌ Usage:</red> <white>/ui punish pardon <ban|mute|block|warn|all> <player|all> -r \"<reason>\" [-id <n>] [-s] [-dry] [-confirm]</white>"
+id_required = "<red>❌ </red><white>-id</white><red> requires a value: </red><white>-id <n></white>"
 unknown_type = "<red>❌ Unknown punishment type: </red><yellow>%type%</yellow><red>.</red> <gray>Available: </gray><white>ban, mute, block, warn, all</white>"
 unknown_flag = "<red>❌ Unknown flag: </red><yellow>%flag%</yellow>"
 kick_not_pardonable = "<red>❌ Kicks are log entries and cannot be pardoned.</red> <gray>Available: </gray><white>ban, mute, block, warn, all</white>"
