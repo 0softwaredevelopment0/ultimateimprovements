@@ -96,8 +96,10 @@ public class HelpSubCommand implements SubCommand {
                 .u("private <message>", "send a private request to the assistant")
                 .u("status [list [page]]", "AI limits, per-player chat cooldowns and breaker state")
                 .u("breaker <status|on|off|on-temp|off-temp> [-t <time>]", "control the AI kill switch (ON = AI offline)")
+                .u("block list [-p <page>]", "list players blocked from AI usage")
+                .u("block unblock -t <target> -r \"<reason>\"", "unblock a player from AI usage")
                 .perm("ui.command.ai.trigger", "ui.command.ai.private", "ui.command.ai.breaker",
-                        "ui.command.ai.status");
+                        "ui.command.ai.status", "ui.command.ai.block");
         cmd("auth", "Auth management")
                 .u("login", "re-open the authorization dialog (allowed before login)")
                 .u("whitelist [page]", "chat menu of commands allowed before login (allowed before login)")

@@ -1,6 +1,7 @@
 package com.ultimateimprovements.punish;
 
 import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.database.LoggerStateStore;
 import com.ultimateimprovements.logs.LoggerMode;
 import com.ultimateimprovements.util.ConsoleLogger;
@@ -94,6 +95,7 @@ public final class PunishLogger {
         instance = new PunishLogger();
         reloadConfig();
         instance.loadFromDb();
+        CoreHooks.setPunishLogSink(PunishLogger::emit);
         ConsoleLogger.info("[PunishLogger] Initialized. moduleEnabled=" + moduleEnabled
                 + " target=" + instance.target.id() + " mode=" + instance.mode.id()
                 + " enabled=" + instance.enabled);
@@ -101,6 +103,7 @@ public final class PunishLogger {
     }
 
     public static void shutdown() {
+        CoreHooks.setPunishLogSink(null);
         instance = null;
     }
 

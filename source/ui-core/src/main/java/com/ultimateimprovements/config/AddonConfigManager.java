@@ -668,6 +668,33 @@ public final class AddonConfigManager {
                 upgraded++;
             }
             view.set("ai.config_revision", 2);
+            revision = 2;
+            upgraded++;
+        }
+
+        // Revision 3: the stock system prompt gained the block_ai tool rules and
+        // was shortened. Only the unmodified stock prompt is replaced; a
+        // customised prompt is left alone.
+        if (revision < 3) {
+            String current = view.getString("ai.system_prompt", "");
+            boolean stock = current != null
+                    && current.contains("You are the AI assistant of a Minecraft server running the UltimateImprovements plugin family.")
+                    && !current.contains("block_ai");
+            if (stock) {
+                Main plugin = Main.getInstance();
+                if (plugin != null) {
+                    CommentedTomlTemplate tmpl = CommentedTomlTemplate.loadResource(plugin, "config/UI-AI.toml");
+                    if (tmpl != null) {
+                        String replacement = tmpl.toBukkit().getString("ai.system_prompt");
+                        if (replacement != null && !replacement.isBlank()) {
+                            view.set("ai.system_prompt", replacement);
+                            ConsoleLogger.info("[Config/UI-AI] Updated ai.system_prompt with block_ai rules");
+                            upgraded++;
+                        }
+                    }
+                }
+            }
+            view.set("ai.config_revision", 3);
             upgraded++;
         }
 
