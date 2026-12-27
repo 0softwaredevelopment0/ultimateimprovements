@@ -3,6 +3,22 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.56.0-alpha.1] - 2026-12-27
+
+### Changed — `/ui punish` space-separated flag syntax
+
+- **Unified flag style**: all `/ui punish` flags now take space-separated
+  values — `-t 1h`, `-t inf` (permanent), `-r "<white>Abuse"`, `-id 5`.
+  The old colon syntax (`-time:`, `-r:`, `-reason:`, `-id:`) and the
+  `-permanent` flag were removed.
+- **Punish commands**: ban/mute/warn/block require `-t <N>s|m|h|d|inf` and
+  `-r "<reason>"`; kick requires `-r "<reason>"` (no duration). `-ip`/`-hw`
+  remain boolean flags and stay mutually exclusive.
+- **Pardon**: `/ui punish pardon` now uses `-r "<reason>"` and `-id <n>`
+  (`-s`/`-silent`, `-dry`/`-dryrun`, `-confirm`/`-yes` unchanged).
+- **Tab completion, help, usage texts, config (`UI-Punish.toml`) and docs**
+  updated to the new syntax, including duration value suggestions for `-t`.
+
 ## [1.55.0-beta.9] - 2026-12-27
 
 ### Changed — overload guard safety pass (audit H2–H4, M1–M7, L1–L6 + threshold model)

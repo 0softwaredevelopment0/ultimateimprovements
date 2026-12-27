@@ -23,13 +23,14 @@ import java.util.logging.Level;
  * <p>
  * Supported flags:
  * <ul>
- *   <li>{@code -time:<N>s|m|h|d} — temporary punishment</li>
- *   <li>{@code -permanent} — permanent punishment</li>
+ *   <li>{@code -t <N>s|m|h|d} — temporary punishment</li>
+ *   <li>{@code -t inf} — permanent punishment</li>
+ *   <li>{@code -r "<reason>"} — punishment reason</li>
  *   <li>{@code -ip} — punishment by IP</li>
  *   <li>{@code -hw} — punishment by hardware (IP + host)</li>
  * </ul>
  * <p>
- * -ip and -hw are incompatible. -time and -permanent are incompatible.
+ * -ip and -hw are incompatible.
  * <p>
  * HW ID = SHA256(IP + player_name), which allows banning "hardware"
  * regardless of the account.
@@ -68,7 +69,7 @@ public class PunishmentManager {
     }
 
     // =========================
-    // PARSE TIME FLAG (-time:<N>s|m|h|d)
+    // PARSE TIME FLAG (-t <N>s|m|h|d; -t inf = permanent)
     // =========================
 
     /**

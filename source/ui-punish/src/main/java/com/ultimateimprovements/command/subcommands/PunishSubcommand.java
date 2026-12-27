@@ -19,6 +19,7 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -29,21 +30,22 @@ import java.util.stream.Collectors;
  * <p>
  * Commands:
  * <pre>
- * /ui punish ban <player> <reason> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw]
- * /ui punish mute <player> <reason> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw]
- * /ui punish kick <player> <reason> [-ip] [-hw]
- * /ui punish warn <player> <reason> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw]
- * /ui punish block <player> <reason> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw]
+ * /ui punish ban <player> -t <N>s|m|h|d|inf -r "<reason>" [-ip] [-hw]
+ * /ui punish mute <player> -t <N>s|m|h|d|inf -r "<reason>" [-ip] [-hw]
+ * /ui punish kick <player> -r "<reason>" [-ip] [-hw]
+ * /ui punish warn <player> -t <N>s|m|h|d|inf -r "<reason>" [-ip] [-hw]
+ * /ui punish block <player> -t <N>s|m|h|d|inf -r "<reason>" [-ip] [-hw]
  * /ui punish listwarns <player>
- * /ui punish pardon <ban|mute|block|warn|all> <player|all> [-r:<reason>] [-id:<n>] [-s] [-dry] [-confirm]
+ * /ui punish pardon <ban|mute|block|warn|all> <player|all> -r "<reason>" [-id <n>] [-s] [-dry] [-confirm]
  * </pre>
  * <p>The punishment event log moved to {@code /ui logs punish view|export|purge}.</p>
  * <p>
  * Flag rules:
  * <ul>
- *   <li>-time and -permanent are incompatible (both — error)</li>
- *   <li>If neither -time nor -permanent is given — error (for ban/mute/warn)</li>
- *   <li>-ip and -hw are incompatible</li>
+ *   <li>All flags use space-separated values: {@code -t 1h}, {@code -r "text"}</li>
+ *   <li>{@code -t} is mandatory for ban/mute/warn/block; {@code -t inf} means permanent</li>
+ *   <li>{@code -r} is mandatory for every punishment</li>
+ *   <li>{@code -ip} and {@code -hw} are incompatible</li>
  * </ul>
  */
 public final class PunishSubcommand {
@@ -131,7 +133,7 @@ public final class PunishSubcommand {
         }
         if (args.length < 3) {
             sender.sendMessage(MessageUtil.parse(
-                    "<red>❌ Usage: </red><white>/ui punish ban <player> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw] -r \"<reason>\"</white>"
+                    "<red>❌ Usage: </red><white>/ui punish ban <player> -t <N>s|m|h|d|inf -r \"<reason>\" [-ip] [-hw]</white>"
             ));
             return true;
         }
@@ -233,7 +235,7 @@ public final class PunishSubcommand {
         }
         if (args.length < 3) {
             sender.sendMessage(MessageUtil.parse(
-                    "<red>❌ Usage: </red><white>/ui punish mute <player> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw] -r \"<reason>\"</white>"
+                    "<red>❌ Usage: </red><white>/ui punish mute <player> -t <N>s|m|h|d|inf -r \"<reason>\" [-ip] [-hw]</white>"
             ));
             return true;
         }
@@ -324,12 +326,12 @@ public final class PunishSubcommand {
         }
         if (args.length < 3) {
             sender.sendMessage(MessageUtil.parse(
-                    "<red>❌ Usage: </red><white>/ui punish kick <player> [-ip] [-hw] -r \"<reason>\"</white>"
+                    "<red>❌ Usage: </red><white>/ui punish kick <player> -r \"<reason>\" [-ip] [-hw]</white>"
             ));
             return true;
         }
 
-        // Parse the flags (kick doesn't require -time/-permanent)
+        // Parse the flags (kick has no duration)
         FlagParseResult flags = parseFlags(sender, args, 3);
         if (flags == null) return true;
 
@@ -393,7 +395,7 @@ public final class PunishSubcommand {
         }
         if (args.length < 3) {
             sender.sendMessage(MessageUtil.parse(
-                    "<red>❌ Usage: </red><white>/ui punish warn <player> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw] -r \"<reason>\"</white>"
+                    "<red>❌ Usage: </red><white>/ui punish warn <player> -t <N>s|m|h|d|inf -r \"<reason>\" [-ip] [-hw]</white>"
             ));
             return true;
         }
@@ -474,7 +476,7 @@ public final class PunishSubcommand {
     // BLOCK
     // =========================
     /**
-     * /ui punish block &lt;player&gt; &lt;reason&gt; [-time:&lt;N&gt;s|m|h|d] [-permanent] [-ip] [-hw]
+     * /ui punish block &lt;player&gt; -t &lt;N&gt;s|m|h|d|inf -r "&lt;reason&gt;" [-ip] [-hw]
      * <p>
      * <b>Soft</b> punishment with the same flags as the ban: the player is NOT kicked.
      * They stay online behind a modal dialog (see
@@ -486,7 +488,7 @@ public final class PunishSubcommand {
         if (!canBlock(sender)) return true;
         if (args.length < 3) {
             sender.sendMessage(MessageUtil.parse(
-                    "<red>❌ Usage: </red><white>/ui punish block <player> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw] -r \"<reason>\"</white>"
+                    "<red>❌ Usage: </red><white>/ui punish block <player> -t <N>s|m|h|d|inf -r \"<reason>\" [-ip] [-hw]</white>"
             ));
             return true;
         }
@@ -714,8 +716,9 @@ public final class PunishSubcommand {
     /**
      * Parses arguments for ban/mute/warn/block.
      * <p>
-     * The reason is <b>mandatory</b> and comes only from {@code -r "text"} /
-     * {@code -r:<text>} (alias {@code -reason:}) — loose words are rejected, so a
+     * Every value flag is space-separated: {@code -t 1h}, {@code -t inf} (permanent),
+     * {@code -r "<reason>"}. The reason is <b>mandatory</b> and {@code -r} may be
+     * repeated (fragments are space-joined); loose words are rejected, so a
      * punishment can never be issued without a reason. The value keeps its
      * MiniMessage markup (it is stored and rendered as-is); surrounding quotes are
      * stripped.
@@ -726,42 +729,43 @@ public final class PunishSubcommand {
         PunishArgs result = new PunishArgs();
         String reason = null;
         boolean hasTime = false;
-        boolean hasPermanent = false;
         boolean hasIp = false;
         boolean hasHw = false;
         String timeStr = null;
 
         for (int i = startIndex; i < args.length; i++) {
             String arg = args[i];
-            String lower = arg.toLowerCase();
+            String lower = arg.toLowerCase(Locale.ROOT);
 
-            if (lower.startsWith("-time:")) {
-                String timeVal = arg.substring(6).trim();
+            if (lower.equals("-t")) {
+                if (i + 1 >= args.length) {
+                    sender.sendMessage(MessageUtil.parse(
+                            "<red>❌ </red><white>-t</white><red> requires a value: </red><white>-t 1h</white><red> or </red><white>-t inf</white>"));
+                    return null;
+                }
+                String timeVal = unquote(args[++i]).trim();
                 if (timeVal.isEmpty()) {
-                    sender.sendMessage(MessageUtil.parse("<red>❌ -time flag requires a value (e.g. -time:30m)</red>"));
+                    sender.sendMessage(MessageUtil.parse(
+                            "<red>❌ </red><white>-t</white><red> requires a value: </red><white>-t 1h</white><red> or </red><white>-t inf</white>"));
                     return null;
                 }
                 timeStr = timeVal;
                 hasTime = true;
-            } else if (lower.equals("-permanent")) {
-                hasPermanent = true;
-            } else if (lower.equals("-ip")) {
-                hasIp = true;
-            } else if (lower.equals("-hw")) {
-                hasHw = true;
-            } else if (lower.startsWith("-r:") || lower.startsWith("-reason:")) {
-                reason = appendReason(reason, unquote(arg.substring(arg.indexOf(':') + 1)));
-            } else if (lower.equals("-r") || lower.equals("-reason")) {
+            } else if (lower.equals("-r")) {
                 if (i + 1 >= args.length) {
                     sender.sendMessage(MessageUtil.parse(
                             "<red>❌ </red><white>-r</white><red> requires a reason: </red><white>-r \"<reason>\"</white>"));
                     return null;
                 }
                 reason = appendReason(reason, unquote(args[++i]));
+            } else if (lower.equals("-ip")) {
+                hasIp = true;
+            } else if (lower.equals("-hw")) {
+                hasHw = true;
             } else {
                 sender.sendMessage(MessageUtil.parse(
                         "<red>❌ Unexpected argument: </red><yellow>" + esc(arg) + "</yellow>"
-                        + "<red>. The reason must be given with </red><white>-r \"<reason>\"</white>"));
+                        + "<red>. Flags: </red><white>-t <N>s|m|h|d|inf -r \"<reason>\" [-ip] [-hw]</white>"));
                 return null;
             }
         }
@@ -773,15 +777,9 @@ public final class PunishSubcommand {
             ));
             return null;
         }
-        if (!hasTime && !hasPermanent) {
+        if (!hasTime) {
             sender.sendMessage(MessageUtil.parse(
-                    "<red>❌ You must specify either </red><white>-time:<N>s|m|h|d</white><red> or </red><white>-permanent</white><red>.</red>"
-            ));
-            return null;
-        }
-        if (hasTime && hasPermanent) {
-            sender.sendMessage(MessageUtil.parse(
-                    "<red>❌ Flags </red><white>-time</white><red> and </red><white>-permanent</white><red> cannot be used together!</red>"
+                    "<red>❌ You must specify a duration: </red><white>-t <N>s|m|h|d</white><red> or </red><white>-t inf</white>"
             ));
             return null;
         }
@@ -795,28 +793,29 @@ public final class PunishSubcommand {
         result.reason = reason.trim();
         result.ip = hasIp;
         result.hw = hasHw;
-        result.timeStr = timeStr != null ? timeStr : "permanent";
+        result.timeStr = timeStr;
 
-        if (hasTime && timeStr != null) {
+        if ("inf".equalsIgnoreCase(timeStr)) {
+            result.expiresAt = 0; // permanent
+            result.isPermanent = true;
+        } else {
             result.expiresAt = PunishmentManager.parseTimeFlag(timeStr);
             if (result.expiresAt == 0) {
                 sender.sendMessage(MessageUtil.parse(
-                        "<red>❌ Invalid time format! Use </red><white>-time:<N>s|m|h|d</white>"
+                        "<red>❌ Invalid time format! Use </red><white>-t <N>s|m|h|d</white><red> or </red><white>-t inf</white>"
                 ));
                 return null;
             }
-        } else {
-            result.expiresAt = 0; // permanent
+            result.isPermanent = false;
         }
-        result.isPermanent = hasPermanent;
 
         return result;
     }
 
     /**
      * Parses arguments for kick. The reason is mandatory ({@code -r "text"}), the
-     * same rules as {@link #parsePunishArgs}; {@code -time}/{@code -permanent} are
-     * ignored because a kick has no duration.
+     * same rules as {@link #parsePunishArgs}; {@code -t} is rejected because a
+     * kick has no duration.
      */
     private static FlagParseResult parseFlags(CommandSender sender, String[] args, int startIndex) {
         FlagParseResult result = new FlagParseResult();
@@ -826,16 +825,12 @@ public final class PunishSubcommand {
 
         for (int i = startIndex; i < args.length; i++) {
             String arg = args[i];
-            String lower = arg.toLowerCase();
+            String lower = arg.toLowerCase(Locale.ROOT);
             if (lower.equals("-ip")) {
                 hasIp = true;
             } else if (lower.equals("-hw")) {
                 hasHw = true;
-            } else if (lower.startsWith("-time:") || lower.equals("-permanent")) {
-                // Kick has no duration — these flags are ignored
-            } else if (lower.startsWith("-r:") || lower.startsWith("-reason:")) {
-                reason = appendReason(reason, unquote(arg.substring(arg.indexOf(':') + 1)));
-            } else if (lower.equals("-r") || lower.equals("-reason")) {
+            } else if (lower.equals("-r")) {
                 if (i + 1 >= args.length) {
                     sender.sendMessage(MessageUtil.parse(
                             "<red>❌ </red><white>-r</white><red> requires a reason: </red><white>-r \"<reason>\"</white>"));
@@ -845,7 +840,7 @@ public final class PunishSubcommand {
             } else {
                 sender.sendMessage(MessageUtil.parse(
                         "<red>❌ Unexpected argument: </red><yellow>" + esc(arg) + "</yellow>"
-                        + "<red>. The reason must be given with </red><white>-r \"<reason>\"</white>"));
+                        + "<red>. Flags: </red><white>-r \"<reason>\" [-ip] [-hw]</white>"));
                 return null;
             }
         }
@@ -1084,15 +1079,15 @@ public final class PunishSubcommand {
     private static void sendUsage(CommandSender sender) {
         sender.sendMessage(MessageUtil.parse(
                 "<red>❌ Usage:</red>\n" +
-                "<white>/ui punish ban <player> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw] -r \"<reason>\"</white>\n" +
-                "<white>/ui punish mute <player> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw] -r \"<reason>\"</white>\n" +
-                "<white>/ui punish kick <player> [-ip] [-hw] -r \"<reason>\"</white>\n" +
-                "<white>/ui punish warn <player> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw] -r \"<reason>\"</white>\n" +
-                "<white>/ui punish block <player> [-time:<N>s|m|h|d] [-permanent] [-ip] [-hw] -r \"<reason>\"</white>\n" +
+                "<white>/ui punish ban <player> -t <N>s|m|h|d|inf -r \"<reason>\" [-ip] [-hw]</white>\n" +
+                "<white>/ui punish mute <player> -t <N>s|m|h|d|inf -r \"<reason>\" [-ip] [-hw]</white>\n" +
+                "<white>/ui punish kick <player> -r \"<reason>\" [-ip] [-hw]</white>\n" +
+                "<white>/ui punish warn <player> -t <N>s|m|h|d|inf -r \"<reason>\" [-ip] [-hw]</white>\n" +
+                "<white>/ui punish block <player> -t <N>s|m|h|d|inf -r \"<reason>\" [-ip] [-hw]</white>\n" +
                 "<white>/ui punish listwarns [player]</white>\n" +
-                "<white>/ui punish pardon <ban|mute|block|warn|all> <player|all> [-r:<reason>] [-id:<n>] [-s] [-dry] [-confirm]</white>\n" +
+                "<white>/ui punish pardon <ban|mute|block|warn|all> <player|all> -r \"<reason>\" [-id <n>] [-s] [-dry] [-confirm]</white>\n" +
                 "<white>/ui punish crash <method> <player></white> <gray>(requires confirm)</gray>\n" +
-                "<gray>Flags: -time:<N>s|m|h|d, -permanent, -ip, -hw</gray>"
+                "<gray>Flags: -t <N>s|m|h|d|inf, -r \"<reason>\", -ip, -hw</gray>"
         ));
     }
 
@@ -1158,50 +1153,54 @@ public final class PunishSubcommand {
         return completions.stream().filter(s -> s.toLowerCase().startsWith(last)).collect(Collectors.toList());
     }
 
+    /** Duration suggestions for the {@code -t} flag. */
+    private static final List<String> TIME_SUGGESTIONS =
+            List.of("30m", "1h", "6h", "1d", "7d", "30d", "inf");
+
     /**
      * Suggests flags for ban/mute/warn/kick (crash has no flags).
-     * Already-used flags are not duplicated.
+     * Already-used flags are not duplicated; a value flag suggests its values.
      */
     private static void addFlagCompletions(String action, String[] args, List<String> completions) {
         if (action.equals("crash")) {
             return;
         }
-        if (List.of("ban", "block", "mute", "warn").contains(action)) {
-            boolean hasTime = false, hasPerm = false, hasIp = false, hasHw = false;
-            for (int i = 3; i < args.length; i++) {
-                String a = args[i].toLowerCase();
-                if (a.startsWith("-time:")) hasTime = true;
-                else if (a.equals("-permanent")) hasPerm = true;
-                else if (a.equals("-ip")) hasIp = true;
-                else if (a.equals("-hw")) hasHw = true;
-            }
-            if (!hasTime) completions.add("-time:");
-            if (!hasPerm) completions.add("-permanent");
-            if (!hasIp) completions.add("-ip");
-            if (!hasHw) completions.add("-hw");
-            if (!hasReason(args)) completions.add("-r:");
-        } else if (action.equals("kick")) {
-            boolean hasIp = false, hasHw = false;
-            for (int i = 3; i < args.length; i++) {
-                String a = args[i].toLowerCase();
-                if (a.equals("-ip")) hasIp = true;
-                else if (a.equals("-hw")) hasHw = true;
-            }
-            if (!hasIp) completions.add("-ip");
-            if (!hasHw) completions.add("-hw");
-            if (!hasReason(args)) completions.add("-r:");
+        boolean needsTime = List.of("ban", "block", "mute", "warn").contains(action);
+        if (!needsTime && !action.equals("kick")) {
+            return;
         }
-    }
 
-    /** Whether a reason flag (-r / -r: / -reason:) is already present. */
-    private static boolean hasReason(String[] args) {
-        for (int i = 3; i < args.length; i++) {
-            String a = args[i].toLowerCase();
-            if (a.equals("-r") || a.equals("-reason")
-                    || a.startsWith("-r:") || a.startsWith("-reason:")) {
-                return true;
+        // Completing the value of the preceding value flag (-t <value> / -r <text>).
+        if (args.length >= 5) {
+            String prev = args[args.length - 2].toLowerCase(Locale.ROOT);
+            if (prev.equals("-r")) {
+                return;
+            }
+            if (prev.equals("-t") && needsTime) {
+                completions.addAll(TIME_SUGGESTIONS);
+                return;
             }
         }
-        return false;
+
+        boolean hasTime = false, hasIp = false, hasHw = false, hasReason = false;
+        // Skip the last (currently typed) token when checking which flags are already present.
+        for (int i = 3; i < args.length - 1; i++) {
+            String a = args[i].toLowerCase(Locale.ROOT);
+            if (a.equals("-t")) {
+                hasTime = true;
+                i++; // skip the value
+            } else if (a.equals("-r")) {
+                hasReason = true;
+                i++; // skip the value
+            } else if (a.equals("-ip")) {
+                hasIp = true;
+            } else if (a.equals("-hw")) {
+                hasHw = true;
+            }
+        }
+        if (needsTime && !hasTime) completions.add("-t");
+        if (!hasReason) completions.add("-r");
+        if (!hasIp) completions.add("-ip");
+        if (!hasHw) completions.add("-hw");
     }
 }
