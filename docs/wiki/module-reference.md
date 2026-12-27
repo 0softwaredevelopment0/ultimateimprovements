@@ -168,6 +168,7 @@ The names below are taken from the current addon registrars and module classes. 
 | `CodePanel` | Numeric code panel/key system. |
 | `Sudo` | Sudo and its related controls. |
 | `GSitSpinGuard` | Guard for the configured GSit spin behavior. |
+| `BoatSeatGuard` | Rejects seating in a boat when a non-soft block is directly above it. |
 | `Maintenance` | Maintenance join mode. |
 | `ConsoleLockdown`, `ServerLockdown` | Emergency console and server access lockouts. |
 | `StressTest` | Controlled server stress-test/benchmark tool. |

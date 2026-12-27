@@ -795,6 +795,9 @@ final class ConfigRules {
             bool("gsit_spin_guard.enabled"),
             integer("gsit_spin_guard.mode", 1, 2, "Режим защиты /spin: 1 — нужно ui.gsit.spin (002), 2 — команда отключена (011)"),
 
+            // Boat seat guard (reject seating when a non-soft block is above the boat)
+            bool("boat_guard.enabled"),
+
             // Stress test / server benchmarks (/ui stresstest)
             bool("stresstest.enabled"),
             integer("stresstest.warmup_seconds", 0, 60, "Baseline sampling time before the load starts (s)"),

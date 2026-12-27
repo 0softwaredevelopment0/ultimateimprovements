@@ -2,6 +2,7 @@ package com.ultimateimprovements.core;
 
 import com.ultimateimprovements.maintenance.MaintenanceManager;
 import com.ultimateimprovements.mechanics.benchmark.StressTestManager;
+import com.ultimateimprovements.mechanics.security.boat.BoatSeatGuard;
 import com.ultimateimprovements.mechanics.security.botprotect.BotProtectionListener;
 import com.ultimateimprovements.mechanics.security.check.CheckListener;
 import com.ultimateimprovements.mechanics.security.check.CheckManager;
@@ -222,6 +223,20 @@ public final class GuardModules {
                 SudoManager.init();
                 guard.getServer().getPluginManager().registerEvents(new SudoQuitListener(), guard);
                 ConsoleLogger.info("[SudoModule] Sudo mode initialized.");
+            }
+        });
+
+        // BoatSeatGuard — refuse seating in a boat when a non-soft block is
+        // directly above it (prevents entering boats in tight/blocked spaces).
+        mm.register(new SimpleModule("BoatSeatGuard", "mechanics/security/boat", false) {
+            @Override
+            protected void onInit(JavaPlugin plugin) throws Exception {
+                JavaPlugin guard = UIGuard.getInstance();
+                guard.getServer().getPluginManager().registerEvents(new BoatSeatGuard(), guard);
+                if (!BoatSeatGuard.isEnabled()) {
+                    ConsoleLogger.info("[BoatSeatGuard] Boat seat protection is disabled in config"
+                            + " (boat_guard.enabled: false).");
+                }
             }
         });
 

@@ -25,7 +25,7 @@ public class UIGuard extends JavaPlugin {
 
     private static final Set<String> OWNED_MODULES = Set.of(
             "RedstoneGuard", "PacketGuard", "ProxyServer", "BotProtection", "ServerOverload",
-            "Check", "CodePanel", "Sudo", "GSitSpinGuard", "Maintenance", "ConsoleLockdown",
+            "Check", "CodePanel", "Sudo", "GSitSpinGuard", "BoatSeatGuard", "Maintenance", "ConsoleLockdown",
             "ServerLockdown", "StressTest");
 
     private static UIGuard instance;
