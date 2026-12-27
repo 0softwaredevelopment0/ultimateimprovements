@@ -413,6 +413,8 @@ public final class Permissions {
     public static final String AI_CHAT = "ui.ai.chat";
     /** Allow the AI to run console commands on behalf of this sender. */
     public static final String CMD_AI_CONSOLE = "ui.ai.console";
+    /** Allow the AI to run host terminal commands on behalf of this sender (whitelist also required for players). */
+    public static final String CMD_AI_TERMINAL = "ui.ai.terminal";
 
     // ═══════════ Commands: economy and system ═══════════
     public static final String CMD_MONEY = "ui.command.money";
@@ -886,6 +888,7 @@ public final class Permissions {
                 new Permission(AI_ERRORS, "Receive AI error messages", PermissionDefault.OP),
                 new Permission(AI_CHAT, "Talk to the AI assistant from public chat using a trigger word", PermissionDefault.TRUE),
                 new Permission(CMD_AI_CONSOLE, "Allow the AI assistant to run console commands for this sender", PermissionDefault.OP),
+                new Permission(CMD_AI_TERMINAL, "Allow the AI assistant to run host terminal commands for this sender", PermissionDefault.FALSE),
 
                 // ── Commands: economy and system ──
                 new Permission(CMD_MONEY, "Manage player balances", PermissionDefault.FALSE),

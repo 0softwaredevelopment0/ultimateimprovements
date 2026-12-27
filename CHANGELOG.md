@@ -3,6 +3,28 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.58.0-alpha.1] - 2026-12-28
+
+### Added — AI terminal tool and per-tool switches (`UI-AI`)
+
+- **`execute_terminal` tool**: runs real host shell commands (PowerShell on
+  Windows, `/bin/sh -c` elsewhere) for the AI assistant and returns bounded
+  output. Console commands stay in `execute_console`; the terminal tool is for
+  host commands such as `ls /dev` or `top`.
+- **Stricter protections**: the tool is off by default. It requires
+  `ai.tools.execute_terminal = true`, the existing per-request console switch
+  (`ai.chat_allow_console` / `ai.private_allow_console`), the
+  `ai.terminal_permission` node (`ui.ai.terminal`, default FALSE), and for
+  players a name in `ai.tools.execute_terminal_whitelist` (default empty =
+  nobody). Commands are capped by the new `ai.execute_terminal_limit`
+  (default 1000) and killed after `ai.execute_terminal_timeout_sec` (default
+  15 s), including child processes; output is limited to 200 lines / 4000
+  characters.
+- **Per-tool switches**: new `[ai.tools]` section in `UI-AI.toml` with
+  `server_status`, `read_chat`, `reply`, `read_logs`, `execute_console` and
+  `execute_terminal` booleans. All default `true` except `execute_terminal`.
+  Disabled tools are neither advertised to the model nor executed.
+
 ## [1.57.0-alpha.1] - 2026-12-28
 
 ### Added — boat seat guard (`UI-Guard`)

@@ -26,6 +26,7 @@ UltimateImprovements registers permission nodes in code. The full inventory belo
 | \`ui.ai.errors\` | Receive AI error messages (OP by default) |
 | \`ui.ai.chat\` | Trigger the AI assistant from public chat with a trigger word (granted by default) |
 | \`ui.ai.console\` | Allow the AI assistant to run console commands on behalf of this sender (OP by default; the node is configurable via \`ai.console_permission\`) |
+| \`ui.ai.terminal\` | Allow the AI assistant to run host terminal commands on behalf of this sender (FALSE by default; configurable via \`ai.terminal_permission\`; also requires \`ai.tools.execute_terminal\` and, for players, the \`ai.tools.execute_terminal_whitelist\`) |
 | \`ui.sculk.hazards.bypass\` | Sculk hazard bypass (explicit grant rule applies; see below) |
 
 A wildcard is not a universal bypass for every subsystem. Some security features intentionally require an explicit exact permission node rather than relying on \`*\`, \`ui.*\` or OP status.
