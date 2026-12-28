@@ -81,6 +81,26 @@ max_tool_iterations = 8
 # Default: 3
 repeated_tool_limit = 3
 
+# How many times an API request is retried when the model returns an empty
+# answer (no text and no tool calls). The first call plus these retries are
+# attempted before the request ends as an error.
+# Default: 3
+empty_retries = 3
+
+# Delay between empty-answer retries, in milliseconds. 0 = retry immediately.
+# Default: 1000
+empty_retry_delay_ms = 1000
+
+# User message appended to the retried request to nudge the model toward a
+# non-empty final answer. Leave empty to resend the request unchanged.
+# Default: "Your previous reply was empty. Answer the request with a non-empty final message."
+empty_retry_prompt = "Your previous reply was empty. Answer the request with a non-empty final message."
+
+# Error shown when every retry also returned an empty answer.
+# Placeholders: %attempts% = consecutive empty responses, %retries% = retries used.
+# Default: "AI returned an empty answer %attempts% times in a row."
+empty_response_error = "AI returned an empty answer %attempts% times in a row."
+
 # How many chat messages are kept in memory for the read_chat tool.
 # Default: 500
 chat_history_size = 500
