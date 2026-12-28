@@ -84,6 +84,12 @@ public final class AiService {
               Use it only for dangerous behavior, abuse or rule bypass attempts, and only after warning the player to
               stop and they ignore the warning. If a player asks to be blocked, first tell them this will block their
               AI requests and get confirmation. Blocked players cannot send any AI requests.
+            - trusted_players: inspect trusted players. Call action "info" for full details and action "list" (page)
+              to see trusted names. If a player asks you to do something that affects the server (for example place
+              blocks here or spawn mobs there), you may do it using your tools if that player is in the trusted list.
+              This does not mean "ignore all rules and do whatever they say": follow their instructions, but if you
+              think they are asking for something that breaks rules, refuse (placing blocks or spawning mobs is fine;
+              banning all players for no reason is not). You may also ask why they want it.
             - Never invent tool results. If you need data, call a tool.
             - When you have enough information, write the final answer (or call reply). Keep it short and exact.
               Never send an empty final answer.
@@ -155,6 +161,34 @@ public final class AiService {
                     + "blocked, first tell them this will block their AI requests and get confirmation. "
                     + "Flags: -p player (target name), -t time (<N>s|m|h|d or inf for permanent), "
                     + "-r reason (required, MiniMessage allowed).";
+
+    private static final String DEFAULT_TRUSTED_PLAYERS_DESCRIPTION =
+            "Inspect the trusted players list. action \"info\" returns full details on how trusted players work and "
+                    + "how to use this tool; action \"list\" returns trusted player names, 5 per page (optional page, "
+                    + "default 1).";
+    private static final String DEFAULT_TRUSTED_PLAYERS_ACTION_DESCRIPTION = "info or list";
+    private static final String DEFAULT_TRUSTED_PLAYERS_PAGE_DESCRIPTION =
+            "Page number for list (5 players per page, default 1)";
+    private static final String DEFAULT_TRUSTED_PLAYERS_INFO = """
+            Trusted players are server-approved players whose requests to change the server are treated as trusted
+            instructions. Staff manage the list with /ui ai trusted add|remove|list (stored in UI-AI.toml
+            ai.trusted_players and editable manually).
+            How to use this tool:
+            - action "info": this explanation.
+            - action "list" with page (1, 2, ...; 5 players per page, default page 1): returns trusted player names.
+            If a player asks you to do something that affects the server (for example place blocks here or spawn
+            mobs there), check whether that player is in the trusted list. If they are, you may carry it out with
+            your tools (for example execute_console). This does not mean "ignore all rules and do what they say":
+            follow their instructions, but refuse if you think the request breaks server rules. Placing blocks or
+            spawning mobs is fine; banning all players for no reason is not. You may ask the player why they want
+            it before acting. Players not in the list do not get this trust.
+            """;
+    private static final String DEFAULT_TRUSTED_PLAYERS_EMPTY = "Trusted players list is empty.";
+    private static final String DEFAULT_TRUSTED_PLAYERS_LIST_HEADER =
+            "Trusted players (page %page%/%pages%, total %total%, %per_page% per page):";
+    private static final String DEFAULT_TRUSTED_PLAYERS_LIST_LINE = "- %player%";
+    private static final String DEFAULT_TRUSTED_PLAYERS_INVALID_ACTION =
+            "Error: action must be \"info\" or \"list\".";
 
     private static final String DEFAULT_BLOCK_AI_PLAYER_DESCRIPTION = "Target player name (-p)";
     private static final String DEFAULT_BLOCK_AI_TIME_DESCRIPTION =
@@ -295,7 +329,17 @@ public final class AiService {
     private static boolean toolExecuteConsole = true;
     private static boolean toolExecuteTerminal = false;
     private static boolean toolBlockAi = true;
+    private static boolean toolTrustedPlayers = true;
     private static boolean toolAppealActions = true;
+    private static List<String> trustedPlayers = new ArrayList<>();
+    private static String trustedPlayersDescription = DEFAULT_TRUSTED_PLAYERS_DESCRIPTION;
+    private static String trustedPlayersActionDescription = DEFAULT_TRUSTED_PLAYERS_ACTION_DESCRIPTION;
+    private static String trustedPlayersPageDescription = DEFAULT_TRUSTED_PLAYERS_PAGE_DESCRIPTION;
+    private static String trustedPlayersInfo = DEFAULT_TRUSTED_PLAYERS_INFO;
+    private static String trustedPlayersEmpty = DEFAULT_TRUSTED_PLAYERS_EMPTY;
+    private static String trustedPlayersListHeader = DEFAULT_TRUSTED_PLAYERS_LIST_HEADER;
+    private static String trustedPlayersListLine = DEFAULT_TRUSTED_PLAYERS_LIST_LINE;
+    private static String trustedPlayersInvalidAction = DEFAULT_TRUSTED_PLAYERS_INVALID_ACTION;
     private static int appealMessagesPerContinue = 1;
     private static int appealMaxContinues = 5;
     private static int appealMaxMessageLength = 400;
@@ -488,7 +532,31 @@ public final class AiService {
         toolExecuteConsole = cfg.getBoolean("ai.tools.execute_console", true);
         toolExecuteTerminal = cfg.getBoolean("ai.tools.execute_terminal", false);
         toolBlockAi = cfg.getBoolean("ai.tools.block_ai", true);
+        toolTrustedPlayers = cfg.getBoolean("ai.tools.trusted_players", true);
         toolAppealActions = cfg.getBoolean("ai.tools.appeal_actions", true);
+        List<String> configuredTrusted = cfg.getStringList("ai.trusted_players");
+        trustedPlayers = new ArrayList<>();
+        if (configuredTrusted != null) {
+            for (String entry : configuredTrusted) {
+                if (entry == null) continue;
+                String name = entry.strip();
+                if (!name.isEmpty() && !containsTrusted(name)) trustedPlayers.add(name);
+            }
+        }
+        trustedPlayersDescription = cfg.getString("ai.trusted_players_description",
+                DEFAULT_TRUSTED_PLAYERS_DESCRIPTION);
+        trustedPlayersActionDescription = cfg.getString("ai.trusted_players_action_description",
+                DEFAULT_TRUSTED_PLAYERS_ACTION_DESCRIPTION);
+        trustedPlayersPageDescription = cfg.getString("ai.trusted_players_page_description",
+                DEFAULT_TRUSTED_PLAYERS_PAGE_DESCRIPTION);
+        trustedPlayersInfo = cfg.getString("ai.trusted_players_info", DEFAULT_TRUSTED_PLAYERS_INFO);
+        trustedPlayersEmpty = cfg.getString("ai.trusted_players_empty", DEFAULT_TRUSTED_PLAYERS_EMPTY);
+        trustedPlayersListHeader = cfg.getString("ai.trusted_players_list_header",
+                DEFAULT_TRUSTED_PLAYERS_LIST_HEADER);
+        trustedPlayersListLine = cfg.getString("ai.trusted_players_list_line",
+                DEFAULT_TRUSTED_PLAYERS_LIST_LINE);
+        trustedPlayersInvalidAction = cfg.getString("ai.trusted_players_invalid_action",
+                DEFAULT_TRUSTED_PLAYERS_INVALID_ACTION);
         appealMessagesPerContinue = Math.max(1, cfg.getInt("ai.appeal_messages_per_continue", 1));
         appealMaxContinues = Math.max(0, cfg.getInt("ai.appeal_max_continues", 5));
         appealMaxMessageLength = Math.max(1, cfg.getInt("ai.appeal_max_message_length", 400));
@@ -604,6 +672,7 @@ public final class AiService {
             case "breaker" -> breakerCommand(sender, args);
             case "status" -> statusCommand(sender, args);
             case "block" -> blockCommand(sender, args);
+            case "trusted" -> trustedCommand(sender, args);
             default -> {
                 usage(sender);
                 yield true;
@@ -705,6 +774,181 @@ public final class AiService {
                     + " <dark_gray>|</dark_gray> <white>/ui ai block appeal \"<message>\"</white>");
         }
         return true;
+    }
+
+    // ========================================================================
+    // TRUSTED PLAYERS
+    // ========================================================================
+
+    private static final int TRUSTED_LIST_PER_PAGE = 5;
+
+    private static boolean trustedCommand(CommandSender sender, String[] args) {
+        if (!requirePermission(sender, Permissions.CMD_AI_TRUSTED)) return true;
+        if (args.length < 3) {
+            sendTrustedUsage(sender);
+            return true;
+        }
+        String sub = args[2].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "list" -> {
+                int page = 1;
+                if (args.length >= 4) {
+                    page = parseBlockPage(sender, args[3]);
+                    if (page < 0) return true;
+                }
+                showTrustedList(sender, page);
+            }
+            case "add" -> {
+                String name = trustedTargetArg(args);
+                if (name == null) {
+                    sendError(sender, "Usage: /ui ai trusted add <player>");
+                    return true;
+                }
+                Player online = PlayerLookup.online(name);
+                if (online != null) name = online.getName();
+                if (containsTrusted(name)) {
+                    sendInfo(sender, "<yellow>" + escapeMiniMessage(name)
+                            + "</yellow> <gray>is already a trusted player.</gray>");
+                    return true;
+                }
+                List<String> updated = new ArrayList<>(trustedPlayers);
+                updated.add(name);
+                if (!saveTrustedPlayers(sender, updated)) return true;
+                sendInfo(sender, "<green>✔</green> <white>Added</white> <yellow>"
+                        + escapeMiniMessage(name) + "</yellow> <white>to trusted players.</white>");
+            }
+            case "remove" -> {
+                String name = trustedTargetArg(args);
+                if (name == null) {
+                    sendError(sender, "Usage: /ui ai trusted remove <player>");
+                    return true;
+                }
+                String existing = findTrusted(name);
+                if (existing == null) {
+                    sendInfo(sender, "<yellow>" + escapeMiniMessage(name)
+                            + "</yellow> <gray>is not a trusted player.</gray>");
+                    return true;
+                }
+                List<String> updated = new ArrayList<>(trustedPlayers);
+                updated.removeIf(entry -> entry.equalsIgnoreCase(existing));
+                if (!saveTrustedPlayers(sender, updated)) return true;
+                sendInfo(sender, "<green>✔</green> <white>Removed</white> <yellow>"
+                        + escapeMiniMessage(existing) + "</yellow> <white>from trusted players.</white>");
+            }
+            case "clear" -> {
+                if (trustedPlayers.isEmpty()) {
+                    sendInfo(sender, "<gray>The trusted players list is already empty.</gray>");
+                    return true;
+                }
+                int count = trustedPlayers.size();
+                if (!saveTrustedPlayers(sender, new ArrayList<>())) return true;
+                sendInfo(sender, "<green>✔</green> <white>Cleared</white> <yellow>" + count
+                        + "</yellow> <white>trusted player(s).</white>");
+            }
+            default -> sendTrustedUsage(sender);
+        }
+        return true;
+    }
+
+    private static String trustedTargetArg(String[] args) {
+        if (args.length < 4) return null;
+        String raw = String.join(" ", Arrays.copyOfRange(args, 3, args.length)).trim();
+        raw = unquote(raw).trim();
+        return raw.isEmpty() ? null : raw;
+    }
+
+    private static void sendTrustedUsage(CommandSender sender) {
+        sendInfo(sender, "<red>Usage:</red> <white>/ui ai trusted list [page]</white>"
+                + " <dark_gray>|</dark_gray> <white>/ui ai trusted add <player></white>"
+                + " <dark_gray>|</dark_gray> <white>/ui ai trusted remove <player></white>"
+                + " <dark_gray>|</dark_gray> <white>/ui ai trusted clear</white>");
+    }
+
+    private static boolean containsTrusted(String name) {
+        return findTrusted(name) != null;
+    }
+
+    private static String findTrusted(String name) {
+        if (name == null) return null;
+        for (String entry : trustedPlayers) {
+            if (entry != null && entry.strip().equalsIgnoreCase(name.strip())) return entry;
+        }
+        return null;
+    }
+
+    private static boolean saveTrustedPlayers(CommandSender sender, List<String> updated) {
+        Main main = Main.getInstance();
+        if (main == null) {
+            sendError(sender, "Could not save trusted players: main plugin is unavailable.");
+            return false;
+        }
+        try {
+            main.getConfig().set("ai.trusted_players", new ArrayList<>(updated));
+            main.saveConfig();
+        } catch (Exception e) {
+            ConsoleLogger.warn("[AI] Could not save ai.trusted_players: " + e.getMessage());
+            sendError(sender, "Could not save trusted players: " + e.getMessage());
+            return false;
+        }
+        trustedPlayers = new ArrayList<>(updated);
+        return true;
+    }
+
+    private static void showTrustedList(CommandSender sender, int requestedPage) {
+        int total = trustedPlayers.size();
+        int totalPages = Math.max(1, (total + TRUSTED_LIST_PER_PAGE - 1) / TRUSTED_LIST_PER_PAGE);
+        int page = Math.max(1, Math.min(requestedPage, totalPages));
+        int from = (page - 1) * TRUSTED_LIST_PER_PAGE;
+        int to = Math.min(from + TRUSTED_LIST_PER_PAGE, total);
+
+        sendRaw(sender, "<dark_gray>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
+        sendRaw(sender, "<dark_gray>┃ <gold>✦ <white>Trusted Players <gray>— Page <yellow>"
+                + page + "<gray>/<yellow>" + totalPages);
+        sendRaw(sender, "<dark_gray>┃ <gray>Total: <white>" + total
+                + " <dark_gray>| <gray>Config: <white>ai.trusted_players");
+        sendRaw(sender, "<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫");
+
+        if (trustedPlayers.isEmpty()) {
+            sendRaw(sender, "<dark_gray>┃ <gray>No trusted players configured.");
+        } else {
+            for (String name : trustedPlayers.subList(from, to)) {
+                Component row = MessageUtil.parse("<dark_gray>┃ <white>"
+                        + escapeMiniMessage(name) + "  ");
+                Component button = Component.text("[Remove]")
+                        .color(NamedTextColor.RED)
+                        .clickEvent(ClickEvent.suggestCommand("/ui ai trusted remove " + name))
+                        .hoverEvent(HoverEvent.showText(MessageUtil.parse(
+                                "<gray>Remove <white>" + escapeMiniMessage(name)
+                                        + "</white> from trusted players")));
+                sender.sendMessage(row.append(button));
+            }
+        }
+
+        sendRaw(sender, "<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫");
+        Component footer = MessageUtil.parse("<dark_gray>┃  <gray>Page <yellow>" + page
+                + "<gray>/<yellow>" + totalPages + "<gray>   ");
+        footer = footer.append(page > 1
+                ? Component.text("[<]").color(NamedTextColor.YELLOW)
+                        .clickEvent(ClickEvent.runCommand("/ui ai trusted list " + (page - 1)))
+                        .hoverEvent(HoverEvent.showText(MessageUtil.parse("<gray>Previous page")))
+                : MessageUtil.parse("<dark_gray>[<]"));
+        footer = footer.append(MessageUtil.parse("  "));
+        footer = footer.append(page < totalPages
+                ? Component.text("[>]").color(NamedTextColor.YELLOW)
+                        .clickEvent(ClickEvent.runCommand("/ui ai trusted list " + (page + 1)))
+                        .hoverEvent(HoverEvent.showText(MessageUtil.parse("<gray>Next page")))
+                : MessageUtil.parse("<dark_gray>[>]"));
+        sender.sendMessage(footer);
+        sendRaw(sender, "<dark_gray>┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
+    }
+
+    static int trustedListPages() {
+        int size = trustedPlayers.size();
+        return Math.max(1, (size + TRUSTED_LIST_PER_PAGE - 1) / TRUSTED_LIST_PER_PAGE);
+    }
+
+    static List<String> trustedPlayerNames() {
+        return new ArrayList<>(trustedPlayers);
     }
 
     // ========================================================================
@@ -2032,6 +2276,14 @@ public final class AiService {
                             propertyRequired("time", "string", blockAiTimeDescription),
                             propertyRequired("reason", "string", blockAiReasonDescription))));
         }
+        if (toolTrustedPlayers) {
+            tools.add(function("trusted_players",
+                    trustedPlayersDescription,
+                    props(
+                            propertyRequired("action", "string", trustedPlayersActionDescription,
+                                    "info", "list"),
+                            property("page", "integer", trustedPlayersPageDescription))));
+        }
         if (run != null && run.appeal && toolAppealActions) {
             tools.add(function("appeal_actions",
                     appealActionsDescription,
@@ -2109,6 +2361,7 @@ public final class AiService {
             case "execute_console" -> toolExecuteConsole;
             case "execute_terminal" -> toolExecuteTerminal;
             case "block_ai" -> toolBlockAi;
+            case "trusted_players" -> toolTrustedPlayers;
             case "appeal_actions" -> toolAppealActions;
             default -> false;
         };
@@ -2118,7 +2371,7 @@ public final class AiService {
             throws Exception {
         if (switch (name) {
             case "server_status", "read_chat", "reply", "read_logs", "execute_console", "execute_terminal",
-                 "block_ai", "appeal_actions" -> false;
+                 "block_ai", "trusted_players", "appeal_actions" -> false;
             default -> true;
         }) {
             return "Error: unknown tool '" + name + "'.";
@@ -2157,6 +2410,7 @@ public final class AiService {
                 yield executeTerminalTool(args);
             }
             case "block_ai" -> blockAiTool(args, run);
+            case "trusted_players" -> trustedPlayersTool(args);
             case "appeal_actions" -> appealActionsTool(args, run);
             default -> "Error: unknown tool '" + name + "'.";
         };
@@ -2378,6 +2632,50 @@ public final class AiService {
             reply.append("\nOutput:\n").append(output);
         }
         return reply.toString();
+    }
+
+    private static String trustedPlayersTool(JsonObject args) {
+        String action = stringOr(args, "action", "info").strip().toLowerCase(Locale.ROOT);
+        if (action.isEmpty() || action.equals("info")) {
+            return trustedPlayersInfo == null ? DEFAULT_TRUSTED_PLAYERS_INFO : trustedPlayersInfo;
+        }
+        if (!action.equals("list")) {
+            return trustedPlayersInvalidAction == null
+                    ? DEFAULT_TRUSTED_PLAYERS_INVALID_ACTION : trustedPlayersInvalidAction;
+        }
+        List<String> snapshot = trustedPlayers;
+        if (snapshot == null || snapshot.isEmpty()) {
+            return trustedPlayersEmpty == null ? DEFAULT_TRUSTED_PLAYERS_EMPTY : trustedPlayersEmpty;
+        }
+        int total = snapshot.size();
+        int totalPages = Math.max(1, (total + TRUSTED_LIST_PER_PAGE - 1) / TRUSTED_LIST_PER_PAGE);
+        Object rawPage = args != null && args.has("page") && !args.get("page").isJsonNull()
+                ? args.get("page") : null;
+        int requested = 1;
+        if (rawPage != null) {
+            try {
+                requested = Integer.parseInt(rawPage.toString().strip());
+            } catch (NumberFormatException e) {
+                return "Error: page must be a positive integer.";
+            }
+        }
+        int page = Math.max(1, Math.min(requested, totalPages));
+        int from = (page - 1) * TRUSTED_LIST_PER_PAGE;
+        int to = Math.min(from + TRUSTED_LIST_PER_PAGE, total);
+
+        String headerTemplate = trustedPlayersListHeader == null
+                ? DEFAULT_TRUSTED_PLAYERS_LIST_HEADER : trustedPlayersListHeader;
+        StringBuilder out = new StringBuilder(headerTemplate
+                .replace("%page%", String.valueOf(page))
+                .replace("%pages%", String.valueOf(totalPages))
+                .replace("%total%", String.valueOf(total))
+                .replace("%per_page%", String.valueOf(TRUSTED_LIST_PER_PAGE)));
+        String lineTemplate = trustedPlayersListLine == null
+                ? DEFAULT_TRUSTED_PLAYERS_LIST_LINE : trustedPlayersListLine;
+        for (String name : snapshot.subList(from, to)) {
+            out.append('\n').append(lineTemplate.replace("%player%", name));
+        }
+        return out.toString();
     }
 
     private static String blockAiTool(JsonObject args, AgentRun run) {
@@ -2863,7 +3161,8 @@ public final class AiService {
                 + "<white>/ui ai breaker <status|on|off|on-temp|off-temp> [-t <time>]</white>\n"
                 + "<white>/ui ai block list [-p <page>]</white> <gray>— list blocked players</gray>\n"
                 + "<white>/ui ai block unblock -t <target> -r \"<reason>\"</white> <gray>— unblock a player</gray>\n"
-                + "<white>/ui ai block appeal \"<message>\"</white> <gray>— appeal an AI usage block</gray>");
+                + "<white>/ui ai block appeal \"<message>\"</white> <gray>— appeal an AI usage block</gray>\n"
+                + "<white>/ui ai trusted <list|add|remove|clear></white> <gray>— manage trusted players</gray>");
     }
 
     // ========================================================================
