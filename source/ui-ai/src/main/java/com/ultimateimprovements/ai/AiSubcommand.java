@@ -25,7 +25,7 @@ public final class AiSubcommand implements SubCommand {
             return List.of("trigger", "private", "status", "breaker", "block");
         }
         if (args.length == 3 && args[1].equalsIgnoreCase("block")) {
-            return List.of("list", "unblock");
+            return List.of("list", "unblock", "appeal");
         }
         if (args.length == 4 && args[1].equalsIgnoreCase("block")
                 && args[2].equalsIgnoreCase("list")) {

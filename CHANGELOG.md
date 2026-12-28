@@ -3,6 +3,37 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.61.0-alpha.1] - 2026-12-28
+
+### Added — AI block appeals (`UI-AI`)
+
+- **`/ui ai block appeal "<message>"`**: a blocked player can appeal an active
+  AI usage block (permission `ui.command.ai.appeal`, default TRUE, players
+  only). The message is MiniMessage-capable and private to the player.
+- **Appeal conversation**: the model gets a dedicated appeal system prompt,
+  the block details (reason, actor, remaining time), the stored conversation
+  history and the new `appeal_actions` tool (`action`: `decline`, `accept`,
+  `close`, `continue`; `reason` required for decline/accept/close and validated
+  as MiniMessage that renders normally). Each `continue` grants
+  `ai.appeal_messages_per_continue` player messages (default 1, accumulated;
+  capped by `ai.appeal_max_continues`, default 5, 0 = unlimited). A response
+  without any appeal action acts as continue while granted messages remain;
+  otherwise the appeal closes automatically with `ai.appeal_no_response_reason`
+  (default "agent isn't responded").
+- **Outcomes and lock**: `accept` removes the block and writes a pardon entry
+  to the punishment log; `decline` and `close` keep the block. Any final
+  outcome locks further appeals for the current block until the block ends
+  (expiry, admin unblock, acceptance) or is replaced by a new block.
+- **Persistence**: appeal state, remaining messages and conversation history
+  are stored in `ui_state` (`ai_appeals` namespace) and reloaded after restart
+  (an interrupted request reopens with one message granted). Stale records for
+  ended/replaced blocks are pruned.
+- **Privacy**: during an appeal the reply tool rejects `public`/`both`, final
+  answers go only to the target player and thinking/tool lines follow the
+  private-request visibility settings.
+- **Configuration**: all prompts, tool descriptions, player messages, limits
+  and the `ai.tools.appeal_actions` switch live in `UI-AI.toml`.
+
 ## [1.60.0-alpha.1] - 2026-12-28
 
 ### Added — AI empty-answer retry (`UI-AI`)
