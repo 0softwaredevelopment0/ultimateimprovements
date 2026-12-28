@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.60.0-alpha.1] - 2026-12-28
+
+### Added — AI empty-answer retry (`UI-AI`)
+
+- **Automatic retry on empty answers**: when the API returns a message with no
+  text and no tool calls, the same request is retried up to
+  `ai.empty_retries` times (default 3) with `ai.empty_retry_delay_ms` between
+  attempts (default 1000 ms).
+- **Configurable retry prompt and error**: `ai.empty_retry_prompt` is appended
+  as a user message on each retry (default asks for a non-empty final answer).
+  If every attempt is still empty, the request ends as an error using
+  `ai.empty_response_error` (placeholders `%attempts%` and `%retries%`,
+  default `"AI returned an empty answer %attempts% times in a row."`).
+
 ## [1.58.0-alpha.1] - 2026-12-28
 
 ### Added — AI terminal tool and per-tool switches (`UI-AI`)

@@ -138,6 +138,11 @@ public final class AiService {
             reply with one short line saying you are idle.
             """;
 
+    private static final String DEFAULT_EMPTY_RETRY_PROMPT =
+            "Your previous reply was empty. Answer the request with a non-empty final message.";
+    private static final String DEFAULT_EMPTY_RESPONSE_ERROR =
+            "AI returned an empty answer %attempts% times in a row.";
+
     private static final String DEFAULT_BLOCK_AI_DESCRIPTION =
             "Block a player's AI usage for a chosen time. While blocked, every AI request from that player "
                     + "(chat trigger word, /ui ai trigger, /ui ai private) is refused and the player is "
@@ -199,6 +204,10 @@ public final class AiService {
     private static int timeoutSec = 60;
     private static int maxToolIterations = 8;
     private static int repeatedToolLimit = 3;
+    private static int emptyRetries = 3;
+    private static int emptyRetryDelayMs = 1000;
+    private static String emptyResponseError = DEFAULT_EMPTY_RESPONSE_ERROR;
+    private static String emptyRetryPrompt = DEFAULT_EMPTY_RETRY_PROMPT;
     private static int chatHistorySize = 500;
     private static int readDefaultLimit = 50;
     private static int readMaxLimit = 200;
@@ -360,6 +369,10 @@ public final class AiService {
         timeoutSec = Math.max(1, cfg.getInt("ai.timeout_sec", 60));
         maxToolIterations = Math.max(1, cfg.getInt("ai.max_tool_iterations", 8));
         repeatedToolLimit = Math.max(1, cfg.getInt("ai.repeated_tool_limit", 3));
+        emptyRetries = Math.max(0, cfg.getInt("ai.empty_retries", 3));
+        emptyRetryDelayMs = Math.max(0, cfg.getInt("ai.empty_retry_delay_ms", 1000));
+        emptyResponseError = cfg.getString("ai.empty_response_error", DEFAULT_EMPTY_RESPONSE_ERROR);
+        emptyRetryPrompt = cfg.getString("ai.empty_retry_prompt", DEFAULT_EMPTY_RETRY_PROMPT);
         chatHistorySize = Math.max(1, cfg.getInt("ai.chat_history_size", 500));
         readDefaultLimit = Math.max(1, cfg.getInt("ai.read_default_limit", 50));
         readMaxLimit = Math.max(readDefaultLimit, cfg.getInt("ai.read_max_limit", 200));
@@ -1412,11 +1425,37 @@ public final class AiService {
         messages.add(message("user", userContent));
 
         for (int turn = 0; turn < maxToolIterations; turn++) {
-            JsonObject assistant = callApi(messages);
+            JsonObject assistant;
+            JsonArray toolCalls;
+            String content;
+            int emptyCount = 0;
+            while (true) {
+                JsonArray requestMessages = messages;
+                if (emptyCount > 0 && emptyRetryPrompt != null && !emptyRetryPrompt.isBlank()) {
+                    requestMessages = messages.deepCopy();
+                    requestMessages.add(message("user", emptyRetryPrompt));
+                }
+                assistant = callApi(requestMessages);
+                JsonArray calls = assistant.has("tool_calls") && assistant.get("tool_calls").isJsonArray()
+                        ? assistant.getAsJsonArray("tool_calls")
+                        : null;
+                boolean hasToolCalls = calls != null && !calls.isEmpty();
+                String text = assistant.has("content") && !assistant.get("content").isJsonNull()
+                        ? assistant.get("content").getAsString() : "";
+                if (hasToolCalls || (text != null && !text.isBlank())) {
+                    toolCalls = calls;
+                    content = text;
+                    break;
+                }
+                emptyCount++;
+                if (emptyCount > emptyRetries) {
+                    throw new AiException(formatEmptyResponseError(emptyCount));
+                }
+                ConsoleLogger.info("[AI] API returned an empty answer (attempt " + emptyCount
+                        + "/" + (emptyRetries + 1) + "); retrying in " + emptyRetryDelayMs + " ms.");
+                waitBeforeEmptyRetry();
+            }
             showThinking(run, assistant);
-            JsonArray toolCalls = assistant.has("tool_calls") && assistant.get("tool_calls").isJsonArray()
-                    ? assistant.getAsJsonArray("tool_calls")
-                    : null;
 
             if (toolCalls != null && !toolCalls.isEmpty()) {
                 messages.add(assistant);
@@ -1459,16 +1498,29 @@ public final class AiService {
                 continue;
             }
 
-            String content = assistant.has("content") && !assistant.get("content").isJsonNull()
-                    ? assistant.get("content").getAsString() : "";
-            if (content == null || content.isBlank()) {
-                throw new AiException("AI returned an empty final answer.");
-            }
             deliverFinal(run, content);
             return;
         }
 
         throw new AiException("AI stopped: too many tool iterations (" + maxToolIterations + ").");
+    }
+
+    private static void waitBeforeEmptyRetry() throws AiException {
+        if (emptyRetryDelayMs <= 0) return;
+        try {
+            Thread.sleep(emptyRetryDelayMs);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AiException("AI request was interrupted while retrying an empty answer.");
+        }
+    }
+
+    private static String formatEmptyResponseError(int emptyCount) {
+        String template = emptyResponseError == null || emptyResponseError.isBlank()
+                ? DEFAULT_EMPTY_RESPONSE_ERROR
+                : emptyResponseError;
+        return template.replace("%attempts%", String.valueOf(emptyCount))
+                .replace("%retries%", String.valueOf(Math.max(0, emptyCount - 1)));
     }
 
     private static JsonObject callApi(JsonArray messages) throws Exception {
