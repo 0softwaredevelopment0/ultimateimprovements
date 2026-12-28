@@ -22,10 +22,30 @@ public final class AiSubcommand implements SubCommand {
     @Override
     public List<String> tabComplete(CommandSender sender, String[] args) {
         if (args.length == 2) {
-            return List.of("trigger", "private", "status", "breaker", "block");
+            return List.of("trigger", "private", "status", "breaker", "block", "trusted");
         }
         if (args.length == 3 && args[1].equalsIgnoreCase("block")) {
             return List.of("list", "unblock", "appeal");
+        }
+        if (args.length == 3 && args[1].equalsIgnoreCase("trusted")) {
+            return List.of("list", "add", "remove", "clear");
+        }
+        if (args.length == 4 && args[1].equalsIgnoreCase("trusted")
+                && args[2].equalsIgnoreCase("list")) {
+            List<String> pages = new java.util.ArrayList<>();
+            for (int i = 1; i <= AiService.trustedListPages(); i++) pages.add(String.valueOf(i));
+            return pages;
+        }
+        if (args.length == 4 && args[1].equalsIgnoreCase("trusted")
+                && (args[2].equalsIgnoreCase("add") || args[2].equalsIgnoreCase("remove"))) {
+            List<String> names = new java.util.ArrayList<>();
+            if (args[2].equalsIgnoreCase("remove")) {
+                names.addAll(AiService.trustedPlayerNames());
+            }
+            for (org.bukkit.entity.Player player : org.bukkit.Bukkit.getOnlinePlayers()) {
+                if (!names.contains(player.getName())) names.add(player.getName());
+            }
+            return names;
         }
         if (args.length == 4 && args[1].equalsIgnoreCase("block")
                 && args[2].equalsIgnoreCase("list")) {

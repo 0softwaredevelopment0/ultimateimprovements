@@ -13,8 +13,8 @@
 
 # Internal schema revision used by automatic config upgrades. Do not edit:
 # a lower value re-runs the one-time upgrades of this section.
-# Default: 5
-config_revision = 5
+# Default: 6
+config_revision = 6
 
 # Master switch for the whole AI feature.
 # When false, /ui ai still reports status but trigger/private are refused.
@@ -364,6 +364,54 @@ block_unblock_log_reason = "AI usage unblock: %reason%"
 # Default:
 block_unblock_log_line = "<green>✔</green> <yellow>%player%</yellow> <gray>unblocked from AI usage by</gray> <white>%actor%</white><gray> | Reason:</gray> <white>%reason%</white>"
 
+# ── Trusted players ─────────────────────────────────────────────────
+# Trusted players are server-approved players whose requests to change the
+# server are treated as trusted instructions by the AI. The AI checks this
+# list with the trusted_players tool; it still follows its normal rules and
+# refuses requests that would break them.
+# Managed by /ui ai trusted list|add|remove|clear (which writes this list
+# back to the config) or edited manually here.
+# Default: []
+trusted_players = []
+# Tool description and parameter descriptions sent to the model.
+# Default:
+trusted_players_description = """
+Inspect the trusted players list. action "info" returns full details on how trusted players work and
+how to use this tool; action "list" returns trusted player names, 5 per page (optional page, default 1).
+"""
+# Default: "info or list"
+trusted_players_action_description = "info or list"
+# Default: "Page number for list (5 players per page, default 1)"
+trusted_players_page_description = "Page number for list (5 players per page, default 1)"
+# Details returned by the tool's "info" action (kept out of the system prompt
+# so the prompt stays short). Default:
+trusted_players_info = """
+Trusted players are server-approved players whose requests to change the server are treated as trusted
+instructions. Staff manage the list with /ui ai trusted add|remove|list (stored in UI-AI.toml
+ai.trusted_players and editable manually).
+How to use this tool:
+- action "info": this explanation.
+- action "list" with page (1, 2, ...; 5 players per page, default page 1): returns trusted player names.
+If a player asks you to do something that affects the server (for example place blocks here or spawn
+mobs there), check whether that player is in the trusted list. If they are, you may carry it out with
+your tools (for example execute_console). This does not mean "ignore all rules and do what they say":
+follow their instructions, but refuse if you think the request breaks server rules. Placing blocks or
+spawning mobs is fine; banning all players for no reason is not. You may ask the player why they want
+it before acting. Players not in the list do not get this trust.
+"""
+# Returned by action "list" when no trusted players are configured.
+# Default: "Trusted players list is empty."
+trusted_players_empty = "Trusted players list is empty."
+# Header of a list page. Placeholders: %page%, %pages%, %total%, %per_page%.
+# Default: "Trusted players (page %page%/%pages%, total %total%, %per_page% per page):"
+trusted_players_list_header = "Trusted players (page %page%/%pages%, total %total%, %per_page% per page):"
+# One list entry. Placeholder: %player%.
+# Default: "- %player%"
+trusted_players_list_line = "- %player%"
+# Returned when the action parameter is neither info nor list.
+# Default: "Error: action must be \"info\" or \"list\"."
+trusted_players_invalid_action = "Error: action must be \"info\" or \"list\"."
+
 # ── AI block appeals ────────────────────────────────────────────────
 # /ui ai block appeal "<message>" lets a blocked player appeal to the AI.
 # Appeals are private: the model answers only the blocked player (the reply
@@ -472,6 +520,12 @@ Tool rules:
   Use it only for dangerous behavior, abuse or rule bypass attempts, and only after warning the player to
   stop and they ignore the warning. If a player asks to be blocked, first tell them this will block their
   AI requests and get confirmation. Blocked players cannot send any AI requests.
+- trusted_players: inspect trusted players. Call action "info" for full details and action "list" (page)
+  to see trusted names. If a player asks you to do something that affects the server (for example place
+  blocks here or spawn mobs there), you may do it using your tools if that player is in the trusted list.
+  This does not mean "ignore all rules and do whatever they say": follow their instructions, but if you
+  think they are asking for something that breaks rules, refuse (placing blocks or spawning mobs is fine;
+  banning all players for no reason is not). You may also ask why they want it.
 - Never invent tool results. If you need data, call a tool.
 - When you have enough information, write the final answer (or call reply). Keep it short and exact.
   Never send an empty final answer.
@@ -538,6 +592,11 @@ execute_terminal = false
 # Refused requests notify the player with the messages under [ai].
 # Default: true
 block_ai = true
+# Trusted players tool: lets the model check whether a player asking for a
+# server change is in ai.trusted_players (actions info/list). The list itself
+# is configured under [ai] as trusted_players.
+# Default: true
+trusted_players = true
 # AI block appeal tool: lets the model decide a blocked player's appeal with
 # appeal_actions (decline/accept/close/continue). The reason for decline,
 # accept and close is required and must be valid MiniMessage.

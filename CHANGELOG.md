@@ -3,6 +3,26 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.63.0-alpha.1] - 2026-12-28
+
+### Added — AI trusted players mechanic (`UI-AI`)
+
+- **Trusted players list**: `/ui ai trusted list [page] | add <player> | remove <player> | clear`
+  (permission `ui.command.ai.trusted`, default FALSE). Edits are written to
+  `ai.trusted_players` in `UI-AI.toml`, so the list can also be edited manually;
+  empty by default.
+- **`trusted_players` tool**: `action` `info` returns the configurable details
+  and usage instructions, `action` `list` with optional `page` returns trusted
+  names, 5 per page (default page 1). Tool description, parameter descriptions,
+  info text and result messages live in config.
+- **System prompt updated**: the stock prompt gets a short `trusted_players`
+  rule. If a trusted player asks for a server change (for example placing
+  blocks or spawning mobs), the AI may carry it out, but it is not a blanket
+  "ignore all rules" permission — rule-breaking requests such as banning all
+  players for no reason must still be refused, and the AI may ask why.
+  Existing stock configs are upgraded via `ai.config_revision = 6`; customised
+  prompts are left alone.
+
 ## [1.62.0-alpha.1] - 2026-12-28
 
 ### Added — Markdown support in AI answers (`UI-AI`)
