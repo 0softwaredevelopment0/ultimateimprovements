@@ -2145,6 +2145,12 @@ public final class AiService {
                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         String responseBody = response.body() == null ? "" : response.body();
 
+        if (response.statusCode() == 401 || response.statusCode() == 403) {
+            // Provider auth errors often echo part of the rejected key (for example
+            // "Your api key: ****abcd is invalid"); never forward that text.
+            throw new AiException("AI API rejected the API key (HTTP " + response.statusCode()
+                    + ") — check ai.api_key.");
+        }
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
             throw new AiException("AI API HTTP " + response.statusCode() + apiErrorDetail(responseBody));
         }
@@ -2176,12 +2182,22 @@ public final class AiService {
             if (json.has("error") && json.get("error").isJsonObject()) {
                 JsonObject error = json.getAsJsonObject("error");
                 String message = stringOr(error, "message", "");
-                if (message != null && !message.isBlank()) return ": " + message;
+                if (message != null && !message.isBlank()) return ": " + redactApiKey(message);
             }
         } catch (Exception ignored) {
             // fall through
         }
         return "";
+    }
+
+    /** Removes the configured API key (and any Authorization header copy) from text. */
+    private static String redactApiKey(String text) {
+        if (text == null || text.isEmpty()) return text;
+        String result = text;
+        if (apiKey != null && !apiKey.isBlank()) {
+            result = result.replace(apiKey, "[redacted]");
+        }
+        return result.replaceAll("(?i)Bearer\\s+\\S+", "Bearer [redacted]");
     }
 
     private static JsonObject message(String role, String content) {

@@ -3,6 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.63.0-alpha.2] - 2026-12-28
+
+### Fixed — revoked AI API key no longer leaks key fragments (`UI-AI`)
+
+- **HTTP 401/403 auth errors are now generic**: the provider error body is no
+  longer forwarded to chat, console, or status, because providers such as
+  DeepSeek echo part of the rejected key (e.g. `Your api key: ****abcd is
+  invalid`). The message now only reports the HTTP status and points to
+  `ai.api_key`.
+- **Other API error details redact secrets**: any occurrence of the configured
+  key and `Bearer <token>` values is replaced with `[redacted]`.
+
 ## [1.63.0-alpha.1] - 2026-12-28
 
 ### Added — AI trusted players mechanic (`UI-AI`)
