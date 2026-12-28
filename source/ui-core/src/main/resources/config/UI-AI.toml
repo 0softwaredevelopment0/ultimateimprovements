@@ -13,8 +13,8 @@
 
 # Internal schema revision used by automatic config upgrades. Do not edit:
 # a lower value re-runs the one-time upgrades of this section.
-# Default: 3
-config_revision = 3
+# Default: 4
+config_revision = 4
 
 # Master switch for the whole AI feature.
 # When false, /ui ai still reports status but trigger/private are refused.
@@ -301,6 +301,49 @@ block_message_permanent = "<red>Your AI request was blocked: you are permanently
 # Default:
 block_unblock_notice = "<green>You have been unblocked from AI usage and can send AI requests again.</green>"
 
+# ── AI block tool (block_ai) ────────────────────────────────────────
+# Tool description and parameter descriptions sent to the model.
+# The reason parameter is always required; MiniMessage tags in it are
+# rendered in the punishment log like in the other punishment commands.
+# Default:
+block_ai_description = """
+Block a player's AI usage for a chosen time. While blocked, every AI request from that player
+(chat trigger word, /ui ai trigger, /ui ai private) is refused and the player is
+notified. Use only for dangerous behavior, abuse or rule bypass attempts, and only
+after warning the player to stop and they ignore the warning. If a player asks to be
+blocked, first tell them this will block their AI requests and get confirmation.
+Flags: -p player (target name), -t time (<N>s|m|h|d or inf for permanent),
+-r reason (required, MiniMessage allowed).
+"""
+# Default: "Target player name (-p)"
+block_ai_player_description = "Target player name (-p)"
+# Default: "Block duration (-t): <N>s|m|h|d or inf for permanent"
+block_ai_time_description = "Block duration (-t): <N>s|m|h|d or inf for permanent"
+# Default: "Required reason for the punish log (-r); MiniMessage tags such as <red>...</red> are allowed"
+block_ai_reason_description = "Required reason for the punish log (-r); MiniMessage tags such as <red>...</red> are allowed"
+# Error returned to the model when the required reason is missing.
+# Default: "Error: reason is required (give a short MiniMessage reason for the punish log)."
+block_ai_reason_required = "Error: reason is required (give a short MiniMessage reason for the punish log)."
+# Tool result returned to the model after a successful block. Placeholders: %player%, %duration%.
+# Default: "Player %player% is now blocked from AI usage %duration%."
+block_ai_result = "Player %player% is now blocked from AI usage %duration%."
+# Reason text stored in the persistent punishment_log (plain or MiniMessage).
+# Placeholders: %player%, %actor%, %duration%, %reason%.
+# Default: "AI usage block (%duration%): %reason%"
+block_ai_log_reason = "AI usage block (%duration%): %reason%"
+# Live line emitted to /ui logs punish. Placeholders: %player%, %actor%, %duration%, %reason%.
+# %reason% is MiniMessage and rendered as-is; the other placeholders are escaped.
+# Default:
+block_ai_log_line = "<red>⛔</red> <yellow>%player%</yellow> <gray>blocked from AI usage by</gray> <white>AI</white> <dark_gray>(%actor%)</dark_gray><gray> | Reason:</gray> <white>%reason%</white><gray> | Duration:</gray> %duration%"
+# Unblock reason text stored in the persistent punishment_log.
+# Placeholders: %player%, %actor%, %reason%.
+# Default: "AI usage unblock: %reason%"
+block_unblock_log_reason = "AI usage unblock: %reason%"
+# Live unblock line emitted to /ui logs punish.
+# Placeholders: %player%, %actor%, %reason%. %reason% is MiniMessage and rendered as-is.
+# Default:
+block_unblock_log_line = "<green>✔</green> <yellow>%player%</yellow> <gray>unblocked from AI usage by</gray> <white>%actor%</white><gray> | Reason:</gray> <white>%reason%</white>"
+
 # System prompt sent with every request. It must explain the assistant's role
 # and the available tools/limits because the model has no other instructions.
 # Keep it concise: every character is sent to the model on every request.
@@ -318,7 +361,8 @@ Tool rules:
   the user asks for another channel or both; never duplicate an answer unless asked.
 - execute_console: run a server console command and return its output. Prefer safe, read-only commands;
   never run destructive commands unless the user explicitly asked for them.
-- block_ai: block a player's AI usage. Parameters: player (name), time (<N>s|m|h|d or inf = permanent).
+- block_ai: block a player's AI usage. Parameters: player (name), time (<N>s|m|h|d or inf = permanent),
+  reason (required; MiniMessage tags such as <red>...</red> are allowed and rendered in the punish log).
   Use it only for dangerous behavior, abuse or rule bypass attempts, and only after warning the player to
   stop and they ignore the warning. If a player asks to be blocked, first tell them this will block their
   AI requests and get confirmation. Blocked players cannot send any AI requests.

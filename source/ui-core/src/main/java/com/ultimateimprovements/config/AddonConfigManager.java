@@ -698,6 +698,34 @@ public final class AddonConfigManager {
             upgraded++;
         }
 
+        // Revision 4: block_ai reasons became mandatory and MiniMessage-aware,
+        // and the block_ai tool description/parameters/messages moved to config.
+        // Only the unmodified stock prompt is replaced; a customised prompt is
+        // left alone.
+        if (revision < 4) {
+            String current = view.getString("ai.system_prompt", "");
+            boolean stock = current != null
+                    && current.contains("You are the AI assistant of a Minecraft server running the UltimateImprovements plugin family.")
+                    && current.contains("- block_ai:")
+                    && !current.contains("reason (required;");
+            if (stock) {
+                Main plugin = Main.getInstance();
+                if (plugin != null) {
+                    CommentedTomlTemplate tmpl = CommentedTomlTemplate.loadResource(plugin, "config/UI-AI.toml");
+                    if (tmpl != null) {
+                        String replacement = tmpl.toBukkit().getString("ai.system_prompt");
+                        if (replacement != null && !replacement.isBlank()) {
+                            view.set("ai.system_prompt", replacement);
+                            ConsoleLogger.info("[Config/UI-AI] Updated ai.system_prompt with the required block_ai reason rule");
+                            upgraded++;
+                        }
+                    }
+                }
+            }
+            view.set("ai.config_revision", 4);
+            upgraded++;
+        }
+
         for (String key : new String[]{"ai.chat_allow_write_chat", "ai.chat_allow_write_private"}) {
             if (view.isSet(key)) {
                 view.set(key, null);
