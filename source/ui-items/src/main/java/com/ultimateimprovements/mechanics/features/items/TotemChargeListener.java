@@ -123,12 +123,18 @@ public class TotemChargeListener implements Listener {
     /**
      * Writes the given charge onto a totem item. Charge <= 1 turns it into a plain
      * vanilla totem (removing the PDC tag, name and lore); charge >= 2 writes the
-     * standard charged name/lore. Returns true when the item was modified.
+     * standard charged name/lore. The charge is clamped to the configured limit
+     * (when one is set). Returns true when the item was modified.
      */
     public static boolean setCharge(ItemStack item, int charge) {
         if (item == null || item.getType() != Material.TOTEM_OF_UNDYING) return false;
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return false;
+
+        int limit = getChargeLimit();
+        if (limit != -1 && charge > limit) {
+            charge = limit;
+        }
 
         if (charge < MIN_CHARGED) {
             resetToVanilla(meta);
@@ -194,21 +200,22 @@ public class TotemChargeListener implements Listener {
 
         int currentCharge = getCharge(slot0);
         int scrapCount = slot1.getAmount();
-        int add = scrapCount;
 
         int limit = getChargeLimit();
-        if (limit != -1) {
-            if (currentCharge >= limit) {
-                event.setResult(null);
-                return;
-            }
-            add = Math.min(add, limit - currentCharge);
+        // An unlimited totem is still bounded by the 32-bit PDC integer storage.
+        int maxCharge = limit == -1 ? Integer.MAX_VALUE : limit;
+        if (currentCharge >= maxCharge) {
+            event.setResult(null);
+            return;
         }
+
+        int add = Math.min(scrapCount, maxCharge - currentCharge);
         if (add <= 0) {
             event.setResult(null);
             return;
         }
 
+        // Safe from overflow: add <= maxCharge - currentCharge <= Integer.MAX_VALUE.
         int newCharge = currentCharge + add;
         ItemStack result = slot0.clone();
         setCharge(result, newCharge);

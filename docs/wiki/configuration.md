@@ -178,7 +178,7 @@ Both switches are read at startup; restart after changing them. They replace the
 
 | Key | Default | Effect |
 |---|---:|---|
-| \`totem_charge.charge_limit\` | \`1024\` | Maximum charge of a charged totem (a vanilla totem counts as 1). \`-1\` removes the limit. Anvil charging consumes only the scrap needed to reach the limit; command \`add\`/\`set\` refuse results above it with error \`038\`. |
+| \`totem_charge.charge_limit\` | \`1024\` | Maximum charge of a charged totem (a vanilla totem counts as 1). \`-1\` removes the configured limit, but the charge is still a 32-bit integer capped at \`2147483647\`. Anvil charging consumes only the scrap needed to reach the limit; command \`add\`/\`set\` refuse results above it with error \`038\`. |
 
 A vanilla totem behaves like vanilla and counts as charge 1. Charging it in an anvil consumes a stack of netherite scrap, adding +1 charge per scrap. A charged totem (charge >= 2) spends one charge per death and turns back into a plain vanilla totem when its charge reaches 1. Legacy totems with PDC charge <= 1 are converted back to plain vanilla totems automatically.
 

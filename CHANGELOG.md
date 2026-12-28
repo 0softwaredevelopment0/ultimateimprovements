@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.63.0-alpha.3] - 2026-12-28
+
+### Fixed — totem charge overflow and limit bypass
+
+- **Anvil overflow with unlimited charge**: with `totem_charge.charge_limit = -1`,
+  adding scrap to a totem near the 32-bit maximum no longer wraps the charge
+  negative and silently resets the totem to vanilla. The result is now capped
+  at `Integer.MAX_VALUE`, and the anvil refuses further charging at that cap.
+- **`setCharge` now respects the configured limit**: direct callers can no
+  longer write a charge above `charge_limit`; the value is clamped to the limit.
+
 ## [1.63.0-alpha.2] - 2026-12-28
 
 ### Fixed — revoked AI API key no longer leaks key fragments (`UI-AI`)
