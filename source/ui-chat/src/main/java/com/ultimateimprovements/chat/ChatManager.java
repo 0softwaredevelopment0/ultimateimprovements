@@ -6,6 +6,7 @@ import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.config.MessagesManager;
 
 import com.ultimateimprovements.punish.PunishmentManager;
+import com.ultimateimprovements.util.MarkdownToMiniMessage;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.util.PlaceholderResolver;
 import com.ultimateimprovements.util.ConsoleLogger;
@@ -49,6 +50,8 @@ public class ChatManager implements Listener {
     private boolean enabled;
     private Mode mode;
     private boolean playerMiniMessage;
+    /** Convert Markdown syntax in player messages to MiniMessage. */
+    private boolean playerMarkdown;
     private boolean messagePlaceholders;
     /** Print the rendered chat line (format + coloured message) to the console instead of plain text. */
     private boolean consoleColors = true;
@@ -140,6 +143,7 @@ public class ChatManager implements Listener {
 
         this.enabled = cfg.getBoolean("chat.enabled", false);
         this.playerMiniMessage = cfg.getBoolean("chat.player_minimessage", false);
+        this.playerMarkdown = cfg.getBoolean("chat.player_markdown", true);
         this.messagePlaceholders = cfg.getBoolean("chat.message_placeholders", true);
         this.consoleColors = cfg.getBoolean("chat.console_colors", true);
         this.bypassPermission = cfg.getString("chat.bypass_permission", "ui.chat.custom.bypass");
@@ -217,6 +221,7 @@ public class ChatManager implements Listener {
         ConsoleLogger.info("[Chat] Custom chat " + (enabled ? "enabled" : "disabled")
                 + " | mode=" + mode.name().toLowerCase()
                 + " | player-minimessage=" + playerMiniMessage
+                + " | player-markdown=" + playerMarkdown
                 + " | message-placeholders=" + messagePlaceholders
                 + " | console-colors=" + consoleColors);
     }
@@ -530,6 +535,14 @@ public class ChatManager implements Listener {
         // Total length budget across all rendered lines ("…" included).
         rawMessage = ChatText.charsToKeep(rawMessage, maxChars);
 
+        // Markdown is converted before pings so the ping style tags added
+        // afterwards are never treated as player-supplied markup. Raw
+        // MiniMessage tags inside the message are only preserved when the
+        // player is allowed to use MiniMessage.
+        if (playerMarkdown) {
+            rawMessage = MarkdownToMiniMessage.convert(rawMessage, playerMiniMessage);
+        }
+
         // Resolve placeholders in format (except %message%)
         String resolved = PlaceholderResolver.resolve(format, player);
 
@@ -683,6 +696,9 @@ public class ChatManager implements Listener {
         }
         String msg = messagePlaceholders ? PlaceholderResolver.resolve(raw, sender) : raw;
         msg = ChatText.charsToKeep(msg, maxChars);
+        if (playerMarkdown) {
+            msg = MarkdownToMiniMessage.convert(msg, playerMiniMessage);
+        }
 
         // Same multi-line hardening as the channel broadcast: every line is
         // rendered with its own "[… » …]" prefix, otherwise a <newline> in a
@@ -693,13 +709,14 @@ public class ChatManager implements Listener {
         Component targetView = Component.empty();
         List<String> lines = ChatText.splitLines(msg, playerMiniMessage, maxLines);
         for (int i = 0; i < lines.size(); i++) {
-            String escaped = ChatText.escapeMiniMessage(lines.get(i));
+            String content = rendersMiniMessage()
+                    ? lines.get(i) : ChatText.escapeMiniMessage(lines.get(i));
             if (i > 0) {
                 senderView = senderView.append(Component.newline());
                 targetView = targetView.append(Component.newline());
             }
-            senderView = senderView.append(MM.deserialize(senderPrefix + escaped));
-            targetView = targetView.append(MM.deserialize(targetPrefix + escaped));
+            senderView = senderView.append(MM.deserialize(senderPrefix + content));
+            targetView = targetView.append(MM.deserialize(targetPrefix + content));
         }
         sender.sendMessage(senderView);
         target.sendMessage(targetView);
@@ -820,7 +837,7 @@ public class ChatManager implements Listener {
                     .append(Component.text(" "))
                     .append(parseMessageContent(line));
         }
-        if (playerMiniMessage) {
+        if (rendersMiniMessage()) {
             String serialized = MM.serialize(parseMessageContent(line));
             try {
                 return MessageUtil.parse(resolvedFormat.replace("%message%", serialized));
@@ -839,12 +856,22 @@ public class ChatManager implements Listener {
     }
 
     /**
-     * Turns one message line into a component: MiniMessage when the player is
-     * allowed to use it, plain text otherwise. Placeholders were already
-     * resolved by the caller, so they are not resolved a second time here.
+     * True when the message content is rendered as MiniMessage: either the
+     * player may use raw MiniMessage tags, or Markdown was already converted
+     * to MiniMessage (raw tags escaped when player MiniMessage is off).
+     */
+    private boolean rendersMiniMessage() {
+        return playerMiniMessage || playerMarkdown;
+    }
+
+    /**
+     * Turns one message line into a component: MiniMessage when the line is
+     * allowed to contain MiniMessage markup, plain text otherwise. Placeholders
+     * were already resolved by the caller, so they are not resolved a second
+     * time here.
      */
     private Component parseMessageContent(String line) {
-        if (!playerMiniMessage) return Component.text(line);
+        if (!rendersMiniMessage()) return Component.text(line);
         try {
             return MM.deserialize(line);
         } catch (Exception e) {

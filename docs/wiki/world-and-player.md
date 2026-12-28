@@ -101,6 +101,7 @@ Documented behavior includes:
 - wildcard and regular-expression chat filtering;
 - Cyrillic-aware filtering;
 - chat channels, including local, global, world, private and admin-oriented channels;
+- Markdown formatting in player messages (`chat.player_markdown`, default `true`): bold, italic, strikethrough, code, code blocks, headings, lists, quotes, links and tables are converted to MiniMessage; raw MiniMessage tags from players stay escaped when `chat.player_minimessage` is `false`;
 - clear-chat and broadcast operations.
 
 Permission bypass nodes exist for selected chat filtering and channel features. Do not grant bypasses to users who should be subject to moderation filters.

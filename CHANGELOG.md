@@ -3,6 +3,22 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.64.0-alpha.1] - 2026-12-28
+
+### Added — Markdown support in custom chat (`UI-Chat`)
+
+- **Markdown in player chat**: player messages in the custom chat (static and
+  all channel modes, including the private channel) accept Markdown headings,
+  lists, quotes, code spans/blocks, links, tables, bold, italic and
+  strikethrough, converted to MiniMessage with the shared converter used by
+  UI-AI. Enabled by `chat.player_markdown` (default `true`).
+- **Independent of raw MiniMessage**: with `chat.player_minimessage = false`,
+  raw MiniMessage tags supplied by players remain escaped while Markdown
+  formatting still works. Console and terminal command channels are unchanged.
+- **Shared converter**: `MarkdownToMiniMessage` moved from UI-AI to UI-Core
+  (`com.ultimateimprovements.util`) and gained a mode that escapes raw
+  MiniMessage tags.
+
 ## [1.63.0-alpha.3] - 2026-12-28
 
 ### Fixed — totem charge overflow and limit bypass
