@@ -8,6 +8,7 @@ import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.core.Permissions;
 import com.ultimateimprovements.core.hooks.CoreHooks;
 import com.ultimateimprovements.util.ConsoleLogger;
+import com.ultimateimprovements.util.MarkdownToMiniMessage;
 import com.ultimateimprovements.util.MessageUtil;
 import com.ultimateimprovements.util.PlayerDataIO;
 import com.ultimateimprovements.util.PlayerLookup;

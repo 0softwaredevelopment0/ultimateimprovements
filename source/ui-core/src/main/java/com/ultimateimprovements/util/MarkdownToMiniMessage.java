@@ -1,4 +1,4 @@
-package com.ultimateimprovements.ai;
+package com.ultimateimprovements.util;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -6,15 +6,17 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Converts common Markdown in AI responses to Minecraft MiniMessage.
+ * Converts common Markdown in untrusted or generated text to Minecraft MiniMessage.
  * <p>
- * The model may answer with MiniMessage tags, Markdown, or both. Existing
- * MiniMessage tags are preserved verbatim; Markdown syntax (headings, lists,
- * quotes, code spans/blocks, links, tables, bold, italic, strikethrough) is
- * translated to safe MiniMessage tags. Literal {@code <} and {@code >} outside
- * MiniMessage tags are escaped so model text can never inject arbitrary tags.
+ * Used for AI responses, which may mix MiniMessage tags with Markdown, and for
+ * custom chat, where player messages may use Markdown without raw MiniMessage
+ * tags being allowed. Markdown syntax (headings, lists, quotes, code
+ * spans/blocks, links, tables, bold, italic, strikethrough) is translated to
+ * safe MiniMessage tags. Literal {@code <} and {@code >} outside preserved
+ * MiniMessage tags are escaped so the source text can never inject arbitrary
+ * tags.
  */
-final class MarkdownToMiniMessage {
+public final class MarkdownToMiniMessage {
 
     private static final String CODE_COLOR = "<gray>";
     private static final String CODE_CLOSE = "</gray>";
@@ -55,11 +57,22 @@ final class MarkdownToMiniMessage {
     }
 
     /**
+     * Converts Markdown text to MiniMessage while preserving existing
+     * MiniMessage tags verbatim.
+     */
+    public static String convert(String input) {
+        return convert(input, true);
+    }
+
+    /**
      * Converts Markdown text to MiniMessage. Text without Markdown is returned
      * with literal MiniMessage-significant characters escaped, while existing
-     * MiniMessage tags are kept readable.
+     * MiniMessage tags are kept readable when {@code preserveMiniMessageTags}
+     * is true. When it is false, raw MiniMessage tags in the input are escaped
+     * and rendered literally; only tags produced by the Markdown conversion
+     * remain active.
      */
-    static String convert(String input) {
+    public static String convert(String input, boolean preserveMiniMessageTags) {
         if (input == null || input.isEmpty()) return "";
         String normalized = input.replace("\r\n", "\n").replace('\r', '\n');
         String[] lines = normalized.split("\n", -1);
@@ -82,10 +95,10 @@ final class MarkdownToMiniMessage {
                 continue;
             }
             if (isTableStart(lines, i)) {
-                out.append(joinCells(lines[i], true));
+                out.append(joinCells(lines[i], true, preserveMiniMessageTags));
                 int row = i + 2;
                 while (row < lines.length && lines[row].contains("|") && !lines[row].isBlank()) {
-                    out.append('\n').append(joinCells(lines[row], false));
+                    out.append('\n').append(joinCells(lines[row], false, preserveMiniMessageTags));
                     row++;
                 }
                 i = row - 1;
@@ -93,7 +106,9 @@ final class MarkdownToMiniMessage {
             }
             Matcher heading = HEADING.matcher(line);
             if (heading.matches()) {
-                out.append(HEADING_COLOR).append(inline(heading.group(2))).append(HEADING_CLOSE);
+                out.append(HEADING_COLOR)
+                        .append(inline(heading.group(2), preserveMiniMessageTags))
+                        .append(HEADING_CLOSE);
                 continue;
             }
             if (HORIZONTAL_RULE.matcher(line).matches()) {
@@ -104,24 +119,26 @@ final class MarkdownToMiniMessage {
             if (quote.matches()) {
                 String body = quote.group(1);
                 while (body.startsWith(">")) body = body.substring(1).stripLeading();
-                out.append(QUOTE_COLOR).append(inline(body)).append(QUOTE_CLOSE);
+                out.append(QUOTE_COLOR)
+                        .append(inline(body, preserveMiniMessageTags))
+                        .append(QUOTE_CLOSE);
                 continue;
             }
             Matcher unordered = UNORDERED.matcher(line);
             if (unordered.matches()) {
                 out.append(unordered.group(1))
                         .append(BULLET_COLOR).append("•").append(BULLET_CLOSE).append(' ')
-                        .append(inline(unordered.group(2)));
+                        .append(inline(unordered.group(2), preserveMiniMessageTags));
                 continue;
             }
             Matcher ordered = ORDERED.matcher(line);
             if (ordered.matches()) {
                 out.append(ordered.group(1))
                         .append(BULLET_COLOR).append(ordered.group(2)).append('.').append(BULLET_CLOSE)
-                        .append(' ').append(inline(ordered.group(3)));
+                        .append(' ').append(inline(ordered.group(3), preserveMiniMessageTags));
                 continue;
             }
-            out.append(inline(line));
+            out.append(inline(line, preserveMiniMessageTags));
         }
         return out.toString();
     }
@@ -132,7 +149,7 @@ final class MarkdownToMiniMessage {
         return header.contains("|") && TABLE_SEPARATOR.matcher(lines[index + 1]).matches();
     }
 
-    private static String joinCells(String row, boolean header) {
+    private static String joinCells(String row, boolean header, boolean preserveMiniMessageTags) {
         String trimmed = row.strip();
         if (trimmed.startsWith("|")) trimmed = trimmed.substring(1);
         if (trimmed.endsWith("|")) trimmed = trimmed.substring(0, trimmed.length() - 1);
@@ -140,23 +157,28 @@ final class MarkdownToMiniMessage {
         StringBuilder out = new StringBuilder();
         for (int c = 0; c < cells.length; c++) {
             if (c > 0) out.append(' ').append(MUTED_COLOR).append("|").append(MUTED_CLOSE).append(' ');
-            String cell = inline(cells[c].strip());
+            String cell = inline(cells[c].strip(), preserveMiniMessageTags);
             if (header) out.append(HEADING_COLOR).append(cell).append(HEADING_CLOSE);
             else out.append(cell);
         }
         return out.toString();
     }
 
-    /** Converts inline Markdown on one line while preserving MiniMessage tags. */
-    private static String inline(String line) {
+    /**
+     * Converts inline Markdown on one line. Existing MiniMessage tags are
+     * preserved only when {@code preserveMiniMessageTags} is true.
+     */
+    private static String inline(String line, boolean preserveMiniMessageTags) {
         if (line.isEmpty()) return "";
         List<String> tokens = new ArrayList<>();
 
         // Code spans are literal: extract them before escape and tag protection.
         String text = replaceWithTokens(CODE_SPAN, line, tokens,
                 m -> CODE_COLOR + escapeMiniMessage(m.group(2)) + CODE_CLOSE);
-        // Existing MiniMessage tags stay as-is.
-        text = replaceWithTokens(MINI_TAG, text, tokens, m -> m.group());
+        // Existing MiniMessage tags stay as-is when the caller allows them.
+        if (preserveMiniMessageTags) {
+            text = replaceWithTokens(MINI_TAG, text, tokens, m -> m.group());
+        }
         // Escape everything else so raw '<' / '>' / legacy codes cannot break parsing.
         text = text.replace("\\", "\\\\")
                 .replace("<", "\\<")

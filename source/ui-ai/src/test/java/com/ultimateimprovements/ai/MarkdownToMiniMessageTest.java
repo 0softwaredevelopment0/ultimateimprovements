@@ -1,5 +1,7 @@
 package com.ultimateimprovements.ai;
 
+import com.ultimateimprovements.util.MarkdownToMiniMessage;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -82,5 +84,16 @@ class MarkdownToMiniMessageTest {
     void escapesUnsafeText() {
         assertEquals("a \\< b \\> c", MarkdownToMiniMessage.convert("a < b > c"));
         assertEquals("no legacy", MarkdownToMiniMessage.convert("\u00A7no legacy"));
+    }
+
+    @Test
+    @DisplayName("Raw MiniMessage tags are escaped when tag preservation is disabled")
+    void escapesRawTagsWhenPreservationDisabled() {
+        assertEquals("\\<red\\>hello\\</red\\>",
+                MarkdownToMiniMessage.convert("<red>hello</red>", false));
+        assertEquals("\\<red\\><bold>bold</bold>\\</red\\>",
+                MarkdownToMiniMessage.convert("<red>**bold**</red>", false));
+        assertEquals("\\<newline\\>",
+                MarkdownToMiniMessage.convert("<newline>", false));
     }
 }
