@@ -53,6 +53,7 @@ class PermissionDefaultsTest {
             Permissions.CMD_WARP_LIST,
             Permissions.CMD_AUTH_WHITELIST,
             Permissions.CMD_AUTH_CHANGEPASSWORD_SELF,
+            Permissions.CMD_AI_APPEAL,
             Permissions.AI_CHAT);
 
     private static Map<String, PermissionDefault> defaultsByName() {
