@@ -593,9 +593,9 @@ public class PunishmentManager {
         if (action == null || type == null) return false;
         if (!PunishLogger.shouldLogPlayer(playerUuid, playerName)) return false;
         try (Connection con = DatabaseManager.getConnection()) {
-            logEvent(con, action, type, playerUuid, playerName, actor, reason,
+            if (con == null) return false;
+            return logEvent(con, action, type, playerUuid, playerName, actor, reason,
                     0, System.currentTimeMillis());
-            return true;
         } catch (SQLException e) {
             Main.getInstance().getLogger().log(Level.WARNING,
                     "[Punish] Failed to append the punishment log", e);
@@ -606,11 +606,13 @@ public class PunishmentManager {
     /**
      * Appends one event to the punishment log. Never throws: a failed log write must
      * not break the punishment itself (the log is history, not enforcement).
+     *
+     * @return true when the row was written
      */
-    private static void logEvent(Connection con, LogAction action, PunishType type,
-                                 String playerUuid, String playerName, String actor,
-                                 String reason, int recordId, long when) {
-        if (!PunishLogger.shouldLogPlayer(playerUuid, playerName)) return;
+    private static boolean logEvent(Connection con, LogAction action, PunishType type,
+                                    String playerUuid, String playerName, String actor,
+                                    String reason, int recordId, long when) {
+        if (!PunishLogger.shouldLogPlayer(playerUuid, playerName)) return false;
         try (PreparedStatement st = con.prepareStatement("""
                 INSERT INTO punishment_log (action, type, player_uuid, player_name,
                     actor, reason, record_id, created_at)
@@ -626,8 +628,8 @@ public class PunishmentManager {
             st.setLong(8, when);
             st.executeUpdate();
         } catch (SQLException e) {
-            Main.getInstance().getLogger().log(Level.FINE, "[Punish] Failed to write the punishment log", e);
-            return;
+            Main.getInstance().getLogger().log(Level.WARNING, "[Punish] Failed to write the punishment log", e);
+            return false;
         }
         // Automatic expiry has no command layer to emit the log line, so emit
         // it here. Manual punish/pardon calls emit their rich staff message
@@ -640,6 +642,7 @@ public class PunishmentManager {
                         ? "" : " <gray>| Reason:</gray> <white>" + reason + "</white>");
             PunishLogger.emit(playerUuid, playerName, msg);
         }
+        return true;
     }
 
     /** {@code SELECT last_insert_rowid()} on the given connection (0 when unavailable). */

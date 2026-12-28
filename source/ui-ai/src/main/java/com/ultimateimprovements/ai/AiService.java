@@ -79,7 +79,8 @@ public final class AiService {
               the user asks for another channel or both; never duplicate an answer unless asked.
             - execute_console: run a server console command and return its output. Prefer safe, read-only commands;
               never run destructive commands unless the user explicitly asked for them.
-            - block_ai: block a player's AI usage. Parameters: player (name), time (<N>s|m|h|d or inf = permanent).
+            - block_ai: block a player's AI usage. Parameters: player (name), time (<N>s|m|h|d or inf = permanent),
+              reason (required; MiniMessage tags such as <red>...</red> are allowed and rendered in the punish log).
               Use it only for dangerous behavior, abuse or rule bypass attempts, and only after warning the player to
               stop and they ignore the warning. If a player asks to be blocked, first tell them this will block their
               AI requests and get confirmation. Blocked players cannot send any AI requests.
@@ -137,6 +138,36 @@ public final class AiService {
             reply with one short line saying you are idle.
             """;
 
+    private static final String DEFAULT_BLOCK_AI_DESCRIPTION =
+            "Block a player's AI usage for a chosen time. While blocked, every AI request from that player "
+                    + "(chat trigger word, /ui ai trigger, /ui ai private) is refused and the player is "
+                    + "notified. Use only for dangerous behavior, abuse or rule bypass attempts, and only "
+                    + "after warning the player to stop and they ignore the warning. If a player asks to be "
+                    + "blocked, first tell them this will block their AI requests and get confirmation. "
+                    + "Flags: -p player (target name), -t time (<N>s|m|h|d or inf for permanent), "
+                    + "-r reason (required, MiniMessage allowed).";
+
+    private static final String DEFAULT_BLOCK_AI_PLAYER_DESCRIPTION = "Target player name (-p)";
+    private static final String DEFAULT_BLOCK_AI_TIME_DESCRIPTION =
+            "Block duration (-t): <N>s|m|h|d or inf for permanent";
+    private static final String DEFAULT_BLOCK_AI_REASON_DESCRIPTION =
+            "Required reason for the punish log (-r); MiniMessage tags such as <red>...</red> are allowed";
+    private static final String DEFAULT_BLOCK_AI_REASON_REQUIRED =
+            "Error: reason is required (give a short MiniMessage reason for the punish log).";
+    private static final String DEFAULT_BLOCK_AI_RESULT =
+            "Player %player% is now blocked from AI usage %duration%.";
+    private static final String DEFAULT_BLOCK_AI_LOG_REASON =
+            "AI usage block (%duration%): %reason%";
+    private static final String DEFAULT_BLOCK_AI_LOG_LINE =
+            "<red>⛔</red> <yellow>%player%</yellow> <gray>blocked from AI usage by</gray> <white>AI</white>"
+                    + " <dark_gray>(%actor%)</dark_gray>"
+                    + "<gray> | Reason:</gray> <white>%reason%</white>"
+                    + "<gray> | Duration:</gray> %duration%";
+    private static final String DEFAULT_BLOCK_UNBLOCK_LOG_REASON = "AI usage unblock: %reason%";
+    private static final String DEFAULT_BLOCK_UNBLOCK_LOG_LINE =
+            "<green>✔</green> <yellow>%player%</yellow> <gray>unblocked from AI usage by</gray> <white>"
+                    + "%actor%</white><gray> | Reason:</gray> <white>%reason%</white>";
+
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
             .build();
@@ -190,6 +221,16 @@ public final class AiService {
             "<red>Your AI request was blocked: you are permanently blocked from AI usage.</red>";
     private static String blockUnblockNotice =
             "<green>You have been unblocked from AI usage and can send AI requests again.</green>";
+    private static String blockAiDescription = DEFAULT_BLOCK_AI_DESCRIPTION;
+    private static String blockAiPlayerDescription = DEFAULT_BLOCK_AI_PLAYER_DESCRIPTION;
+    private static String blockAiTimeDescription = DEFAULT_BLOCK_AI_TIME_DESCRIPTION;
+    private static String blockAiReasonDescription = DEFAULT_BLOCK_AI_REASON_DESCRIPTION;
+    private static String blockAiReasonRequired = DEFAULT_BLOCK_AI_REASON_REQUIRED;
+    private static String blockAiResult = DEFAULT_BLOCK_AI_RESULT;
+    private static String blockAiLogReason = DEFAULT_BLOCK_AI_LOG_REASON;
+    private static String blockAiLogLine = DEFAULT_BLOCK_AI_LOG_LINE;
+    private static String blockUnblockLogReason = DEFAULT_BLOCK_UNBLOCK_LOG_REASON;
+    private static String blockUnblockLogLine = DEFAULT_BLOCK_UNBLOCK_LOG_LINE;
     private static List<String> terminalWhitelist = List.of();
     private static String terminalPermission = "ui.ai.terminal";
     private static int finalAnswerLimit = 700;
@@ -342,6 +383,19 @@ public final class AiService {
                 "<red>Your AI request was blocked: you are permanently blocked from AI usage.</red>");
         blockUnblockNotice = cfg.getString("ai.block_unblock_notice",
                 "<green>You have been unblocked from AI usage and can send AI requests again.</green>");
+        blockAiDescription = cfg.getString("ai.block_ai_description", DEFAULT_BLOCK_AI_DESCRIPTION);
+        blockAiPlayerDescription = cfg.getString("ai.block_ai_player_description",
+                DEFAULT_BLOCK_AI_PLAYER_DESCRIPTION);
+        blockAiTimeDescription = cfg.getString("ai.block_ai_time_description",
+                DEFAULT_BLOCK_AI_TIME_DESCRIPTION);
+        blockAiReasonDescription = cfg.getString("ai.block_ai_reason_description",
+                DEFAULT_BLOCK_AI_REASON_DESCRIPTION);
+        blockAiReasonRequired = cfg.getString("ai.block_ai_reason_required", DEFAULT_BLOCK_AI_REASON_REQUIRED);
+        blockAiResult = cfg.getString("ai.block_ai_result", DEFAULT_BLOCK_AI_RESULT);
+        blockAiLogReason = cfg.getString("ai.block_ai_log_reason", DEFAULT_BLOCK_AI_LOG_REASON);
+        blockAiLogLine = cfg.getString("ai.block_ai_log_line", DEFAULT_BLOCK_AI_LOG_LINE);
+        blockUnblockLogReason = cfg.getString("ai.block_unblock_log_reason", DEFAULT_BLOCK_UNBLOCK_LOG_REASON);
+        blockUnblockLogLine = cfg.getString("ai.block_unblock_log_line", DEFAULT_BLOCK_UNBLOCK_LOG_LINE);
         List<String> configuredTerminalWhitelist = cfg.getStringList("ai.tools.execute_terminal_whitelist");
         terminalWhitelist = configuredTerminalWhitelist == null ? List.of() : new ArrayList<>(configuredTerminalWhitelist);
         terminalPermission = cfg.getString("ai.terminal_permission", "ui.ai.terminal");
@@ -626,12 +680,12 @@ public final class AiService {
         sendInfo(sender, "<green>✔</green> <white>Unblocked</white> <yellow>"
                 + escapeMiniMessage(removed.name()) + "</yellow> <white>from AI usage.</white>"
                 + " <dark_gray>(reason: " + reason + ")</dark_gray>");
+        String dbReason = fillBlockTemplate(blockUnblockLogReason, removed.name(), sender.getName(),
+                reason, "", false);
+        String liveLine = fillBlockTemplate(blockUnblockLogLine, removed.name(), sender.getName(),
+                reason, "", true);
         CoreHooks.recordPunishLog("pardon", "block", removed.uuid(), removed.name(),
-                sender.getName(), "AI usage unblock: " + reason,
-                "<green>✔</green> <yellow>" + escapeMiniMessage(removed.name())
-                        + "</yellow> <gray>unblocked from AI usage by</gray> <white>"
-                        + escapeMiniMessage(sender.getName()) + "</white><gray> | Reason:</gray> <white>"
-                        + reason + "</white>");
+                sender.getName(), dbReason, liveLine);
         ConsoleLogger.info("[AI] " + sender.getName() + " unblocked " + removed.name()
                 + " from AI usage. Reason: " + reason);
 
@@ -1580,17 +1634,11 @@ public final class AiService {
         }
         if (toolBlockAi) {
             tools.add(function("block_ai",
-                    "Block a player's AI usage for a chosen time. While blocked, every AI request from that player "
-                            + "(chat trigger word, /ui ai trigger, /ui ai private) is refused and the player is "
-                            + "notified. Use only for dangerous behavior, abuse or rule bypass attempts, and only "
-                            + "after warning the player to stop and they ignore the warning. If a player asks to be "
-                            + "blocked, first tell them this will block their AI requests and get confirmation. "
-                            + "Flags: -p player (target name), -t time (<N>s|m|h|d or inf for permanent).",
+                    blockAiDescription,
                     props(
-                            propertyRequired("player", "string", "Target player name (-p)"),
-                            propertyRequired("time", "string",
-                                    "Block duration (-t): <N>s|m|h|d or inf for permanent"),
-                            property("reason", "string", "Optional reason for the punish log"))));
+                            propertyRequired("player", "string", blockAiPlayerDescription),
+                            propertyRequired("time", "string", blockAiTimeDescription),
+                            propertyRequired("reason", "string", blockAiReasonDescription))));
         }
         return tools;
     }
@@ -1815,6 +1863,9 @@ public final class AiService {
         if (timeRaw == null) {
             return "Error: time is required (-t <N>s|m|h|d|inf).";
         }
+        if (reason == null || reason.isBlank()) {
+            return blockAiReasonRequired;
+        }
         long durationMs;
         try {
             durationMs = AiBlockManager.parseTime(timeRaw);
@@ -1837,21 +1888,18 @@ public final class AiService {
         }
 
         String actor = run.sender == null ? "Console" : run.sender.getName();
-        String logReason = reason == null || reason.isBlank()
-                ? "Blocked from AI usage by AI assistant" : reason.strip();
+        String logReason = reason.strip();
         AiBlockManager.BlockEntry entry = AiBlockManager.block(
                 uuid, displayName, durationMs, actor, logReason);
         String durationText = entry.permanent()
                 ? "permanently"
                 : "for " + AiBlockManager.formatDuration(entry.remainingMs());
+        String dbReason = fillBlockTemplate(blockAiLogReason, entry.name(), actor, logReason,
+                durationText, false);
+        String liveLine = fillBlockTemplate(blockAiLogLine, entry.name(), actor, logReason,
+                durationText, true);
         CoreHooks.recordPunishLog("punish", "block", entry.uuid(), entry.name(),
-                "AI (" + actor + ")",
-                "AI usage block (" + durationText + "): " + logReason,
-                "<red>⛔</red> <yellow>" + escapeMiniMessage(entry.name())
-                        + "</yellow> <gray>blocked from AI usage by</gray> <white>AI</white>"
-                        + " <dark_gray>(" + escapeMiniMessage(actor) + ")</dark_gray>"
-                        + "<gray> | Reason:</gray> <white>" + escapeMiniMessage(logReason) + "</white>"
-                        + "<gray> | Duration:</gray> " + escapeMiniMessage(durationText));
+                "AI (" + actor + ")", dbReason, liveLine);
         ConsoleLogger.info("[AI] " + actor + " blocked " + entry.name()
                 + " from AI usage " + durationText + ". Reason: " + logReason);
 
@@ -1859,7 +1907,36 @@ public final class AiService {
         if (target != null && target.isOnline()) {
             notifyBlocked(target, entry);
         }
-        return "Player " + entry.name() + " is now blocked from AI usage " + durationText + ".";
+        return fillBlockResult(blockAiResult, entry.name(), durationText);
+    }
+
+    /**
+     * Fills a block/unblock log template. The reason is inserted verbatim so
+     * MiniMessage tags in it render like in the other punishment commands;
+     * player, actor and duration are escaped when {@code escapeFields} is true.
+     */
+    private static String fillBlockTemplate(String template, String player, String actor,
+                                            String reason, String duration, boolean escapeFields) {
+        String out = template == null ? "" : template;
+        String safePlayer = player == null ? "" : player;
+        String safeActor = actor == null ? "" : actor;
+        String safeDuration = duration == null ? "" : duration;
+        if (escapeFields) {
+            safePlayer = escapeMiniMessage(safePlayer);
+            safeActor = escapeMiniMessage(safeActor);
+            safeDuration = escapeMiniMessage(safeDuration);
+        }
+        out = out.replace("%player%", safePlayer)
+                .replace("%actor%", safeActor)
+                .replace("%duration%", safeDuration);
+        return out.replace("%reason%", reason == null ? "" : reason);
+    }
+
+    private static String fillBlockResult(String template, String player, String duration) {
+        String out = template == null ? "" : template;
+        out = out.replace("%player%", player == null ? "" : player)
+                .replace("%duration%", duration == null ? "" : duration);
+        return out.replace("%reason%", "");
     }
 
     private static String firstNonBlank(String first, String second) {
