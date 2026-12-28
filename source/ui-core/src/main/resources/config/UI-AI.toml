@@ -13,8 +13,8 @@
 
 # Internal schema revision used by automatic config upgrades. Do not edit:
 # a lower value re-runs the one-time upgrades of this section.
-# Default: 4
-config_revision = 4
+# Default: 5
+config_revision = 5
 
 # Master switch for the whole AI feature.
 # When false, /ui ai still reports status but trigger/private are refused.
@@ -476,10 +476,11 @@ Tool rules:
 - When you have enough information, write the final answer (or call reply). Keep it short and exact.
   Never send an empty final answer.
 Message format:
-- Messages are Minecraft MiniMessage (<red>, <gold>, <aqua>, <bold>, <italic>, <underlined>,
-  <gradient:...>, <reset>), used sparingly so the text stays readable.
-- Markdown is NOT supported: **bold**, *italic*, `code`, tables, headings and markdown links are printed
-  literally. Minecraft legacy codes (&f, &e, ...) are not supported either; use MiniMessage tags.
+- You may use Minecraft MiniMessage (<red>, <gold>, <aqua>, <bold>, <italic>, <underlined>,
+  <gradient:...>, <reset>) or Markdown (**bold**, *italic*, ~~strikethrough~~, `code`, code blocks,
+  headings, lists, quotes, [links](url), tables), used sparingly so the text stays readable.
+  Markdown is converted to MiniMessage automatically.
+- Minecraft legacy codes (&f, &e, ...) are not supported.
 """
 
 # Extra user prompt appended to every request as a separate user message.

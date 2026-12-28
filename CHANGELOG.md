@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.62.0-alpha.1] - 2026-12-28
+
+### Added — Markdown support in AI answers (`UI-AI`)
+
+- **Markdown is converted to MiniMessage**: AI responses (final answer and the
+  `reply` tool) may use MiniMessage tags, Markdown, or both. Markdown headings,
+  lists, quotes, code spans and code blocks, links, tables, bold, italic and
+  strikethrough are converted automatically; existing MiniMessage tags are
+  preserved and literal `<`/`>` text is escaped safely.
+- **Prompts and docs updated**: the stock `ai.system_prompt` and the separate
+  format-rules message now say MiniMessage or Markdown may be used.
+  Existing stock configs are upgraded via `ai.config_revision = 5`; customised
+  prompts are left alone and still receive the format rules.
+
 ## [1.61.0-alpha.1] - 2026-12-28
 
 ### Added — AI block appeals (`UI-AI`)

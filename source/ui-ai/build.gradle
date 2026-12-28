@@ -8,6 +8,14 @@ dependencies {
     // shades Gson through toml4j, but UI-AI bundles its own copy so the addon
     // also works when it is loaded without joining UI-Core's library classpath.
     implementation 'com.google.code.gson:gson:2.14.0'
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
 
 tasks {

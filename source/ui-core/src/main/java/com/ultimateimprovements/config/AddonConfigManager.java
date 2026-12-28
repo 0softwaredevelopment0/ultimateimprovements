@@ -726,6 +726,33 @@ public final class AddonConfigManager {
             upgraded++;
         }
 
+        // Revision 5: Markdown in AI answers is converted to MiniMessage; the
+        // stock system prompt now says MiniMessage or Markdown may be used.
+        // Only the unmodified stock prompt is replaced; a customised prompt is
+        // left alone (FORMAT_RULES still covers the format for it).
+        if (revision < 5) {
+            String current = view.getString("ai.system_prompt", "");
+            boolean stock = current != null
+                    && current.contains("You are the AI assistant of a Minecraft server running the UltimateImprovements plugin family.")
+                    && current.contains("Markdown is NOT supported");
+            if (stock) {
+                Main plugin = Main.getInstance();
+                if (plugin != null) {
+                    CommentedTomlTemplate tmpl = CommentedTomlTemplate.loadResource(plugin, "config/UI-AI.toml");
+                    if (tmpl != null) {
+                        String replacement = tmpl.toBukkit().getString("ai.system_prompt");
+                        if (replacement != null && !replacement.isBlank()) {
+                            view.set("ai.system_prompt", replacement);
+                            ConsoleLogger.info("[Config/UI-AI] Updated ai.system_prompt with MiniMessage or Markdown format rules");
+                            upgraded++;
+                        }
+                    }
+                }
+            }
+            view.set("ai.config_revision", 5);
+            upgraded++;
+        }
+
         for (String key : new String[]{"ai.chat_allow_write_chat", "ai.chat_allow_write_private"}) {
             if (view.isSet(key)) {
                 view.set(key, null);

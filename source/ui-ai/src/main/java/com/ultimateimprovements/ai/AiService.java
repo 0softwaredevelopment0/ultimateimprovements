@@ -88,24 +88,28 @@ public final class AiService {
             - When you have enough information, write the final answer (or call reply). Keep it short and exact.
               Never send an empty final answer.
             Message format:
-            - Messages are Minecraft MiniMessage (<red>, <gold>, <aqua>, <bold>, <italic>, <underlined>,
-              <gradient:...>, <reset>), used sparingly so the text stays readable.
-            - Markdown is NOT supported: **bold**, *italic*, `code`, tables, headings and markdown links are printed
-              literally. Minecraft legacy codes (&f, &e, ...) are not supported either; use MiniMessage tags.
+            - You may use Minecraft MiniMessage (<red>, <gold>, <aqua>, <bold>, <italic>, <underlined>,
+              <gradient:...>, <reset>) or Markdown (**bold**, *italic*, ~~strikethrough~~, `code`, code blocks,
+              headings, lists, quotes, [links](url), tables), used sparingly so the text stays readable.
+              Markdown is converted to MiniMessage automatically.
+            - Minecraft legacy codes (&f, &e, ...) are not supported.
             """;
 
     /**
      * Format rules are also sent as a separate system message, so an older
-     * {@code UI-AI.toml} that still asks for "plain text only" gets the
-     * MiniMessage support too. Skipped when the system prompt already covers it.
+     * {@code UI-AI.toml} that still asks for "plain text only" or claims
+     * markdown is unsupported gets the MiniMessage/Markdown support too.
+     * Skipped when the system prompt already covers it.
      */
     private static final String FORMAT_RULES = """
             Message format for every answer you send (final message and the reply tool):
             - Messages are rendered as Minecraft MiniMessage, in public chat and in private answers alike.
-              You may use tags such as <red>, <gold>, <aqua>, <bold>, <italic>, <underlined>, <gradient:...>
-              and <reset>. Use formatting sparingly; the text must stay readable without colors.
-            - Markdown is NOT supported: **bold**, *italic*, `code`, tables, headings and markdown links are
-              printed literally. Use MiniMessage tags instead.
+              You may use MiniMessage or Markdown: MiniMessage tags such as <red>, <gold>, <aqua>, <bold>,
+              <italic>, <underlined>, <gradient:...> and <reset>, or Markdown (**bold**, *italic*,
+              ~~strikethrough~~, `code`, code blocks, headings, lists, quotes, [links](url), tables).
+              Markdown is converted to MiniMessage automatically. Use formatting sparingly; the text must stay
+              readable without colors.
+            - Minecraft legacy codes (&f, &e, ...) are not supported.
             """;
 
     private static final String REPLY_RULES = """
@@ -1743,7 +1747,7 @@ public final class AiService {
         String basePrompt = systemPrompt == null ? DEFAULT_SYSTEM_PROMPT : systemPrompt;
         messages.add(message("system", basePrompt));
         messages.add(message("system", replyRules(run.defaultPublic)));
-        if (!basePrompt.toLowerCase(Locale.ROOT).contains("markdown is not supported")) {
+        if (!basePrompt.toLowerCase(Locale.ROOT).contains("minimessage or markdown")) {
             messages.add(message("system", FORMAT_RULES));
         }
         messages.add(message("system", interactiveTagRules()));
@@ -1981,11 +1985,12 @@ public final class AiService {
                     "Send the answer to a chosen channel. Use this only when the user asks for a channel different from "
                             + "the default or for more than one channel. target: \"public\" = the whole server, "
                             + "\"private\" = only the requester, \"both\" = the whole server plus a private copy to the "
-                            + "requester. The text is rendered as Minecraft MiniMessage (markdown is not supported). "
+                            + "requester. The text may use Minecraft MiniMessage or Markdown (Markdown is converted "
+                            + "to MiniMessage automatically). "
                             + "After a successful call, do not repeat the answer in the final message.",
                     props(
                             propertyRequired("target", "string", "public, private or both", "public", "private", "both"),
-                            propertyRequired("text", "string", "Answer text in MiniMessage (max "
+                            propertyRequired("text", "string", "Answer text in MiniMessage or Markdown (max "
                                     + finalAnswerLimit + " characters)"))));
         }
         if (toolReadLogs) {
@@ -2904,16 +2909,17 @@ public final class AiService {
     }
 
     /**
-     * Renders model output as MiniMessage. The model is told that MiniMessage
-     * tags work and that markdown does not, so its text is parsed as
-     * MiniMessage instead of being escaped. Interactive {@code click}/{@code hover}
+     * Renders model output as MiniMessage. The model may answer with MiniMessage
+     * tags or Markdown; Markdown is converted to MiniMessage automatically and
+     * existing MiniMessage tags are preserved. Interactive {@code click}/{@code hover}
      * tags are stripped unless {@code ai.allow_interactive_tags} keeps them:
      * chat text is untrusted input, and a model can be talked into emitting a
      * clickable command. If parsing fails the text is shown literally.
      */
     private static net.kyori.adventure.text.Component renderModelMessage(String text) {
         if (text == null || text.isEmpty()) return net.kyori.adventure.text.Component.empty();
-        String safe = allowInteractiveTags ? text : INTERACTIVE_TAGS.matcher(text).replaceAll("");
+        String converted = MarkdownToMiniMessage.convert(text);
+        String safe = allowInteractiveTags ? converted : INTERACTIVE_TAGS.matcher(converted).replaceAll("");
         try {
             return MessageUtil.parse(safe);
         } catch (RuntimeException e) {
