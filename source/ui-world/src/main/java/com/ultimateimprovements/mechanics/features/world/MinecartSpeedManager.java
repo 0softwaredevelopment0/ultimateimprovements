@@ -126,12 +126,18 @@ public class MinecartSpeedManager implements Listener {
         // Cache cooking recipes for hopper smelting
         cacheCookingRecipes();
 
-        // Make all existing minecarts visible on init
-        for (World world : Bukkit.getWorlds()) {
-            for (Minecart cart : world.getEntitiesByClass(Minecart.class)) {
-                cart.setInvisible(false);
+        // Make all existing minecarts visible on init. Deferred to the next tick:
+        // this iterates every loaded entity of every world and used to stall
+        // /ui reload for a long time on populated servers.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (plugin.isEnabled()) {
+                for (World world : Bukkit.getWorlds()) {
+                    for (Minecart cart : world.getEntitiesByClass(Minecart.class)) {
+                        if (cart.isValid()) cart.setInvisible(false);
+                    }
+                }
             }
-        }
+        });
 
         // Direct speed update every tick — WITHOUT double scheduling.
         // There used to be an inner runTask at the end of the tick, which made

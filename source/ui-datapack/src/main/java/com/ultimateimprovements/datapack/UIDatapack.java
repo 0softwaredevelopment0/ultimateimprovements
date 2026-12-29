@@ -42,7 +42,7 @@ public class UIDatapack extends JavaPlugin {
         ModuleManager mm = ModuleManager.getInstance();
         if (mm != null) {
             mm.clearDatapackGate();
-            mm.shutdownAll();
+            mm.shutdownOwnedBy(this);
         }
         ConsoleLogger.success("[UI-Datapack] Disabled!");
         nmsReloadListenerRegistered = false;
@@ -86,8 +86,13 @@ public class UIDatapack extends JavaPlugin {
         registerNmsReloadListener();
         mm.setDatapackGate(DatapackModules.gate());
 
-        registerModules(mm);
-        mm.initAll();
+        mm.setRegisteringOwner(this);
+        try {
+            registerModules(mm);
+        } finally {
+            mm.clearRegisteringOwner();
+        }
+        mm.initOwnedBy(this);
 
         ConsoleLogger.success("[UI-Datapack] All features enabled!");
     }

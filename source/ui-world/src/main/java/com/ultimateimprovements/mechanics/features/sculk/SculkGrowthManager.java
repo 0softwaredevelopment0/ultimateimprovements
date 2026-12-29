@@ -18,6 +18,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashSet;
@@ -134,6 +135,10 @@ public final class SculkGrowthManager extends BukkitRunnable {
     private final Deque<CatalystKey> queue = new ArrayDeque<>();
 
     private BukkitTask task;
+    /** Incremental startup scan task (keeps reload ticks short with many loaded chunks). */
+    private BukkitTask discoverTask;
+    /** Loaded chunks scanned per tick by {@link #discoverLoadedChunksAsync()}. */
+    private static final int DISCOVER_CHUNKS_PER_TICK = 64;
 
     private SculkGrowthManager(Main plugin) {
         this.plugin = plugin;
@@ -152,7 +157,7 @@ public final class SculkGrowthManager extends BukkitRunnable {
         // The runtime switch lives in the DB; the config value is only the
         // fallback for a fresh installation (no row yet).
         instance.growthEnabled = instance.loadPersistedToggle(instance.configEnabled);
-        instance.discoverLoadedChunks();
+        instance.discoverLoadedChunksAsync();
         instance.startTimer();
         ConsoleLogger.info("[SCULK] Growth " + (instance.isRunning() ? "enabled" : "disabled")
                 + " (interval=" + instance.intervalTicks + "t, charge=" + instance.chargePerPulse
@@ -172,7 +177,7 @@ public final class SculkGrowthManager extends BukkitRunnable {
         // loaded chunks, so newly allowed worlds are picked up immediately.
         instance.known.clear();
         instance.queue.clear();
-        instance.discoverLoadedChunks();
+        instance.discoverLoadedChunksAsync();
         if (instance.task != null && previousInterval != instance.intervalTicks) {
             instance.startTimer();
         }
@@ -184,6 +189,10 @@ public final class SculkGrowthManager extends BukkitRunnable {
     public static void shutdown() {
         if (instance == null) return;
         instance.stopTimer();
+        if (instance.discoverTask != null) {
+            instance.discoverTask.cancel();
+            instance.discoverTask = null;
+        }
         instance.known.clear();
         instance.queue.clear();
         instance = null;
@@ -288,16 +297,50 @@ public final class SculkGrowthManager extends BukkitRunnable {
         }
     }
 
-    /** Startup pass for chunks that were loaded before this module initialized. */
-    private void discoverLoadedChunks() {
+    /**
+     * Startup / reload pass for chunks that were loaded before this module
+     * initialized. The chunk snapshot is taken on the main thread but the
+     * tile-entity scan itself is spread over ticks (64 chunks per tick): with
+     * players online the world can have tens of thousands of loaded chunks and
+     * scanning them all synchronously blocked /ui reload for seconds.
+     */
+    private void discoverLoadedChunksAsync() {
+        if (discoverTask != null) {
+            discoverTask.cancel();
+            discoverTask = null;
+        }
+        List<Chunk> chunks = new ArrayList<>();
         for (World world : Bukkit.getWorlds()) {
             for (Chunk chunk : world.getLoadedChunks()) {
-                scanChunk(chunk);
+                chunks.add(chunk);
             }
         }
-        if (!known.isEmpty()) {
-            ConsoleLogger.info("[SCULK] Discovered " + known.size() + " catalyst(s) in loaded chunks.");
-        }
+        if (chunks.isEmpty()) return;
+
+        final int[] next = {0};
+        discoverTask = new BukkitRunnable() {
+            @Override
+            public void run() {
+                if (instance != SculkGrowthManager.this) {
+                    cancel();
+                    return;
+                }
+                int end = Math.min(chunks.size(), next[0] + DISCOVER_CHUNKS_PER_TICK);
+                for (; next[0] < end; next[0]++) {
+                    Chunk chunk = chunks.get(next[0]);
+                    if (chunk.isLoaded()) {
+                        scanChunk(chunk);
+                    }
+                }
+                if (next[0] >= chunks.size()) {
+                    cancel();
+                    discoverTask = null;
+                    if (!known.isEmpty()) {
+                        ConsoleLogger.info("[SCULK] Discovered " + known.size() + " catalyst(s) in loaded chunks.");
+                    }
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
     }
 
     // =========================

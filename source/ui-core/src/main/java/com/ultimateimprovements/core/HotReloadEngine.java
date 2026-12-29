@@ -62,6 +62,13 @@ public final class HotReloadEngine {
 
         ConsoleLogger.info("[HotReload] [" + logPrefix + "] Reloading config of " + plugin.getName() + "...");
         jp.reloadConfig();
+        // Addon settings live in UI-Core's shared CompositeConfig (configs/UI-<Addon>.toml),
+        // not in the addon's own config.yml — re-read the shared configs too so a
+        // targeted /ui reload <addon> actually applies its TOML changes.
+        Main core = Main.getInstance();
+        if (core != null && core != jp) {
+            core.reloadConfig();
+        }
 
         ConsoleLogger.info("[HotReload] [" + logPrefix + "] onEnable " + plugin.getName()
                 + " v" + plugin.getPluginMeta().getVersion() + "...");

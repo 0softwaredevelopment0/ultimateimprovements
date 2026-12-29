@@ -37,7 +37,7 @@ public class UIProtection extends JavaPlugin {
         HandlerList.unregisterAll(this);
         ModuleManager mm = ModuleManager.getInstance();
         if (mm != null) {
-            mm.shutdownAll();
+            mm.shutdownOwnedBy(this);
         }
         instance = null;
         ConsoleLogger.success("[UI-Protection] Disabled!");
@@ -71,8 +71,13 @@ public class UIProtection extends JavaPlugin {
             return;
         }
 
-        ProtectionModules.registerAll(mm);
-        mm.initAll();
+        mm.setRegisteringOwner(this);
+        try {
+            ProtectionModules.registerAll(mm);
+        } finally {
+            mm.clearRegisteringOwner();
+        }
+        mm.initOwnedBy(this);
 
         registerProtectionCommand();
         reportModuleStats(mm);

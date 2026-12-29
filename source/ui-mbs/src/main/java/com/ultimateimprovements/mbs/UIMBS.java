@@ -21,6 +21,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public class UIMBS extends JavaPlugin {
 
     private static UIMBS instance;
+    /** Templates live in a static map and the JAR cannot change without a restart. */
+    private static boolean templatesLoaded = false;
 
     public static UIMBS getInstance() {
         return instance;
@@ -67,8 +69,12 @@ public class UIMBS extends JavaPlugin {
         ConsoleLogger.info("  Multi-Block Structures");
         ConsoleLogger.info("===========================================");
 
-        // Load NBT structure templates from this plugin's resources
-        StructureTemplate.initAll();
+        // Load NBT structure templates from this plugin's resources (once per session;
+        // a soft /ui reload reuses the already-loaded static template map).
+        if (!templatesLoaded) {
+            StructureTemplate.initAll();
+            templatesLoaded = true;
+        }
 
         // Restore structure markers + tracked chunks from the DB. The chunk
         // set is then re-derived from the markers themselves, so a stale/empty

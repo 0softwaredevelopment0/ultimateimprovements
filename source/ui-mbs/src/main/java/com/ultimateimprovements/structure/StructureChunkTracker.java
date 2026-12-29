@@ -25,6 +25,13 @@ import java.util.logging.Level;
 public class StructureChunkTracker {
 
     private static final Map<String, Set<ChunkPos>> chunksByWorld = new HashMap<>();
+    /**
+     * Chunk tickets stay attached to this plugin instance across a soft /ui reload
+     * (the classloader is kept open and the plugin is never unloaded), so the
+     * force-load pass only needs to run once per server session — re-running it on
+     * every reload re-loaded chunks and sent their data to online players again.
+     */
+    private static boolean sessionTicketsRestored = false;
 
     private StructureChunkTracker() {}
 
@@ -132,6 +139,9 @@ public class StructureChunkTracker {
     // and add a plugin chunk ticket (so they don't unload)
     // ════════════════════════════════════════
     public static void loadTrackedChunks() {
+        if (sessionTicketsRestored) {
+            return;
+        }
         int loaded = 0;
         for (Map.Entry<String, Set<ChunkPos>> entry : chunksByWorld.entrySet()) {
             String worldUid = entry.getKey();
@@ -147,6 +157,7 @@ public class StructureChunkTracker {
                 loaded++;
             }
         }
+        sessionTicketsRestored = true;
         if (loaded > 0) {
             // Diagnostic only — repeats on every world load / delayed rebuild
             // pass, so it is gated behind debug.startup_scans (off by default).
@@ -180,6 +191,7 @@ public class StructureChunkTracker {
     // ════════════════════════════════════════
     public static void clear() {
         chunksByWorld.clear();
+        sessionTicketsRestored = false;
 
         // Remove all plugin chunk tickets from loaded chunks
         for (World world : Bukkit.getWorlds()) {

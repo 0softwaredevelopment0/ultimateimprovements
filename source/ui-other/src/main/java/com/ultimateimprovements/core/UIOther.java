@@ -30,7 +30,7 @@ public class UIOther extends JavaPlugin {
         HandlerList.unregisterAll(this);
         runStaticShutdown();
         ModuleManager mm = ModuleManager.getInstance();
-        if (mm != null) mm.shutdownAll();
+        if (mm != null) mm.shutdownOwnedBy(this);
         ConsoleLogger.success("[UI-Other] Disabled!");
         instance = null;
     }
@@ -86,8 +86,13 @@ public class UIOther extends JavaPlugin {
             return;
         }
 
-        registerAllModules(mm);
-        mm.initAll();
+        mm.setRegisteringOwner(this);
+        try {
+            registerAllModules(mm);
+        } finally {
+            mm.clearRegisteringOwner();
+        }
+        mm.initOwnedBy(this);
         com.ultimateimprovements.module.SimpleModules.initPostCoreSubsystems();
         // UI-Items (exp-split bottle) unpacks the bottle; the helper stays here in ui-other.
         com.ultimateimprovements.core.hooks.CoreHooks.setExpBottleUser(

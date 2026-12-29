@@ -49,7 +49,7 @@ public class UIWorld extends JavaPlugin {
         HandlerList.unregisterAll(this);
         ModuleManager mm = ModuleManager.getInstance();
         if (mm != null) {
-            mm.shutdownAll();
+            mm.shutdownOwnedBy(this);
         }
         instance = null;
         ConsoleLogger.success("[UI-World] Disabled!");
@@ -83,8 +83,13 @@ public class UIWorld extends JavaPlugin {
             return;
         }
 
-        WorldModules.registerAll(mm);
-        mm.initAll();
+        mm.setRegisteringOwner(this);
+        try {
+            WorldModules.registerAll(mm);
+        } finally {
+            mm.clearRegisteringOwner();
+        }
+        mm.initOwnedBy(this);
 
         registerCommands();
         reportModuleStats(mm);

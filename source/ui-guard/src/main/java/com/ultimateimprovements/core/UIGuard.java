@@ -43,7 +43,7 @@ public class UIGuard extends JavaPlugin {
         HandlerList.unregisterAll(this);
         ModuleManager mm = ModuleManager.getInstance();
         if (mm != null) {
-            mm.shutdownAll();
+            mm.shutdownOwnedBy(this);
         }
         instance = null;
         ConsoleLogger.success("[UI-Guard] Disabled!");
@@ -77,8 +77,13 @@ public class UIGuard extends JavaPlugin {
             return;
         }
 
-        GuardModules.registerAll(mm);
-        mm.initAll();
+        mm.setRegisteringOwner(this);
+        try {
+            GuardModules.registerAll(mm);
+        } finally {
+            mm.clearRegisteringOwner();
+        }
+        mm.initOwnedBy(this);
 
         registerCommands();
         reportModuleStats(mm);
