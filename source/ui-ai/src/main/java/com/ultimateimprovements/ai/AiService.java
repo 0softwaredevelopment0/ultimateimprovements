@@ -155,7 +155,7 @@ public final class AiService {
             "AI returned an empty answer %attempts% times in a row.";
     private static final String DEFAULT_REPEATED_TOOL_WARNING =
             "Warning: you already called %tool% %count% times with the same arguments. "
-                    + "Don't send more same calls with same args.";
+                    + "Don't send more same calls with same args, otherwise response will be terminated.";
     private static final String DEFAULT_REPEATED_TOOL_ERROR =
             "AI stopped: the same tool call was requested %count% times (%tool%). Reason: possible tool loop.";
 
@@ -2070,7 +2070,7 @@ public final class AiService {
                         }
                     }
 
-                    String key = name + "|" + arguments;
+                    String key = ToolCallKey.of(name, arguments);
                     int count = DUPLICATE_CALLS.merge(key, 1, Integer::sum);
                     if (count > repeatedToolLimit) {
                         throw new AiException(formatRepeatedToolMessage(
