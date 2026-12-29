@@ -3,6 +3,17 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.64.0-alpha.6] - 2026-12-29
+
+### Fixed — server-side password length validation in auth dialogs
+
+- Every password dialog submission (login/registration, self password change,
+  admin password reset) now validates each password against `[auth.password]
+  max_length` on the server. The dialog field limit is client-side only and
+  could be bypassed with a crafted response packet.
+- An oversized password is rejected and the player receives the too-long
+  warning in chat with the configured UI prefix.
+
 ## [1.64.0-alpha.5] - 2026-12-29
 
 ### Changed — configurable slow reload/module warning thresholds
