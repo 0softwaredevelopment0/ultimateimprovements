@@ -3,6 +3,7 @@ package com.ultimateimprovements.core;
 import com.ultimateimprovements.display.BossBarManager;
 import com.ultimateimprovements.display.ScoreboardManager;
 import com.ultimateimprovements.display.TabManager;
+import com.ultimateimprovements.display.hologram.HologramManager;
 import com.ultimateimprovements.module.ModuleManager;
 import com.ultimateimprovements.module.PluginModule;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -67,6 +68,24 @@ public final class DisplayModules {
             @Override
             protected void onReloadConfig(JavaPlugin plugin) {
                 BossBarManager.reload();
+            }
+        });
+
+        // Holograms — TextDisplay holograms managed by /ui holograms
+        mm.register(new PluginModule("Holograms", "holograms", false) {
+            @Override
+            protected void onInit(JavaPlugin plugin) throws Exception {
+                HologramManager.init();
+            }
+
+            @Override
+            protected void onDisable(JavaPlugin plugin) {
+                HologramManager.shutdown();
+            }
+
+            @Override
+            protected void onReloadConfig(JavaPlugin plugin) {
+                // Holograms are persisted in SQLite — nothing to re-read from config.
             }
         });
     }

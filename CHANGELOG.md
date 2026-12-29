@@ -3,6 +3,37 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.65.0-alpha.1] - 2026-12-30
+
+### Added — Holograms manager in UI-Display (`/ui holograms`)
+
+- New `Holograms` module in UI-Display: persistent holograms backed by one
+  `TextDisplay` entity each. The hologram name, lines, parameter overrides,
+  world/coordinates and the entity UUID are stored in the `holograms` SQLite
+  table; the entity carries the raw hologram name in its PDC (`ui:hologram`)
+  so its identity is confirmed and it can be adopted or cleaned up on
+  startup/chunk load. Entities are protected from damage/interaction and
+  respawned when missing.
+- `/ui holograms create "<name>"` — creates a hologram at your location with
+  the name (MiniMessage allowed) as its initial line.
+- `/ui holograms list [-p <page>]` — 5 entries per page with name, world and
+  coordinates; clicking teleports via
+  `/execute in <dimension> run tp @s <x> <y> <z>`; `[<]` / `[>]` page arrows.
+- `/ui holograms remove "<name>"` — exact raw symbol match (no MiniMessage
+  parsing), tab completion of all stored names.
+- `/ui holograms modify <name> line <add|change|delete> <number> [text]` —
+  1-based line numbers that renumber automatically; text supports
+  MiniMessage and is validated before saving.
+- `/ui holograms modify <name> parameters <parameter> <set|reset> <value>` —
+  `billboard`, `alignment`, `see_through`, `shadowed`, `text_opacity`,
+  `background`, `line_width`, `view_range`, `brightness`, `scale`,
+  `shadow_radius`, `shadow_strength`; all listed in tab completion with
+  value suggestions and validation.
+- `/ui holograms modify <name> move <x> <y> <z> [world]` — moves and respawns
+  the hologram (relative `~` coordinates supported for players).
+- New OP-default permissions `ui.command.holograms` plus
+  `.create`, `.list`, `.remove`, `.modify`; `/ui help holograms` entry added.
+
 ## [1.64.0-alpha.9] - 2026-12-29
 
 ### Fixed — AI repeated tool call warning missed equivalent arguments
