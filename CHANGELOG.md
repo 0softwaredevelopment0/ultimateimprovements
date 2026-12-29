@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.66.0-alpha.1] - 2026-12-30
+
+### Added — HEX and RGB background colour input for holograms
+
+- The hologram `background` parameter now accepts `hex#AARRGGBB` /
+  `hex#RRGGBB` and `rgbR,G,B` (0-255, opaque) values; `transparent` and the
+  legacy `#AARRGGBB` / `#RRGGBB` forms remain supported and normalise to
+  `hex#AARRGGBB`.
+- Background tab completion now suggests the new HEX and RGB formats.
+
 ## [1.65.0-alpha.1] - 2026-12-30
 
 ### Added — Holograms manager in UI-Display (`/ui holograms`)

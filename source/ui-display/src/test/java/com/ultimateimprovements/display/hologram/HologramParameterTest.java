@@ -36,10 +36,18 @@ class HologramParameterTest {
 
     @Test
     void validatesBackgroundAndBrightness() {
-        assertEquals("#00000000", HologramParameter.BACKGROUND.validate("transparent"));
-        assertEquals("#FF112233", HologramParameter.BACKGROUND.validate("#112233"));
-        assertEquals("#80112233", HologramParameter.BACKGROUND.validate("80112233"));
-        assertNull(HologramParameter.BACKGROUND.validate("#12345"));
+        assertEquals("hex#00000000", HologramParameter.BACKGROUND.validate("transparent"));
+        assertEquals("hex#FF112233", HologramParameter.BACKGROUND.validate("hex#112233"));
+        assertEquals("hex#80112233", HologramParameter.BACKGROUND.validate("HEX#80112233"));
+        assertEquals("hex#FFFFFFFF", HologramParameter.BACKGROUND.validate("rgb255,255,255"));
+        assertEquals("hex#FF112233", HologramParameter.BACKGROUND.validate("rgb 17, 34, 51"));
+        assertNull(HologramParameter.BACKGROUND.validate("rgb256,0,0"));
+        assertNull(HologramParameter.BACKGROUND.validate("rgb1,2"));
+        assertNull(HologramParameter.BACKGROUND.validate("rgb1,2,3,4"));
+        assertEquals("hex#FF112233", HologramParameter.BACKGROUND.validate("#112233"));
+        assertEquals("hex#80112233", HologramParameter.BACKGROUND.validate("80112233"));
+        assertNull(HologramParameter.BACKGROUND.validate("hex#12345"));
+        assertNull(HologramParameter.BACKGROUND.validate("hex#GGGGGG"));
         assertNull(HologramParameter.BACKGROUND.validate("#GGGGGG"));
 
         assertEquals("15,15", HologramParameter.BRIGHTNESS.validate("15"));
