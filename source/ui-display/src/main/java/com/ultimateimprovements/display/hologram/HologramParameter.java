@@ -53,9 +53,9 @@ public enum HologramParameter {
             input -> validInt(input, 0, 255),
             (display, value) -> display.setTextOpacity((byte) Integer.parseInt(value))),
 
-    BACKGROUND("background", "#00000000",
-            "Background colour in ARGB hex (#AARRGGBB or #RRGGBB) or 'transparent'",
-            List.of("transparent", "#00000000", "#40000000", "#80000000", "#80FFFFFF"),
+    BACKGROUND("background", "hex#00000000",
+            "Background colour: hex#AARRGGBB or hex#RRGGBB, or rgbR,G,B (0-255); 'transparent' = hex#00000000",
+            List.of("hex#00000000", "hex#80000000", "hex#80FFFFFF", "hex#FFFFFFFF", "rgb255,255,255", "rgb0,0,0"),
             HologramParameter::validBackground,
             HologramParameter::applyBackground),
 
@@ -226,28 +226,67 @@ public enum HologramParameter {
     }
 
     private static String validBackground(String input) {
+        Long argb = parseBackgroundArgb(input);
+        if (argb == null) return null;
+        return String.format(Locale.ROOT, "hex#%08X", argb & 0xFFFFFFFFL);
+    }
+
+    /**
+     * Parses a background colour into an ARGB value.
+     * <p>
+     * New syntax: {@code hex#AARRGGBB}, {@code hex#RRGGBB} (opaque),
+     * {@code rgbR,G,B} (opaque, each 0-255). Legacy {@code #AARRGGBB},
+     * {@code #RRGGBB}, bare hex and {@code transparent}/{@code none} are still accepted.
+     */
+    private static Long parseBackgroundArgb(String input) {
+        if (input == null) return null;
         String raw = input.trim();
-        if (raw.equalsIgnoreCase("transparent") || raw.equalsIgnoreCase("none")) {
-            return "#00000000";
+        if (raw.isEmpty()) return null;
+        String lower = raw.toLowerCase(Locale.ROOT);
+        if (lower.equals("transparent") || lower.equals("none")) {
+            return 0L;
         }
-        String hex = raw.startsWith("#") ? raw.substring(1) : raw;
-        if (hex.isEmpty() || hex.length() > 8) return null;
+        if (lower.startsWith("rgb")) {
+            return parseRgbBackground(raw.substring(3));
+        }
+        String hex;
+        if (lower.startsWith("hex#")) {
+            hex = raw.substring(4);
+        } else if (raw.startsWith("#")) {
+            hex = raw.substring(1);
+        } else {
+            // Legacy bare hex without a prefix.
+            hex = raw;
+        }
+        if (hex.length() != 6 && hex.length() != 8) return null;
         for (int i = 0; i < hex.length(); i++) {
             if (Character.digit(hex.charAt(i), 16) < 0) return null;
         }
         try {
-            long value;
             if (hex.length() == 6) {
-                value = 0xFF000000L | Long.parseLong(hex, 16);
-            } else if (hex.length() == 8) {
-                value = Long.parseLong(hex, 16);
-            } else {
-                return null;
+                return 0xFF000000L | Long.parseLong(hex, 16);
             }
-            return String.format(Locale.ROOT, "#%08X", value & 0xFFFFFFFFL);
+            return Long.parseLong(hex, 16) & 0xFFFFFFFFL;
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private static Long parseRgbBackground(String raw) {
+        String[] parts = raw.split(",", -1);
+        if (parts.length != 3) return null;
+        int red;
+        int green;
+        int blue;
+        try {
+            red = Integer.parseInt(parts[0].trim());
+            green = Integer.parseInt(parts[1].trim());
+            blue = Integer.parseInt(parts[2].trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        if (red < 0 || red > 255 || green < 0 || green > 255 || blue < 0 || blue > 255) return null;
+        return 0xFF000000L | ((long) red << 16) | ((long) green << 8) | blue;
     }
 
     private static String validBrightness(String input) {
@@ -275,8 +314,8 @@ public enum HologramParameter {
     // =========================
 
     private static void applyBackground(TextDisplay display, String value) {
-        String hex = value.startsWith("#") ? value.substring(1) : value;
-        long argb = Long.parseLong(hex, 16) & 0xFFFFFFFFL;
+        Long parsed = parseBackgroundArgb(value);
+        long argb = parsed != null ? parsed : 0L;
         int alpha = (int) ((argb >>> 24) & 0xFF);
         int red = (int) ((argb >>> 16) & 0xFF);
         int green = (int) ((argb >>> 8) & 0xFF);
