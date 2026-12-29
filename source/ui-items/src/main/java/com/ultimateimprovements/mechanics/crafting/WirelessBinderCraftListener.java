@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.mechanics.features.items.WirelessBinderItem;
@@ -40,7 +41,7 @@ public final class WirelessBinderCraftListener implements Listener {
 
     private static void registerRecipe() {
         Main plugin = Main.getInstance();
-        Bukkit.removeRecipe(recipeKey);
+        RecipeBatch.remove(recipeKey);
 
         ShapedRecipe recipe = new ShapedRecipe(recipeKey, WirelessBinderItem.createItem());
         recipe.setGroup(recipeKey.getKey());
@@ -54,7 +55,7 @@ public final class WirelessBinderCraftListener implements Listener {
         recipe.setIngredient('R', Material.REDSTONE);
         recipe.setIngredient('B', Material.REDSTONE_BLOCK);
 
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(recipeKey);
     }
 

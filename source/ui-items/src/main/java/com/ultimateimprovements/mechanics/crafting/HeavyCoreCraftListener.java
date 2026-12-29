@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Main;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -35,7 +36,7 @@ public class HeavyCoreCraftListener {
     }
 
     private static void registerRecipe() {
-        Bukkit.removeRecipe(RECIPE_KEY);
+        RecipeBatch.remove(RECIPE_KEY);
 
         ShapedRecipe recipe = new ShapedRecipe(RECIPE_KEY, new ItemStack(Material.HEAVY_CORE));
         recipe.setGroup("heavy_core");
@@ -48,7 +49,7 @@ public class HeavyCoreCraftListener {
         recipe.setIngredient('I', Material.NETHERITE_INGOT);
         recipe.setIngredient('N', Material.NETHER_STAR);
 
-        Bukkit.addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(RECIPE_KEY);
     }
 }

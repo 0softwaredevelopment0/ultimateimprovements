@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.mechanics.environment.radiation.HazmatManager;
@@ -63,7 +64,7 @@ public class HazmatCraftListener implements Listener {
 
     private static void registerTemplateRecipe() {
         try {
-            Bukkit.removeRecipe(TEMPLATE_RECIPE_KEY);
+            RecipeBatch.remove(TEMPLATE_RECIPE_KEY);
         } catch (Exception ignored) { }
 
         ShapedRecipe recipe = new ShapedRecipe(TEMPLATE_RECIPE_KEY, HazmatManager.createTemplate());
@@ -79,7 +80,7 @@ public class HazmatCraftListener implements Listener {
                 LeadIngotCraftListener.createLeadIngotStack()));
         recipe.setIngredient('I', Material.IRON_BLOCK);
 
-        Bukkit.addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(TEMPLATE_RECIPE_KEY);
     }
 
@@ -90,7 +91,7 @@ public class HazmatCraftListener implements Listener {
             return;
         }
         try {
-            Bukkit.removeRecipe(TRIM_RECIPE_KEY);
+            RecipeBatch.remove(TRIM_RECIPE_KEY);
         } catch (Exception ignored) { }
 
         RecipeChoice template = RecipeChoice.exactChoice(HazmatManager.createTemplate());
@@ -105,7 +106,7 @@ public class HazmatCraftListener implements Listener {
 
         SmithingTrimRecipe recipe = new SmithingTrimRecipe(
                 TRIM_RECIPE_KEY, template, base, addition, pattern);
-        Bukkit.addRecipe(recipe);
+        RecipeBatch.add(recipe);
     }
 
     /**

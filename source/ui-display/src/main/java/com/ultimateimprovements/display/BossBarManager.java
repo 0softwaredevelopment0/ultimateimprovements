@@ -54,7 +54,7 @@ public class BossBarManager extends BukkitRunnable {
 
     public static void shutdown() {
         if (instance != null) {
-            instance.cancel();
+            instance.cancelIfScheduled();
             instance.removeAllBars();
             instance = null;
         }
@@ -62,11 +62,20 @@ public class BossBarManager extends BukkitRunnable {
 
     public static void reload() {
         if (instance != null) {
-            instance.cancel();
+            instance.cancelIfScheduled();
             instance.removeAllBars();
             instance.reloadConfig();
         } else {
             init();
+        }
+    }
+
+    /** Cancels the repeating task only when it was actually scheduled. */
+    private void cancelIfScheduled() {
+        try {
+            cancel();
+        } catch (IllegalStateException ignored) {
+            // Expected when bossbar.enabled is false (task was never scheduled).
         }
     }
 

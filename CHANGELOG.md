@@ -3,6 +3,20 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.64.0-alpha.4] - 2026-12-29
+
+### Fixed — `/ui reload` recipe registration stall
+
+- Recipe registrations/removals are batched through the new `RecipeBatch`
+  helper: one NMS transaction per reload/startup instead of a full
+  `RecipeManager.finalizeRecipeLoading()` refresh (advancement/tag/recipe
+  reload for every online player) for each of the ~90 add/remove calls.
+  `Crafting` init on reload no longer takes ~27 seconds (and no longer
+  triggers the 10/20/30-second watchdog dumps); startup recipes are queued and
+  flushed together on the first tick.
+- Fixed the `Module:BossBar` / `Module:Scoreboard` "Shutdown error: Not
+  scheduled yet" warnings when those displays are disabled in config.
+
 ## [1.64.0-alpha.3] - 2026-12-29
 
 ### Changed — `/ui reload` messages are configurable and prefixed

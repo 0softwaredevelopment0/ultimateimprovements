@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.protection;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.mechanics.crafting.RecipeRegistry;
@@ -106,7 +107,7 @@ public class ProtectionItem implements Listener {
         ItemStack result = createProtectionItem(1);
 
         try {
-            Bukkit.removeRecipe(RECIPE_KEY);
+            RecipeBatch.remove(RECIPE_KEY);
         } catch (Exception ignored) {}
 
         ShapedRecipe recipe = new ShapedRecipe(RECIPE_KEY, result);
@@ -128,7 +129,7 @@ public class ProtectionItem implements Listener {
         recipe.setIngredient('W', Material.WITHER_SKELETON_SKULL);
 
         try {
-            Bukkit.addRecipe(recipe);
+            RecipeBatch.add(recipe);
             RecipeRegistry.registerRecipe(RECIPE_KEY);
         } catch (Exception e) {
             ConsoleLogger.warn("[ProtectionBlock] Failed to register recipe: " + e.getMessage());

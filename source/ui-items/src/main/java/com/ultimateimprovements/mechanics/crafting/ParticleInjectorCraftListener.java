@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
@@ -29,7 +30,7 @@ public class ParticleInjectorCraftListener implements Listener {
     private static void registerRecipe() {
         Main plugin = Main.getInstance();
 
-        Bukkit.removeRecipe(RECIPE_KEY);
+        RecipeBatch.remove(RECIPE_KEY);
 
         ItemStack result = createInjectorItem();
 
@@ -44,7 +45,7 @@ public class ParticleInjectorCraftListener implements Listener {
         recipe.setIngredient('E', Material.ENDER_PEARL);
         recipe.setIngredient('I', Material.IRON_BLOCK);
 
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(RECIPE_KEY);
 
     }

@@ -58,22 +58,27 @@ public final class HotReloadEngine {
             throw new IllegalArgumentException("Not a JavaPlugin: " + plugin.getName());
         }
 
-        softDisable(jp, logPrefix);
+        RecipeBatch.beginBatch();
+        try {
+            softDisable(jp, logPrefix);
 
-        ConsoleLogger.info("[HotReload] [" + logPrefix + "] Reloading config of " + plugin.getName() + "...");
-        jp.reloadConfig();
-        // Addon settings live in UI-Core's shared CompositeConfig (configs/UI-<Addon>.toml),
-        // not in the addon's own config.yml — re-read the shared configs too so a
-        // targeted /ui reload <addon> actually applies its TOML changes.
-        Main core = Main.getInstance();
-        if (core != null && core != jp) {
-            core.reloadConfig();
+            ConsoleLogger.info("[HotReload] [" + logPrefix + "] Reloading config of " + plugin.getName() + "...");
+            jp.reloadConfig();
+            // Addon settings live in UI-Core's shared CompositeConfig (configs/UI-<Addon>.toml),
+            // not in the addon's own config.yml — re-read the shared configs too so a
+            // targeted /ui reload <addon> actually applies its TOML changes.
+            Main core = Main.getInstance();
+            if (core != null && core != jp) {
+                core.reloadConfig();
+            }
+
+            ConsoleLogger.info("[HotReload] [" + logPrefix + "] onEnable " + plugin.getName()
+                    + " v" + plugin.getPluginMeta().getVersion() + "...");
+            Bukkit.getPluginManager().enablePlugin(jp);
+            return jp;
+        } finally {
+            RecipeBatch.endBatch();
         }
-
-        ConsoleLogger.info("[HotReload] [" + logPrefix + "] onEnable " + plugin.getName()
-                + " v" + plugin.getPluginMeta().getVersion() + "...");
-        Bukkit.getPluginManager().enablePlugin(jp);
-        return jp;
     }
 
     /**
@@ -106,20 +111,25 @@ public final class HotReloadEngine {
      */
     public static List<Plugin> loadAllInOrder(List<Plugin> previousOrder) {
         List<Plugin> fresh = new ArrayList<>();
-        for (Plugin p : previousOrder) {
-            try {
-                if (!(p instanceof JavaPlugin jp)) {
-                    throw new IllegalArgumentException("Not a JavaPlugin: " + p.getName());
+        RecipeBatch.beginBatch();
+        try {
+            for (Plugin p : previousOrder) {
+                try {
+                    if (!(p instanceof JavaPlugin jp)) {
+                        throw new IllegalArgumentException("Not a JavaPlugin: " + p.getName());
+                    }
+                    jp.reloadConfig();
+                    Bukkit.getPluginManager().enablePlugin(jp);
+                    fresh.add(jp);
+                    ConsoleLogger.info("[HotReload] Enabled " + p.getName()
+                            + " v" + p.getPluginMeta().getVersion());
+                } catch (Throwable t) {
+                    ConsoleLogger.error("[HotReload] " + p.getName() + " failed to reload: " + t.getMessage());
+                    t.printStackTrace();
                 }
-                jp.reloadConfig();
-                Bukkit.getPluginManager().enablePlugin(jp);
-                fresh.add(jp);
-                ConsoleLogger.info("[HotReload] Enabled " + p.getName()
-                        + " v" + p.getPluginMeta().getVersion());
-            } catch (Throwable t) {
-                ConsoleLogger.error("[HotReload] " + p.getName() + " failed to reload: " + t.getMessage());
-                t.printStackTrace();
             }
+        } finally {
+            RecipeBatch.endBatch();
         }
         return fresh;
     }

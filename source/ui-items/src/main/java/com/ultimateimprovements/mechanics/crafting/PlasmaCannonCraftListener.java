@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
@@ -60,7 +61,7 @@ public class PlasmaCannonCraftListener implements Listener {
 
         });
 
-        Bukkit.removeRecipe(RECIPE_KEY);
+        RecipeBatch.remove(RECIPE_KEY);
 
         ShapedRecipe recipe = new ShapedRecipe(RECIPE_KEY, result);
         recipe.setGroup(RECIPE_KEY.getKey());
@@ -82,7 +83,7 @@ public class PlasmaCannonCraftListener implements Listener {
         recipe.setIngredient('G', Material.BREEZE_ROD);
         recipe.setIngredient('H', Material.ECHO_SHARD);
 
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(RECIPE_KEY);
 
     }
