@@ -120,6 +120,19 @@ public class HelpSubCommand implements SubCommand {
         cmd("advancement", "Timed advancement challenges")
                 .u("start <woodcutter|teleport>", "start a challenge")
                 .u("stop", "stop the active challenge");
+        cmd("holograms", "Hologram manager (TextDisplay entities)")
+                .u("create \"<name>\"", "create a hologram at your location (MiniMessage allowed)")
+                .u("list [-p <page>]", "list holograms with world/coords (5 per page, click to teleport)")
+                .u("remove \"<name>\"", "remove a hologram (exact symbol match, tab completion)")
+                .u("modify <name> line add <number> \"<text>\"", "insert a line (1-based, lines renumber automatically)")
+                .u("modify <name> line change <number> \"<text>\"", "replace a line (MiniMessage allowed)")
+                .u("modify <name> line delete <number>", "delete a line")
+                .u("modify <name> parameters <parameter> set <value>", "set a display parameter (e.g. text_opacity, background, scale, billboard)")
+                .u("modify <name> parameters <parameter> reset", "reset a parameter to its default")
+                .u("modify <name> move <x> <y> <z> [world]", "move the hologram (relative ~ coords allowed for players)")
+                .perm("ui.command.holograms", "ui.command.holograms.create",
+                        "ui.command.holograms.list", "ui.command.holograms.remove",
+                        "ui.command.holograms.modify");
         cmd("cmdblock", "Command-block control tool")
                 .u("list [page]", "active blocks (#, world, coordinates — click the coordinates to run /tp)")
                 .u("breaker <on|off|on-temp|off-temp> [-t <time>]", "block command blocks now/after a delay, or for a duration")

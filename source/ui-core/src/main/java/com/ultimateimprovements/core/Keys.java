@@ -90,6 +90,9 @@ public class Keys {
     // PDC tag stored on the protection block GUI items for protection against theft.
     public static NamespacedKey PROTECTION_GUI;
 
+    // Hologram (TextDisplay) identity tag — stores the raw hologram name.
+    public static NamespacedKey HOLOGRAM;
+
     /**
      * Builds a recipe key in the suite-wide {@code ui:} namespace.
      * <p>
@@ -160,5 +163,7 @@ public class Keys {
         PROTECTION_BLOCK = new NamespacedKey(plugin, "protection_block");
         PROTECTION_BLOCK_ITEM = new NamespacedKey(plugin, "protection_block_item");
         PROTECTION_GUI = new NamespacedKey(plugin, "protection_gui");
+
+        HOLOGRAM = new NamespacedKey(plugin, "hologram");
     }
 }

@@ -1,5 +1,7 @@
 package com.ultimateimprovements.core;
 
+import com.ultimateimprovements.command.SubCommandRegistry;
+import com.ultimateimprovements.display.hologram.HologramsSubcommand;
 import com.ultimateimprovements.module.ModuleManager;
 import com.ultimateimprovements.util.ConsoleLogger;
 import org.bukkit.event.HandlerList;
@@ -14,7 +16,7 @@ import java.util.Set;
  */
 public class UIDisplay extends JavaPlugin {
 
-    private static final Set<String> OWNED_MODULES = Set.of("Tab", "Scoreboard", "BossBar");
+    private static final Set<String> OWNED_MODULES = Set.of("Tab", "Scoreboard", "BossBar", "Holograms");
 
     private static UIDisplay instance;
 
@@ -72,9 +74,19 @@ public class UIDisplay extends JavaPlugin {
             mm.clearRegisteringOwner();
         }
         mm.initOwnedBy(this);
+        registerCommands();
         reportModuleStats(mm);
 
-        ConsoleLogger.success("[UI-Display] Tab / scoreboard / boss bar enabled!");
+        ConsoleLogger.success("[UI-Display] Tab / scoreboard / boss bar / holograms enabled!");
+    }
+
+    /** Registers the addon's {@code /ui} subcommands. */
+    private void registerCommands() {
+        try {
+            SubCommandRegistry.getInstance().register(new HologramsSubcommand());
+        } catch (Exception e) {
+            ConsoleLogger.warn("[UI-Display] Failed to register /ui holograms: " + e.getMessage());
+        }
     }
 
     /** Feeds only this addon's module counters/failures into AddonRegistry. */

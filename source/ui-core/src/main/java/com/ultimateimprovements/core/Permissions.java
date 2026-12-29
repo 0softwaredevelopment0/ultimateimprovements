@@ -330,6 +330,16 @@ public final class Permissions {
     public static final String CMD_CMDBLOCK_DELETE_ONE = "ui.command.cmdblock.delete.one";
     /** /ui cmdblock delete all — delete every active command block (with confirmation). */
     public static final String CMD_CMDBLOCK_DELETE_ALL = "ui.command.cmdblock.delete.all";
+    /** /ui holograms — hologram manager (umbrella node, OP by default). */
+    public static final String CMD_HOLOGRAMS = "ui.command.holograms";
+    /** /ui holograms create — create a hologram at your location. */
+    public static final String CMD_HOLOGRAMS_CREATE = "ui.command.holograms.create";
+    /** /ui holograms list — list holograms with clickable teleport. */
+    public static final String CMD_HOLOGRAMS_LIST = "ui.command.holograms.list";
+    /** /ui holograms remove — remove a hologram. */
+    public static final String CMD_HOLOGRAMS_REMOVE = "ui.command.holograms.remove";
+    /** /ui holograms modify — edit a hologram's lines, parameters or location. */
+    public static final String CMD_HOLOGRAMS_MODIFY = "ui.command.holograms.modify";
     /** /ui logs ctp — creative-tab packet logger (main command). */
     public static final String CMD_CTPLOG = "ui.command.ctplog";
     /** /ui logs ctp on|off — runtime logger switch. */
@@ -851,6 +861,11 @@ public final class Permissions {
                 new Permission(CMD_CMDBLOCK_BREAKER, "Turn the command-block breaker on/off, now or on a timer (/ui cmdblock breaker)", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK_DELETE_ONE, "Delete one command block from the active list (/ui cmdblock delete #N)", PermissionDefault.OP),
                 new Permission(CMD_CMDBLOCK_DELETE_ALL, "Delete every active command block, with confirmation (/ui cmdblock delete all)", PermissionDefault.OP),
+                new Permission(CMD_HOLOGRAMS, "Use the hologram manager (/ui holograms)", PermissionDefault.OP),
+                new Permission(CMD_HOLOGRAMS_CREATE, "Create holograms (/ui holograms create)", PermissionDefault.OP),
+                new Permission(CMD_HOLOGRAMS_LIST, "List holograms with clickable teleport (/ui holograms list)", PermissionDefault.OP),
+                new Permission(CMD_HOLOGRAMS_REMOVE, "Remove holograms (/ui holograms remove)", PermissionDefault.OP),
+                new Permission(CMD_HOLOGRAMS_MODIFY, "Modify hologram lines, parameters and location (/ui holograms modify)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG, "Use the creative-tab packet logger (/ui logs ctp …)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG_TOGGLE, "Switch the creative-tab packet logger on/off at runtime (/ui logs ctp on|off)", PermissionDefault.OP),
                 new Permission(CMD_CTPLOG_STATUS, "Show creative-tab packet logger state and statistics (/ui logs ctp status)", PermissionDefault.OP),
