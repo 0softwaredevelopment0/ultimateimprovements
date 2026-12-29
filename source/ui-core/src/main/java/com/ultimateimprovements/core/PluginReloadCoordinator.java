@@ -122,14 +122,22 @@ public final class PluginReloadCoordinator {
         steps.addLast(() -> {
             long time = System.currentTimeMillis() - startMillis;
             int failed = family.size() - fresh.size();
-            sender.sendMessage(MessageUtil.parse("<dark_green>✔ <green>Success: <gray>Reload complete."));
-            sender.sendMessage(MessageUtil.parse(
-                    "<dark_green>✔ <green>Success: <gray>Addons hot-reloaded: <yellow>" + fresh.size()
-                            + "/" + family.size()
-                            + (failed > 0 ? "</yellow><gray>, failed: </gray><red>" + failed
-                                    + " (see console)</red>" : "")
-                            + ", <yellow>" + time + "ms"
-                            + (asyncSaveMillis > 0 ? " <gray>(async save " + asyncSaveMillis + "ms)" : "")));
+            String failedPart = failed > 0
+                    ? MessageUtil.resolved("reload.failed_part",
+                            "<gray>, failed: </gray><red>%failed% (see console)</red>",
+                            "%failed%", String.valueOf(failed))
+                    : "";
+            String savePart = savePart(asyncSaveMillis);
+            sender.sendMessage(MessageUtil.prefixed("reload.complete",
+                    "<dark_green>✔ <green>Success: <gray>Reload complete."));
+            sender.sendMessage(MessageUtil.prefixed("reload.summary",
+                    "<dark_green>✔ <green>Success: <gray>Addons hot-reloaded: <yellow>%reloaded%/%total%</yellow>"
+                            + "%failed%<gray>, </gray><yellow>%time%ms</yellow>%save%",
+                    "%reloaded%", String.valueOf(fresh.size()),
+                    "%total%", String.valueOf(family.size()),
+                    "%failed%", failedPart,
+                    "%time%", String.valueOf(time),
+                    "%save%", savePart));
             ConsoleLogger.info("[ULTIMATEIMPROVEMENTS] Reload complete in " + time + "ms ("
                     + fresh.size() + "/" + family.size() + " addons hot-reloaded, async save "
                     + asyncSaveMillis + "ms)");
@@ -157,13 +165,24 @@ public final class PluginReloadCoordinator {
         steps.addLast(() -> {
             new PluginStartup(plugin).startupPlugin();
             long time = System.currentTimeMillis() - startMillis;
-            sender.sendMessage(MessageUtil.parse("<dark_green>✔ <green>Success: <gray>UI-Core reloaded (addons untouched)."));
-            sender.sendMessage(MessageUtil.parse("<dark_green>✔ <green>Success: <gray>Reload time: <yellow>" + time + "ms"
-                    + (asyncSaveMillis > 0 ? " <gray>(async save " + asyncSaveMillis + "ms)" : "")));
+            sender.sendMessage(MessageUtil.prefixed("reload.core_reloaded",
+                    "<dark_green>✔ <green>Success: <gray>UI-Core reloaded (addons untouched)."));
+            sender.sendMessage(MessageUtil.prefixed("reload.core_time",
+                    "<dark_green>✔ <green>Success: <gray>Reload time: <yellow>%time%ms</yellow>%save%",
+                    "%time%", String.valueOf(time),
+                    "%save%", savePart(asyncSaveMillis)));
             ConsoleLogger.info("[ULTIMATEIMPROVEMENTS] Core-only reload complete in " + time + "ms");
         });
 
         new PhasedRunner(plugin, sender, steps, onDone).start();
+    }
+
+    /** Resolves the optional "(async save Xms)" suffix from the config. */
+    private static String savePart(long asyncSaveMillis) {
+        if (asyncSaveMillis <= 0) return "";
+        return MessageUtil.resolved("reload.save_part",
+                " <gray>(async save %save%ms)</gray>",
+                "%save%", String.valueOf(asyncSaveMillis));
     }
 
     private static void logSlow(String what, String name, long startNanos) {
@@ -210,10 +229,11 @@ public final class PluginReloadCoordinator {
                 }
                 finish();
             } catch (Throwable t) {
-                sender.sendMessage(MessageUtil.parse("<dark_red>❌ <red>Error: <gray>Reload failed! Check console."));
+                sender.sendMessage(MessageUtil.prefixed("reload.error_failed",
+                        "<dark_red>❌ <red>Error: <gray>Reload failed! Check console."));
                 ConsoleLogger.error("[ULTIMATEIMPROVEMENTS] Reload failed: " + t.getMessage());
                 t.printStackTrace();
-                sender.sendMessage(MessageUtil.parse(
+                sender.sendMessage(MessageUtil.prefixed("reload.partial_state",
                         "<yellow>⚠ <gray>Some systems may be in a partial state — a server restart is recommended."));
                 finish();
             }
