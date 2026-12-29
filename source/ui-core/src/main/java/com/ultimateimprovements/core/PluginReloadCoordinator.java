@@ -189,7 +189,7 @@ public final class PluginReloadCoordinator {
 
     private static void logSlow(String what, String name, long startNanos) {
         long ms = (System.nanoTime() - startNanos) / 1_000_000L;
-        if (ms >= 100L) {
+        if (ReloadThresholds.isSlow(name, ms)) {
             ConsoleLogger.warn("[Reload] Slow " + what + ": " + name + " took " + ms + "ms");
         }
     }

@@ -115,6 +115,8 @@ final class ConfigRules {
     private static List<Rule> build() {
         List<Rule> rules = new ArrayList<>(List.of(
             integer("config.read_timeout_sec", 1, 300, "Таймаут чтения одного конфиг-TOML, сек (медленный файл = бэкап + регенерация)"),
+            integer("reload.slow_threshold_ms", 0, 3_600_000,
+                    "Порог предупреждения о медленной загрузке/выгрузке аддона или модуля, мс (по умолчанию 10000)"),
             bool("bstats.enabled"),
 
             bool("debug.startup_scans"),
