@@ -42,7 +42,7 @@ public class UIAuth extends JavaPlugin {
         HandlerList.unregisterAll(this);
         ModuleManager mm = ModuleManager.getInstance();
         if (mm != null) {
-            mm.shutdownAll();
+            mm.shutdownOwnedBy(this);
         }
         instance = null;
         ConsoleLogger.success("[UI-Auth] Disabled!");
@@ -77,8 +77,13 @@ public class UIAuth extends JavaPlugin {
             return;
         }
 
-        AuthModules.registerAll(mm);
-        mm.initAll();
+        mm.setRegisteringOwner(this);
+        try {
+            AuthModules.registerAll(mm);
+        } finally {
+            mm.clearRegisteringOwner();
+        }
+        mm.initOwnedBy(this);
 
         // Suppress "issued server command" console lines from players who have
         // not authenticated yet (the commands are blocked, only the log spam is hidden).

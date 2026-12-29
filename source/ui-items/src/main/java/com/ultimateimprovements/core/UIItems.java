@@ -40,7 +40,7 @@ public class UIItems extends JavaPlugin {
         HandlerList.unregisterAll(this);
         ModuleManager mm = ModuleManager.getInstance();
         if (mm != null) {
-            mm.shutdownAll();
+            mm.shutdownOwnedBy(this);
         }
         instance = null;
         ConsoleLogger.success("[UI-Items] Disabled!");
@@ -74,8 +74,13 @@ public class UIItems extends JavaPlugin {
             return;
         }
 
-        ItemsModules.registerAll(mm);
-        mm.initAll();
+        mm.setRegisteringOwner(this);
+        try {
+            ItemsModules.registerAll(mm);
+        } finally {
+            mm.clearRegisteringOwner();
+        }
+        mm.initOwnedBy(this);
 
         registerCommands();
         reportModuleStats(mm);

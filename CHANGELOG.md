@@ -3,6 +3,40 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.64.0-alpha.2] - 2026-12-29
+
+### Fixed — `/ui reload` no longer freezes the main thread (and no longer stalls with players online)
+
+- **The "reloading asynchronously" text is honest now**: the persistent-data
+  save runs on an async thread and the main-thread apply is split into small
+  tick-sliced steps (core shutdown, core startup, one addon disable/enable per
+  step, 20 ms per-tick budget) instead of running the whole family in one task.
+  The main thread stays responsive and no longer triggers watchdog dumps /
+  overload alerts during a reload.
+- **Core-only reload (`/ui reload UI-Core`) actually saves asynchronously** too
+  (it previously logged "async part on main thread" and ran everything on the
+  main thread).
+- **Targeted addon reloads now apply their config**: `/ui reload <addon>` also
+  re-reads UI-Core's shared `CompositeConfig` (`configs/UI-<Addon>.toml`), not
+  only the addon's own `config.yml`.
+- **Module lifecycle is scoped per addon**: addons call
+  `ModuleManager.initOwnedBy/shutdownOwnedBy` instead of global
+  `initAll/shutdownAll`. Before, disabling one addon shut down every addon's and
+  core's modules (breaking other addons after `/ui reload <addon>`), and a full
+  reload re-initialized core modules twice. Slow module init/disable (>100 ms)
+  is now logged.
+- **Player-count-dependent reload stalls fixed**:
+  - `SculkGrowthManager` discovers catalysts over ticks (64 loaded chunks per
+    tick) instead of scanning every loaded chunk synchronously on reload.
+  - `MinecartSpeedManager` restores minecart visibility on the next tick instead
+    of walking all entities of all worlds during reload.
+  - `StructureChunkTracker` no longer force-loads all tracked structure chunks
+    again on every soft reload (the plugin chunk tickets survive the soft
+    cycle); templates are loaded once per server session.
+- **Reload timing diagnostics**: slow addon disable/enable steps (>=100 ms) and
+  slow module init/disable (>=100 ms) are logged, and the success message shows
+  the async save duration.
+
 ## [1.64.0-alpha.1] - 2026-12-28
 
 ### Added — Markdown support in custom chat (`UI-Chat`)

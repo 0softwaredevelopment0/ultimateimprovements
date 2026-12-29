@@ -35,7 +35,7 @@ public class UIAdmin extends JavaPlugin {
         com.ultimateimprovements.op.OpSelfSubcommand.shutdown();
         ModuleManager mm = ModuleManager.getInstance();
         if (mm != null) {
-            mm.shutdownAll();
+            mm.shutdownOwnedBy(this);
         }
         instance = null;
         ConsoleLogger.success("[UI-Admin] Disabled!");
@@ -71,8 +71,13 @@ public class UIAdmin extends JavaPlugin {
             return;
         }
 
-        AdminModules.registerAll(mm);
-        mm.initAll();
+        mm.setRegisteringOwner(this);
+        try {
+            AdminModules.registerAll(mm);
+        } finally {
+            mm.clearRegisteringOwner();
+        }
+        mm.initOwnedBy(this);
 
         com.ultimateimprovements.op.OpManager.init();
         registerCommands();

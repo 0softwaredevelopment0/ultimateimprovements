@@ -31,7 +31,7 @@ public class UIDisplay extends JavaPlugin {
         HandlerList.unregisterAll(this);
         ModuleManager mm = ModuleManager.getInstance();
         if (mm != null) {
-            mm.shutdownAll();
+            mm.shutdownOwnedBy(this);
         }
         instance = null;
         ConsoleLogger.success("[UI-Display] Disabled!");
@@ -65,8 +65,13 @@ public class UIDisplay extends JavaPlugin {
             return;
         }
 
-        DisplayModules.registerAll(mm);
-        mm.initAll();
+        mm.setRegisteringOwner(this);
+        try {
+            DisplayModules.registerAll(mm);
+        } finally {
+            mm.clearRegisteringOwner();
+        }
+        mm.initOwnedBy(this);
         reportModuleStats(mm);
 
         ConsoleLogger.success("[UI-Display] Tab / scoreboard / boss bar enabled!");

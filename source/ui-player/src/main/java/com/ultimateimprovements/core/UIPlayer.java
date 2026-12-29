@@ -33,7 +33,7 @@ public class UIPlayer extends JavaPlugin {
         HandlerList.unregisterAll(this);
         ModuleManager mm = ModuleManager.getInstance();
         if (mm != null) {
-            mm.shutdownAll();
+            mm.shutdownOwnedBy(this);
         }
         instance = null;
         ConsoleLogger.success("[UI-Player] Disabled!");
@@ -67,8 +67,13 @@ public class UIPlayer extends JavaPlugin {
             return;
         }
 
-        PlayerModules.registerAll(mm);
-        mm.initAll();
+        mm.setRegisteringOwner(this);
+        try {
+            PlayerModules.registerAll(mm);
+        } finally {
+            mm.clearRegisteringOwner();
+        }
+        mm.initOwnedBy(this);
         reportModuleStats(mm);
 
         ConsoleLogger.success("[UI-Player] Player features enabled!");

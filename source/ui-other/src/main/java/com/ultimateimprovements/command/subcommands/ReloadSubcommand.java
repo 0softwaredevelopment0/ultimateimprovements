@@ -75,28 +75,35 @@ public final class ReloadSubcommand {
         }
         reloadInProgress = true;
 
-        sender.sendMessage(MessageUtil.parse("<yellow>Reloading the whole UltimateImprovements family asynchronously..."));
+        sender.sendMessage(MessageUtil.parse(
+                "<yellow>Reloading the whole UltimateImprovements family (async data save, tick-sliced apply)..."));
         Main plugin = Main.getInstance();
+        long start = System.currentTimeMillis();
 
         new BukkitRunnable() {
             @Override
             public void run() {
-                long start = System.currentTimeMillis();
-
+                long saveStart = System.currentTimeMillis();
                 try {
                     ConsoleLogger.info("[Reload] Saving persistent data (async)...");
                     StructureChunkTracker.save();
                 } catch (Exception e) {
                     ConsoleLogger.warn("[Reload] Async save warning: " + e.getMessage());
                 }
+                long saveMs = System.currentTimeMillis() - saveStart;
 
                 new BukkitRunnable() {
                     @Override
                     public void run() {
                         try {
-                            PluginReloadCoordinator.runSyncPhase(plugin, sender, start);
-                        } finally {
+                            PluginReloadCoordinator.runFullReloadPhased(plugin, sender, start, saveMs,
+                                    () -> reloadInProgress = false);
+                        } catch (Throwable t) {
                             reloadInProgress = false;
+                            sender.sendMessage(MessageUtil.parse(
+                                    "<dark_red>❌ <red>Error: <gray>Reload failed to start! Check console."));
+                            ConsoleLogger.error("[ULTIMATEIMPROVEMENTS] Reload failed to start: " + t.getMessage());
+                            t.printStackTrace();
                         }
                     }
                 }.runTask(plugin);
@@ -133,17 +140,35 @@ public final class ReloadSubcommand {
             reloadInProgress = true;
             sender.sendMessage(MessageUtil.parse(
                     "<yellow>Reloading </yellow><white>UI-Core</white><yellow> (core only, addons untouched)..."));
+            long start = System.currentTimeMillis();
             new BukkitRunnable() {
                 @Override
                 public void run() {
-                    long start = System.currentTimeMillis();
+                    long saveStart = System.currentTimeMillis();
                     try {
-                        saveDataAsyncThenCoreReload(plugin, sender, start);
-                    } finally {
-                        reloadInProgress = false;
+                        ConsoleLogger.info("[Reload] Saving persistent data (async)...");
+                        StructureChunkTracker.save();
+                    } catch (Exception e) {
+                        ConsoleLogger.warn("[Reload] Async save warning: " + e.getMessage());
                     }
+                    long saveMs = System.currentTimeMillis() - saveStart;
+                    new BukkitRunnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                PluginReloadCoordinator.runCoreOnlyPhase(plugin, sender, start, saveMs,
+                                        () -> reloadInProgress = false);
+                            } catch (Throwable t) {
+                                reloadInProgress = false;
+                                sender.sendMessage(MessageUtil.parse(
+                                        "<dark_red>❌ <red>Error: <gray>Core reload failed to start! Check console."));
+                                ConsoleLogger.error("[ULTIMATEIMPROVEMENTS] Core reload failed to start: " + t.getMessage());
+                                t.printStackTrace();
+                            }
+                        }
+                    }.runTask(plugin);
                 }
-            }.runTask(plugin);
+            }.runTaskAsynchronously(plugin);
             return true;
         }
 
@@ -191,17 +216,6 @@ public final class ReloadSubcommand {
             }
         }.runTask(plugin);
         return true;
-    }
-
-    /** Core-only reload: save async → on the main thread restart just UI-Core's subsystems. */
-    private static void saveDataAsyncThenCoreReload(Main plugin, CommandSender sender, long start) {
-        try {
-            ConsoleLogger.info("[Reload] Saving persistent data (async part on main thread)...");
-            StructureChunkTracker.save();
-        } catch (Exception e) {
-            ConsoleLogger.warn("[Reload] Async save warning: " + e.getMessage());
-        }
-        PluginReloadCoordinator.runCoreOnlyPhase(plugin, sender, start);
     }
 
     /** Resolves a family plugin by name (case-insensitive, "ui-" prefix optional). */

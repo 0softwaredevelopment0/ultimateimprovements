@@ -2,6 +2,7 @@ package com.ultimateimprovements.module;
 
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.ConsoleLogger;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.*;
 
@@ -17,6 +18,10 @@ public class ModuleManager {
     private static ModuleManager instance;
     private final List<PluginModule> modules = new ArrayList<>();
     private final Map<String, PluginModule> moduleMap = new HashMap<>();
+    /** Owner addon of each registered module (UI-Core itself for core modules). */
+    private final Map<PluginModule, JavaPlugin> owners = new IdentityHashMap<>();
+    /** Owner assigned to modules registered while an addon is registering. */
+    private JavaPlugin registeringOwner;
     private Main plugin;
 
     /**
@@ -57,6 +62,20 @@ public class ModuleManager {
     // MODULE REGISTRATION
     // =========================
 
+    /**
+     * Sets the addon that owns modules registered until {@link #clearRegisteringOwner()}.
+     * Lets each addon shut down / re-initialize only its own modules instead of
+     * the whole shared ModuleManager (which disabled every other addon's modules
+     * on a single-addon reload and made a full reload re-run core modules twice).
+     */
+    public void setRegisteringOwner(JavaPlugin owner) {
+        this.registeringOwner = owner;
+    }
+
+    public void clearRegisteringOwner() {
+        this.registeringOwner = null;
+    }
+
     public void register(PluginModule module) {
         // In-place reload support: a module whose name is already registered is
         // disabled and REPLACED by the new instance instead of being skipped.
@@ -67,6 +86,7 @@ public class ModuleManager {
         if (existing != null) {
             if (existing.isEnabled()) existing.disable(plugin);
             modules.remove(existing);
+            owners.remove(existing);
             ConsoleLogger.info("[ModuleManager] Module '" + module.getName() + "' replaced (in-place reload).");
         }
 
@@ -90,6 +110,7 @@ public class ModuleManager {
 
         modules.add(module);
         moduleMap.put(module.getName(), module);
+        owners.put(module, registeringOwner != null ? registeringOwner : plugin);
     }
 
     /**
@@ -117,8 +138,14 @@ public class ModuleManager {
         int failed = 0;
         StringBuilder failedNames = new StringBuilder();
 
-        for (PluginModule module : modules) {
+        for (PluginModule module : new ArrayList<>(modules)) {
+            long t0 = System.nanoTime();
             boolean ok = module.initialize(plugin);
+            long ms = (System.nanoTime() - t0) / 1_000_000L;
+            if (ms >= 100L) {
+                ConsoleLogger.warn("[Modules] Slow init: " + module.getName() + " (" + ms + "ms)"
+                        + (ok ? "" : " — failed: " + module.getDisableReason()));
+            }
             if (ok) {
                 succeeded++;
             } else {
@@ -150,11 +177,57 @@ public class ModuleManager {
     // SHUTDOWN ALL (reverse order)
     // =========================
 
+    /**
+     * Initializes only the modules owned by the given addon (their own
+     * {@code onInit} guarded by the usual error handling).
+     */
+    public void initOwnedBy(JavaPlugin owner) {
+        for (PluginModule module : new ArrayList<>(modules)) {
+            if (owners.get(module) != owner) continue;
+            long t0 = System.nanoTime();
+            boolean ok = module.initialize(plugin);
+            long ms = (System.nanoTime() - t0) / 1_000_000L;
+            if (ms >= 100L) {
+                ConsoleLogger.warn("[Modules] Slow init: " + module.getName() + " (" + ms + "ms)"
+                        + (ok ? "" : " — failed: " + module.getDisableReason()));
+            }
+            if (!ok && module.isEssential()) {
+                ConsoleLogger.error("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+                ConsoleLogger.error("! ESSENTIAL MODULE FAILED: " + module.getName());
+                ConsoleLogger.error("! Reason: " + module.getDisableReason());
+                ConsoleLogger.error("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+            }
+        }
+    }
+
+    /**
+     * Disables only the modules owned by the given addon, in reverse order.
+     */
+    public void shutdownOwnedBy(JavaPlugin owner) {
+        for (int i = modules.size() - 1; i >= 0; i--) {
+            PluginModule module = modules.get(i);
+            if (owners.get(module) != owner) continue;
+            long t0 = System.nanoTime();
+            boolean ok = module.disable(plugin);
+            long ms = (System.nanoTime() - t0) / 1_000_000L;
+            if (ms >= 100L) {
+                ConsoleLogger.warn("[Modules] Slow disable: " + module.getName() + " (" + ms + "ms)"
+                        + (ok ? "" : " — error"));
+            }
+        }
+    }
+
     public void shutdownAll() {
         ConsoleLogger.info("[Modules] Disabling " + modules.size() + " modules...");
         int failed = 0;
         for (int i = modules.size() - 1; i >= 0; i--) {
-            if (!modules.get(i).disable(plugin)) failed++;
+            PluginModule module = modules.get(i);
+            long t0 = System.nanoTime();
+            if (!module.disable(plugin)) failed++;
+            long ms = (System.nanoTime() - t0) / 1_000_000L;
+            if (ms >= 100L) {
+                ConsoleLogger.warn("[Modules] Slow disable: " + module.getName() + " (" + ms + "ms)");
+            }
         }
         if (failed > 0) {
             ConsoleLogger.warn("[Modules] Disabled " + (modules.size() - failed) + "/" + modules.size()
