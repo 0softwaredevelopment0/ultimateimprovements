@@ -153,6 +153,11 @@ public final class AiService {
             "Your previous reply was empty. Answer the request with a non-empty final message.";
     private static final String DEFAULT_EMPTY_RESPONSE_ERROR =
             "AI returned an empty answer %attempts% times in a row.";
+    private static final String DEFAULT_REPEATED_TOOL_WARNING =
+            "Warning: you already called %tool% %count% times with the same arguments. "
+                    + "Don't send more same calls with same args.";
+    private static final String DEFAULT_REPEATED_TOOL_ERROR =
+            "AI stopped: the same tool call was requested %count% times (%tool%). Reason: possible tool loop.";
 
     private static final String DEFAULT_BLOCK_AI_DESCRIPTION =
             "Block a player's AI usage for a chosen time. While blocked, every AI request from that player "
@@ -310,6 +315,8 @@ public final class AiService {
     private static int timeoutSec = 60;
     private static int maxToolIterations = 8;
     private static int repeatedToolLimit = 3;
+    private static String repeatedToolWarning = DEFAULT_REPEATED_TOOL_WARNING;
+    private static String repeatedToolError = DEFAULT_REPEATED_TOOL_ERROR;
     private static int emptyRetries = 3;
     private static int emptyRetryDelayMs = 1000;
     private static String emptyResponseError = DEFAULT_EMPTY_RESPONSE_ERROR;
@@ -513,6 +520,8 @@ public final class AiService {
         timeoutSec = Math.max(1, cfg.getInt("ai.timeout_sec", 60));
         maxToolIterations = Math.max(1, cfg.getInt("ai.max_tool_iterations", 8));
         repeatedToolLimit = Math.max(1, cfg.getInt("ai.repeated_tool_limit", 3));
+        repeatedToolWarning = cfg.getString("ai.repeated_tool_warning", DEFAULT_REPEATED_TOOL_WARNING);
+        repeatedToolError = cfg.getString("ai.repeated_tool_error", DEFAULT_REPEATED_TOOL_ERROR);
         emptyRetries = Math.max(0, cfg.getInt("ai.empty_retries", 3));
         emptyRetryDelayMs = Math.max(0, cfg.getInt("ai.empty_retry_delay_ms", 1000));
         emptyResponseError = cfg.getString("ai.empty_response_error", DEFAULT_EMPTY_RESPONSE_ERROR);
@@ -2063,9 +2072,15 @@ public final class AiService {
 
                     String key = name + "|" + arguments;
                     int count = DUPLICATE_CALLS.merge(key, 1, Integer::sum);
-                    if (count >= repeatedToolLimit) {
-                        throw new AiException("AI stopped: the same tool call was requested "
-                                + count + " times (" + name + "). Reason: possible tool loop.");
+                    if (count > repeatedToolLimit) {
+                        throw new AiException(formatRepeatedToolMessage(
+                                repeatedToolError, DEFAULT_REPEATED_TOOL_ERROR, name, count));
+                    }
+                    if (count == repeatedToolLimit) {
+                        String warning = formatRepeatedToolMessage(
+                                repeatedToolWarning, DEFAULT_REPEATED_TOOL_WARNING, name, count);
+                        messages.add(toolMessage(id, capToolResult(warning)));
+                        continue;
                     }
 
                     String result;
@@ -2097,6 +2112,13 @@ public final class AiService {
             Thread.currentThread().interrupt();
             throw new AiException("AI request was interrupted while retrying an empty answer.");
         }
+    }
+
+    private static String formatRepeatedToolMessage(String template, String fallback, String tool, int count) {
+        String text = template == null || template.isBlank() ? fallback : template;
+        return text.replace("%tool%", tool == null ? "" : tool)
+                .replace("%count%", String.valueOf(count))
+                .replace("%limit%", String.valueOf(repeatedToolLimit));
     }
 
     private static String formatEmptyResponseError(int emptyCount) {

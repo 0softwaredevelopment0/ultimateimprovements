@@ -139,6 +139,8 @@ final class ConfigRules {
             integer("ai.timeout_sec", 1, 300),
             integer("ai.max_tool_iterations", 1, 30),
             integer("ai.repeated_tool_limit", 1, 10),
+            string("ai.repeated_tool_warning", false, 1000),
+            string("ai.repeated_tool_error", false, 1000),
             integer("ai.empty_retries", 0, 10),
             integer("ai.empty_retry_delay_ms", 0, 60000),
             string("ai.empty_retry_prompt", false, 2000),

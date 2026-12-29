@@ -3,6 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.64.0-alpha.7] - 2026-12-29
+
+### Changed — AI repeated tool calls warn before stopping
+
+- When the AI sends the same tool call (name and arguments) `repeated_tool_limit`
+  times (default 3), the call is no longer executed: the model receives a
+  warning telling it not to send more identical calls with the same arguments.
+- One more identical call after the warning terminates the request with an
+  error. Both the warning and the error text are configurable in
+  `UI-AI.toml` (`repeated_tool_warning` / `repeated_tool_error`) with `%tool%`,
+  `%count%` and `%limit%` placeholders.
+
 ## [1.64.0-alpha.6] - 2026-12-29
 
 ### Fixed — server-side password length validation in auth dialogs
