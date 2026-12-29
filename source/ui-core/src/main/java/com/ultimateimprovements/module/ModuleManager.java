@@ -1,6 +1,7 @@
 package com.ultimateimprovements.module;
 
 import com.ultimateimprovements.core.Main;
+import com.ultimateimprovements.core.ReloadThresholds;
 import com.ultimateimprovements.util.ConsoleLogger;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -142,7 +143,7 @@ public class ModuleManager {
             long t0 = System.nanoTime();
             boolean ok = module.initialize(plugin);
             long ms = (System.nanoTime() - t0) / 1_000_000L;
-            if (ms >= 100L) {
+            if (ReloadThresholds.isSlow(module.getName(), ms)) {
                 ConsoleLogger.warn("[Modules] Slow init: " + module.getName() + " (" + ms + "ms)"
                         + (ok ? "" : " — failed: " + module.getDisableReason()));
             }
@@ -187,7 +188,7 @@ public class ModuleManager {
             long t0 = System.nanoTime();
             boolean ok = module.initialize(plugin);
             long ms = (System.nanoTime() - t0) / 1_000_000L;
-            if (ms >= 100L) {
+            if (ReloadThresholds.isSlow(module.getName(), ms)) {
                 ConsoleLogger.warn("[Modules] Slow init: " + module.getName() + " (" + ms + "ms)"
                         + (ok ? "" : " — failed: " + module.getDisableReason()));
             }
@@ -210,7 +211,7 @@ public class ModuleManager {
             long t0 = System.nanoTime();
             boolean ok = module.disable(plugin);
             long ms = (System.nanoTime() - t0) / 1_000_000L;
-            if (ms >= 100L) {
+            if (ReloadThresholds.isSlow(module.getName(), ms)) {
                 ConsoleLogger.warn("[Modules] Slow disable: " + module.getName() + " (" + ms + "ms)"
                         + (ok ? "" : " — error"));
             }
@@ -225,7 +226,7 @@ public class ModuleManager {
             long t0 = System.nanoTime();
             if (!module.disable(plugin)) failed++;
             long ms = (System.nanoTime() - t0) / 1_000_000L;
-            if (ms >= 100L) {
+            if (ReloadThresholds.isSlow(module.getName(), ms)) {
                 ConsoleLogger.warn("[Modules] Slow disable: " + module.getName() + " (" + ms + "ms)");
             }
         }

@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.64.0-alpha.5] - 2026-12-29
+
+### Changed — configurable slow reload/module warning thresholds
+
+- Slow-step warnings for addon reload enable/disable and module init/disable
+  are now driven by `UI-Core.toml` instead of a hardcoded 100 ms threshold.
+- New `[reload] slow_threshold_ms` default is `10000` (10 seconds) for every
+  addon and module; optional `[reload.thresholds_ms]` entries override the
+  threshold per addon/module name (e.g. `UI-Auth = 5000`, `Crafting = 3000`).
+
 ## [1.64.0-alpha.4] - 2026-12-29
 
 ### Fixed — `/ui reload` recipe registration stall

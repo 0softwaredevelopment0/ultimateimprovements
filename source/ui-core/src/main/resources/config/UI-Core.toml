@@ -32,6 +32,17 @@ commands_enabled = false
 # Default: 5
 read_timeout_sec = 5
 
+# Slow reload/module warnings. A /ui reload addon step (enable/disable) or a
+# module init/disable step that takes at least the threshold logs a "Slow ..."
+# warning to console. Optional per-addon or per-module overrides can be added
+# in a [reload.thresholds_ms] table keyed by the addon/module name as logged
+# (for example: [reload.thresholds_ms] with UI-Auth = 5000 or Crafting = 3000).
+# Unlisted parts use slow_threshold_ms.
+[reload]
+# Default warning threshold in milliseconds for every addon and module.
+# Default: 10000 (10 seconds)
+slow_threshold_ms = 10000
+
 # Anonymous usage statistics sent to bStats
 # (https://bstats.org/plugin/bukkit/UltimateImprovements). Only aggregate server
 # data is collected (software, Minecraft/Java version, plugin version, ...).
