@@ -27,9 +27,10 @@ import java.util.Locale;
  * /ui holograms create "&lt;name&gt;"                                  (MiniMessage allowed)
  * /ui holograms list [-p &lt;page&gt;]                               (5 per page, clickable tp)
  * /ui holograms remove "&lt;name&gt;"                                (exact symbol match)
- * /ui holograms modify &lt;name&gt; line add &lt;number&gt; "&lt;text&gt;"
- * /ui holograms modify &lt;name&gt; line change &lt;number&gt; "&lt;text&gt;"
- * /ui holograms modify &lt;name&gt; line delete &lt;number&gt;
+ * /ui holograms modify &lt;name&gt; lines list [-p &lt;page&gt;]
+ * /ui holograms modify &lt;name&gt; lines add &lt;number&gt; "&lt;text&gt;"
+ * /ui holograms modify &lt;name&gt; lines change &lt;number&gt; "&lt;text&gt;"
+ * /ui holograms modify &lt;name&gt; lines delete &lt;number&gt;
  * /ui holograms modify &lt;name&gt; parameters &lt;parameter&gt; set &lt;value&gt;
  * /ui holograms modify &lt;name&gt; parameters &lt;parameter&gt; reset
  * /ui holograms modify &lt;name&gt; move &lt;x&gt; &lt;y&gt; &lt;z&gt; [world]
@@ -283,7 +284,7 @@ public final class HologramsSubcommand implements SubCommand {
         }
         String section = args[3].toLowerCase(Locale.ROOT);
         return switch (section) {
-            case "line", "lines" -> modifyLine(sender, hologram, args);
+            case "lines" -> modifyLine(sender, hologram, args);
             case "parameters", "parameter", "params", "param" -> modifyParameters(sender, hologram, args);
             case "move", "teleport" -> modifyMove(sender, hologram, args);
             default -> {
@@ -302,6 +303,7 @@ public final class HologramsSubcommand implements SubCommand {
         }
         String action = args[4].toLowerCase(Locale.ROOT);
         return switch (action) {
+            case "list" -> lineList(sender, hologram, args);
             case "add", "insert" -> lineAdd(sender, hologram, args);
             case "change", "set", "replace" -> lineChange(sender, hologram, args);
             case "delete", "remove" -> lineDelete(sender, hologram, args);
@@ -312,9 +314,112 @@ public final class HologramsSubcommand implements SubCommand {
         };
     }
 
+    private static boolean lineList(CommandSender sender, Hologram hologram, String[] args) {
+        int requestedPage = 1;
+        if (args.length == 6) {
+            if (args[5].equalsIgnoreCase("-p")) {
+                send(sender, "<red>❌ Usage: </red><white>/ui holograms modify \"&lt;name&gt;\" lines list [-p &lt;page&gt;]</white>");
+                return true;
+            }
+            try {
+                requestedPage = Integer.parseInt(args[5]);
+            } catch (NumberFormatException e) {
+                send(sender, "<red>❌ Usage: </red><white>/ui holograms modify \"&lt;name&gt;\" lines list [-p &lt;page&gt;]</white>");
+                return true;
+            }
+        } else if (args.length >= 7) {
+            if (!args[5].equalsIgnoreCase("-p") || args.length > 7) {
+                send(sender, "<red>❌ Usage: </red><white>/ui holograms modify \"&lt;name&gt;\" lines list [-p &lt;page&gt;]</white>");
+                return true;
+            }
+            try {
+                requestedPage = Integer.parseInt(args[6]);
+            } catch (NumberFormatException e) {
+                send(sender, "<red>❌ Invalid page number: </red><yellow>" + args[6] + "</yellow>");
+                return true;
+            }
+        }
+
+        List<String> lines = hologram.getLines();
+        int perPage = HologramManager.PER_PAGE;
+        int totalPages = Math.max(1, (lines.size() + perPage - 1) / perPage);
+        int page = Math.max(1, Math.min(requestedPage, totalPages));
+        int fromIndex = (page - 1) * perPage;
+        int toIndex = Math.min(fromIndex + perPage, lines.size());
+        String quotedName = quoteForCommand(hologram.getName());
+
+        send(sender, "<dark_gray>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
+        Component header = MessageUtil.parse("<dark_gray>┃  <gold>✦ <white>Lines of </white>")
+                .append(HologramManager.safeParse(hologram.getName()))
+                .append(MessageUtil.parse(" <dark_gray>(page " + page + "/" + totalPages + ")"));
+        sender.sendMessage(header);
+        send(sender, "<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫");
+
+        if (lines.isEmpty()) {
+            send(sender, "<dark_gray>┃  <gray>No lines yet.");
+        } else {
+            for (int i = fromIndex; i < toIndex; i++) {
+                int number = i + 1;
+                String raw = lines.get(i);
+                String editCommand = "/ui holograms modify " + quotedName
+                        + " lines change " + number + " \"" + raw + "\"";
+                String removeCommand = "/ui holograms modify " + quotedName
+                        + " lines delete " + number;
+
+                Component editButton = Component.text("[edit]")
+                        .color(NamedTextColor.GREEN)
+                        .clickEvent(ClickEvent.suggestCommand(editCommand))
+                        .hoverEvent(HoverEvent.showText(MessageUtil.parse(
+                                "<gray>Click to suggest the edit command</gray>")));
+                Component removeButton = Component.text("[remove]")
+                        .color(NamedTextColor.RED)
+                        .clickEvent(ClickEvent.suggestCommand(removeCommand))
+                        .hoverEvent(HoverEvent.showText(MessageUtil.parse(
+                                "<gray>Click to suggest the remove command</gray>")));
+
+                Component row = MessageUtil.parse("<dark_gray>┃  <yellow>#" + number
+                                + "</yellow> <dark_gray>·</dark_gray> ")
+                        .append(HologramManager.safeParse(raw))
+                        .append(MessageUtil.parse("  "))
+                        .append(editButton)
+                        .append(MessageUtil.parse(" "))
+                        .append(removeButton);
+                sender.sendMessage(row);
+            }
+        }
+
+        if (page == totalPages) {
+            String createCommand = "/ui holograms modify " + quotedName
+                    + " lines add " + (lines.size() + 1) + " \"\"";
+            Component createButton = Component.text("[+ Create new line]")
+                    .color(NamedTextColor.GREEN)
+                    .clickEvent(ClickEvent.suggestCommand(createCommand))
+                    .hoverEvent(HoverEvent.showText(MessageUtil.parse(
+                            "<gray>Click to suggest the create line command</gray>")));
+            sender.sendMessage(MessageUtil.parse("<dark_gray>┃  ").append(createButton));
+        }
+
+        send(sender, "<dark_gray>┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫");
+
+        Component footer = MessageUtil.parse("<dark_gray>┃  <gray>Page <yellow>" + page
+                + "<gray>/" + totalPages + "   ");
+        footer = footer.append(page > 1
+                ? pageButton("[<]", "/ui holograms modify " + quotedName + " lines list -p " + (page - 1),
+                        "Previous page", NamedTextColor.YELLOW)
+                : MessageUtil.parse("<dark_gray>[<]"));
+        footer = footer.append(MessageUtil.parse("  "));
+        footer = footer.append(page < totalPages
+                ? pageButton("[>]", "/ui holograms modify " + quotedName + " lines list -p " + (page + 1),
+                        "Next page", NamedTextColor.YELLOW)
+                : MessageUtil.parse("<dark_gray>[>]"));
+        sender.sendMessage(footer);
+        send(sender, "<dark_gray>┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
+        return true;
+    }
+
     private static boolean lineAdd(CommandSender sender, Hologram hologram, String[] args) {
         if (args.length < 7) {
-            send(sender, "<red>❌ Usage: </red><white>/ui holograms modify \"&lt;name&gt;\" line add &lt;number&gt; \"&lt;text&gt;\"</white>");
+            send(sender, "<red>❌ Usage: </red><white>/ui holograms modify \"&lt;name&gt;\" lines add &lt;number&gt; \"&lt;text&gt;\"</white>");
             return true;
         }
         Integer number = parsePositiveInt(args[5]);
@@ -340,7 +445,7 @@ public final class HologramsSubcommand implements SubCommand {
 
     private static boolean lineChange(CommandSender sender, Hologram hologram, String[] args) {
         if (args.length < 7) {
-            send(sender, "<red>❌ Usage: </red><white>/ui holograms modify \"&lt;name&gt;\" line change &lt;number&gt; \"&lt;text&gt;\"</white>");
+            send(sender, "<red>❌ Usage: </red><white>/ui holograms modify \"&lt;name&gt;\" lines change &lt;number&gt; \"&lt;text&gt;\"</white>");
             return true;
         }
         Integer number = parsePositiveInt(args[5]);
@@ -366,7 +471,7 @@ public final class HologramsSubcommand implements SubCommand {
 
     private static boolean lineDelete(CommandSender sender, Hologram hologram, String[] args) {
         if (args.length < 6) {
-            send(sender, "<red>❌ Usage: </red><white>/ui holograms modify \"&lt;name&gt;\" line delete &lt;number&gt;</white>");
+            send(sender, "<red>❌ Usage: </red><white>/ui holograms modify \"&lt;name&gt;\" lines delete &lt;number&gt;</white>");
             return true;
         }
         Integer number = parsePositiveInt(args[5]);
@@ -613,16 +718,25 @@ public final class HologramsSubcommand implements SubCommand {
 
         Hologram hologram = HologramManager.byNameExact(unquote(args[2]));
         if (args.length == 4) {
-            return new ArrayList<>(List.of("line", "parameters", "move"));
+            return new ArrayList<>(List.of("lines", "parameters", "move"));
         }
         String section = args[3].toLowerCase(Locale.ROOT);
 
-        if (section.equals("line") || section.equals("lines")) {
-            if (args.length == 5) return new ArrayList<>(List.of("add", "change", "delete"));
-            if (args.length == 6 && hologram != null) {
+        if (section.equals("lines")) {
+            if (args.length == 5) return new ArrayList<>(List.of("list", "add", "change", "delete"));
+            if (args.length == 6) {
                 String action = args[4].toLowerCase(Locale.ROOT);
-                if (isLineAction(action)) return lineNumbers(hologram, action);
+                if (action.equals("list")) return List.of("-p");
+                if (hologram != null && isLineAction(action)) return lineNumbers(hologram, action);
                 return List.of("");
+            }
+            if (args.length == 7 && args[4].equalsIgnoreCase("list")
+                    && args[5].equalsIgnoreCase("-p") && hologram != null) {
+                int totalPages = Math.max(1,
+                        (hologram.getLines().size() + HologramManager.PER_PAGE - 1) / HologramManager.PER_PAGE);
+                List<String> pages = new ArrayList<>();
+                for (int i = 1; i <= totalPages; i++) pages.add(String.valueOf(i));
+                return pages;
             }
             return List.of("");
         }
@@ -724,7 +838,7 @@ public final class HologramsSubcommand implements SubCommand {
         send(sender, "<gray>/ui holograms </gray><yellow>create</yellow><gray> \"&lt;name&gt;\"</gray>");
         send(sender, "<gray>/ui holograms </gray><yellow>list</yellow><gray> [-p &lt;page&gt;]</gray>");
         send(sender, "<gray>/ui holograms </gray><yellow>remove</yellow><gray> \"&lt;name&gt;\"</gray>");
-        send(sender, "<gray>/ui holograms </gray><yellow>modify</yellow><gray> &lt;name&gt; line &lt;add|change|delete&gt; &lt;number&gt; [text]</gray>");
+        send(sender, "<gray>/ui holograms </gray><yellow>modify</yellow><gray> &lt;name&gt; lines &lt;list|add|change|delete&gt; ...</gray>");
         send(sender, "<gray>/ui holograms </gray><yellow>modify</yellow><gray> &lt;name&gt; parameters &lt;parameter&gt; &lt;set|reset&gt; [value]</gray>");
         send(sender, "<gray>/ui holograms </gray><yellow>modify</yellow><gray> &lt;name&gt; move &lt;x&gt; &lt;y&gt; &lt;z&gt; [world]</gray>");
         send(sender, "<dark_gray>Parameters: </dark_gray><white>" + HologramParameter.allKeysText() + "</white>");
@@ -733,11 +847,11 @@ public final class HologramsSubcommand implements SubCommand {
 
     private static void sendModifyUsage(CommandSender sender) {
         send(sender, "<red>❌ Usage: </red><white>/ui holograms modify \"&lt;name&gt;\" "
-                + "&lt;line|parameters|move&gt; ...</white>");
+                + "&lt;lines|parameters|move&gt; ...</white>");
     }
 
     private static void sendLineUsage(CommandSender sender, Hologram hologram) {
-        send(sender, "<gray>/ui holograms modify \"&lt;name&gt;\" line </gray><yellow>add|change|delete</yellow>"
+        send(sender, "<gray>/ui holograms modify \"&lt;name&gt;\" lines </gray><yellow>list|add|change|delete</yellow>"
                 + "<gray> &lt;number&gt; [text]</gray> <dark_gray>(lines: "
                 + hologram.getLines().size() + ")</dark_gray>");
     }
