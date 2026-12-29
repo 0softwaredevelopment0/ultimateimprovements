@@ -143,6 +143,7 @@ public final class PluginReloadCoordinator {
                     + asyncSaveMillis + "ms)");
         });
 
+        RecipeBatch.beginBatch();
         new PhasedRunner(plugin, sender, steps, onDone).start();
     }
 
@@ -174,6 +175,7 @@ public final class PluginReloadCoordinator {
             ConsoleLogger.info("[ULTIMATEIMPROVEMENTS] Core-only reload complete in " + time + "ms");
         });
 
+        RecipeBatch.beginBatch();
         new PhasedRunner(plugin, sender, steps, onDone).start();
     }
 
@@ -242,6 +244,9 @@ public final class PluginReloadCoordinator {
         private void finish() {
             if (finished) return;
             finished = true;
+            // Apply all recipe changes queued by the reloaded addons in a
+            // single recipe/resource refresh instead of one per recipe.
+            RecipeBatch.endBatch();
             try {
                 if (onDone != null) onDone.run();
             } catch (Throwable t) {

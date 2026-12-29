@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
@@ -48,7 +49,7 @@ public class PortableRadarCraftListener implements Listener {
 
         });
 
-        Bukkit.removeRecipe(RECIPE_KEY);
+        RecipeBatch.remove(RECIPE_KEY);
 
         ShapedRecipe recipe = new ShapedRecipe(RECIPE_KEY, result);
         recipe.setGroup(RECIPE_KEY.getKey());
@@ -61,7 +62,7 @@ public class PortableRadarCraftListener implements Listener {
         recipe.setIngredient('E', Material.ENDER_EYE);
         recipe.setIngredient('B', Material.REDSTONE_BLOCK);
 
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(RECIPE_KEY);
     }
 

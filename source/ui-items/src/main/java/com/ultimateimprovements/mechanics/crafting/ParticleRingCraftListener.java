@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
@@ -30,7 +31,7 @@ public class ParticleRingCraftListener implements Listener {
     private static void registerRecipe() {
         Main plugin = Main.getInstance();
 
-        Bukkit.removeRecipe(RECIPE_KEY);
+        RecipeBatch.remove(RECIPE_KEY);
 
         ItemStack result = createRingItem();
 
@@ -44,7 +45,7 @@ public class ParticleRingCraftListener implements Listener {
         recipe.setIngredient('T', Material.TUFF);
         recipe.setIngredient('C', Material.COPPER_INGOT);
 
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(RECIPE_KEY);
 
     }

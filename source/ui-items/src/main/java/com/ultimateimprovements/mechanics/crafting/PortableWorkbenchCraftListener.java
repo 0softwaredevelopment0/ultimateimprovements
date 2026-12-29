@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
@@ -129,7 +130,7 @@ public class PortableWorkbenchCraftListener implements Listener {
         Main plugin = Main.getInstance();
 
         ItemStack result = createItem();
-        Bukkit.removeRecipe(RECIPE_KEY);
+        RecipeBatch.remove(RECIPE_KEY);
 
         ShapedRecipe recipe = new ShapedRecipe(RECIPE_KEY, result);
         recipe.setGroup(RECIPE_KEY.getKey());
@@ -142,7 +143,7 @@ public class PortableWorkbenchCraftListener implements Listener {
         recipe.setIngredient('L', Material.LEATHER);
         recipe.setIngredient('T', Material.CRAFTING_TABLE);
 
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(RECIPE_KEY);
     }
 

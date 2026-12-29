@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.mechanics.features.items.RemoteDetonatorItem;
@@ -38,7 +39,7 @@ public class RemoteDetonatorCraftListener implements Listener {
     private static void registerRecipe() {
         Main plugin = Main.getInstance();
 
-        Bukkit.removeRecipe(RECIPE_KEY);
+        RecipeBatch.remove(RECIPE_KEY);
 
         ShapedRecipe recipe = new ShapedRecipe(RECIPE_KEY, RemoteDetonatorItem.createItem());
         recipe.setGroup(RECIPE_KEY.getKey());
@@ -53,7 +54,7 @@ public class RemoteDetonatorCraftListener implements Listener {
         recipe.setIngredient('R', Material.REDSTONE_BLOCK);
         recipe.setIngredient('L', Material.LEVER);
 
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         // Crafter-only: RecipeRegistry.registerRecipe() below gates the result
         // outside InventoryType.CRAFTER (and blocks the final CraftItemEvent).
         RecipeRegistry.registerRecipe(RECIPE_KEY);

@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.mechanics.environment.radiation.HazmatManager;
@@ -77,7 +78,7 @@ public class LeadIngotCraftListener implements Listener {
     private static void registerRecipe() {
         Main plugin = Main.getInstance();
 
-        Bukkit.removeRecipe(RECIPE_KEY);
+        RecipeBatch.remove(RECIPE_KEY);
 
         ShapedRecipe recipe = new ShapedRecipe(RECIPE_KEY, createLeadIngotStack());
         recipe.setGroup(RECIPE_KEY.getKey());
@@ -89,7 +90,7 @@ public class LeadIngotCraftListener implements Listener {
         recipe.setIngredient('I', Material.IRON_INGOT);
         recipe.setIngredient('N', Material.NETHERITE_INGOT);
 
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(RECIPE_KEY);
     }
 

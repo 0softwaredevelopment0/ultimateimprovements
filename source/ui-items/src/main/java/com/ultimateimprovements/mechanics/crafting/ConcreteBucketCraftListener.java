@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.mechanics.features.world.ConcreteBucketManager;
@@ -63,7 +64,7 @@ public class ConcreteBucketCraftListener implements Listener {
     private static void registerRecipe() {
         Main plugin = Main.getInstance();
 
-        Bukkit.removeRecipe(RECIPE_KEY);
+        RecipeBatch.remove(RECIPE_KEY);
 
         // ════════════════════════════════════════
         // 🧊 RECIPE: CLAY · SMOOTH_BASALT · TUFF
@@ -96,7 +97,7 @@ public class ConcreteBucketCraftListener implements Listener {
         recipe.setIngredient('D', Material.SOUL_SAND);
         recipe.setIngredient('M', Material.PACKED_MUD);
 
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(RECIPE_KEY);
     }
 

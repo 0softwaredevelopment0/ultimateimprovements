@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.Materials;
@@ -30,7 +31,7 @@ public class ParticleEngineCraftListener implements Listener {
     private static void registerRecipe() {
         Main plugin = Main.getInstance();
 
-        Bukkit.removeRecipe(RECIPE_KEY);
+        RecipeBatch.remove(RECIPE_KEY);
 
         ItemStack result = createEngineItem();
 
@@ -45,7 +46,7 @@ public class ParticleEngineCraftListener implements Listener {
         recipe.setIngredient('R', Material.REDSTONE_BLOCK);
         recipe.setIngredient('B', Materials.BLAST_FURNACE);
 
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(RECIPE_KEY);
 
     }

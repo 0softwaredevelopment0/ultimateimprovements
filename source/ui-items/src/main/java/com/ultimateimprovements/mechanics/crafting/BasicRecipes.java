@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.ConsoleLogger;
@@ -74,7 +75,7 @@ public final class BasicRecipes {
         // care of the final state.
         for (NamespacedKey key : REGISTERED) {
             if ("ui".equals(key.getNamespace())) {
-                Bukkit.removeRecipe(key);
+                RecipeBatch.remove(key);
             }
         }
         REGISTERED.clear();
@@ -401,7 +402,7 @@ public final class BasicRecipes {
         // item cannot be produced in a regular furnace. The BlastingRecipe
         // below is registered after the removal and keeps the old
         // 320-tick / 1 XP tuning from the former datapack definition.
-        Bukkit.removeRecipe(NamespacedKey.minecraft("netherite_scrap"));
+        RecipeBatch.remove(NamespacedKey.minecraft("netherite_scrap"));
 
         register(new BlastingRecipe(NamespacedKey.minecraft("netherite_scrap_from_blasting"),
                 new ItemStack(Material.NETHERITE_SCRAP),
@@ -456,8 +457,8 @@ public final class BasicRecipes {
      */
     private static void register(Recipe recipe) {
         NamespacedKey key = ((Keyed) recipe).getKey();
-        Bukkit.removeRecipe(key);
-        Bukkit.addRecipe(recipe);
+        RecipeBatch.remove(key);
+        RecipeBatch.add(recipe);
         REGISTERED.add(key);
     }
 

@@ -1,5 +1,6 @@
 package com.ultimateimprovements.mechanics.crafting;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.MessageUtil;
@@ -44,7 +45,7 @@ public class ChunkLoaderCraftListener implements Listener {
 
         ItemStack result = ChunkLoaderItemListener.createChunkLoaderItem();
 
-        Bukkit.removeRecipe(RECIPE_KEY);
+        RecipeBatch.remove(RECIPE_KEY);
 
         ShapedRecipe recipe = new ShapedRecipe(RECIPE_KEY, result);
         recipe.setGroup(RECIPE_KEY.getKey());
@@ -59,7 +60,7 @@ public class ChunkLoaderCraftListener implements Listener {
         recipe.setIngredient('B', Material.DIAMOND_BLOCK);
         recipe.setIngredient('E', Material.EMERALD_BLOCK);
 
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(RECIPE_KEY);
 
     }

@@ -64,7 +64,7 @@ public class ScoreboardManager extends BukkitRunnable implements Listener {
 
     public static void shutdown() {
         if (instance != null) {
-            instance.cancel();
+            instance.cancelIfScheduled();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 p.setScoreboard(Bukkit.getScoreboardManager().getNewScoreboard());
             }
@@ -75,7 +75,7 @@ public class ScoreboardManager extends BukkitRunnable implements Listener {
 
     public static void reload() {
         if (instance != null) {
-            instance.cancel();
+            instance.cancelIfScheduled();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 p.setScoreboard(Bukkit.getScoreboardManager().getNewScoreboard());
             }
@@ -84,6 +84,15 @@ public class ScoreboardManager extends BukkitRunnable implements Listener {
             if (instance.enabled) {
                 instance.runTaskTimer(Main.getInstance(), 20L, instance.intervalTicks);
             }
+        }
+    }
+
+    /** Cancels the repeating task only when it was actually scheduled. */
+    private void cancelIfScheduled() {
+        try {
+            cancel();
+        } catch (IllegalStateException ignored) {
+            // Expected when scoreboard.enabled is false (task was never scheduled).
         }
     }
 

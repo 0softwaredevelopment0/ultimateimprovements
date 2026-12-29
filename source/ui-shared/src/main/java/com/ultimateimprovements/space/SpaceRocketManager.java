@@ -1,5 +1,6 @@
 package com.ultimateimprovements.space;
 
+import com.ultimateimprovements.core.RecipeBatch;
 import com.ultimateimprovements.core.Keys;
 import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.core.Permissions;
@@ -232,7 +233,7 @@ public class SpaceRocketManager implements Listener {
         NamespacedKey key = Keys.recipe("space_rocket_recipe");
         // Remove if already registered
         if (plugin.getServer().getRecipe(key) != null) {
-            plugin.getServer().removeRecipe(key);
+            RecipeBatch.remove(key);
         }
         ShapedRecipe recipe = new ShapedRecipe(key, createRocket());
         recipe.shape("NFN", "IRI", "TCT");
@@ -242,7 +243,7 @@ public class SpaceRocketManager implements Listener {
         recipe.setIngredient('R', Material.REDSTONE_BLOCK);
         recipe.setIngredient('T', Material.TNT);
         recipe.setIngredient('C', Material.CLOCK);
-        plugin.getServer().addRecipe(recipe);
+        RecipeBatch.add(recipe);
         RecipeRegistry.registerRecipe(key);
     }
 
