@@ -77,13 +77,14 @@ timeout_sec = 30
 max_tool_iterations = 8
 
 # When the SAME tool call (name + arguments) is requested this many times, the
-# model is warned (the tool is not executed again). One more identical call
-# ends the request with repeated_tool_error. This prevents an agent that keeps
-# reading the same data.
+# tool still executes but its result is prefixed with repeated_tool_warning.
+# One more identical call ends the request with repeated_tool_error. This
+# prevents an agent that keeps reading the same data.
 # Default: 3
 repeated_tool_limit = 3
 
-# Warning returned to the model instead of executing a repeated tool call.
+# Warning prepended to the tool result when a repeated tool call reaches
+# repeated_tool_limit (the call still executes).
 # Placeholders: %tool% = tool name, %count% = identical calls so far,
 # %limit% = repeated_tool_limit.
 # Default: "Warning: you already called %tool% %count% times with the same arguments. Don't send more same calls with same args."

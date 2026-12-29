@@ -2076,12 +2076,6 @@ public final class AiService {
                         throw new AiException(formatRepeatedToolMessage(
                                 repeatedToolError, DEFAULT_REPEATED_TOOL_ERROR, name, count));
                     }
-                    if (count == repeatedToolLimit) {
-                        String warning = formatRepeatedToolMessage(
-                                repeatedToolWarning, DEFAULT_REPEATED_TOOL_WARNING, name, count);
-                        messages.add(toolMessage(id, capToolResult(warning)));
-                        continue;
-                    }
 
                     String result;
                     try {
@@ -2090,6 +2084,11 @@ public final class AiService {
                     } catch (Exception e) {
                         result = "Error while running " + name + ": "
                                 + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+                    }
+                    if (count == repeatedToolLimit) {
+                        String warning = formatRepeatedToolMessage(
+                                repeatedToolWarning, DEFAULT_REPEATED_TOOL_WARNING, name, count);
+                        result = warning + "\n" + result;
                     }
                     messages.add(toolMessage(id, capToolResult(result)));
                 }
