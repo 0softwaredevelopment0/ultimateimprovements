@@ -119,6 +119,10 @@ public class AuthDialogHandler implements Listener {
                         "<red>❌ Old and new password are required.</red>")));
                 return;
             }
+            if (rejectOversizedPassword(player, oldPassword)
+                    || rejectOversizedPassword(player, newPassword)) {
+                return;
+            }
             AuthAuthenticator authenticator = AuthAuthenticator.getInstance();
             if (authenticator != null) {
                 authenticator.handleSelfChangePassword(player, oldPassword, newPassword);
@@ -145,8 +149,11 @@ public class AuthDialogHandler implements Listener {
             }
             DialogResponseView response = event.getDialogResponseView();
             if (response == null) return;
-            requestAdminPasswordChange(player, response.getText(AuthDialogs.KEY_TARGET),
-                    response.getText(AuthDialogs.KEY_NEW));
+            String newPassword = response.getText(AuthDialogs.KEY_NEW);
+            if (rejectOversizedPassword(player, newPassword)) {
+                return;
+            }
+            requestAdminPasswordChange(player, response.getText(AuthDialogs.KEY_TARGET), newPassword);
             return;
         }
         if (AuthDialogs.matches(identifier, AuthDialogs.CHGPASS_CONFIRM)) {
@@ -206,6 +213,12 @@ public class AuthDialogHandler implements Listener {
 
         String password = response.getText("password");
         if (password == null || password.isEmpty()) {
+            showErrorAndReopen(player);
+            return;
+        }
+        // The dialog field limit is client-side only — a crafted response packet
+        // can exceed max_length, so enforce it here for login and registration too.
+        if (rejectOversizedPassword(player, password)) {
             showErrorAndReopen(player);
             return;
         }
@@ -325,6 +338,25 @@ public class AuthDialogHandler implements Listener {
         }
         ConsoleLogger.warn("[AuthDialog] Could not get Player from event connection");
         return null;
+    }
+
+    /**
+     * Rejects a password that exceeds the configured maximum length. The
+     * {@code max_length} field limit in the dialogs is enforced by the client
+     * only, so a crafted custom-click packet can bypass it; every dialog
+     * password is validated here on the server. The warning is sent with the
+     * configured UI prefix.
+     */
+    private static boolean rejectOversizedPassword(Player player, String password) {
+        if (password == null) return false;
+        int max = AuthConfig.getMaxPasswordLength();
+        if (password.length() <= max) return false;
+        String message = MessagesManager.getString(
+                "auth.messages.password_too_long",
+                "<red>❌ Password must not exceed </red><yellow>%max%</yellow><red> characters!</red>")
+                .replace("%max%", String.valueOf(max));
+        player.sendMessage(MessageUtil.parse(MessageUtil.PREFIX + message));
+        return true;
     }
 
     /**
