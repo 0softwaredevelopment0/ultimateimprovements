@@ -3,6 +3,18 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.64.0-alpha.9] - 2026-12-29
+
+### Fixed — AI repeated tool call warning missed equivalent arguments
+
+- Repeated tool calls are now detected by canonicalized arguments: object
+  member order, numeric formatting (`50` vs `50.0`) and explicit `null`
+  members no longer make the same call look like a new one. Previously the
+  model could repeat the same call three times without receiving the warning
+  or being stopped when the JSON arguments came back in a different order.
+- The built-in default `repeated_tool_warning` text now matches the bundled
+  `UI-AI.toml` default and states that the response will be terminated.
+
 ## [1.64.0-alpha.8] - 2026-12-29
 
 ### Changed — AI repeated tool calls warn before stopping
