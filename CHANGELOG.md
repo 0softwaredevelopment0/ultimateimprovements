@@ -3,6 +3,19 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.64.0-alpha.8] - 2026-12-29
+
+### Changed — AI repeated tool calls warn before stopping
+
+- When the AI sends the same tool call (name and arguments) `repeated_tool_limit`
+  times (default 3), the call still executes and its result is prefixed with a
+  warning telling the model not to send more identical calls with the same
+  arguments.
+- One more identical call after the warning terminates the request with an
+  error. Both the warning and the error text are configurable in
+  `UI-AI.toml` (`repeated_tool_warning` / `repeated_tool_error`) with `%tool%`,
+  `%count%` and `%limit%` placeholders.
+
 ## [1.64.0-alpha.7] - 2026-12-29
 
 ### Changed — AI repeated tool calls warn before stopping
