@@ -87,8 +87,8 @@ repeated_tool_limit = 3
 # repeated_tool_limit (the call still executes).
 # Placeholders: %tool% = tool name, %count% = identical calls so far,
 # %limit% = repeated_tool_limit.
-# Default: "Warning: you already called %tool% %count% times with the same arguments. Don't send more same calls with same args."
-repeated_tool_warning = "Warning: you already called %tool% %count% times with the same arguments. Don't send more same calls with same args."
+# Default: "Warning: you already called %tool% %count% times with the same arguments. Don't send more same calls with same args, otherwise response will be terminated."
+repeated_tool_warning = "Warning: you already called %tool% %count% times with the same arguments. Don't send more same calls with same args, otherwise response will be terminated."
 
 # Error shown when the same tool call is sent again after the warning and the
 # request is terminated.
