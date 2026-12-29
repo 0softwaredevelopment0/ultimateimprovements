@@ -76,10 +76,25 @@ timeout_sec = 30
 # Default: 8
 max_tool_iterations = 8
 
-# Stop the loop when the SAME tool call (name + arguments) is requested this
-# many times. This prevents an agent that keeps reading the same data.
+# When the SAME tool call (name + arguments) is requested this many times, the
+# model is warned (the tool is not executed again). One more identical call
+# ends the request with repeated_tool_error. This prevents an agent that keeps
+# reading the same data.
 # Default: 3
 repeated_tool_limit = 3
+
+# Warning returned to the model instead of executing a repeated tool call.
+# Placeholders: %tool% = tool name, %count% = identical calls so far,
+# %limit% = repeated_tool_limit.
+# Default: "Warning: you already called %tool% %count% times with the same arguments. Don't send more same calls with same args."
+repeated_tool_warning = "Warning: you already called %tool% %count% times with the same arguments. Don't send more same calls with same args."
+
+# Error shown when the same tool call is sent again after the warning and the
+# request is terminated.
+# Placeholders: %tool% = tool name, %count% = identical calls so far,
+# %limit% = repeated_tool_limit.
+# Default: "AI stopped: the same tool call was requested %count% times (%tool%). Reason: possible tool loop."
+repeated_tool_error = "AI stopped: the same tool call was requested %count% times (%tool%). Reason: possible tool loop."
 
 # How many times an API request is retried when the model returns an empty
 # answer (no text and no tool calls). The first call plus these retries are
