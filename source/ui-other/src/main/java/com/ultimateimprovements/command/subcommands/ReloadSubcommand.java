@@ -70,12 +70,13 @@ public final class ReloadSubcommand {
 
     private static boolean reloadAll(CommandSender sender) {
         if (reloadInProgress) {
-            sender.sendMessage(MessageUtil.parse("<yellow>Reload already in progress, please wait..."));
+            sender.sendMessage(MessageUtil.prefixed("reload.in_progress",
+                    "<yellow>Reload already in progress, please wait..."));
             return true;
         }
         reloadInProgress = true;
 
-        sender.sendMessage(MessageUtil.parse(
+        sender.sendMessage(MessageUtil.prefixed("reload.reloading_all",
                 "<yellow>Reloading the whole UltimateImprovements family (async data save, tick-sliced apply)..."));
         Main plugin = Main.getInstance();
         long start = System.currentTimeMillis();
@@ -100,7 +101,7 @@ public final class ReloadSubcommand {
                                     () -> reloadInProgress = false);
                         } catch (Throwable t) {
                             reloadInProgress = false;
-                            sender.sendMessage(MessageUtil.parse(
+                            sender.sendMessage(MessageUtil.prefixed("reload.error_failed_start",
                                     "<dark_red>❌ <red>Error: <gray>Reload failed to start! Check console."));
                             ConsoleLogger.error("[ULTIMATEIMPROVEMENTS] Reload failed to start: " + t.getMessage());
                             t.printStackTrace();
@@ -118,27 +119,30 @@ public final class ReloadSubcommand {
 
     private static boolean reloadOne(CommandSender sender, String rawName) {
         if (reloadInProgress) {
-            sender.sendMessage(MessageUtil.parse("<yellow>Reload already in progress, please wait..."));
+            sender.sendMessage(MessageUtil.prefixed("reload.in_progress",
+                    "<yellow>Reload already in progress, please wait..."));
             return true;
         }
 
         final Plugin targetPlugin = findFamilyPlugin(rawName);
         if (targetPlugin == null) {
-            sender.sendMessage(MessageUtil.parse(
-                    "<red>❌ <gray>Unknown addon: </gray><yellow>" + rawName
-                            + "</yellow><gray>. Available: </gray><white>all, " + String.join(", ", familyNames())
-                            + "</white>"));
+            sender.sendMessage(MessageUtil.prefixed("reload.unknown_addon",
+                    "<red>❌ <gray>Unknown addon: </gray><yellow>%addon%</yellow><gray>. Available: </gray>"
+                            + "<white>all, %available%</white>",
+                    "%addon%", rawName,
+                    "%available%", String.join(", ", familyNames())));
             return true;
         }
 
         if (targetPlugin.getName().equals("UI-Core")) {
             Main plugin = Main.getInstance();
             if (reloadInProgress) {
-                sender.sendMessage(MessageUtil.parse("<yellow>Reload already in progress, please wait..."));
+                sender.sendMessage(MessageUtil.prefixed("reload.in_progress",
+                        "<yellow>Reload already in progress, please wait..."));
                 return true;
             }
             reloadInProgress = true;
-            sender.sendMessage(MessageUtil.parse(
+            sender.sendMessage(MessageUtil.prefixed("reload.reloading_core",
                     "<yellow>Reloading </yellow><white>UI-Core</white><yellow> (core only, addons untouched)..."));
             long start = System.currentTimeMillis();
             new BukkitRunnable() {
@@ -160,7 +164,7 @@ public final class ReloadSubcommand {
                                         () -> reloadInProgress = false);
                             } catch (Throwable t) {
                                 reloadInProgress = false;
-                                sender.sendMessage(MessageUtil.parse(
+                                sender.sendMessage(MessageUtil.prefixed("reload.error_core_failed_start",
                                         "<dark_red>❌ <red>Error: <gray>Core reload failed to start! Check console."));
                                 ConsoleLogger.error("[ULTIMATEIMPROVEMENTS] Core reload failed to start: " + t.getMessage());
                                 t.printStackTrace();
@@ -173,15 +177,17 @@ public final class ReloadSubcommand {
         }
 
         if (!targetPlugin.isEnabled()) {
-            sender.sendMessage(MessageUtil.parse(
-                    "<red>❌ <gray>Plugin </gray><yellow>" + targetPlugin.getName()
-                            + "</yellow><gray> is currently disabled.</gray>"));
+            sender.sendMessage(MessageUtil.prefixed("reload.addon_disabled",
+                    "<red>❌ <gray>Plugin </gray><yellow>%plugin%</yellow><gray> is currently disabled.</gray>",
+                    "%plugin%", targetPlugin.getName()));
             return true;
         }
 
         reloadInProgress = true;
         String name = targetPlugin.getName();
-        sender.sendMessage(MessageUtil.parse("<yellow>Reloading </yellow><white>" + name + "</white><yellow>..."));
+        sender.sendMessage(MessageUtil.prefixed("reload.reloading_addon",
+                "<yellow>Reloading </yellow><white>%plugin%</white><yellow>...",
+                "%plugin%", name));
         Main plugin = Main.getInstance();
 
         new BukkitRunnable() {
@@ -197,17 +203,20 @@ public final class ReloadSubcommand {
                     Plugin fresh = com.ultimateimprovements.core.HotReloadEngine.hotReload(targetPlugin, name);
 
                     long time = System.currentTimeMillis() - start;
-                    sender.sendMessage(MessageUtil.parse(
-                            "<dark_green>✔ <green>Success: <gray>Reloaded </gray><yellow>" + name
-                                    + "</yellow><gray> (v" + fresh.getPluginMeta().getVersion()
-                                    + ") in <yellow>" + time + "ms"));
+                    sender.sendMessage(MessageUtil.prefixed("reload.addon_reloaded",
+                            "<dark_green>✔ <green>Success: <gray>Reloaded </gray><yellow>%plugin%</yellow>"
+                                    + "<gray> (v%version%) in </gray><yellow>%time%ms</yellow>",
+                            "%plugin%", name,
+                            "%version%", fresh.getPluginMeta().getVersion(),
+                            "%time%", String.valueOf(time)));
                     ConsoleLogger.info("[ULTIMATEIMPROVEMENTS] [" + name + "] Hot-reloaded in " + time + "ms");
                 } catch (Exception e) {
-                    sender.sendMessage(MessageUtil.parse(
-                            "<dark_red>❌ <red>Error: <gray>Reload of " + name + " failed! Check console."));
+                    sender.sendMessage(MessageUtil.prefixed("reload.error_addon_failed",
+                            "<dark_red>❌ <red>Error: <gray>Reload of %plugin% failed! Check console.",
+                            "%plugin%", name));
                     ConsoleLogger.error("[ULTIMATEIMPROVEMENTS] [" + name + "] Reload failed: " + e.getMessage());
                     e.printStackTrace();
-                    sender.sendMessage(MessageUtil.parse(
+                    sender.sendMessage(MessageUtil.prefixed("reload.addon_unloaded_hint",
                             "<yellow>⚠ <gray>The addon may be unloaded now — use </gray><white>/ui reload all</white>"
                                     + "<gray> or restart the server.</gray>"));
                 } finally {

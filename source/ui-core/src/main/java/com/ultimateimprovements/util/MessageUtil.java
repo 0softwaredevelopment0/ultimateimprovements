@@ -1,5 +1,6 @@
 package com.ultimateimprovements.util;
 
+import com.ultimateimprovements.config.MessagesManager;
 import com.ultimateimprovements.core.Main;
 
 import net.kyori.adventure.text.Component;
@@ -171,6 +172,31 @@ public class MessageUtil {
      */
     public static Component parse(String miniMessage) {
         return parse(miniMessage, null);
+    }
+
+    /**
+     * Resolves a message from the config ({@code messages.<path>}) and applies
+     * the given literal {@code "%placeholder%", value} pairs. Returns the raw
+     * MiniMessage string WITHOUT the UI prefix.
+     *
+     * @param path         message path without the {@code messages.} section
+     * @param def          fallback when the key is missing
+     * @param replacements alternating placeholder / replacement values
+     */
+    public static String resolved(String path, String def, String... replacements) {
+        String text = MessagesManager.getString(path, def);
+        for (int i = 0; i + 1 < replacements.length; i += 2) {
+            text = text.replace(replacements[i], replacements[i + 1]);
+        }
+        return text;
+    }
+
+    /**
+     * Same as {@link #resolved(String, String, String...)} but prepends the
+     * configured UI {@link #PREFIX} and parses the result as MiniMessage.
+     */
+    public static Component prefixed(String path, String def, String... replacements) {
+        return parse(PREFIX + resolved(path, def, replacements));
     }
 
     public static List<Component> parse(List<String> miniMessages) {

@@ -3,6 +3,15 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.64.0-alpha.3] - 2026-12-29
+
+### Changed — `/ui reload` messages are configurable and prefixed
+
+- All `/ui reload` chat messages (full family, per-addon, core-only, progress,
+  success and error lines) now come from `messages.reload.*` /
+  `messages_ru.reload.*` in `configs/UI-Core.toml` instead of being hard-coded.
+- Every `/ui reload` message is rendered with the configured UI prefix.
+
 ## [1.64.0-alpha.2] - 2026-12-29
 
 ### Fixed — `/ui reload` no longer freezes the main thread (and no longer stalls with players online)
