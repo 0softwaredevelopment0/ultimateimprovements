@@ -1,5 +1,6 @@
 package com.ultimateimprovements.hook;
 
+import com.ultimateimprovements.core.Main;
 import com.ultimateimprovements.util.PlaceholderResolver;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
@@ -37,9 +38,32 @@ public class UIPlaceholderExpansion extends PlaceholderExpansion {
         return "UltimateImprovements";
     }
 
+    /**
+     * Returns the UI-Core version by default. A server owner can override it
+     * in {@code UI-Core.toml} via {@code placeholderapi.override_version} +
+     * {@code placeholderapi.version}; the override is disabled by default.
+     */
     @Override
     public @NotNull String getVersion() {
-        return "1.0.0";
+        Main plugin = Main.getInstance();
+        if (plugin != null) {
+            try {
+                var cfg = plugin.getConfig();
+                if (cfg.getBoolean("placeholderapi.override_version", false)) {
+                    String custom = cfg.getString("placeholderapi.version", "");
+                    if (custom != null && !custom.isBlank()) return custom.trim();
+                }
+            } catch (Throwable ignored) {
+                // Fall through to the plugin version if the config is unavailable.
+            }
+            try {
+                String version = plugin.getPluginMeta().getVersion();
+                if (version != null && !version.isBlank()) return version;
+            } catch (Throwable ignored) {
+                // Fall through to the generic fallback.
+            }
+        }
+        return "unknown";
     }
 
     @Override

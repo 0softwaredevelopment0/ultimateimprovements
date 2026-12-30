@@ -52,6 +52,18 @@ slow_threshold_ms = 10000
 # Default: true
 enabled = true
 
+# PlaceholderAPI expansion metadata. By default the expansion reports the
+# UI-Core plugin version. The override below lets a server owner report a
+# custom string instead; it is disabled by default.
+[placeholderapi]
+# Use placeholderapi.version instead of the UI-Core version.
+# Default: false
+override_version = false
+# Custom expansion version (used only when override_version = true;
+# empty falls back to the UI-Core version).
+# Default: ""
+version = ""
+
 # Diagnostic console logging. Everything here is OFF by default: the messages
 # are useful while debugging structures/energy rebuilds, but they repeat on
 # every world load and on every delayed rebuild pass, so they spam the startup

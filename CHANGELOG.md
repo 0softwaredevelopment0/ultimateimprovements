@@ -3,6 +3,16 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.68.0-alpha.1] - 2026-12-30
+
+### Added — Configurable PlaceholderAPI expansion version
+
+- The `ultimateimprovements` PlaceholderAPI expansion now reports the
+  UI-Core plugin version instead of the hardcoded `1.0.0`.
+- Added the `[placeholderapi]` section in `configs/UI-Core.toml`:
+  `override_version` (disabled by default) and `version` allow overriding the
+  reported expansion version; an empty value falls back to the UI-Core version.
+
 ## [1.66.0-alpha.1] - 2026-12-30
 
 ### Added — HEX and RGB background colour input for holograms
