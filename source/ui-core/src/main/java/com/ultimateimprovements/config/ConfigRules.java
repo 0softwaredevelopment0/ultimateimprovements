@@ -119,6 +119,9 @@ final class ConfigRules {
                     "Порог предупреждения о медленной загрузке/выгрузке аддона или модуля, мс (по умолчанию 10000)"),
             bool("bstats.enabled"),
 
+            bool("placeholderapi.override_version"),
+            string("placeholderapi.version", false, 32),
+
             bool("debug.startup_scans"),
 
             // AI assistant (UI-AI.toml)
