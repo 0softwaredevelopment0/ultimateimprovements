@@ -41,10 +41,7 @@ public class UIChat extends JavaPlugin {
 
         // Single config lives in UI-Core (Main.getInstance().getConfig());
         // UI-Chat does not ship its own config.yml.
-        ConsoleLogger.info("");
-        ConsoleLogger.info("===========================================");
-        ConsoleLogger.info("  UI-Chat v" + getPluginMeta().getVersion());
-        ConsoleLogger.info("===========================================");
+        ConsoleLogger.info("Performing startup sequence of addon UI-Chat v" + getPluginMeta().getVersion());
 
         Main main = Main.getInstance();
         if (main == null) {

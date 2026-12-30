@@ -63,11 +63,7 @@ public class UIMBS extends JavaPlugin {
             return;
         }
 
-        ConsoleLogger.info("");
-        ConsoleLogger.info("===========================================");
-        ConsoleLogger.info("  UI-MBS v" + getPluginMeta().getVersion());
-        ConsoleLogger.info("  Multi-Block Structures");
-        ConsoleLogger.info("===========================================");
+        ConsoleLogger.info("Performing startup sequence of addon UI-MBS v" + getPluginMeta().getVersion());
 
         // Load NBT structure templates from this plugin's resources (once per session;
         // a soft /ui reload reuses the already-loaded static template map).
