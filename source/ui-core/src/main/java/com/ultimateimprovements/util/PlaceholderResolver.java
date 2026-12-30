@@ -177,7 +177,7 @@ public class PlaceholderResolver {
 
     /** The registry name the PAPI Expansion hooks into. */
     public static String getPapiIdentifier() {
-        return "ui";
+        return "ultimateimprovements";
     }
 
     // ════════════════════════════════════════════

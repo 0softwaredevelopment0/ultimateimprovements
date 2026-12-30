@@ -71,7 +71,7 @@ public class PluginStartup {
         com.ultimateimprovements.metrics.MetricsService.start(plugin);
         initModuleSystem();
         initOpState();
-        ConsoleLogger.success("[Startup] UltimateImprovements core startup complete");
+        ConsoleLogger.success("[Startup] UltimateImprovements core startup sequence complete");
     }
 
     private void initInfrastructure() {

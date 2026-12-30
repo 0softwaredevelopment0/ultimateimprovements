@@ -37,28 +37,9 @@ public class VersionCheckModule extends PluginModule {
 
     @Override
     protected void onInit(JavaPlugin plugin) throws Exception {
-        String pluginVersion = plugin.getPluginMeta().getVersion();
-        String apiVersion = plugin.getPluginMeta().getAPIVersion();
         String serverVersion = Bukkit.getVersion();
         String bukkitVersion = Bukkit.getBukkitVersion();
         String serverName = Bukkit.getServer().getName();
-
-        // =========================
-        // PRINT VERSION INFORMATION
-        // =========================
-        ConsoleLogger.info("");
-        ConsoleLogger.info("╔═══════════════════════════════════════╗");
-        ConsoleLogger.info("║         Version Information           ║");
-        ConsoleLogger.info("╠═══════════════════════════════════════╣");
-        ConsoleLogger.info("║ Plugin ver: " + padRight(pluginVersion, 35) + "║");
-        if (apiVersion != null) {
-            ConsoleLogger.info("║ API ver:    " + padRight(apiVersion, 35) + "║");
-        }
-        ConsoleLogger.info("║ Server:     " + padRight(serverVersion, 35) + "║");
-        ConsoleLogger.info("║ Bukkit:     " + padRight(bukkitVersion, 35) + "║");
-        ConsoleLogger.info("║ ServerName: " + padRight(serverName, 35) + "║");
-        ConsoleLogger.info("╚═══════════════════════════════════════╝");
-        ConsoleLogger.info("");
 
         // =========================
         // CHECK THE SERVER API VERSION (minimum required, default 26.3)
@@ -120,7 +101,7 @@ public class VersionCheckModule extends PluginModule {
         // Unsupported API version
         ConsoleLogger.warn("");
         ConsoleLogger.warn(BANNER_BORDER);
-        ConsoleLogger.warn(bannerLine("UNSUPPORTED API VERSION"));
+        ConsoleLogger.warn(bannerLine("Unsupported API version detected!"));
         ConsoleLogger.warn(BANNER_BORDER);
         ConsoleLogger.warn(bannerLine("Detected:        " + serverApi + " (" + serverName + ")"));
         ConsoleLogger.warn(bannerLine("Required:        " + minVersion + " or newer"));
