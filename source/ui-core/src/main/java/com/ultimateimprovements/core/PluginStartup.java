@@ -57,15 +57,15 @@ public class PluginStartup {
         }
         startupPerformed = true;
 
+        ConsoleLogger.init();
+
         ConsoleLogger.info("Performing UltimateImprovements core startup sequence...");
         ConsoleLogger.info("Core version: v" + plugin.getPluginMeta().getVersion());
         ConsoleLogger.info("Server: " + plugin.getServer().getName() + " " + plugin.getServer().getVersion());
         ConsoleLogger.info("Primary directory: plugins/" + UltimateDirs.DIR_NAME);
         ConsoleLogger.info("Please wait until plugin core complete startup sequence");
 
-        ConsoleLogger.init();
         com.ultimateimprovements.util.AuthCommandLogFilter.register();
-
         checkJavaVersion();
         initInfrastructure();
         com.ultimateimprovements.metrics.MetricsService.start(plugin);
