@@ -9,9 +9,9 @@
           "name": "minecraft:crafter",
           "weight": 1,
           "quality": 1,
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_lore",
+              "type": "minecraft:set_lore",
               "lore": [
                 {
                   "text": "Used to craft custom items",
@@ -27,7 +27,7 @@
               "mode": "append"
             },
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "text": "Item crafter",
                 "type": "text",

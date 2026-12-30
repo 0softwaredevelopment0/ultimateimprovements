@@ -9,15 +9,13 @@
           "name": "minecraft:ancient_debris",
           "weight": 1,
           "quality": 1,
-          "conditions": [
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.99
+          },
+          "modifier": [
             {
-              "type": "minecraft:random_chance",
-              "chance": 0.99
-            }
-          ],
-          "functions": [
-            {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "entity": "this",
               "name": {
                 "text": "Enchanted ancient debris",
@@ -30,27 +28,8 @@
               "target": "item_name"
             },
             {
-              "function": "minecraft:enchant_randomly",
-              "only_compatible": false,
-              "conditions": []
-            }
-          ]
-        }
-      ],
-      "functions": []
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:diamond",
-          "weight": 1,
-          "quality": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 3
+              "type": "minecraft:enchant_randomly",
+              "only_compatible": false
             }
           ]
         }
@@ -64,18 +43,10 @@
           "name": "minecraft:diamond",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 2
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 3
+          }
         }
       ]
     },
@@ -87,18 +58,33 @@
           "name": "minecraft:diamond",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.2
-            }
-          ],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 2
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          },
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 2
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 1,
+          "quality": 1,
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.2
+          },
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 2
+          }
         }
       ]
     },
@@ -110,18 +96,14 @@
           "name": "minecraft:chorus_fruit",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.9
-            }
-          ],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 3
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.9
+          },
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 3
+          }
         }
       ]
     },
@@ -133,18 +115,14 @@
           "name": "minecraft:chorus_fruit",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 3
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          },
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 3
+          }
         }
       ]
     },
@@ -156,18 +134,14 @@
           "name": "minecraft:chorus_fruit",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.2
-            }
-          ],
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 3
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.2
+          },
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 3
+          }
         }
       ]
     },
@@ -179,13 +153,10 @@
           "name": "minecraft:golden_apple",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.8
-            }
-          ],
-          "functions": []
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.8
+          }
         }
       ]
     },
@@ -197,12 +168,10 @@
           "name": "minecraft:golden_apple",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -214,12 +183,10 @@
           "name": "minecraft:golden_apple",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.2
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.2
+          }
         }
       ]
     },
@@ -231,12 +198,10 @@
           "name": "minecraft:enchanted_golden_apple",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.1
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.1
+          }
         }
       ]
     },
@@ -248,12 +213,10 @@
           "name": "minecraft:diamond_axe",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -265,12 +228,10 @@
           "name": "minecraft:diamond_pickaxe",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -282,12 +243,10 @@
           "name": "minecraft:diamond_sword",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -299,12 +258,10 @@
           "name": "minecraft:diamond_spear",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -316,12 +273,10 @@
           "name": "minecraft:totem_of_undying",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.2
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.2
+          }
         }
       ]
     },
@@ -333,12 +288,10 @@
           "name": "minecraft:spire_armor_trim_smithing_template",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -350,13 +303,10 @@
           "name": "minecraft:spire_armor_trim_smithing_template",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.2
-            }
-          ],
-          "functions": []
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.2
+          }
         }
       ]
     },
@@ -368,12 +318,10 @@
           "name": "minecraft:dune_armor_trim_smithing_template",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -385,12 +333,10 @@
           "name": "minecraft:dune_armor_trim_smithing_template",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.2
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.2
+          }
         }
       ]
     },
@@ -402,12 +348,10 @@
           "name": "minecraft:end_crystal",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     }

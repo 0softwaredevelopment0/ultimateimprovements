@@ -32,6 +32,17 @@ commands_enabled = false
 # Default: 5
 read_timeout_sec = 5
 
+# Slow reload/module warnings. A /ui reload addon step (enable/disable) or a
+# module init/disable step that takes at least the threshold logs a "Slow ..."
+# warning to console. Optional per-addon or per-module overrides can be added
+# in a [reload.thresholds_ms] table keyed by the addon/module name as logged
+# (for example: [reload.thresholds_ms] with UI-Auth = 5000 or Crafting = 3000).
+# Unlisted parts use slow_threshold_ms.
+[reload]
+# Default warning threshold in milliseconds for every addon and module.
+# Default: 10000 (10 seconds)
+slow_threshold_ms = 10000
+
 # Anonymous usage statistics sent to bStats
 # (https://bstats.org/plugin/bukkit/UltimateImprovements). Only aggregate server
 # data is collected (software, Minecraft/Java version, plugin version, ...).
@@ -1571,3 +1582,49 @@ set_same = "<yellow>⚠</yellow> <white>The language is already</white> <yellow>
 set_success = "<green>✔</green> <white>Language changed: </white><gray>%previous% → </gray><yellow>%current%</yellow>"
 reload_hint = "<yellow>⚠</yellow> <gray>Some components pick the language up only after a server restart or <white>/ui reload</white>.</gray>"
 usage = "<red>❌ Usage:</red>\n<white>/ui language status</white> <gray>— show the current language</gray>\n<white>/ui language set <lang></white> <gray>— change the language</gray>"
+
+# /ui reload messages (messages_ru).
+# Placeholders: %plugin%, %version%, %time%, %addon%, %available%, %reloaded%, %total%, %failed%, %save%
+[messages_ru.reload]
+in_progress = "<yellow>Перезагрузка уже выполняется, подождите..."
+reloading_all = "<yellow>Перезагрузка всего семейства UltimateImprovements (асинхронное сохранение данных, применение по тикам)..."
+reloading_core = "<yellow>Перезагрузка </yellow><white>UI-Core</white><yellow> (только ядро, дополнения не затрагиваются)..."
+reloading_addon = "<yellow>Перезагрузка </yellow><white>%plugin%</white><yellow>..."
+addon_reloaded = "<dark_green>✔ <green>Успешно: <gray>Перезагружен </gray><yellow>%plugin%</yellow><gray> (v%version%) за </gray><yellow>%time%ms</yellow>"
+addon_disabled = "<red>❌ <gray>Плагин </gray><yellow>%plugin%</yellow><gray> сейчас отключён.</gray>"
+unknown_addon = "<red>❌ <gray>Неизвестное дополнение: </gray><yellow>%addon%</yellow><gray>. Доступные: </gray><white>all, %available%</white>"
+error_failed_start = "<dark_red>❌ <red>Ошибка: <gray>Не удалось начать перезагрузку! Смотрите консоль."
+error_core_failed_start = "<dark_red>❌ <red>Ошибка: <gray>Не удалось начать перезагрузку ядра! Смотрите консоль."
+error_addon_failed = "<dark_red>❌ <red>Ошибка: <gray>Перезагрузка %plugin% не удалась! Смотрите консоль."
+addon_unloaded_hint = "<yellow>⚠ <gray>Дополнение могло быть выгружено — используйте </gray><white>/ui reload all</white><gray> или перезапустите сервер.</gray>"
+complete = "<dark_green>✔ <green>Успешно: <gray>Перезагрузка завершена."
+summary = "<dark_green>✔ <green>Успешно: <gray>Дополнений перезагружено: <yellow>%reloaded%/%total%</yellow>%failed%<gray>, </gray><yellow>%time%ms</yellow>%save%"
+failed_part = "<gray>, ошибок: </gray><red>%failed% (см. консоль)</red>"
+save_part = " <gray>(асинхронное сохранение %save%ms)</gray>"
+core_reloaded = "<dark_green>✔ <green>Успешно: <gray>UI-Core перезагружен (дополнения не затрагивались)."
+core_time = "<dark_green>✔ <green>Успешно: <gray>Время перезагрузки: <yellow>%time%ms</yellow>%save%"
+error_failed = "<dark_red>❌ <red>Ошибка: <gray>Перезагрузка не удалась! Смотрите консоль."
+partial_state = "<yellow>⚠ <gray>Некоторые системы могут быть в частичном состоянии — рекомендуется перезапуск сервера."
+
+# /ui reload messages (messages; default).
+# Placeholders: %plugin%, %version%, %time%, %addon%, %available%, %reloaded%, %total%, %failed%, %save%
+[messages.reload]
+in_progress = "<yellow>Reload already in progress, please wait..."
+reloading_all = "<yellow>Reloading the whole UltimateImprovements family (async data save, tick-sliced apply)..."
+reloading_core = "<yellow>Reloading </yellow><white>UI-Core</white><yellow> (core only, addons untouched)..."
+reloading_addon = "<yellow>Reloading </yellow><white>%plugin%</white><yellow>..."
+addon_reloaded = "<dark_green>✔ <green>Success: <gray>Reloaded </gray><yellow>%plugin%</yellow><gray> (v%version%) in </gray><yellow>%time%ms</yellow>"
+addon_disabled = "<red>❌ <gray>Plugin </gray><yellow>%plugin%</yellow><gray> is currently disabled.</gray>"
+unknown_addon = "<red>❌ <gray>Unknown addon: </gray><yellow>%addon%</yellow><gray>. Available: </gray><white>all, %available%</white>"
+error_failed_start = "<dark_red>❌ <red>Error: <gray>Reload failed to start! Check console."
+error_core_failed_start = "<dark_red>❌ <red>Error: <gray>Core reload failed to start! Check console."
+error_addon_failed = "<dark_red>❌ <red>Error: <gray>Reload of %plugin% failed! Check console."
+addon_unloaded_hint = "<yellow>⚠ <gray>The addon may be unloaded now — use </gray><white>/ui reload all</white><gray> or restart the server.</gray>"
+complete = "<dark_green>✔ <green>Success: <gray>Reload complete."
+summary = "<dark_green>✔ <green>Success: <gray>Addons hot-reloaded: <yellow>%reloaded%/%total%</yellow>%failed%<gray>, </gray><yellow>%time%ms</yellow>%save%"
+failed_part = "<gray>, failed: </gray><red>%failed% (see console)</red>"
+save_part = " <gray>(async save %save%ms)</gray>"
+core_reloaded = "<dark_green>✔ <green>Success: <gray>UI-Core reloaded (addons untouched)."
+core_time = "<dark_green>✔ <green>Success: <gray>Reload time: <yellow>%time%ms</yellow>%save%"
+error_failed = "<dark_red>❌ <red>Error: <gray>Reload failed! Check console."
+partial_state = "<yellow>⚠ <gray>Some systems may be in a partial state — a server restart is recommended."

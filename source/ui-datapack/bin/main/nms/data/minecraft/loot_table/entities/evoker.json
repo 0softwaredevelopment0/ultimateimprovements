@@ -9,12 +9,10 @@
           "name": "minecraft:totem_of_undying",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.9
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.9
+          }
         }
       ]
     },
@@ -26,12 +24,10 @@
           "name": "minecraft:emerald_block",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.9
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.9
+          }
         }
       ]
     }

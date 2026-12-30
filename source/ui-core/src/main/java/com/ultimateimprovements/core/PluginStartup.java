@@ -51,7 +51,7 @@ public class PluginStartup {
 
     public void startupPlugin() {
         if (startupPerformed) {
-            ConsoleLogger.warn("[Startup] Already performed!");
+            ConsoleLogger.warn("[Startup] Sequence already performed!");
             try { new PluginShutdown(plugin).shutdownPlugin(); }
             catch (Exception e) { ConsoleLogger.warn("[Startup] Reset: " + e.getMessage()); }
         }
@@ -60,21 +60,18 @@ public class PluginStartup {
         ConsoleLogger.init();
         com.ultimateimprovements.util.AuthCommandLogFilter.register();
 
-        ConsoleLogger.info("");
-        ConsoleLogger.info("===========================================");
-        ConsoleLogger.info("  UltimateImprovements v" + plugin.getPluginMeta().getVersion());
-        ConsoleLogger.info("  Data: plugins/" + UltimateDirs.DIR_NAME);
-        ConsoleLogger.info("===========================================");
-        ConsoleLogger.info("");
+        ConsoleLogger.info("Performing UltimateImprovements core startup sequence...");
+        ConsoleLogger.info("Core version: v" + plugin.getPluginMeta().getVersion());
+        ConsoleLogger.info("Server: " + plugin.getServer().getName() + " " + plugin.getServer().getVersion());
+        ConsoleLogger.info("Primary directory: plugins/" + UltimateDirs.DIR_NAME);
+        ConsoleLogger.info("Please wait until plugin core complete startup sequence");
 
         checkJavaVersion();
         initInfrastructure();
         com.ultimateimprovements.metrics.MetricsService.start(plugin);
         initModuleSystem();
         initOpState();
-        printBanner();
-        ConsoleLogger.success("[PLUGIN] UI-Core enabled!");
-        ConsoleLogger.success("[PLUGIN] UltimateImprovements loaded successfully!");
+        ConsoleLogger.success("[Startup] UltimateImprovements core startup complete");
     }
 
     private void initInfrastructure() {
@@ -104,7 +101,7 @@ public class PluginStartup {
         }
 
         Keys.init(plugin);
-        ConsoleLogger.info("[Init] Infrastructure ready.");
+        ConsoleLogger.info("[Startup] Primary core systems startup sequence complete");
     }
 
     /**
@@ -120,13 +117,13 @@ public class PluginStartup {
             try {
                 var exp = new com.ultimateimprovements.hook.UIPlaceholderExpansion();
                 if (exp.register()) {
-                    ConsoleLogger.info("[PAPI] Expansion registered");
+                    ConsoleLogger.info("[Startup] PAPI plugin expansion registered");
                 } else {
                     registered.set(false);
                 }
             } catch (Throwable t) {
                 registered.set(false);
-                ConsoleLogger.warn("[PAPI] Failed: " + t.getMessage());
+                ConsoleLogger.warn("[Startup] PAPI plugin expansion registration failed: " + t.getMessage());
             }
         };
 
@@ -151,14 +148,14 @@ public class PluginStartup {
         mm.register(new VersionCheckModule());
         CoreModules.registerAll(mm);
         mm.initAll();
-        ConsoleLogger.info("[Init] Core modules ready.");
+        ConsoleLogger.info("[Startup] Primary core modules startup sequence complete");
 
         // /ui addon — part of the addon system (Core = main, rest = addons).
         try {
             com.ultimateimprovements.command.SubCommandRegistry.getInstance()
                     .register(new com.ultimateimprovements.command.subcommands.AddonSubcommand());
         } catch (Exception e) {
-            ConsoleLogger.warn("[Addons] Failed to register /ui addon: " + e.getMessage());
+            ConsoleLogger.warn("[Startup] Failed to register command /ui addon: " + e.getMessage());
         }
 
         // /ui language — global ru/en switch for all addon messages.
@@ -166,7 +163,7 @@ public class PluginStartup {
             com.ultimateimprovements.command.SubCommandRegistry.getInstance()
                     .register(new com.ultimateimprovements.command.subcommands.LangSubcommand());
         } catch (Exception e) {
-            ConsoleLogger.warn("[Lang] Failed to register /ui language: " + e.getMessage());
+            ConsoleLogger.warn("[Startup] Failed to register command /ui language: " + e.getMessage());
         }
 
         // /ui config — config management (regen with confirmation + permission gate).
@@ -174,7 +171,7 @@ public class PluginStartup {
             com.ultimateimprovements.command.SubCommandRegistry.getInstance()
                     .register(new com.ultimateimprovements.command.subcommands.ConfigSubcommand());
         } catch (Exception e) {
-            ConsoleLogger.warn("[Config] Failed to register /ui config: " + e.getMessage());
+            ConsoleLogger.warn("[Startup] Failed to register command /ui config: " + e.getMessage());
         }
 
         // Addon discovery: Core is the mandatory host, everything else is an
@@ -209,7 +206,7 @@ public class PluginStartup {
         } catch (Exception e) {
             // A broken file after salvage must not kill the startup — missing keys
             // fall back to the bundled fragment defaults.
-            ConsoleLogger.warn("[Config] Could not load configs: " + e.getMessage());
+            ConsoleLogger.warn("[Startup] Could not load configs: " + e.getMessage());
         }
     }
 
@@ -219,17 +216,8 @@ public class PluginStartup {
                     "com.ultimateimprovements.util.FileLogger");
         } catch (IllegalArgumentException e) {
             String msg = e.getMessage() != null ? e.getMessage() : "";
-            if (msg.contains("major version")) ConsoleLogger.warn("  Java version may be incompatible!");
+            if (msg.contains("major version")) ConsoleLogger.warn(" Java version may be incompatible!");
         } catch (ClassNotFoundException ignored) {}
-    }
-
-    private void printBanner() {
-        ConsoleLogger.info("");
-        ConsoleLogger.info("==================================================");
-        ConsoleLogger.info("  UI-Core v" + plugin.getPluginMeta().getVersion());
-        ConsoleLogger.info("  Server: " + plugin.getServer().getName() + " " + plugin.getServer().getVersion());
-        ConsoleLogger.info("==================================================");
-        ConsoleLogger.info("");
     }
 
     public static void resetStartupFlag() {

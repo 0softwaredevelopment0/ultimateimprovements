@@ -757,6 +757,16 @@ explosion_damage = 8192.0
 # Radius in blocks.
 # Default: 12
 explosion_damage_radius = 12
+# Integrity percent lost when a player tries to break a degraded ender chest;
+# the break is undone. Reaching 0% detonates the chest.
+# Default: 10.0
+break_integrity_penalty = 10.0
+# Radius of the portal particle sphere around a degraded ender chest.
+# Default: 1.2
+particle_sphere_radius = 1.2
+# Portal particles at 0% integrity (linear: 50% = half, 100% = none).
+# Default: 200
+particle_max_count = 200
 
 # ---- MESSAGES ----
 

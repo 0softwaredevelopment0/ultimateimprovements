@@ -19,7 +19,7 @@ public class PluginShutdown {
     }
 
     public void shutdownPlugin() {
-        ConsoleLogger.info("[Shutdown] UI-Core shutting down...");
+        ConsoleLogger.info("[Shutdown] UltimateImprovements core shutting down...");
 
         com.ultimateimprovements.metrics.MetricsService.shutdown();
 
@@ -39,11 +39,11 @@ public class PluginShutdown {
 
         // Persist any pending per-addon config edits (dirty TOML files).
         try { com.ultimateimprovements.config.AddonConfigManager.saveAll(); }
-        catch (Exception e) { ConsoleLogger.warn("[Config] Save on shutdown: " + e.getMessage()); }
+        catch (Exception e) { ConsoleLogger.warn("[Shutdown] Failed to save on shutdown: " + e.getMessage()); }
 
         // Close database
         try { DatabaseManager.close(); }
-        catch (Exception e) { ConsoleLogger.warn("[DB] Close: " + e.getMessage()); }
+        catch (Exception e) { ConsoleLogger.warn("[Shutdown] Failed to close DB: " + e.getMessage()); }
 
         // Reset the addon registry so a /ui reload re-discovers addons cleanly.
         AddonRegistry.clear();
@@ -51,6 +51,6 @@ public class PluginShutdown {
         CommandOutcomeTracker.clearListener();
 
         PluginStartup.resetStartupFlag();
-        ConsoleLogger.success("[PLUGIN] UI-Core disabled.");
+        ConsoleLogger.success("[UI] UltimateImprovements core shutdown complete");
     }
 }

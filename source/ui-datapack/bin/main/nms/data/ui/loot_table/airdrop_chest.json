@@ -9,12 +9,10 @@
           "name": "minecraft:oak_planks",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.95
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.95
+          }
         }
       ]
     },
@@ -26,13 +24,10 @@
           "name": "minecraft:oak_log",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.9
-            }
-          ],
-          "functions": []
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.9
+          }
         }
       ]
     },
@@ -44,13 +39,10 @@
           "name": "minecraft:cobblestone",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.8
-            }
-          ],
-          "functions": []
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.8
+          }
         }
       ]
     },
@@ -62,12 +54,10 @@
           "name": "minecraft:iron_nugget",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.75
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.75
+          }
         }
       ]
     },
@@ -79,12 +69,10 @@
           "name": "minecraft:raw_iron",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.7
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.7
+          }
         }
       ]
     },
@@ -96,13 +84,10 @@
           "name": "minecraft:iron_ingot",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.7
-            }
-          ],
-          "functions": []
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.7
+          }
         }
       ]
     },
@@ -114,12 +99,10 @@
           "name": "minecraft:gold_nugget",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.75
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.75
+          }
         }
       ]
     },
@@ -131,12 +114,10 @@
           "name": "minecraft:raw_gold",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.7
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.7
+          }
         }
       ]
     },
@@ -148,12 +129,10 @@
           "name": "minecraft:gold_ingot",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.7
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.7
+          }
         }
       ]
     },
@@ -165,12 +144,10 @@
           "name": "minecraft:coal",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.8
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.8
+          }
         }
       ]
     },
@@ -182,12 +159,10 @@
           "name": "minecraft:charcoal",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.75
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.75
+          }
         }
       ]
     },
@@ -199,12 +174,10 @@
           "name": "minecraft:emerald",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.6
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.6
+          }
         }
       ]
     },
@@ -216,12 +189,10 @@
           "name": "minecraft:lapis_lazuli",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.65
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.65
+          }
         }
       ]
     },
@@ -233,12 +204,10 @@
           "name": "minecraft:diamond",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.5
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.5
+          }
         }
       ]
     },
@@ -250,12 +219,10 @@
           "name": "minecraft:quartz",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.6
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.6
+          }
         }
       ]
     },
@@ -267,12 +234,10 @@
           "name": "minecraft:amethyst_shard",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.6
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.6
+          }
         }
       ]
     },
@@ -284,12 +249,10 @@
           "name": "minecraft:ancient_debris",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.01
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.01
+          }
         }
       ]
     },
@@ -301,12 +264,10 @@
           "name": "minecraft:blaze_rod",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.45
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.45
+          }
         }
       ]
     },
@@ -318,12 +279,10 @@
           "name": "minecraft:breeze_rod",
           "weight": 1,
           "quality": 1,
-          "conditions": [
-            {
-              "type": "minecraft:random_chance",
-              "chance": 0.4
-            }
-          ]
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.4
+          }
         }
       ]
     }

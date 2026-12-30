@@ -49,9 +49,21 @@ format = "<dark_gray>[<white>D<dark_gray>] <reset>%luckperms_prefix%<white>%play
 # Minimum value.
 # Default: true
 player_minimessage = true
+# Convert Markdown in player messages to MiniMessage formatting (bold, italic,
+# strikethrough, code, code blocks, headings, lists, quotes, links, tables).
+# Works independently of player_minimessage: when player_minimessage is false,
+# raw MiniMessage tags from players stay escaped, only Markdown formatting is
+# applied.
+# Default: true
+player_markdown = true
 # Message text (MiniMessage).
 # Default: true
 message_placeholders = true
+# Keep the rendered colours (MiniMessage tags) when a player's chat line is
+# written to the server console. Off = plain text, as before.
+# Private messages are logged separately as plain text.
+# Default: true
+console_colors = true
 # Permission node.
 # Default: ""
 bypass_permission = ""

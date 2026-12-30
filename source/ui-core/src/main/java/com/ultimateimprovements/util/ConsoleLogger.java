@@ -58,7 +58,7 @@ public final class ConsoleLogger {
     public static void debug(String message) {
         if (!initialized || !startupScanLogs) return;
         Bukkit.getConsoleSender().sendMessage(MM.deserialize(
-                MessageUtil.PREFIX + "<dark_gray>[debug]</dark_gray> <gray>" + escape(message) + "</gray>"));
+                MessageUtil.PREFIX + "<gray>" + escape(message) + "</gray>"));
     }
 
     /** <white>White</white> — informational messages (prefixed with {@link MessageUtil#PREFIX}) */

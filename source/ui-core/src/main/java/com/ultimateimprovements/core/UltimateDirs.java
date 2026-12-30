@@ -128,7 +128,7 @@ public final class UltimateDirs {
             if (!current.exists()) {
                 Files.move(legacy.toPath(), current.toPath());
                 com.ultimateimprovements.util.ConsoleLogger.info(
-                        "[Dirs] Renamed legacy folder " + LEGACY_DIR_NAME + " -> " + DIR_NAME);
+                        "[Migration] Renamed legacy folder " + LEGACY_DIR_NAME + " -> " + DIR_NAME);
                 return;
             }
 
@@ -136,15 +136,15 @@ public final class UltimateDirs {
             boolean currentEmpty = entries != null && entries.length == 0;
             if (currentEmpty && moveTree(legacy, current)) {
                 com.ultimateimprovements.util.ConsoleLogger.info(
-                        "[Dirs] Merged legacy folder " + LEGACY_DIR_NAME + " into " + DIR_NAME);
+                        "[Migration] Merged legacy folder " + LEGACY_DIR_NAME + " into " + DIR_NAME);
             } else if (!currentEmpty) {
                 com.ultimateimprovements.util.ConsoleLogger.warn(
-                        "[Dirs] Both " + LEGACY_DIR_NAME + " and " + DIR_NAME + " exist — the legacy "
+                        "[Migration] Both " + LEGACY_DIR_NAME + " and " + DIR_NAME + " exist — the legacy "
                                 + "folder is left untouched; move its files manually.");
             }
         } catch (Exception e) {
             com.ultimateimprovements.util.ConsoleLogger.warn(
-                    "[Dirs] Could not rename legacy folder " + LEGACY_DIR_NAME + ": " + e.getMessage());
+                    "[Migration] Could not rename legacy folder " + LEGACY_DIR_NAME + ": " + e.getMessage());
         }
     }
 
@@ -197,14 +197,14 @@ public final class UltimateDirs {
 
         if (moved) {
             com.ultimateimprovements.util.ConsoleLogger.info(
-                    "[Dirs] Migrated data from legacy plugin folders into " + base.getName());
+                    "[Migration] Migrated data from legacy plugin folders into " + base.getName());
         }
 
         // Remove the old folder if nothing valuable is left in it.
         if (oldCore.isDirectory()) {
             String[] left = oldCore.list();
             if (left != null && left.length == 0 && oldCore.delete()) {
-                com.ultimateimprovements.util.ConsoleLogger.info("[Dirs] Removed empty legacy folder UI-Core");
+                com.ultimateimprovements.util.ConsoleLogger.info("[Migration] Removed empty legacy folder UI-Core");
             }
         }
     }
@@ -231,7 +231,7 @@ public final class UltimateDirs {
             return true;
         } catch (Exception e) {
             com.ultimateimprovements.util.ConsoleLogger.warn(
-                    "[Dirs] Could not move " + from.getName() + ": " + e.getMessage());
+                    "[Migration] Could not move " + from.getName() + ": " + e.getMessage());
             return false;
         }
     }
@@ -258,7 +258,7 @@ public final class UltimateDirs {
             return true;
         } catch (Exception e) {
             com.ultimateimprovements.util.ConsoleLogger.warn(
-                    "[Dirs] Could not move logs: " + e.getMessage());
+                    "[Migration] Could not move logs: " + e.getMessage());
             return false;
         }
     }
