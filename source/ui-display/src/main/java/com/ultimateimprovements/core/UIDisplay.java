@@ -55,10 +55,7 @@ public class UIDisplay extends JavaPlugin {
     private void runStartup() {
         instance = this;
 
-        ConsoleLogger.info("");
-        ConsoleLogger.info("===========================================");
-        ConsoleLogger.info("  UI-Display v" + getPluginMeta().getVersion());
-        ConsoleLogger.info("===========================================");
+        ConsoleLogger.info("Performing startup sequence of addon UI-Display v" + getPluginMeta().getVersion());
 
         ModuleManager mm = ModuleManager.getInstance();
         if (mm == null) {

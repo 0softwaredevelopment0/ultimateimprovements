@@ -74,10 +74,7 @@ public class UIOther extends JavaPlugin {
 
         // Single config lives in UI-Core (Main.getInstance().getConfig());
         // UI-Other does not ship its own config.yml.
-        ConsoleLogger.info("");
-        ConsoleLogger.info("===========================================");
-        ConsoleLogger.info("  UI-Other v" + getPluginMeta().getVersion());
-        ConsoleLogger.info("===========================================");
+        ConsoleLogger.info("Performing startup sequence of addon UI-Other v" + getPluginMeta().getVersion());
 
         ModuleManager mm = ModuleManager.getInstance();
         if (mm == null) {

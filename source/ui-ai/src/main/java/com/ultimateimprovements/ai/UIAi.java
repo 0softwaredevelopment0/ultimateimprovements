@@ -23,10 +23,7 @@ public final class UIAi extends JavaPlugin {
     @Override
     public void onEnable() {
         instance = this;
-        ConsoleLogger.info("");
-        ConsoleLogger.info("===========================================");
-        ConsoleLogger.info("  UI-AI v" + getPluginMeta().getVersion());
-        ConsoleLogger.info("===========================================");
+        ConsoleLogger.info("Performing startup sequence of addon UI-AI v" + getPluginMeta().getVersion());
 
         AiService.init(this);
 

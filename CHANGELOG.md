@@ -3,6 +3,14 @@
 All notable changes to the UltimateImprovements plugin family are documented
 in this file.
 
+## [1.68.0-alpha.2] - 2026-12-30
+
+### Changed — Addon startup log line
+
+- All addon modules now log a single line
+  `Performing startup sequence of addon <name> v<version>` instead of the
+  boxed `====` banner on startup and soft reload.
+
 ## [1.68.0-alpha.1] - 2026-12-30
 
 ### Added — Configurable PlaceholderAPI expansion version
